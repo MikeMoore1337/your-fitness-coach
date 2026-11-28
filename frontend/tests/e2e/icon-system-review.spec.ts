@@ -27,7 +27,33 @@ for (const width of [360, 390, 430, 1440]) {
         });
       };
       for (const section of ['today', 'programs', 'nutrition', 'progress', 'profile']) {
+        const expectedPaths =
+          section === 'programs'
+            ? [
+                '/api/v1/programs/templates/mine',
+                '/api/v1/programs/templates/hidden',
+                '/api/v1/workouts/schedule',
+                '/api/v1/ai-coach/status',
+              ]
+            : section === 'profile'
+              ? [
+                  '/api/v1/me/profile/body-priority-options',
+                  '/api/v1/programs/exercises',
+                  '/api/v1/me/trainer-capability',
+                  '/api/v1/notifications/web-push/config',
+                  '/api/v1/notifications/settings',
+                  '/api/v1/notifications',
+                  '/api/v1/notifications/templates',
+                  '/api/v1/me/exports/current',
+                ]
+              : [];
+        const sectionResponses = Promise.all(
+          expectedPaths.map((path) =>
+            page.waitForResponse((response) => new URL(response.url()).pathname === path),
+          ),
+        );
         await page.goto(`/app?section=${section}`);
+        await sectionResponses;
         await expect(page.locator('h1').first()).toBeVisible();
         await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
         await capture(section);
