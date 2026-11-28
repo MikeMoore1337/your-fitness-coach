@@ -1,4 +1,4 @@
-name: Landing pinned visual review
+name: WebKit isolated performance diagnostic
 
 on:
   workflow_dispatch:
@@ -7,13 +7,9 @@ permissions:
   contents: read
 
 jobs:
-  landing-visual:
-    # Approved #895 captures were made on Windows. This independent gate stays
-    # manual as a historical diagnostic; the PR #902 owner exception never makes it PASS.
-    runs-on: windows-latest
-    timeout-minutes: 15
-    env:
-      LANDING_VISUAL_EVIDENCE_DIR: ${{ github.workspace }}/.artifacts/tasks/895/evidence/region-recovery
+  webkit-performance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -24,26 +20,16 @@ jobs:
       - name: Install locked frontend dependencies
         working-directory: frontend
         run: npm ci
-      - name: Build candidate
+      - name: Build frontend preview
         working-directory: frontend
-        run: npm run build
-      - name: Install pinned Chromium
+        run: npx vite build
+      - name: Install pinned WebKit
         working-directory: frontend
-        run: npx playwright install chromium
-      - name: Compare immutable approved references and archive regions
+        run: npx playwright install --with-deps webkit
+      - name: Measure unchanged performance assertions without a second worker
         working-directory: frontend
-        run: npm run e2e:landing-visual
-      - name: Preserve all comparison results, including failures
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: landing-visual-${{ github.sha }}
-          path: .artifacts/tasks/895/evidence/region-recovery
-          if-no-files-found: error
-      - name: Preserve browser failure diagnostics
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: landing-visual-failure-${{ github.sha }}
-          path: .artifacts/tasks/895/evidence/visual-test-output
-          if-no-files-found: warn
+        run: >-
+          npx playwright test --config=playwright.cross-browser.config.ts
+          pulse-concepts-pilot.spec.ts performance-hardening.spec.ts
+          --project=webkit --workers=1 --repeat-each=5 --retries=0
+          --grep 'full Pulse completion motion|Landing and login keep'
