@@ -122,6 +122,14 @@ test('редактор сохраняет разные исходные неде
   await preview.getByRole('button', { name: 'Следующие недели' }).click();
   await expect(preview.getByText(/Неделя 16 · исходная 1 · проход 6/)).toBeVisible();
   await builder.getByRole('button', { name: 'Сохранить настройки' }).click();
+  // Saving restores focus on the next frame before the next field can be edited.
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+      ),
+  );
+  await expect(builder.locator('.program-builder-settings > summary')).toBeFocused();
   const sourceWeek = builder.getByRole('spinbutton', { name: 'Исходная неделя' });
   const addExercise = builder.getByRole('button', { name: 'Добавить упражнение', exact: true });
   await sourceWeek.fill('2');
