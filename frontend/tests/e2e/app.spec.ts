@@ -2535,22 +2535,22 @@ test('профиль не показывает completion prompt после за
   });
 });
 
-test('training preferences сохраняют Mobile Web/TMA композицию и скриншоты всех версий', async ({
-  browser,
-}) => {
-  test.setTimeout(90_000);
-  const cases = [
-    { surface: 'mobile-web', width: 360, height: 800, theme: 'light' },
-    { surface: 'mobile-web', width: 390, height: 844, theme: 'dark' },
-    { surface: 'mobile-web', width: 430, height: 932, theme: 'light' },
-    { surface: 'mobile-web', width: 768, height: 900, theme: 'dark' },
-    { surface: 'desktop-web', width: 1440, height: 900, theme: 'light' },
-    { surface: 'tma-mock', width: 360, height: 800, theme: 'dark' },
-    { surface: 'tma-mock', width: 390, height: 844, theme: 'light' },
-    { surface: 'tma-mock', width: 430, height: 932, theme: 'dark' },
-  ] as const;
+const trainingPreferencesCases = [
+  { surface: 'mobile-web', width: 360, height: 800, theme: 'light' },
+  { surface: 'mobile-web', width: 390, height: 844, theme: 'dark' },
+  { surface: 'mobile-web', width: 430, height: 932, theme: 'light' },
+  { surface: 'mobile-web', width: 768, height: 900, theme: 'dark' },
+  { surface: 'desktop-web', width: 1440, height: 900, theme: 'light' },
+  { surface: 'tma-mock', width: 360, height: 800, theme: 'dark' },
+  { surface: 'tma-mock', width: 390, height: 844, theme: 'light' },
+  { surface: 'tma-mock', width: 430, height: 932, theme: 'dark' },
+] as const;
 
-  for (const current of cases) {
+for (const current of trainingPreferencesCases) {
+  test(`training preferences сохраняют композицию ${current.surface} ${current.width} ${current.theme}`, async ({
+    browser,
+  }) => {
+    test.setTimeout(90_000);
     const page = await browser.newPage({
       viewport: { width: current.width, height: current.height },
       hasTouch: current.width <= 768,
@@ -2708,8 +2708,8 @@ test('training preferences сохраняют Mobile Web/TMA композици�
         .evaluate((element) => element.scrollWidth <= element.clientWidth),
     ).toBe(true);
     await page.close();
-  }
-});
+  });
+}
 
 test('Task 293 trainer onboarding offers invite-or-skip after activation', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 1050 });
