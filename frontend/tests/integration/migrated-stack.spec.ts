@@ -2055,6 +2055,27 @@ testWithoutServiceWorker(
     const emptyToken = (await emptyLogin.json()).access_token as string;
     const emptyPage = await page.context().newPage();
     const emptyPageApiErrors: number[] = [];
+    emptyPage.on('pageerror', (error) => {
+      console.log(
+        'CI_NUTRITION_EMPTY_PAGE_ERROR',
+        JSON.stringify({
+          name: error.name,
+          dynamicImport: error.message.includes('Failed to fetch dynamically imported module'),
+        }),
+      );
+    });
+    emptyPage.on('console', (message) => {
+      if (message.type() === 'error' && message.text().includes('Unhandled application error'))
+        console.log('CI_NUTRITION_EMPTY_RENDER_ERROR');
+    });
+    emptyPage.on('requestfailed', (request) => {
+      const path = new URL(request.url()).pathname;
+      if (path.startsWith('/assets/'))
+        console.log(
+          'CI_NUTRITION_EMPTY_ASSET_FAILURE',
+          JSON.stringify({ path, failure: request.failure()?.errorText }),
+        );
+    });
     emptyPage.on('response', (response) => {
       if (new URL(response.url()).pathname.startsWith('/api/') && response.status() >= 400) {
         emptyPageApiErrors.push(response.status());
