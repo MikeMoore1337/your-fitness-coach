@@ -677,255 +677,279 @@ test('Task 284 owner visual remediation keeps Profile rows aligned and dark sele
   await darkContext.close();
 });
 
-test('AI Coach is one floating desktop workspace with continuity and bounded controls', async ({
-  browser,
-}) => {
+test.describe
+  .serial('AI Coach is one floating desktop workspace with continuity and bounded controls', () => {
   const viewport = { width: 1440, height: 900 };
-  const context = await browser.newContext({ viewport });
-  const page = await context.newPage();
-  await openAiCoachSurface(page, 'dark', viewport);
+  let context: BrowserContext;
+  let page: Page;
+  let workspace: Locator;
+  let persistedBox: Awaited<ReturnType<Locator['boundingBox']>>;
 
-  const entry = page.getByTestId('ai-coach-entry-profile');
-  await expect(entry).not.toContainText('Сообщение AI Coach');
-  await expect(entry).not.toContainText('Открыть AI Coach');
-  await expect(page.getByTestId('ai-coach-entry-quota')).toContainText('20 из 20 запросов');
-  const profileTitle = page.getByTestId('ai-coach-profile-title');
-  await expect(profileTitle).toHaveCSS('align-items', 'center');
-  await expect(profileTitle.locator('[data-icon="ai-coach"]')).toHaveCount(1);
-  await expect(page.getByTestId('ai-coach-experience')).toHaveCount(0);
-  await entry.scrollIntoViewIfNeeded();
-  await captureEvidence(page, 'ai-coach-desktop-profile-entry');
-  const workspace = await openWorkspace(page);
-  await expect(workspace).toHaveClass(/ai-coach-workspace--desktop/);
-  await expect(workspace.getByRole('button', { name: 'Закрыть AI Coach' })).toBeFocused();
-  await expect(workspace.getByTestId('ai-coach-workspace-status')).toContainText(
-    'Готов · 20 из 20',
-  );
-  await expect(workspace.getByRole('button', { name: 'Свернуть AI Coach' })).toHaveAttribute(
-    'title',
-    'Свернуть AI Coach',
-  );
-  await expect(
-    workspace.getByRole('button', { name: 'Открыть настройки AI Coach' }),
-  ).toHaveAttribute('title', 'Настройки AI Coach');
-  const initialBox = await workspace.boundingBox();
-  expect(initialBox).not.toBeNull();
-  expect(initialBox?.width).toBeGreaterThanOrEqual(420);
-  expect(initialBox?.width).toBeLessThanOrEqual(480);
-  expect(initialBox?.height).toBeGreaterThanOrEqual(600);
-  expect(initialBox?.height).toBeLessThanOrEqual(720);
-  await captureEvidence(page, 'ai-coach-desktop-empty');
-  await captureEvidence(page, 'ai-coach-desktop-default');
-
-  const dragHandle = workspace.locator('.ai-coach-workspace__drag-handle');
-  const dragBox = await dragHandle.boundingBox();
-  if (!dragBox || !initialBox) throw new Error('AI Coach drag handle has no geometry');
-  await page.mouse.move(dragBox.x + dragBox.width / 2, dragBox.y + dragBox.height / 2);
-  await page.mouse.down();
-  await page.mouse.move(dragBox.x + dragBox.width / 2 - 180, dragBox.y + dragBox.height / 2 - 100, {
-    steps: 5,
+  test.beforeAll(async ({ browser }) => {
+    context = await browser.newContext({ viewport });
+    page = await context.newPage();
+    await openAiCoachSurface(page, 'dark', viewport);
   });
-  await page.mouse.up();
-  await expect
-    .poll(async () => (await workspace.boundingBox())?.x ?? initialBox.x)
-    .toBeLessThan(initialBox.x - 40);
-  const movedBox = await workspace.boundingBox();
-  expect(movedBox?.x).toBeGreaterThanOrEqual(16);
-  expect(movedBox?.y).toBeGreaterThanOrEqual(16);
-  await captureEvidence(page, 'ai-coach-desktop-moved');
 
-  await page
-    .locator('#appBottomNav .app-bottom-nav__primary')
-    .getByRole('link', { name: 'Питание' })
-    .click();
-  await expect(page).toHaveURL(/section=nutrition/);
-  await expect(workspace).toBeVisible();
+  test.afterAll(async () => {
+    await context?.close();
+  });
 
-  const experience = workspace.getByTestId('ai-coach-experience');
-  const input = workspace.getByRole('textbox', { name: 'Сообщение AI Coach' });
-  await expect(experience).toContainText('Чем помочь?');
-  await expect(experience.locator('.ai-coach-chat__quick-prompts button')).toHaveCount(4);
-  await expect(experience).not.toContainText('Диалог');
-  await expect(experience).not.toContainText('Новый чат');
-  await input.fill('Сколько отдыхать между подходами?');
-  await input.focus();
-  const sendButton = workspace.getByRole('button', { name: 'Отправить' });
-  await expect(sendButton).toBeEnabled();
-  await expect(sendButton.locator('[data-icon="arrow-up"]')).toBeVisible();
-  const composer = workspace.locator('.ai-coach-chat__composer');
-  await expect(composer).toHaveCSS('border-top-color', 'rgb(178, 245, 32)');
-  await expect(composer).toHaveCSS('box-shadow', 'none');
-  await expect(input).toHaveCSS('border-top-width', '0px');
-  await expect(input).toHaveCSS('box-shadow', 'none');
-  await captureEvidence(page, 'ai-coach-desktop-composer-text');
-  await input.press('Shift+Enter');
-  await input.type('Приведите короткий пример.');
-  await expect(input).toHaveValue('Сколько отдыхать между подходами?\nПриведите короткий пример.');
-  await expect(experience.locator('.ai-coach-chat__composer-count')).toHaveCount(0);
-  await captureEvidence(page, 'ai-coach-desktop-composer-multiline');
-  await input.fill('Сколько отдыхать между подходами?');
-  await input.press('Enter');
-  await expect(
-    experience.getByText('Проверенный ответ по материалам YFC.', { exact: false }),
-  ).toBeVisible();
-  await expect(experience.locator('.ai-coach-chat__quick-prompts')).toHaveCount(0);
-  await expect(experience).not.toContainText('Чем помочь?');
-  await expect(experience.locator('.ai-coach-chat__toolbar')).toHaveCount(0);
-  await expect(workspace.getByTestId('ai-coach-history-control')).toBeVisible();
-  await expect(workspace.getByTestId('ai-coach-history-control')).toHaveAttribute(
-    'aria-label',
-    'История',
-  );
-  const messageArea = workspace.locator('.ai-coach-chat__messages');
-  const workspaceAfterAnswer = await workspace.boundingBox();
-  const composerBox = await composer.boundingBox();
-  const messageAreaBox = await messageArea.boundingBox();
-  if (!workspaceAfterAnswer || !composerBox || !messageAreaBox) {
-    throw new Error('AI Coach chat regions have no geometry');
-  }
-  const composerLeftInset = composerBox.x - workspaceAfterAnswer.x;
-  const composerRightInset =
-    workspaceAfterAnswer.x + workspaceAfterAnswer.width - (composerBox.x + composerBox.width);
-  const composerBottomInset =
-    workspaceAfterAnswer.y + workspaceAfterAnswer.height - (composerBox.y + composerBox.height);
-  expect(
-    Math.abs(composerLeftInset - composerRightInset),
-    JSON.stringify({ workspaceAfterAnswer, composerBox, composerLeftInset, composerRightInset }),
-  ).toBeLessThanOrEqual(2);
-  expect(composerBottomInset).toBeGreaterThanOrEqual(8);
-  expect(composerBottomInset).toBeLessThanOrEqual(32);
-  expect(messageAreaBox.y + messageAreaBox.height).toBeLessThanOrEqual(composerBox.y + 1);
-  await expect(messageArea).toHaveCSS('overflow-y', 'auto');
-  await expect(workspace.locator('.ai-coach-workspace__body')).toHaveCSS('overflow', 'hidden');
-  await expect(composer).not.toContainText('Сброс через');
-  await captureEvidence(page, 'ai-coach-desktop-active');
-  const sources = experience.locator('details.ai-coach-message__sources');
-  await expect(sources).toBeVisible();
-  await expect(sources).not.toHaveAttribute('open', '');
-  await expect(experience.getByRole('link', { name: 'Открыть материал' })).toHaveCount(0);
-  await historyControlCheck(workspace);
-  await experience.getByRole('button', { name: 'Полезно', exact: true }).click();
-  await expect(experience.getByRole('button', { name: 'Полезно', exact: true })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  );
+  test('opens, moves and preserves the workspace while navigating', async () => {
+    const entry = page.getByTestId('ai-coach-entry-profile');
+    await expect(entry).not.toContainText('Сообщение AI Coach');
+    await expect(entry).not.toContainText('Открыть AI Coach');
+    await expect(page.getByTestId('ai-coach-entry-quota')).toContainText('20 из 20 запросов');
+    const profileTitle = page.getByTestId('ai-coach-profile-title');
+    await expect(profileTitle).toHaveCSS('align-items', 'center');
+    await expect(profileTitle.locator('[data-icon="ai-coach"]')).toHaveCount(1);
+    await expect(page.getByTestId('ai-coach-experience')).toHaveCount(0);
+    await entry.scrollIntoViewIfNeeded();
+    await captureEvidence(page, 'ai-coach-desktop-profile-entry');
+    workspace = await openWorkspace(page);
+    await expect(workspace).toHaveClass(/ai-coach-workspace--desktop/);
+    await expect(workspace.getByRole('button', { name: 'Закрыть AI Coach' })).toBeFocused();
+    await expect(workspace.getByTestId('ai-coach-workspace-status')).toContainText(
+      'Готов · 20 из 20',
+    );
+    await expect(workspace.getByRole('button', { name: 'Свернуть AI Coach' })).toHaveAttribute(
+      'title',
+      'Свернуть AI Coach',
+    );
+    await expect(
+      workspace.getByRole('button', { name: 'Открыть настройки AI Coach' }),
+    ).toHaveAttribute('title', 'Настройки AI Coach');
+    const initialBox = await workspace.boundingBox();
+    expect(initialBox).not.toBeNull();
+    expect(initialBox?.width).toBeGreaterThanOrEqual(420);
+    expect(initialBox?.width).toBeLessThanOrEqual(480);
+    expect(initialBox?.height).toBeGreaterThanOrEqual(600);
+    expect(initialBox?.height).toBeLessThanOrEqual(720);
+    await captureEvidence(page, 'ai-coach-desktop-empty');
+    await captureEvidence(page, 'ai-coach-desktop-default');
 
-  const beforeResize = await workspace.boundingBox();
-  const resizeHandle = workspace.getByTestId('ai-coach-workspace-resize-bottom-right');
-  const resizeBox = await resizeHandle.boundingBox();
-  if (!beforeResize || !resizeBox) throw new Error('AI Coach resize handle has no geometry');
-  await page.mouse.move(resizeBox.x + resizeBox.width / 2, resizeBox.y + resizeBox.height / 2);
-  await page.mouse.down();
-  await page.mouse.move(
-    resizeBox.x + resizeBox.width / 2 + 48,
-    resizeBox.y + resizeBox.height / 2 + 48,
-    {
-      steps: 4,
-    },
-  );
-  await page.mouse.up();
-  await expect
-    .poll(async () => (await workspace.boundingBox())?.width ?? beforeResize.width)
-    .toBeGreaterThan(beforeResize.width + 20);
-  const persistedBox = await workspace.boundingBox();
-  const resizedComposerBox = await composer.boundingBox();
-  if (!resizedComposerBox || !persistedBox) throw new Error('Resized AI Coach has no geometry');
-  const resizedLeftInset = resizedComposerBox.x - persistedBox.x;
-  const resizedRightInset =
-    persistedBox.x + persistedBox.width - (resizedComposerBox.x + resizedComposerBox.width);
-  const resizedBottomInset =
-    persistedBox.y + persistedBox.height - (resizedComposerBox.y + resizedComposerBox.height);
-  expect(Math.abs(resizedLeftInset - resizedRightInset)).toBeLessThanOrEqual(2);
-  expect(resizedBottomInset).toBeGreaterThanOrEqual(8);
-  await captureEvidence(page, 'ai-coach-desktop-resized');
+    const dragHandle = workspace.locator('.ai-coach-workspace__drag-handle');
+    const dragBox = await dragHandle.boundingBox();
+    if (!dragBox || !initialBox) throw new Error('AI Coach drag handle has no geometry');
+    await page.mouse.move(dragBox.x + dragBox.width / 2, dragBox.y + dragBox.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(
+      dragBox.x + dragBox.width / 2 - 180,
+      dragBox.y + dragBox.height / 2 - 100,
+      {
+        steps: 5,
+      },
+    );
+    await page.mouse.up();
+    await expect
+      .poll(async () => (await workspace.boundingBox())?.x ?? initialBox.x)
+      .toBeLessThan(initialBox.x - 40);
+    const movedBox = await workspace.boundingBox();
+    expect(movedBox?.x).toBeGreaterThanOrEqual(16);
+    expect(movedBox?.y).toBeGreaterThanOrEqual(16);
+    await captureEvidence(page, 'ai-coach-desktop-moved');
 
-  await input.fill('Как оценивать восстановление после тренировки?');
-  await workspace.getByRole('button', { name: 'Отправить' }).click();
-  await expect(experience.getByTestId('ai-coach-message-user')).toHaveCount(2);
-  await input.fill('Как не пропускать тренировки?');
-  await workspace.getByRole('button', { name: 'Отправить' }).click();
-  await expect(experience.getByTestId('ai-coach-message-user')).toHaveCount(3);
-  await expect
-    .poll(() => messageArea.evaluate((element) => element.scrollHeight > element.clientHeight))
-    .toBe(true);
-  await captureEvidence(page, 'ai-coach-desktop-long-conversation');
+    await page
+      .locator('#appBottomNav .app-bottom-nav__primary')
+      .getByRole('link', { name: 'Питание' })
+      .click();
+    await expect(page).toHaveURL(/section=nutrition/);
+    await expect(workspace).toBeVisible();
+  });
 
-  await workspace.getByRole('button', { name: 'Свернуть AI Coach' }).click();
-  await expect(workspace).toHaveAttribute('data-minimized', 'true');
-  await expect(workspace.locator('.ai-coach-workspace__body')).toHaveAttribute('hidden', '');
-  await expect(workspace.locator('.ai-coach-workspace__drag-handle .eyebrow')).toBeHidden();
-  await expect(workspace.getByTestId('ai-coach-workspace-status')).toBeHidden();
-  const minimizedBox = await workspace.boundingBox();
-  if (!minimizedBox) throw new Error('Minimized AI Coach has no geometry');
-  expect(minimizedBox.width).toBeGreaterThanOrEqual(120);
-  expect(minimizedBox.width).toBeLessThanOrEqual(240);
-  expect(1440 - (minimizedBox.x + minimizedBox.width)).toBeGreaterThanOrEqual(29);
-  const addBox = await page.getByTestId('quick-add-trigger').boundingBox();
-  if (!addBox) throw new Error('Quick Add has no geometry');
-  expect(addBox.y).toBeGreaterThanOrEqual(minimizedBox.y + minimizedBox.height + 8);
-  await expect(workspace.getByTestId('ai-coach-workspace-restore')).toContainText('AI Coach');
-  await expect(workspace.getByTestId('ai-coach-workspace-restore')).toHaveCSS(
-    'align-items',
-    'center',
-  );
-  await expect(workspace.getByTestId('ai-coach-workspace-restore')).toHaveAttribute(
-    'aria-label',
-    'Открыть AI Coach',
-  );
-  await expect(workspace.getByRole('button', { name: 'Закрыть AI Coach' })).toHaveCount(0);
-  await expect(workspace.getByTestId('ai-coach-workspace-restore')).not.toContainText(
-    'Восстановить',
-  );
-  await captureEvidence(page, 'ai-coach-desktop-minimized');
-  await page.locator('#appAccountProfileLink').click();
-  await expect(page).toHaveURL(/section=profile/);
-  await expect(workspace).toHaveAttribute('data-minimized', 'true');
-  await page.getByTestId('ai-coach-entry-profile').getByTestId('ai-coach-profile-link').click();
-  await expect(workspace).not.toHaveAttribute('data-minimized', 'true');
-  await expect(workspace.getByTestId('ai-coach-message-user')).toHaveCount(3);
+  test('keeps chat controls and geometry when resized', async () => {
+    const experience = workspace.getByTestId('ai-coach-experience');
+    const input = workspace.getByRole('textbox', { name: 'Сообщение AI Coach' });
+    await expect(experience).toContainText('Чем помочь?');
+    await expect(experience.locator('.ai-coach-chat__quick-prompts button')).toHaveCount(4);
+    await expect(experience).not.toContainText('Диалог');
+    await expect(experience).not.toContainText('Новый чат');
+    await input.fill('Сколько отдыхать между подходами?');
+    await input.focus();
+    const sendButton = workspace.getByRole('button', { name: 'Отправить' });
+    await expect(sendButton).toBeEnabled();
+    await expect(sendButton.locator('[data-icon="arrow-up"]')).toBeVisible();
+    const composer = workspace.locator('.ai-coach-chat__composer');
+    await expect(composer).toHaveCSS('border-top-color', 'rgb(178, 245, 32)');
+    await expect(composer).toHaveCSS('box-shadow', 'none');
+    await expect(input).toHaveCSS('border-top-width', '0px');
+    await expect(input).toHaveCSS('box-shadow', 'none');
+    await captureEvidence(page, 'ai-coach-desktop-composer-text');
+    await input.press('Shift+Enter');
+    await input.type('Приведите короткий пример.');
+    await expect(input).toHaveValue(
+      'Сколько отдыхать между подходами?\nПриведите короткий пример.',
+    );
+    await expect(experience.locator('.ai-coach-chat__composer-count')).toHaveCount(0);
+    await captureEvidence(page, 'ai-coach-desktop-composer-multiline');
+    await input.fill('Сколько отдыхать между подходами?');
+    await input.press('Enter');
+    await expect(
+      experience.getByText('Проверенный ответ по материалам YFC.', { exact: false }),
+    ).toBeVisible();
+    await expect(experience.locator('.ai-coach-chat__quick-prompts')).toHaveCount(0);
+    await expect(experience).not.toContainText('Чем помочь?');
+    await expect(experience.locator('.ai-coach-chat__toolbar')).toHaveCount(0);
+    await expect(workspace.getByTestId('ai-coach-history-control')).toBeVisible();
+    await expect(workspace.getByTestId('ai-coach-history-control')).toHaveAttribute(
+      'aria-label',
+      'История',
+    );
+    const messageArea = workspace.locator('.ai-coach-chat__messages');
+    const workspaceAfterAnswer = await workspace.boundingBox();
+    const composerBox = await composer.boundingBox();
+    const messageAreaBox = await messageArea.boundingBox();
+    if (!workspaceAfterAnswer || !composerBox || !messageAreaBox) {
+      throw new Error('AI Coach chat regions have no geometry');
+    }
+    const composerLeftInset = composerBox.x - workspaceAfterAnswer.x;
+    const composerRightInset =
+      workspaceAfterAnswer.x + workspaceAfterAnswer.width - (composerBox.x + composerBox.width);
+    const composerBottomInset =
+      workspaceAfterAnswer.y + workspaceAfterAnswer.height - (composerBox.y + composerBox.height);
+    expect(
+      Math.abs(composerLeftInset - composerRightInset),
+      JSON.stringify({ workspaceAfterAnswer, composerBox, composerLeftInset, composerRightInset }),
+    ).toBeLessThanOrEqual(2);
+    expect(composerBottomInset).toBeGreaterThanOrEqual(8);
+    expect(composerBottomInset).toBeLessThanOrEqual(32);
+    expect(messageAreaBox.y + messageAreaBox.height).toBeLessThanOrEqual(composerBox.y + 1);
+    await expect(messageArea).toHaveCSS('overflow-y', 'auto');
+    await expect(workspace.locator('.ai-coach-workspace__body')).toHaveCSS('overflow', 'hidden');
+    await expect(composer).not.toContainText('Сброс через');
+    await captureEvidence(page, 'ai-coach-desktop-active');
+    const sources = experience.locator('details.ai-coach-message__sources');
+    await expect(sources).toBeVisible();
+    await expect(sources).not.toHaveAttribute('open', '');
+    await expect(experience.getByRole('link', { name: 'Открыть материал' })).toHaveCount(0);
+    await historyControlCheck(workspace);
+    await experience.getByRole('button', { name: 'Полезно', exact: true }).click();
+    await expect(experience.getByRole('button', { name: 'Полезно', exact: true })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
 
-  await workspace.getByRole('button', { name: 'Открыть настройки AI Coach' }).click();
-  const settings = workspace.getByTestId('ai-coach-workspace-settings');
-  await expect(settings).toBeVisible();
-  await expect(settings.getByTestId('ai-coach-personal-settings')).toBeVisible();
-  await expect(settings.getByTestId('ai-coach-memory')).toBeVisible();
-  await expect(settings).toContainText('Положение окна');
-  await expect(settings).toHaveCSS('overflow-y', 'auto');
-  await expect(settings).toContainText('Персонализация');
-  await expect(settings).not.toContainText('Канонические');
-  await expect(settings).not.toContainText('долговременной');
-  await expect(settings.locator('.ai-coach-memory__notice')).not.toHaveAttribute('open', '');
-  await captureEvidence(page, 'ai-coach-desktop-settings');
-  await workspace.getByRole('button', { name: 'Вернуться в чат' }).click();
-  await expect(
-    workspace.getByText('Проверенный ответ по материалам YFC.', { exact: false }).first(),
-  ).toBeVisible();
-  await expectTouchTargets(workspace.locator('button:visible'));
+    const beforeResize = await workspace.boundingBox();
+    const resizeHandle = workspace.getByTestId('ai-coach-workspace-resize-bottom-right');
+    const resizeBox = await resizeHandle.boundingBox();
+    if (!beforeResize || !resizeBox) throw new Error('AI Coach resize handle has no geometry');
+    await page.mouse.move(resizeBox.x + resizeBox.width / 2, resizeBox.y + resizeBox.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(
+      resizeBox.x + resizeBox.width / 2 + 48,
+      resizeBox.y + resizeBox.height / 2 + 48,
+      {
+        steps: 4,
+      },
+    );
+    await page.mouse.up();
+    await expect
+      .poll(async () => (await workspace.boundingBox())?.width ?? beforeResize.width)
+      .toBeGreaterThan(beforeResize.width + 20);
+    persistedBox = await workspace.boundingBox();
+    const resizedComposerBox = await composer.boundingBox();
+    if (!resizedComposerBox || !persistedBox) throw new Error('Resized AI Coach has no geometry');
+    const resizedLeftInset = resizedComposerBox.x - persistedBox.x;
+    const resizedRightInset =
+      persistedBox.x + persistedBox.width - (resizedComposerBox.x + resizedComposerBox.width);
+    const resizedBottomInset =
+      persistedBox.y + persistedBox.height - (resizedComposerBox.y + resizedComposerBox.height);
+    expect(Math.abs(resizedLeftInset - resizedRightInset)).toBeLessThanOrEqual(2);
+    expect(resizedBottomInset).toBeGreaterThanOrEqual(8);
+    await captureEvidence(page, 'ai-coach-desktop-resized');
+  });
 
-  await workspace.getByRole('button', { name: 'Закрыть AI Coach' }).click();
-  await expect(workspace).toHaveCount(0);
-  await page.getByTestId('quick-add-trigger').click();
-  const quickAddSheet = page.getByTestId('quick-add-sheet');
-  await expect(quickAddSheet.getByRole('link', { name: 'Открыть AI Coach' })).toHaveCount(0);
-  await expect(quickAddSheet).not.toContainText('AI Coach');
-  await quickAddSheet.getByRole('button', { name: 'Закрыть быстрые действия' }).click();
-  await expect(quickAddSheet).toHaveCount(0);
-  await page.goto('/app?section=profile');
-  await page.reload();
-  await expect(page.getByTestId('ai-coach-entry-profile')).toBeVisible();
-  const reopenedWorkspace = await openWorkspace(page);
-  if (persistedBox) {
-    const reloadedBox = await reopenedWorkspace.boundingBox();
-    expect(reloadedBox?.x).toBeCloseTo(persistedBox.x, 0);
-    expect(reloadedBox?.y).toBeCloseTo(persistedBox.y, 0);
-  }
-  await expect(reopenedWorkspace.getByTestId('ai-coach-message-user')).toHaveCount(3);
-  await reopenedWorkspace.getByRole('button', { name: 'Открыть настройки AI Coach' }).click();
-  await reopenedWorkspace
-    .getByTestId('ai-coach-workspace-settings')
-    .getByRole('button', { name: 'Сбросить' })
-    .click();
-  await context.close();
+  test('preserves conversation and layout through minimization and reload', async () => {
+    const experience = workspace.getByTestId('ai-coach-experience');
+    const input = workspace.getByRole('textbox', { name: 'Сообщение AI Coach' });
+    const messageArea = workspace.locator('.ai-coach-chat__messages');
+    await input.fill('Как оценивать восстановление после тренировки?');
+    await workspace.getByRole('button', { name: 'Отправить' }).click();
+    await expect(experience.getByTestId('ai-coach-message-user')).toHaveCount(2);
+    await input.fill('Как не пропускать тренировки?');
+    await workspace.getByRole('button', { name: 'Отправить' }).click();
+    await expect(experience.getByTestId('ai-coach-message-user')).toHaveCount(3);
+    await expect
+      .poll(() => messageArea.evaluate((element) => element.scrollHeight > element.clientHeight))
+      .toBe(true);
+    await captureEvidence(page, 'ai-coach-desktop-long-conversation');
+
+    await workspace.getByRole('button', { name: 'Свернуть AI Coach' }).click();
+    await expect(workspace).toHaveAttribute('data-minimized', 'true');
+    await expect(workspace.locator('.ai-coach-workspace__body')).toHaveAttribute('hidden', '');
+    await expect(workspace.locator('.ai-coach-workspace__drag-handle .eyebrow')).toBeHidden();
+    await expect(workspace.getByTestId('ai-coach-workspace-status')).toBeHidden();
+    const minimizedBox = await workspace.boundingBox();
+    if (!minimizedBox) throw new Error('Minimized AI Coach has no geometry');
+    expect(minimizedBox.width).toBeGreaterThanOrEqual(120);
+    expect(minimizedBox.width).toBeLessThanOrEqual(240);
+    expect(1440 - (minimizedBox.x + minimizedBox.width)).toBeGreaterThanOrEqual(29);
+    const addBox = await page.getByTestId('quick-add-trigger').boundingBox();
+    if (!addBox) throw new Error('Quick Add has no geometry');
+    expect(addBox.y).toBeGreaterThanOrEqual(minimizedBox.y + minimizedBox.height + 8);
+    await expect(workspace.getByTestId('ai-coach-workspace-restore')).toContainText('AI Coach');
+    await expect(workspace.getByTestId('ai-coach-workspace-restore')).toHaveCSS(
+      'align-items',
+      'center',
+    );
+    await expect(workspace.getByTestId('ai-coach-workspace-restore')).toHaveAttribute(
+      'aria-label',
+      'Открыть AI Coach',
+    );
+    await expect(workspace.getByRole('button', { name: 'Закрыть AI Coach' })).toHaveCount(0);
+    await expect(workspace.getByTestId('ai-coach-workspace-restore')).not.toContainText(
+      'Восстановить',
+    );
+    await captureEvidence(page, 'ai-coach-desktop-minimized');
+    await page.locator('#appAccountProfileLink').click();
+    await expect(page).toHaveURL(/section=profile/);
+    await expect(workspace).toHaveAttribute('data-minimized', 'true');
+    await page.getByTestId('ai-coach-entry-profile').getByTestId('ai-coach-profile-link').click();
+    await expect(workspace).not.toHaveAttribute('data-minimized', 'true');
+    await expect(workspace.getByTestId('ai-coach-message-user')).toHaveCount(3);
+
+    await workspace.getByRole('button', { name: 'Открыть настройки AI Coach' }).click();
+    const settings = workspace.getByTestId('ai-coach-workspace-settings');
+    await expect(settings).toBeVisible();
+    await expect(settings.getByTestId('ai-coach-personal-settings')).toBeVisible();
+    await expect(settings.getByTestId('ai-coach-memory')).toBeVisible();
+    await expect(settings).toContainText('Положение окна');
+    await expect(settings).toHaveCSS('overflow-y', 'auto');
+    await expect(settings).toContainText('Персонализация');
+    await expect(settings).not.toContainText('Канонические');
+    await expect(settings).not.toContainText('долговременной');
+    await expect(settings.locator('.ai-coach-memory__notice')).not.toHaveAttribute('open', '');
+    await captureEvidence(page, 'ai-coach-desktop-settings');
+    await workspace.getByRole('button', { name: 'Вернуться в чат' }).click();
+    await expect(
+      workspace.getByText('Проверенный ответ по материалам YFC.', { exact: false }).first(),
+    ).toBeVisible();
+    await expectTouchTargets(workspace.locator('button:visible'));
+
+    await workspace.getByRole('button', { name: 'Закрыть AI Coach' }).click();
+    await expect(workspace).toHaveCount(0);
+    await page.getByTestId('quick-add-trigger').click();
+    const quickAddSheet = page.getByTestId('quick-add-sheet');
+    await expect(quickAddSheet.getByRole('link', { name: 'Открыть AI Coach' })).toHaveCount(0);
+    await expect(quickAddSheet).not.toContainText('AI Coach');
+    await quickAddSheet.getByRole('button', { name: 'Закрыть быстрые действия' }).click();
+    await expect(quickAddSheet).toHaveCount(0);
+    await page.goto('/app?section=profile');
+    await page.reload();
+    await expect(page.getByTestId('ai-coach-entry-profile')).toBeVisible();
+    const reopenedWorkspace = await openWorkspace(page);
+    if (persistedBox) {
+      const reloadedBox = await reopenedWorkspace.boundingBox();
+      expect(reloadedBox?.x).toBeCloseTo(persistedBox.x, 0);
+      expect(reloadedBox?.y).toBeCloseTo(persistedBox.y, 0);
+    }
+    await expect(reopenedWorkspace.getByTestId('ai-coach-message-user')).toHaveCount(3);
+    await reopenedWorkspace.getByRole('button', { name: 'Открыть настройки AI Coach' }).click();
+    await reopenedWorkspace
+      .getByTestId('ai-coach-workspace-settings')
+      .getByRole('button', { name: 'Сбросить' })
+      .click();
+  });
 });
 
 const resizeDirections = [
