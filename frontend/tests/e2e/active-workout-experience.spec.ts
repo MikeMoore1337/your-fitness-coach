@@ -5441,7 +5441,7 @@ test('V9-04 preserves a draft when the memory save is offline', async ({ page })
   ).toBeVisible();
   const saveSetupMemory = setupMemory.getByRole('button', { name: 'Сохранить настройку' });
   await saveSetupMemory.evaluate((element) =>
-    element.scrollIntoView({ block: 'center', inline: 'nearest' }),
+    element.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' }),
   );
   await saveSetupMemory.click();
   await expect(
