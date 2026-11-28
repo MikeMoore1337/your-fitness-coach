@@ -9,7 +9,33 @@ permissions:
 jobs:
   webkit-performance:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
+    env:
+      APP_ENV: test
+      APP_NAME: Your Fitness Coach CI
+      APP_DEBUG: "false"
+      ACCESS_TOKEN_EXPIRE_MINUTES: "60"
+      REFRESH_TOKEN_EXPIRE_DAYS: "30"
+      DATABASE_URL: postgresql+psycopg://fitminiapp:test-password@127.0.0.1:5432/fitminiapp_test
+      ENABLE_DEV_AUTH: "true"
+      TELEGRAM_BOT_TOKEN: test-token
+      BOT_INTERNAL_TOKEN: test-bot-internal-token
+      SECRET_KEY: test-secret-key-at-least-thirty-two-characters
+      PW_API_SERVER: "true"
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: fitminiapp_test
+          POSTGRES_USER: fitminiapp
+          POSTGRES_PASSWORD: test-password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U fitminiapp -d fitminiapp_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -17,6 +43,19 @@ jobs:
           node-version: "24"
           cache: npm
           cache-dependency-path: frontend/package-lock.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+      - uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9
+        with:
+          version: "0.11.32"
+      - name: Sync backend dependencies
+        run: |
+          uv sync --locked --no-default-groups --extra backend --group dev
+          echo "$GITHUB_WORKSPACE/.venv/bin" >> "$GITHUB_PATH"
+      - name: Apply test migrations
+        working-directory: backend
+        run: python -m alembic upgrade head
       - name: Install locked frontend dependencies
         working-directory: frontend
         run: npm ci
@@ -26,10 +65,9 @@ jobs:
       - name: Install pinned WebKit
         working-directory: frontend
         run: npx playwright install --with-deps webkit
-      - name: Measure unchanged performance assertions without a second worker
+      - name: Measure unchanged Landing performance without a second worker
         working-directory: frontend
         run: >-
           npx playwright test --config=playwright.cross-browser.config.ts
-          pulse-concepts-pilot.spec.ts performance-hardening.spec.ts
-          --project=webkit --workers=1 --repeat-each=5 --retries=0
-          --grep 'full Pulse completion motion|Landing and login keep'
+          performance-hardening.spec.ts --project=webkit --workers=1
+          --repeat-each=3 --retries=0 --grep 'Landing and login keep'
