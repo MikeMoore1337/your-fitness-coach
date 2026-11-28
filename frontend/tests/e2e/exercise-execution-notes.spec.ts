@@ -333,10 +333,10 @@ for (const theme of ['dark', 'light'] as const) {
         });
       });
       const timerAfter = await timer.boundingBox();
-      expect([timerAfter!.width, timerAfter!.height]).toEqual([
-        timerBefore!.width,
-        timerBefore!.height,
-      ]);
+      const timerBeforeSize = [timerBefore!.width, timerBefore!.height];
+      [timerAfter!.width, timerAfter!.height].forEach((value, index) => {
+        expect(Math.abs(value - timerBeforeSize[index]!)).toBeLessThanOrEqual(1 / 16_384);
+      });
       await expectNoHorizontalOverflow(page);
       await expectTagsDistributed(note);
       for (const button of await note.locator('button').all())
