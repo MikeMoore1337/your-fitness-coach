@@ -466,6 +466,30 @@ test('full Pulse completion motion exposes facts immediately and settles within 
     page.getByRole('button', { name: 'Завершить: Приседания, подход 1' }).click(),
   ]);
   await expect(page.getByText('Синхронизировано')).toBeVisible();
+  const idleLab = await page.evaluate(async () => {
+    const lab = (window as PulseLabWindow).__pulseLab!;
+    lab.frameGaps = [];
+    lab.frames = [];
+    lab.events = [];
+    lab.recording = true;
+    await new Promise<void>((resolve) => window.setTimeout(resolve, 700));
+    lab.recording = false;
+    return { gaps: lab.frameGaps };
+  });
+  const idleSorted = [...idleLab.gaps].sort((left, right) => left - right);
+  console.log(
+    'PULSE_IDLE_DIAGNOSTIC',
+    JSON.stringify({
+      count: idleSorted.length,
+      p95: idleSorted[Math.floor(idleSorted.length * 0.95)] ?? null,
+    }),
+  );
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+      ),
+  );
   if (process.env.PULSE_DIAGNOSTIC_VARIANT === 'composited') {
     await page.addStyleTag({
       content:

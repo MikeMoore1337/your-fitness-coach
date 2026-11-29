@@ -65,14 +65,9 @@ jobs:
       - name: Install pinned WebKit
         working-directory: frontend
         run: npx playwright install --with-deps webkit
-      - name: Compare Pulse compositing alternatives
+      - name: Compare idle and completion frame delivery
         working-directory: frontend
-        run: |
-          baseline=0
-          composited=0
-          combined=0
-          npx playwright test --config=playwright.cross-browser.config.ts pulse-concepts-pilot.spec.ts --project=webkit --workers=1 --repeat-each=5 --retries=0 --grep 'full Pulse completion motion' || baseline=$?
-          PULSE_DIAGNOSTIC_VARIANT=composited npx playwright test --config=playwright.cross-browser.config.ts pulse-concepts-pilot.spec.ts --project=webkit --workers=1 --repeat-each=5 --retries=0 --grep 'full Pulse completion motion' || composited=$?
-          PULSE_DIAGNOSTIC_VARIANT=composited-auto npx playwright test --config=playwright.cross-browser.config.ts pulse-concepts-pilot.spec.ts --project=webkit --workers=1 --repeat-each=5 --retries=0 --grep 'full Pulse completion motion' || combined=$?
-          echo "PULSE_COMPARISON baseline=$baseline composited=$composited combined=$combined"
-          test "$baseline" -eq 0 && test "$composited" -eq 0 && test "$combined" -eq 0
+        run: >-
+          npx playwright test --config=playwright.cross-browser.config.ts
+          pulse-concepts-pilot.spec.ts --project=webkit --workers=1
+          --repeat-each=5 --retries=0 --grep 'full Pulse completion motion'
