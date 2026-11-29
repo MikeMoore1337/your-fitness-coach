@@ -65,14 +65,12 @@ jobs:
       - name: Install pinned WebKit
         working-directory: frontend
         run: npx playwright install --with-deps webkit
-      - name: Compare Pulse animation layers
+      - name: Compare Pulse with paused animation
         working-directory: frontend
         run: |
           baseline=0
-          surface=0
-          facts=0
+          paused=0
           npx playwright test --config=playwright.cross-browser.config.ts pulse-concepts-pilot.spec.ts --project=webkit --workers=1 --repeat-each=5 --retries=0 --grep 'full Pulse completion motion' || baseline=$?
-          PULSE_DIAGNOSTIC_VARIANT=surface npx playwright test --config=playwright.cross-browser.config.ts pulse-concepts-pilot.spec.ts --project=webkit --workers=1 --repeat-each=5 --retries=0 --grep 'full Pulse completion motion' || surface=$?
-          PULSE_DIAGNOSTIC_VARIANT=facts npx playwright test --config=playwright.cross-browser.config.ts pulse-concepts-pilot.spec.ts --project=webkit --workers=1 --repeat-each=5 --retries=0 --grep 'full Pulse completion motion' || facts=$?
-          echo "PULSE_COMPARISON baseline=$baseline surface=$surface facts=$facts"
-          test "$baseline" -eq 0 && test "$surface" -eq 0 && test "$facts" -eq 0
+          PULSE_DIAGNOSTIC_VARIANT=paused npx playwright test --config=playwright.cross-browser.config.ts pulse-concepts-pilot.spec.ts --project=webkit --workers=1 --repeat-each=5 --retries=0 --grep 'full Pulse completion motion' || paused=$?
+          echo "PULSE_COMPARISON baseline=$baseline paused=$paused"
+          test "$baseline" -eq 0 && test "$paused" -eq 0
