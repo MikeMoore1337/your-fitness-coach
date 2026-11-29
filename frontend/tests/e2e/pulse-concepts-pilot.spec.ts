@@ -500,6 +500,27 @@ test('full Pulse completion motion exposes facts immediately and settles within 
 
   const completion = page.locator('.workout-completion');
   await expect(completion).toHaveAttribute('data-motion-phase', 'enter');
+  if (process.env.PULSE_DIAGNOSTIC_VARIANT === 'quiet') {
+    await expect(completion).toHaveAttribute('data-motion-phase', 'idle', { timeout: 2_000 });
+    await page.evaluate(() => {
+      (window as PulseLabWindow).__pulseLab!.recording = false;
+    });
+    const lab = await page.evaluate(() => (window as PulseLabWindow).__pulseLab!);
+    const sorted = [...lab.frameGaps].sort((left, right) => left - right);
+    const p95 = sorted[Math.floor(sorted.length * 0.95)] ?? 0;
+    console.log(
+      'PULSE_EVENT_DIAGNOSTIC',
+      JSON.stringify({
+        variant: 'quiet',
+        p95,
+        frames: lab.frames,
+        events: lab.events,
+        longTasks: lab.longTasks,
+      }),
+    );
+    expect(p95).toBeLessThanOrEqual(34);
+    return;
+  }
   const durationProbe = () =>
     completion.evaluate((element) =>
       element
