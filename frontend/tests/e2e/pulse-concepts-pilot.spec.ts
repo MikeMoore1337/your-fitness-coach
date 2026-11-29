@@ -14,6 +14,8 @@ interface PulseLabState {
   frameGaps: number[];
   longTasks: number[];
   recording: boolean;
+  frames: Array<[number, number]>;
+  events: Array<[string, number, string]>;
 }
 
 type PulseLabWindow = typeof window & {
@@ -403,7 +405,28 @@ test('full Pulse completion motion exposes facts immediately and settles within 
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.addInitScript(() => {
-    const lab: PulseLabState = { cls: 0, frameGaps: [], longTasks: [], recording: false };
+    const lab: PulseLabState = {
+      cls: 0,
+      frameGaps: [],
+      longTasks: [],
+      recording: false,
+      frames: [],
+      events: [],
+    };
+    for (const kind of ['pointerdown', 'pointerup', 'click', 'focusin', 'scroll']) {
+      document.addEventListener(
+        kind,
+        (event) => {
+          if (lab.recording)
+            lab.events.push([
+              kind,
+              performance.now(),
+              (event.target as HTMLElement | null)?.tagName ?? 'document',
+            ]);
+        },
+        true,
+      );
+    }
     (window as PulseLabWindow).__pulseLab = lab;
     new PerformanceObserver((list) => {
       for (const entry of list.getEntries()) {
@@ -422,7 +445,10 @@ test('full Pulse completion motion exposes facts immediately and settles within 
         requestAnimationFrame(frame);
         return;
       }
-      if (previous != null) lab.frameGaps.push(timestamp - previous);
+      if (previous != null) {
+        lab.frameGaps.push(timestamp - previous);
+        lab.frames.push([timestamp, timestamp - previous]);
+      }
       previous = timestamp;
       requestAnimationFrame(frame);
     };
@@ -445,6 +471,8 @@ test('full Pulse completion motion exposes facts immediately and settles within 
     lab.cls = 0;
     lab.frameGaps = [];
     lab.longTasks = [];
+    lab.frames = [];
+    lab.events = [];
     lab.recording = true;
   });
   await page.getByRole('button', { name: 'Завершить тренировку' }).click();
@@ -485,6 +513,15 @@ test('full Pulse completion motion exposes facts immediately and settles within 
   const p95FrameGap = sortedFrameGaps[Math.floor(sortedFrameGaps.length * 0.95)] ?? 0;
   expect(lab.longTasks).toEqual([]);
   expect(lab.cls).toBeLessThanOrEqual(0.01);
+  console.log(
+    'PULSE_EVENT_DIAGNOSTIC',
+    JSON.stringify({
+      p95: p95FrameGap,
+      frames: lab.frames,
+      events: lab.events,
+      longTasks: lab.longTasks,
+    }),
+  );
   expect(p95FrameGap).toBeLessThanOrEqual(34);
   await expect(completion.locator('.ui-semantic-artwork')).toHaveCount(0);
   await expect(completion.locator('.workout-completion__hero')).toHaveCSS(
