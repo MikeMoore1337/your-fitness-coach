@@ -682,13 +682,7 @@ jobs:
         working-directory: frontend
         run: npx playwright install --with-deps chromium firefox webkit
       - name: Run shared cross-browser regression group
-        run: |
-          if [[ "${{ matrix.browser }}" == "webkit" ]]; then
-            export YFC_WEBKIT_CI_WINDOWED=1
-            xvfb-run -a python scripts/ci_contract.py run-group frontend-cross-browser
-          else
-            python scripts/ci_contract.py run-group frontend-cross-browser
-          fi
+        run: python scripts/ci_contract.py run-group frontend-cross-browser
       - name: Run shared UI quality sweep
         if: matrix.browser == 'chromium' && matrix.shard == 1
         env:
