@@ -440,6 +440,11 @@ test('full Pulse completion motion exposes facts immediately and settles within 
     page.getByRole('button', { name: 'Завершить: Приседания, подход 1' }).click(),
   ]);
   await expect(page.getByText('Синхронизировано')).toBeVisible();
+  if (process.env.PULSE_CSS_DIAGNOSTIC === 'paused') {
+    await page.addStyleTag({ content: ".workout-completion[data-motion-phase='enter'], .workout-completion[data-motion-phase='enter'] * { animation-play-state: paused !important; }" });
+  } else if (process.env.PULSE_CSS_DIAGNOSTIC === 'contain') {
+    await page.addStyleTag({ content: '.workout-completion > :not(.workout-completion__hero):not(.workout-completion__facts):not(.workout-completion__immediate-actions) { content-visibility: auto; contain-intrinsic-size: auto 200px; }' });
+  }
   await page.evaluate(() => {
     const lab = (window as PulseLabWindow).__pulseLab!;
     lab.cls = 0;

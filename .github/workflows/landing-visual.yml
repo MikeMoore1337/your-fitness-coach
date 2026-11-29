@@ -65,29 +65,40 @@ jobs:
       - name: Install pinned WebKit
         working-directory: frontend
         run: npx playwright install --with-deps webkit
-      - name: Compare sequential visibility checks
-        id: sequential
+      - name: Measure normal animation
+        id: normal
         continue-on-error: true
         working-directory: frontend
         run: >-
           xvfb-run -a npx playwright test --config=playwright.cross-browser.config.ts
           pulse-concepts-pilot.spec.ts --project=webkit --workers=1 --headed
           --repeat-each=10 --retries=0 --grep 'full Pulse completion motion'
-      - name: Compare parallel visibility checks
-        id: parallel
+      - name: Measure paused animation diagnostic
+        id: paused
         continue-on-error: true
         working-directory: frontend
         env:
-          PULSE_PARALLEL_DIAGNOSTIC: "1"
+          PULSE_CSS_DIAGNOSTIC: paused
         run: >-
           xvfb-run -a npx playwright test --config=playwright.cross-browser.config.ts
           pulse-concepts-pilot.spec.ts --project=webkit --workers=1 --headed
-          --repeat-each=20 --retries=0 --grep 'full Pulse completion motion'
-      - name: Preserve failures in comparison
-        if: always() && steps.sequential.outcome != '' && steps.parallel.outcome != ''
+          --repeat-each=10 --retries=0 --grep 'full Pulse completion motion'
+      - name: Measure offscreen containment diagnostic
+        id: containment
+        continue-on-error: true
+        working-directory: frontend
         env:
-          SEQUENTIAL_RESULT: ${{ steps.sequential.outcome }}
-          PARALLEL_RESULT: ${{ steps.parallel.outcome }}
+          PULSE_CSS_DIAGNOSTIC: contain
+        run: >-
+          xvfb-run -a npx playwright test --config=playwright.cross-browser.config.ts
+          pulse-concepts-pilot.spec.ts --project=webkit --workers=1 --headed
+          --repeat-each=10 --retries=0 --grep 'full Pulse completion motion'
+      - name: Preserve failures in comparison
+        if: always() && steps.normal.outcome != '' && steps.paused.outcome != '' && steps.containment.outcome != ''
+        env:
+          NORMAL_RESULT: ${{ steps.normal.outcome }}
+          PAUSED_RESULT: ${{ steps.paused.outcome }}
+          CONTAINMENT_RESULT: ${{ steps.containment.outcome }}
         run: |
-          echo "sequential=$SEQUENTIAL_RESULT parallel=$PARALLEL_RESULT"
-          test "$SEQUENTIAL_RESULT" = success && test "$PARALLEL_RESULT" = success
+          echo "normal=$NORMAL_RESULT paused=$PAUSED_RESULT containment=$CONTAINMENT_RESULT"
+          test "$NORMAL_RESULT" = success && test "$PAUSED_RESULT" = success && test "$CONTAINMENT_RESULT" = success
