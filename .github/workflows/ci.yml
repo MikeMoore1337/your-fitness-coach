@@ -1321,6 +1321,7 @@ jobs:
     concurrency:
       group: yfc-scheduled-allure-publication
       cancel-in-progress: false
+      queue: max
     needs:
       [scope-router, frontend, frontend-smoke, frontend-mobile-regression, frontend-mobile-regression-extended, frontend-cross-browser, python-tests, migrated-stack, allure-quarantine]
     if: always() && needs.scope-router.result == 'success' && needs.scope-router.outputs.run_scheduled_report == 'true' && needs.allure-quarantine.result == 'success'
