@@ -66,7 +66,7 @@ jobs:
         run: npx playwright install --with-deps webkit
       - name: Build original frontend
         run: |
-          git show HEAD^:frontend/src/shared/telegram/layout.ts > frontend/src/shared/telegram/layout.ts
+          git show HEAD^:frontend/src/features/workouts/WorkoutCompletionSummary.tsx > frontend/src/features/workouts/WorkoutCompletionSummary.tsx
           cd frontend
           npx vite build
       - name: Measure original transition
@@ -77,16 +77,14 @@ jobs:
           npx playwright test --config=playwright.cross-browser.config.ts
           pulse-concepts-pilot.spec.ts --project=webkit --workers=1
           --repeat-each=12 --retries=0 --grep 'full Pulse completion motion'
-      - name: Build idempotent viewport updates
+      - name: Build deferred secondary blocks
         run: |
-          git show HEAD:frontend/src/shared/telegram/layout.ts > frontend/src/shared/telegram/layout.ts
+          git show HEAD:frontend/src/features/workouts/WorkoutCompletionSummary.tsx > frontend/src/features/workouts/WorkoutCompletionSummary.tsx
           cd frontend
           npx vite build
-      - name: Measure combined viewport and focus diagnostic
+      - name: Measure deferred secondary blocks
         id: combined
         continue-on-error: true
-        env:
-          PULSE_INSTANT_FOCUS_DIAGNOSTIC: "1"
         working-directory: frontend
         run: >-
           npx playwright test --config=playwright.cross-browser.config.ts
