@@ -61,22 +61,29 @@ jobs:
       - name: Install locked frontend dependencies
         working-directory: frontend
         run: npm ci
-      - name: Build frontend preview
-        working-directory: frontend
-        run: npx vite build
       - name: Install pinned WebKit
         working-directory: frontend
         run: npx playwright install --with-deps webkit
-      - name: Measure original focus and scroll
-        id: original
+      - name: Build original frontend
+        run: |
+          git show HEAD^:frontend/src/shared/telegram/layout.ts > frontend/src/shared/telegram/layout.ts
+          cd frontend
+          npx vite build
+      - name: Measure original transition
+        id: baseline
         continue-on-error: true
         working-directory: frontend
         run: >-
           npx playwright test --config=playwright.cross-browser.config.ts
           pulse-concepts-pilot.spec.ts --project=webkit --workers=1
-          --repeat-each=10 --retries=0 --grep 'full Pulse completion motion'
-      - name: Measure instant scroll and focus
-        id: focus
+          --repeat-each=12 --retries=0 --grep 'full Pulse completion motion'
+      - name: Build idempotent viewport updates
+        run: |
+          git show HEAD:frontend/src/shared/telegram/layout.ts > frontend/src/shared/telegram/layout.ts
+          cd frontend
+          npx vite build
+      - name: Measure combined viewport and focus diagnostic
+        id: combined
         continue-on-error: true
         env:
           PULSE_INSTANT_FOCUS_DIAGNOSTIC: "1"
@@ -84,12 +91,12 @@ jobs:
         run: >-
           npx playwright test --config=playwright.cross-browser.config.ts
           pulse-concepts-pilot.spec.ts --project=webkit --workers=1
-          --repeat-each=10 --retries=0 --grep 'full Pulse completion motion'
-      - name: Preserve focused variant result
-        if: always() && steps.original.outcome != '' && steps.focus.outcome != ''
+          --repeat-each=12 --retries=0 --grep 'full Pulse completion motion'
+      - name: Preserve combined result
+        if: always() && steps.baseline.outcome != '' && steps.combined.outcome != ''
         env:
-          ORIGINAL_RESULT: ${{ steps.original.outcome }}
-          FOCUS_RESULT: ${{ steps.focus.outcome }}
+          BASELINE_RESULT: ${{ steps.baseline.outcome }}
+          COMBINED_RESULT: ${{ steps.combined.outcome }}
         run: |
-          echo "original=$ORIGINAL_RESULT focus=$FOCUS_RESULT"
-          test "$FOCUS_RESULT" = success
+          echo "baseline=$BASELINE_RESULT combined=$COMBINED_RESULT"
+          test "$COMBINED_RESULT" = success
