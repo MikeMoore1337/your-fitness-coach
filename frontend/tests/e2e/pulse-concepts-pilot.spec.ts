@@ -495,14 +495,27 @@ test('full Pulse completion motion exposes facts immediately and settles within 
 
   const completion = page.locator('.workout-completion');
   await expect(completion).toHaveAttribute('data-motion-phase', 'enter');
-  await expect(page.getByRole('heading', { name: 'Тренировка завершена' })).toBeVisible();
-  await expect(page.getByText('1 ч')).toBeVisible();
-  await expect(page.getByText('1', { exact: true }).first()).toBeVisible();
-  const durations = await completion.evaluate((element) =>
-    element
-      .getAnimations({ subtree: true })
-      .map((animation) => Number(animation.effect?.getTiming().duration ?? 0)),
-  );
+  const durationProbe = () =>
+    completion.evaluate((element) =>
+      element
+        .getAnimations({ subtree: true })
+        .map((animation) => Number(animation.effect?.getTiming().duration ?? 0)),
+    );
+  let durations: number[];
+  if (process.env.PULSE_DIAGNOSTIC_VARIANT === 'parallel') {
+    const results = await Promise.all([
+      expect(page.getByRole('heading', { name: 'Тренировка завершена' })).toBeVisible(),
+      expect(page.getByText('1 ч')).toBeVisible(),
+      expect(page.getByText('1', { exact: true }).first()).toBeVisible(),
+      durationProbe(),
+    ]);
+    durations = results[3];
+  } else {
+    await expect(page.getByRole('heading', { name: 'Тренировка завершена' })).toBeVisible();
+    await expect(page.getByText('1 ч')).toBeVisible();
+    await expect(page.getByText('1', { exact: true }).first()).toBeVisible();
+    durations = await durationProbe();
+  }
   expect(durations.length).toBeGreaterThanOrEqual(3);
   expect(Math.max(...durations)).toBeLessThanOrEqual(760);
 
