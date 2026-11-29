@@ -11,7 +11,8 @@ const hook = `${needle}
           const data = record.data || {};
           const start = record.startTime ?? data.startTime;
           const end = record.endTime ?? data.endTime;
-          const stack = (record.stackTrace || []).slice(0, 5).map(frame => ({name: frame.functionName, line: frame.lineNumber, column: frame.columnNumber}));
+          const frames = Array.isArray(record.stackTrace) ? record.stackTrace : record.stackTrace?.callFrames || [];
+          const stack = (Array.isArray(frames) ? frames : []).slice(0, 5).map(frame => ({name: frame.functionName, line: frame.lineNumber, column: frame.columnNumber}));
           const detail = {};
           for (const key of ['timerId', 'timeout', 'functionName', 'lineNumber', 'columnNumber']) if (data[key] !== undefined) detail[key] = data[key];
           records.push({type: record.type, duration: typeof start === 'number' && typeof end === 'number' ? end - start : null, keys: Object.keys(data).filter(key => /time/i.test(key)), detail, stack});
