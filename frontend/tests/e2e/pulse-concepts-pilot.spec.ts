@@ -466,8 +466,16 @@ test('full Pulse completion motion exposes facts immediately and settles within 
     page.getByRole('button', { name: 'Завершить: Приседания, подход 1' }).click(),
   ]);
   await expect(page.getByText('Синхронизировано')).toBeVisible();
-  if (process.env.PULSE_DIAGNOSTIC_SCROLL_AUTO === '1') {
-    await page.addStyleTag({ content: 'html { scroll-behavior: auto !important; }' });
+  if (process.env.PULSE_DIAGNOSTIC_VARIANT === 'surface') {
+    await page.addStyleTag({
+      content:
+        ".workout-completion[data-motion-phase='enter'] > :not(.workout-completion__immediate-actions) { animation: none !important; }",
+    });
+  } else if (process.env.PULSE_DIAGNOSTIC_VARIANT === 'facts') {
+    await page.addStyleTag({
+      content:
+        ".workout-completion[data-motion-phase='enter'] .workout-completion__facts > div { animation: none !important; }",
+    });
   }
   await page.evaluate(() => {
     const lab = (window as PulseLabWindow).__pulseLab!;
@@ -519,6 +527,7 @@ test('full Pulse completion motion exposes facts immediately and settles within 
   console.log(
     'PULSE_EVENT_DIAGNOSTIC',
     JSON.stringify({
+      variant: process.env.PULSE_DIAGNOSTIC_VARIANT ?? 'baseline',
       p95: p95FrameGap,
       frames: lab.frames,
       events: lab.events,

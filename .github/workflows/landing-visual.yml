@@ -65,12 +65,14 @@ jobs:
       - name: Install pinned WebKit
         working-directory: frontend
         run: npx playwright install --with-deps webkit
-      - name: Compare Pulse with and without smooth scroll
+      - name: Compare Pulse animation layers
         working-directory: frontend
         run: |
           baseline=0
-          candidate=0
+          surface=0
+          facts=0
           npx playwright test --config=playwright.cross-browser.config.ts pulse-concepts-pilot.spec.ts --project=webkit --workers=1 --repeat-each=5 --retries=0 --grep 'full Pulse completion motion' || baseline=$?
-          PULSE_DIAGNOSTIC_SCROLL_AUTO=1 npx playwright test --config=playwright.cross-browser.config.ts pulse-concepts-pilot.spec.ts --project=webkit --workers=1 --repeat-each=5 --retries=0 --grep 'full Pulse completion motion' || candidate=$?
-          echo "PULSE_COMPARISON baseline=$baseline candidate=$candidate"
-          test "$baseline" -eq 0 && test "$candidate" -eq 0
+          PULSE_DIAGNOSTIC_VARIANT=surface npx playwright test --config=playwright.cross-browser.config.ts pulse-concepts-pilot.spec.ts --project=webkit --workers=1 --repeat-each=5 --retries=0 --grep 'full Pulse completion motion' || surface=$?
+          PULSE_DIAGNOSTIC_VARIANT=facts npx playwright test --config=playwright.cross-browser.config.ts pulse-concepts-pilot.spec.ts --project=webkit --workers=1 --repeat-each=5 --retries=0 --grep 'full Pulse completion motion' || facts=$?
+          echo "PULSE_COMPARISON baseline=$baseline surface=$surface facts=$facts"
+          test "$baseline" -eq 0 && test "$surface" -eq 0 && test "$facts" -eq 0
