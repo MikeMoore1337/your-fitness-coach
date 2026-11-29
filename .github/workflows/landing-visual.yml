@@ -64,32 +64,15 @@ jobs:
       - name: Install pinned WebKit
         working-directory: frontend
         run: npx playwright install --with-deps webkit
-      - name: Build frontend
-        working-directory: frontend
-        run: npx vite build
-      - name: Measure original test
-        id: baseline
-        continue-on-error: true
-        working-directory: frontend
-        run: >-
-          npx playwright test --config=playwright.cross-browser.config.ts
-          pulse-concepts-pilot.spec.ts --project=webkit --workers=1
-          --repeat-each=6 --retries=0 --grep 'full Pulse completion motion'
-      - name: Measure without test-side polling
-        id: candidate
-        continue-on-error: true
-        working-directory: frontend
-        env:
-          PULSE_QUIET_DIAGNOSTIC: '1'
-        run: >-
-          npx playwright test --config=playwright.cross-browser.config.ts
-          pulse-concepts-pilot.spec.ts --project=webkit --workers=1
-          --repeat-each=6 --retries=0 --grep 'full Pulse completion motion'
-      - name: Preserve test result
-        if: always() && steps.baseline.outcome != '' && steps.candidate.outcome != ''
-        env:
-          BASELINE_RESULT: ${{ steps.baseline.outcome }}
-          CANDIDATE_RESULT: ${{ steps.candidate.outcome }}
+      - name: Build frontend and enable temporary WebKit timeline
         run: |
-          echo "baseline=$BASELINE_RESULT quiet=$CANDIDATE_RESULT"
-          test "$CANDIDATE_RESULT" = success
+          cd frontend
+          npx vite build
+          cd ..
+          node scripts/diagnose_webkit_timeline.cjs
+      - name: Profile original completion transition
+        working-directory: frontend
+        run: >-
+          npx playwright test --config=playwright.cross-browser.config.ts
+          pulse-concepts-pilot.spec.ts --project=webkit --workers=1
+          --repeat-each=3 --retries=0 --grep 'full Pulse completion motion'
