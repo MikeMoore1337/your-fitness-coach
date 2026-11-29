@@ -1,7 +1,7 @@
 const fs = require('node:fs');
 const path = 'frontend/node_modules/playwright-core/lib/coreBundle.js';
 let source = fs.readFileSync(path, 'utf8');
-const needle = '      _setSession(session2) {\n        eventsHelper.removeEventListeners(this._sessionListeners);\n        this._session = session2;';
+const needle = '      _setSession(session2) {\n        eventsHelper.removeEventListeners(this._sessionListeners);\n        this._session = session2;\n        this.rawKeyboard.setSession(session2);';
 if (source.split(needle).length !== 2) throw new Error('WebKit session hook is not unique');
 const hook = `${needle}
         let profileQueue = Promise.resolve();
