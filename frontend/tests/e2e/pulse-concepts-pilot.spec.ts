@@ -405,6 +405,35 @@ test('full Pulse completion motion exposes facts immediately and settles within 
   await page.addInitScript(() => {
     const lab: PulseLabState = { cls: 0, frameGaps: [], longTasks: [], recording: false };
     (window as PulseLabWindow).__pulseLab = lab;
+    const debug: { frames: number[][]; ticks: number[][]; events: (string | number)[][] } = {
+      frames: [], ticks: [], events: [],
+    };
+    (window as typeof window & { __pulseDebug?: typeof debug }).__pulseDebug = debug;
+    for (const kind of ['pointerdown', 'click', 'focusin', 'scroll']) {
+      document.addEventListener(kind, (event) => {
+        if (lab.recording) debug.events.push([kind, performance.now(), (event.target as Element | null)?.tagName ?? 'document']);
+      }, true);
+    }
+    let lastTick = performance.now();
+    setInterval(() => {
+      const now = performance.now();
+      if (lab.recording && now - lastTick > 25) debug.ticks.push([now, now - lastTick]);
+      lastTick = now;
+    }, 10);
+    document.addEventListener('DOMContentLoaded', () => {
+      const observer = new MutationObserver((records) => {
+        if (!lab.recording) return;
+        for (const record of records) {
+          for (const node of record.addedNodes) {
+            if (!(node instanceof Element)) continue;
+            if (node.matches('.workout-completion') || node.querySelector('.workout-completion')) {
+              debug.events.push(['completion-added', performance.now()]);
+            }
+          }
+        }
+      });
+      observer.observe(document.documentElement, { childList: true, subtree: true });
+    }, { once: true });
     new PerformanceObserver((list) => {
       for (const entry of list.getEntries()) {
         if (!(entry as PerformanceEntry & { hadRecentInput?: boolean }).hadRecentInput) {
@@ -422,7 +451,11 @@ test('full Pulse completion motion exposes facts immediately and settles within 
         requestAnimationFrame(frame);
         return;
       }
-      if (previous != null) lab.frameGaps.push(timestamp - previous);
+      if (previous != null) {
+        const gap = timestamp - previous;
+        lab.frameGaps.push(gap);
+        if (gap > 30) debug.frames.push([timestamp, gap]);
+      }
       previous = timestamp;
       requestAnimationFrame(frame);
     };
@@ -483,34 +516,8 @@ test('full Pulse completion motion exposes facts immediately and settles within 
   const lab = await page.evaluate(() => (window as PulseLabWindow).__pulseLab!);
   const sortedFrameGaps = [...lab.frameGaps].sort((left, right) => left - right);
   const p95FrameGap = sortedFrameGaps[Math.floor(sortedFrameGaps.length * 0.95)] ?? 0;
-  const replayProbe = await page.evaluate(async () => {
-    const element = document.querySelector<HTMLElement>('.workout-completion')!;
-    const measure = async (animate: boolean) => {
-      element.dataset.motionPhase = animate ? 'enter' : 'idle';
-      void element.offsetHeight;
-      const gaps: number[] = [];
-      let previous: number | null = null;
-      let active = true;
-      const frame = (timestamp: number) => {
-        if (!active) return;
-        if (previous !== null) gaps.push(timestamp - previous);
-        previous = timestamp;
-        requestAnimationFrame(frame);
-      };
-      requestAnimationFrame(frame);
-      await new Promise<void>((resolve) => setTimeout(resolve, 560));
-      active = false;
-      const sorted = [...gaps].sort((a, b) => a - b);
-      return { count: sorted.length, p95: sorted[Math.floor(sorted.length * 0.95)] ?? null };
-    };
-    const idle = await measure(false);
-    const replay = await measure(true);
-    element.dataset.motionPhase = 'idle';
-    return { idle, replay };
-  });
-  console.log('PULSE_PHASE_DIAGNOSTIC', JSON.stringify({
-    transition: { count: sortedFrameGaps.length, p95: p95FrameGap }, ...replayProbe,
-  }));
+  const debug = await page.evaluate(() => (window as typeof window & { __pulseDebug?: unknown }).__pulseDebug);
+  console.log('PULSE_TIMELINE_DIAGNOSTIC', JSON.stringify({ p95: p95FrameGap, count: sortedFrameGaps.length, debug }));
   expect(lab.longTasks).toEqual([]);
   expect(lab.cls).toBeLessThanOrEqual(0.01);
   expect(sortedFrameGaps.length).toBeGreaterThanOrEqual(10);

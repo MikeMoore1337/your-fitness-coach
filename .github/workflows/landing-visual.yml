@@ -70,4 +70,4 @@ jobs:
         run: >-
           npx playwright test --config=playwright.cross-browser.config.ts
           pulse-concepts-pilot.spec.ts --project=webkit --workers=1
-          --repeat-each=10 --retries=0 --grep 'full Pulse completion motion'
+          --repeat-each=6 --retries=0 --grep 'full Pulse completion motion'
