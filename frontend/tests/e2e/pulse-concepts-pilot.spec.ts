@@ -466,6 +466,9 @@ test('full Pulse completion motion exposes facts immediately and settles within 
     page.getByRole('button', { name: 'Завершить: Приседания, подход 1' }).click(),
   ]);
   await expect(page.getByText('Синхронизировано')).toBeVisible();
+  if (process.env.PULSE_DIAGNOSTIC_SCROLL_AUTO === '1') {
+    await page.addStyleTag({ content: 'html { scroll-behavior: auto !important; }' });
+  }
   await page.evaluate(() => {
     const lab = (window as PulseLabWindow).__pulseLab!;
     lab.cls = 0;
