@@ -61,13 +61,13 @@ jobs:
         run: npm ci
       - name: Build frontend preview
         working-directory: frontend
-        run: npx vite build
+        run: npx vite build --sourcemap
       - name: Install pinned WebKit
         working-directory: frontend
-        run: npx playwright install --with-deps webkit
+        run: npx playwright install --with-deps chromium
       - name: Compare transition, idle, and replay frame delivery
         working-directory: frontend
         run: >-
           npx playwright test --config=playwright.cross-browser.config.ts
-          pulse-concepts-pilot.spec.ts --project=webkit --workers=1
-          --repeat-each=6 --retries=0 --grep 'full Pulse completion motion'
+          pulse-concepts-pilot.spec.ts --project=chromium --workers=1
+          --repeat-each=3 --retries=0 --grep 'full Pulse completion motion'

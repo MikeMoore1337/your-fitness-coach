@@ -1,3 +1,6 @@
+import { readFileSync, existsSync } from 'node:fs';
+import { join, basename } from 'node:path';
+import { SourceMapConsumer } from 'source-map-js';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { installTelegramHarness } from './fixtures/mobile-tma';
 import { installPlatformApi } from './fixtures/platform-api';
@@ -400,40 +403,12 @@ test('mocked TMA dark uses the same chart and safe-area floating dock', async ({
 
 test('full Pulse completion motion exposes facts immediately and settles within its budget', async ({
   page,
+  browserName,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.addInitScript(() => {
     const lab: PulseLabState = { cls: 0, frameGaps: [], longTasks: [], recording: false };
     (window as PulseLabWindow).__pulseLab = lab;
-    const debug: { frames: number[][]; ticks: number[][]; events: (string | number)[][] } = {
-      frames: [], ticks: [], events: [],
-    };
-    (window as typeof window & { __pulseDebug?: typeof debug }).__pulseDebug = debug;
-    for (const kind of ['pointerdown', 'click', 'focusin', 'scroll']) {
-      document.addEventListener(kind, (event) => {
-        if (lab.recording) debug.events.push([kind, performance.now(), (event.target as Element | null)?.tagName ?? 'document']);
-      }, true);
-    }
-    let lastTick = performance.now();
-    setInterval(() => {
-      const now = performance.now();
-      if (lab.recording && now - lastTick > 25) debug.ticks.push([now, now - lastTick]);
-      lastTick = now;
-    }, 10);
-    document.addEventListener('DOMContentLoaded', () => {
-      const observer = new MutationObserver((records) => {
-        if (!lab.recording) return;
-        for (const record of records) {
-          for (const node of record.addedNodes) {
-            if (!(node instanceof Element)) continue;
-            if (node.matches('.workout-completion') || node.querySelector('.workout-completion')) {
-              debug.events.push(['completion-added', performance.now()]);
-            }
-          }
-        }
-      });
-      observer.observe(document.documentElement, { childList: true, subtree: true });
-    }, { once: true });
     new PerformanceObserver((list) => {
       for (const entry of list.getEntries()) {
         if (!(entry as PerformanceEntry & { hadRecentInput?: boolean }).hadRecentInput) {
@@ -451,11 +426,7 @@ test('full Pulse completion motion exposes facts immediately and settles within 
         requestAnimationFrame(frame);
         return;
       }
-      if (previous != null) {
-        const gap = timestamp - previous;
-        lab.frameGaps.push(gap);
-        if (gap > 30) debug.frames.push([timestamp, gap]);
-      }
+      if (previous != null) lab.frameGaps.push(timestamp - previous);
       previous = timestamp;
       requestAnimationFrame(frame);
     };
@@ -473,6 +444,12 @@ test('full Pulse completion motion exposes facts immediately and settles within 
     page.getByRole('button', { name: 'Завершить: Приседания, подход 1' }).click(),
   ]);
   await expect(page.getByText('Синхронизировано')).toBeVisible();
+  const cpu = browserName === 'chromium' ? await page.context().newCDPSession(page) : null;
+  if (cpu) {
+    await cpu.send('Profiler.enable');
+    await cpu.send('Profiler.setSamplingInterval', { interval: 1000 });
+    await cpu.send('Profiler.start');
+  }
   await page.evaluate(() => {
     const lab = (window as PulseLabWindow).__pulseLab!;
     lab.cls = 0;
@@ -513,11 +490,35 @@ test('full Pulse completion motion exposes facts immediately and settles within 
   await page.evaluate(() => {
     (window as PulseLabWindow).__pulseLab!.recording = false;
   });
+  if (cpu) {
+    const { profile } = await cpu.send('Profiler.stop') as { profile: {
+      nodes: { id: number; callFrame: { functionName: string; url: string; lineNumber: number; columnNumber: number } }[];
+      samples?: number[]; timeDeltas?: number[];
+    } };
+    const nodes = new Map(profile.nodes.map((node) => [node.id, node]));
+    const totals = new Map<number, number>();
+    for (let i = 0; i < (profile.samples?.length ?? 0); i++) {
+      const id = profile.samples![i];
+      totals.set(id, (totals.get(id) ?? 0) + (profile.timeDeltas?.[i] ?? 0));
+    }
+    const maps = new Map<string, SourceMapConsumer>();
+    const top = [...totals.entries()].sort((a, b) => b[1] - a[1]).slice(0, 30).map(([id, us]) => {
+      const frame = nodes.get(id)!.callFrame;
+      const file = basename(frame.url.split('?')[0]);
+      const mapPath = join(process.cwd(), 'dist', 'assets', `${file}.map`);
+      let original: unknown = null;
+      if (file && existsSync(mapPath)) {
+        if (!maps.has(mapPath)) maps.set(mapPath, new SourceMapConsumer(JSON.parse(readFileSync(mapPath, 'utf8'))));
+        original = maps.get(mapPath)!.originalPositionFor({ line: frame.lineNumber + 1, column: frame.columnNumber });
+      }
+      return { name: frame.functionName, file, line: frame.lineNumber + 1, ms: Math.round(us / 1000), original };
+    });
+    console.log('PULSE_CPU_PROFILE', JSON.stringify(top));
+    await cpu.detach();
+  }
   const lab = await page.evaluate(() => (window as PulseLabWindow).__pulseLab!);
   const sortedFrameGaps = [...lab.frameGaps].sort((left, right) => left - right);
   const p95FrameGap = sortedFrameGaps[Math.floor(sortedFrameGaps.length * 0.95)] ?? 0;
-  const debug = await page.evaluate(() => (window as typeof window & { __pulseDebug?: unknown }).__pulseDebug);
-  console.log('PULSE_TIMELINE_DIAGNOSTIC', JSON.stringify({ p95: p95FrameGap, count: sortedFrameGaps.length, debug }));
   expect(lab.longTasks).toEqual([]);
   expect(lab.cls).toBeLessThanOrEqual(0.01);
   expect(sortedFrameGaps.length).toBeGreaterThanOrEqual(10);
