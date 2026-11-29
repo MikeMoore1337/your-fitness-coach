@@ -67,9 +67,29 @@ jobs:
       - name: Install pinned WebKit
         working-directory: frontend
         run: npx playwright install --with-deps webkit
-      - name: Measure unchanged Pulse check
+      - name: Measure original focus and scroll
+        id: original
+        continue-on-error: true
         working-directory: frontend
         run: >-
           npx playwright test --config=playwright.cross-browser.config.ts
           pulse-concepts-pilot.spec.ts --project=webkit --workers=1
-          --repeat-each=6 --retries=0 --grep 'full Pulse completion motion'
+          --repeat-each=10 --retries=0 --grep 'full Pulse completion motion'
+      - name: Measure instant scroll and focus
+        id: focus
+        continue-on-error: true
+        env:
+          PULSE_INSTANT_FOCUS_DIAGNOSTIC: "1"
+        working-directory: frontend
+        run: >-
+          npx playwright test --config=playwright.cross-browser.config.ts
+          pulse-concepts-pilot.spec.ts --project=webkit --workers=1
+          --repeat-each=10 --retries=0 --grep 'full Pulse completion motion'
+      - name: Preserve focused variant result
+        if: always() && steps.original.outcome != '' && steps.focus.outcome != ''
+        env:
+          ORIGINAL_RESULT: ${{ steps.original.outcome }}
+          FOCUS_RESULT: ${{ steps.focus.outcome }}
+        run: |
+          echo "original=$ORIGINAL_RESULT focus=$FOCUS_RESULT"
+          test "$FOCUS_RESULT" = success
