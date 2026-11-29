@@ -428,17 +428,6 @@ test('full Pulse completion motion exposes facts immediately and settles within 
     };
     requestAnimationFrame(frame);
   });
-  if (process.env.PULSE_FOCUS_DIAGNOSTIC === '1') {
-    await page.addInitScript(() => {
-      const originalFocus = HTMLElement.prototype.focus;
-      HTMLElement.prototype.focus = function (options?: FocusOptions) {
-        if (this.id === 'workout-completion-title') {
-          originalFocus.call(this, { ...options, preventScroll: true });
-          window.scrollTo({ top: 0, behavior: 'instant' });
-        } else originalFocus.call(this, options);
-      };
-    });
-  }
   await installPlatformApi(page, { browserSession: true, workoutStatus: 'planned' });
   await page.goto('/app?section=today');
   await page.getByRole('button', { name: 'Начать тренировку' }).click();
@@ -451,11 +440,6 @@ test('full Pulse completion motion exposes facts immediately and settles within 
     page.getByRole('button', { name: 'Завершить: Приседания, подход 1' }).click(),
   ]);
   await expect(page.getByText('Синхронизировано')).toBeVisible();
-  if (process.env.PULSE_CSS_DIAGNOSTIC === 'paused') {
-    await page.addStyleTag({ content: ".workout-completion[data-motion-phase='enter'], .workout-completion[data-motion-phase='enter'] * { animation-play-state: paused !important; }" });
-  } else if (process.env.PULSE_CSS_DIAGNOSTIC === 'contain') {
-    await page.addStyleTag({ content: '.workout-completion > :not(.workout-completion__hero):not(.workout-completion__facts):not(.workout-completion__immediate-actions) { content-visibility: auto; contain-intrinsic-size: auto 200px; }' });
-  }
   await page.evaluate(() => {
     const lab = (window as PulseLabWindow).__pulseLab!;
     lab.cls = 0;
@@ -463,39 +447,18 @@ test('full Pulse completion motion exposes facts immediately and settles within 
     lab.longTasks = [];
     lab.recording = true;
   });
-  const finishButton = page.getByRole('button', { name: 'Завершить тренировку' });
-  if (process.env.PULSE_START_ON_INPUT === '1') {
-    await finishButton.evaluate((button) => {
-      const lab = (window as PulseLabWindow).__pulseLab!;
-      lab.recording = false;
-      lab.frameGaps = [];
-      button.addEventListener('pointerdown', () => { lab.recording = true; }, { once: true });
-    });
-  }
-  await finishButton.click();
+  await page.getByRole('button', { name: 'Завершить тренировку' }).click();
 
   const completion = page.locator('.workout-completion');
   await expect(completion).toHaveAttribute('data-motion-phase', 'enter');
-  const durationProbe = () => completion.evaluate((element) =>
+  await expect(page.getByRole('heading', { name: 'Тренировка завершена' })).toBeVisible();
+  await expect(page.getByText('1 ч')).toBeVisible();
+  await expect(page.getByText('1', { exact: true }).first()).toBeVisible();
+  const durations = await completion.evaluate((element) =>
     element
       .getAnimations({ subtree: true })
       .map((animation) => Number(animation.effect?.getTiming().duration ?? 0)),
   );
-  let durations: number[];
-  if (process.env.PULSE_PARALLEL_DIAGNOSTIC === '1') {
-    const results = await Promise.all([
-      expect(page.getByRole('heading', { name: 'Тренировка завершена' })).toBeVisible(),
-      expect(page.getByText('1 ч')).toBeVisible(),
-      expect(page.getByText('1', { exact: true }).first()).toBeVisible(),
-      durationProbe(),
-    ]);
-    durations = results[3];
-  } else {
-    await expect(page.getByRole('heading', { name: 'Тренировка завершена' })).toBeVisible();
-    await expect(page.getByText('1 ч')).toBeVisible();
-    await expect(page.getByText('1', { exact: true }).first()).toBeVisible();
-    durations = await durationProbe();
-  }
   expect(durations.length).toBeGreaterThanOrEqual(3);
   expect(Math.max(...durations)).toBeLessThanOrEqual(760);
 
@@ -520,9 +483,36 @@ test('full Pulse completion motion exposes facts immediately and settles within 
   const lab = await page.evaluate(() => (window as PulseLabWindow).__pulseLab!);
   const sortedFrameGaps = [...lab.frameGaps].sort((left, right) => left - right);
   const p95FrameGap = sortedFrameGaps[Math.floor(sortedFrameGaps.length * 0.95)] ?? 0;
+  const replayProbe = await page.evaluate(async () => {
+    const element = document.querySelector<HTMLElement>('.workout-completion')!;
+    const measure = async (animate: boolean) => {
+      element.dataset.motionPhase = animate ? 'enter' : 'idle';
+      void element.offsetHeight;
+      const gaps: number[] = [];
+      let previous: number | null = null;
+      let active = true;
+      const frame = (timestamp: number) => {
+        if (!active) return;
+        if (previous !== null) gaps.push(timestamp - previous);
+        previous = timestamp;
+        requestAnimationFrame(frame);
+      };
+      requestAnimationFrame(frame);
+      await new Promise<void>((resolve) => setTimeout(resolve, 560));
+      active = false;
+      const sorted = [...gaps].sort((a, b) => a - b);
+      return { count: sorted.length, p95: sorted[Math.floor(sorted.length * 0.95)] ?? null };
+    };
+    const idle = await measure(false);
+    const replay = await measure(true);
+    element.dataset.motionPhase = 'idle';
+    return { idle, replay };
+  });
+  console.log('PULSE_PHASE_DIAGNOSTIC', JSON.stringify({
+    transition: { count: sortedFrameGaps.length, p95: p95FrameGap }, ...replayProbe,
+  }));
   expect(lab.longTasks).toEqual([]);
   expect(lab.cls).toBeLessThanOrEqual(0.01);
-  console.log('PULSE_SAMPLE', JSON.stringify({ count: sortedFrameGaps.length, p95: p95FrameGap }));
   expect(sortedFrameGaps.length).toBeGreaterThanOrEqual(10);
   expect(p95FrameGap).toBeLessThanOrEqual(34);
   await expect(completion.locator('.ui-semantic-artwork')).toHaveCount(0);

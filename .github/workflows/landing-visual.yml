@@ -1,27 +1,73 @@
-name: CI concurrency queue diagnostic
+name: WebKit isolated performance diagnostic
 
 on:
   workflow_dispatch:
-    inputs:
-      hold:
-        description: Hold the diagnostic concurrency slot
-        type: boolean
-        default: false
 
 permissions:
   contents: read
 
 jobs:
-  probe:
+  webkit-performance:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
-    concurrency:
-      group: yfc-1545-report-queue-diagnostic
-      cancel-in-progress: false
-      queue: max
-    steps:
-      - name: Occupy or inspect diagnostic slot
+    timeout-minutes: 60
+    env:
+      APP_ENV: test
+      APP_NAME: Your Fitness Coach CI
+      APP_DEBUG: "false"
+      ACCESS_TOKEN_EXPIRE_MINUTES: "60"
+      REFRESH_TOKEN_EXPIRE_DAYS: "30"
+      DATABASE_URL: postgresql+psycopg://fitminiapp:test-password@127.0.0.1:5432/fitminiapp_test
+      ENABLE_DEV_AUTH: "true"
+      TELEGRAM_BOT_TOKEN: test-token
+      BOT_INTERNAL_TOKEN: test-bot-internal-token
+      SECRET_KEY: test-secret-key-at-least-thirty-two-characters
+      PW_API_SERVER: "true"
+    services:
+      postgres:
+        image: postgres:16-alpine
         env:
-          HOLD: ${{ inputs.hold }}
+          POSTGRES_DB: fitminiapp_test
+          POSTGRES_USER: fitminiapp
+          POSTGRES_PASSWORD: test-password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U fitminiapp -d fitminiapp_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+      - uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9
+        with:
+          version: "0.11.32"
+      - name: Sync backend dependencies
         run: |
-          if [[ "$HOLD" == "true" ]]; then sleep 120; else echo "queue probe completed"; fi
+          uv sync --locked --no-default-groups --extra backend --group dev
+          echo "$GITHUB_WORKSPACE/.venv/bin" >> "$GITHUB_PATH"
+      - name: Apply test migrations
+        working-directory: backend
+        run: python -m alembic upgrade head
+      - name: Install locked frontend dependencies
+        working-directory: frontend
+        run: npm ci
+      - name: Build frontend preview
+        working-directory: frontend
+        run: npx vite build
+      - name: Install pinned WebKit
+        working-directory: frontend
+        run: npx playwright install --with-deps webkit
+      - name: Compare transition, idle, and replay frame delivery
+        working-directory: frontend
+        run: >-
+          npx playwright test --config=playwright.cross-browser.config.ts
+          pulse-concepts-pilot.spec.ts --project=webkit --workers=1
+          --repeat-each=10 --retries=0 --grep 'full Pulse completion motion'
