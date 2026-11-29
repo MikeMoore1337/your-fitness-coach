@@ -428,6 +428,17 @@ test('full Pulse completion motion exposes facts immediately and settles within 
     };
     requestAnimationFrame(frame);
   });
+  if (process.env.PULSE_FOCUS_DIAGNOSTIC === '1') {
+    await page.addInitScript(() => {
+      const originalFocus = HTMLElement.prototype.focus;
+      HTMLElement.prototype.focus = function (options?: FocusOptions) {
+        if (this.id === 'workout-completion-title') {
+          originalFocus.call(this, { ...options, preventScroll: true });
+          window.scrollTo({ top: 0, behavior: 'instant' });
+        } else originalFocus.call(this, options);
+      };
+    });
+  }
   await installPlatformApi(page, { browserSession: true, workoutStatus: 'planned' });
   await page.goto('/app?section=today');
   await page.getByRole('button', { name: 'Начать тренировку' }).click();
