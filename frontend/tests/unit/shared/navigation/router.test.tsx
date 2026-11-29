@@ -1,5 +1,5 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { useEffect } from 'react';
+import { useEffect, useLayoutEffect } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   coachPathForTab,
@@ -125,6 +125,26 @@ describe('NavigationProvider Telegram BackButton', () => {
       '?workout_id=43&comment_id=7&workout_exercise_id=55|/app?section=nutrition',
     ]);
     view.unmount();
+  });
+
+  it('reconciles a hash change between initial render and event subscription', () => {
+    window.history.replaceState({}, '', '/app?section=profile');
+    function EarlyHashChange() {
+      const { hash } = useNavigation();
+      useLayoutEffect(() => {
+        window.history.replaceState({}, '', '/app?section=profile#profile-security');
+        window.dispatchEvent(new Event('hashchange'));
+      }, []);
+      return <output data-testid="current-hash">{hash}</output>;
+    }
+
+    render(
+      <NavigationProvider>
+        <EarlyHashChange />
+      </NavigationProvider>,
+    );
+
+    expect(screen.getByTestId('current-hash')).toHaveTextContent('#profile-security');
   });
 
   it('сохраняет раздел и период при возврате из личного отчёта без внешнего перехода', () => {
