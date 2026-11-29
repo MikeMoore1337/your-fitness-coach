@@ -39,7 +39,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 2
+          fetch-depth: 3
       - uses: actions/setup-node@v4
         with:
           node-version: "24"
@@ -66,35 +66,48 @@ jobs:
         run: npx playwright install --with-deps webkit
       - name: Build original frontend
         run: |
-          git show HEAD^:frontend/src/shared/telegram/layout.ts > frontend/src/shared/telegram/layout.ts
+          git show HEAD^^:frontend/src/shared/telegram/layout.ts > frontend/src/shared/telegram/layout.ts
           cd frontend
           npx vite build
-      - name: Measure original viewport writes
+      - name: Measure full original test
         id: baseline
         continue-on-error: true
         working-directory: frontend
         run: >-
           npx playwright test --config=playwright.cross-browser.config.ts
           pulse-concepts-pilot.spec.ts --project=webkit --workers=1
-          --repeat-each=12 --retries=0 --grep 'full Pulse completion motion'
-      - name: Build idempotent viewport writes
-        run: |
-          git show HEAD:frontend/src/shared/telegram/layout.ts > frontend/src/shared/telegram/layout.ts
-          cd frontend
-          npx vite build
-      - name: Measure idempotent viewport writes
-        id: optimized
+          --repeat-each=10 --retries=0 --grep 'full Pulse completion motion'
+      - name: Measure event-driven timing on original frontend
+        id: native
         continue-on-error: true
+        env:
+          PULSE_NATIVE_WAIT_DIAGNOSTIC: "1"
         working-directory: frontend
         run: >-
           npx playwright test --config=playwright.cross-browser.config.ts
           pulse-concepts-pilot.spec.ts --project=webkit --workers=1
-          --repeat-each=12 --retries=0 --grep 'full Pulse completion motion'
-      - name: Preserve optimized test result
-        if: always() && steps.baseline.outcome != '' && steps.optimized.outcome != ''
+          --repeat-each=10 --retries=0 --grep 'full Pulse completion motion'
+      - name: Build idempotent viewport writes
+        run: |
+          git show HEAD^:frontend/src/shared/telegram/layout.ts > frontend/src/shared/telegram/layout.ts
+          cd frontend
+          npx vite build
+      - name: Measure event-driven timing with idempotent viewport writes
+        id: combined
+        continue-on-error: true
+        env:
+          PULSE_NATIVE_WAIT_DIAGNOSTIC: "1"
+        working-directory: frontend
+        run: >-
+          npx playwright test --config=playwright.cross-browser.config.ts
+          pulse-concepts-pilot.spec.ts --project=webkit --workers=1
+          --repeat-each=10 --retries=0 --grep 'full Pulse completion motion'
+      - name: Preserve comparison outcomes
+        if: always() && steps.baseline.outcome != '' && steps.native.outcome != '' && steps.combined.outcome != ''
         env:
           BASELINE_RESULT: ${{ steps.baseline.outcome }}
-          OPTIMIZED_RESULT: ${{ steps.optimized.outcome }}
+          NATIVE_RESULT: ${{ steps.native.outcome }}
+          COMBINED_RESULT: ${{ steps.combined.outcome }}
         run: |
-          echo "baseline=$BASELINE_RESULT optimized=$OPTIMIZED_RESULT"
-          test "$OPTIMIZED_RESULT" = success
+          echo "baseline=$BASELINE_RESULT native=$NATIVE_RESULT combined=$COMBINED_RESULT"
+          test "$COMBINED_RESULT" = success

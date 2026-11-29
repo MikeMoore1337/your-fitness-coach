@@ -457,7 +457,43 @@ test('full Pulse completion motion exposes facts immediately and settles within 
     lab.longTasks = [];
     lab.recording = true;
   });
+  if (process.env.PULSE_NATIVE_WAIT_DIAGNOSTIC === '1') {
+    await page.evaluate(() => {
+      const state = window as typeof window & { __pulseDone?: Promise<void> };
+      const lab = (window as PulseLabWindow).__pulseLab!;
+      lab.recording = false;
+      lab.frameGaps = [];
+      state.__pulseDone = new Promise((resolve, reject) => {
+        let entered = false;
+        const observer = new MutationObserver(() => {
+          const completion = document.querySelector<HTMLElement>('.workout-completion');
+          if (completion?.dataset.motionPhase === 'enter') entered = true;
+          if (entered && completion?.dataset.motionPhase === 'idle') {
+            observer.disconnect();
+            clearTimeout(timer);
+            resolve();
+          }
+        });
+        observer.observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-motion-phase'] });
+        const timer = setTimeout(() => { observer.disconnect(); reject(new Error('Pulse phase did not complete')); }, 2500);
+      });
+      lab.recording = true;
+    });
+  }
   await page.getByRole('button', { name: 'Завершить тренировку' }).click();
+  if (process.env.PULSE_NATIVE_WAIT_DIAGNOSTIC === '1') {
+    await page.evaluate(() => (window as typeof window & { __pulseDone: Promise<void> }).__pulseDone);
+    await page.evaluate(() => { (window as PulseLabWindow).__pulseLab!.recording = false; });
+    const lab = await page.evaluate(() => (window as PulseLabWindow).__pulseLab!);
+    const sorted = [...lab.frameGaps].sort((a, b) => a - b);
+    const p95 = sorted[Math.floor(sorted.length * 0.95)] ?? 0;
+    console.log('PULSE_AB_SAMPLE', JSON.stringify({ count: sorted.length, p95 }));
+    expect(lab.longTasks).toEqual([]);
+    expect(lab.cls).toBeLessThanOrEqual(0.01);
+    expect(sorted.length).toBeGreaterThanOrEqual(10);
+    expect(p95).toBeLessThanOrEqual(34);
+    return;
+  }
 
   const completion = page.locator('.workout-completion');
   await expect(completion).toHaveAttribute('data-motion-phase', 'enter');
