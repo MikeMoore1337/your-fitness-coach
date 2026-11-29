@@ -76,6 +76,8 @@ def _run_browser(
     command = [_npm_command(), "run", "e2e:cross-browser", "--", "--project", browser]
     if shard:
         command.append(f"--shard={shard}")
+    if browser == "webkit" and environment.get("YFC_WEBKIT_CI_WINDOWED") == "1":
+        command.extend(("--headed", "--workers=1"))
     completed = runner(
         command,
         cwd=root / "frontend",

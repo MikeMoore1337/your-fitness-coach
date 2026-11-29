@@ -93,6 +93,44 @@ def test_cross_browser_shard_forwards_selection_and_isolates_outputs(
     assert calls[0]["env"]["PLAYWRIGHT_OUTPUT_DIR"].endswith("firefox-shard-3")
 
 
+def test_webkit_ci_windowed_mode_preserves_shard_and_isolates_worker(
+    tmp_path: Path, monkeypatch
+) -> None:
+    monkeypatch.setenv("YFC_WEBKIT_CI_WINDOWED", "1")
+    calls: list[list[str]] = []
+
+    def fake_run(command, *, cwd, env, check):
+        calls.append(command)
+        return CompletedProcess(command, 0)
+
+    assert (
+        run_cross_browser_regression.run_cross_browser_regression(
+            root=tmp_path, browsers=("webkit",), shard="4/5", runner=fake_run
+        )
+        == 0
+    )
+    assert calls[0][-5:] == ["--project", "webkit", "--shard=4/5", "--headed", "--workers=1"]
+
+
+def test_webkit_ci_windowed_mode_does_not_change_other_browsers(
+    tmp_path: Path, monkeypatch
+) -> None:
+    monkeypatch.setenv("YFC_WEBKIT_CI_WINDOWED", "1")
+    calls: list[list[str]] = []
+
+    def fake_run(command, *, cwd, env, check):
+        calls.append(command)
+        return CompletedProcess(command, 0)
+
+    assert (
+        run_cross_browser_regression.run_cross_browser_regression(
+            root=tmp_path, browsers=("firefox",), shard="4/5", runner=fake_run
+        )
+        == 0
+    )
+    assert calls[0][-3:] == ["--project", "firefox", "--shard=4/5"]
+
+
 @pytest.mark.parametrize("shard", ["0/5", "6/5", "1/0", "1/5 extra", "1/5/2"])
 def test_cross_browser_rejects_invalid_shards(tmp_path: Path, shard: str) -> None:
     with pytest.raises(ValueError, match="valid shard"):
