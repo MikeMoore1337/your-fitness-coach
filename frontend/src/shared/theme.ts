@@ -59,16 +59,13 @@ export function saveAppThemePreference(preference: ThemePreference): void {
 
 export function applyColorScheme(theme: AppColorScheme, source: ThemeSource = 'web'): void {
   const root = document.documentElement;
-  if (root.dataset.colorScheme !== theme) root.dataset.colorScheme = theme;
-  if (root.dataset.themeSource !== source) root.dataset.themeSource = source;
-  if (source === 'web') {
-    const preference = storedAppThemePreference();
-    if (root.dataset.themePreference !== preference) root.dataset.themePreference = preference;
-  } else if (root.dataset.themePreference !== undefined) delete root.dataset.themePreference;
+  root.dataset.colorScheme = theme;
+  root.dataset.themeSource = source;
+  if (source === 'web') root.dataset.themePreference = storedAppThemePreference();
+  else delete root.dataset.themePreference;
 
   const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
-  if (meta && meta.content !== YFC_THEME_COLORS[theme].background)
-    meta.content = YFC_THEME_COLORS[theme].background;
+  if (meta) meta.content = YFC_THEME_COLORS[theme].background;
 }
 
 export function applyWebTheme(): AppColorScheme {

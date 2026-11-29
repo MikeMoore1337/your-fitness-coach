@@ -247,7 +247,17 @@ test('captures account lifecycle owner checkpoint across required viewports and 
     await page.goto('/app?section=profile');
     await page.goto('/app?section=profile#profile-security');
     const exportRegion = page.getByRole('region', { name: 'Копия данных' });
-    await expect(exportRegion).toBeVisible();
+    try {
+      await expect(exportRegion).toBeVisible();
+    } catch (error) {
+      console.log('ACCOUNT_HASH_DIAGNOSTIC', item.name, JSON.stringify(await page.evaluate(() => {
+        const node = document.getElementById('profile-security');
+        return { href: location.pathname + location.search + location.hash, ready: document.readyState,
+          cardPresent: Boolean(node), cardOpen: node instanceof HTMLDetailsElement ? node.open : null,
+          summaryExpanded: node?.querySelector('summary')?.getAttribute('aria-expanded') };
+      })));
+      throw error;
+    }
     if (item.identityGuard) {
       await page.getByText('Способы входа', { exact: true }).click();
       await expect(page.getByText('Сначала привяжите другой способ входа.')).toBeVisible();
