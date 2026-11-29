@@ -1,6 +1,3 @@
-import { readFileSync, existsSync } from 'node:fs';
-import { join, basename } from 'node:path';
-import { SourceMapConsumer } from 'source-map-js';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { installTelegramHarness } from './fixtures/mobile-tma';
 import { installPlatformApi } from './fixtures/platform-api';
@@ -403,7 +400,6 @@ test('mocked TMA dark uses the same chart and safe-area floating dock', async ({
 
 test('full Pulse completion motion exposes facts immediately and settles within its budget', async ({
   page,
-  browserName,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.addInitScript(() => {
@@ -444,12 +440,6 @@ test('full Pulse completion motion exposes facts immediately and settles within 
     page.getByRole('button', { name: 'Завершить: Приседания, подход 1' }).click(),
   ]);
   await expect(page.getByText('Синхронизировано')).toBeVisible();
-  const cpu = browserName === 'chromium' ? await page.context().newCDPSession(page) : null;
-  if (cpu) {
-    await cpu.send('Profiler.enable');
-    await cpu.send('Profiler.setSamplingInterval', { interval: 1000 });
-    await cpu.send('Profiler.start');
-  }
   await page.evaluate(() => {
     const lab = (window as PulseLabWindow).__pulseLab!;
     lab.cls = 0;
@@ -457,43 +447,7 @@ test('full Pulse completion motion exposes facts immediately and settles within 
     lab.longTasks = [];
     lab.recording = true;
   });
-  if (process.env.PULSE_NATIVE_WAIT_DIAGNOSTIC === '1') {
-    await page.evaluate(() => {
-      const state = window as typeof window & { __pulseDone?: Promise<void> };
-      const lab = (window as PulseLabWindow).__pulseLab!;
-      lab.recording = false;
-      lab.frameGaps = [];
-      state.__pulseDone = new Promise((resolve, reject) => {
-        let entered = false;
-        const observer = new MutationObserver(() => {
-          const completion = document.querySelector<HTMLElement>('.workout-completion');
-          if (completion?.dataset.motionPhase === 'enter') entered = true;
-          if (entered && completion?.dataset.motionPhase === 'idle') {
-            observer.disconnect();
-            clearTimeout(timer);
-            resolve();
-          }
-        });
-        observer.observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-motion-phase'] });
-        const timer = setTimeout(() => { observer.disconnect(); reject(new Error('Pulse phase did not complete')); }, 2500);
-      });
-      lab.recording = true;
-    });
-  }
   await page.getByRole('button', { name: 'Завершить тренировку' }).click();
-  if (process.env.PULSE_NATIVE_WAIT_DIAGNOSTIC === '1') {
-    await page.evaluate(() => (window as typeof window & { __pulseDone: Promise<void> }).__pulseDone);
-    await page.evaluate(() => { (window as PulseLabWindow).__pulseLab!.recording = false; });
-    const lab = await page.evaluate(() => (window as PulseLabWindow).__pulseLab!);
-    const sorted = [...lab.frameGaps].sort((a, b) => a - b);
-    const p95 = sorted[Math.floor(sorted.length * 0.95)] ?? 0;
-    console.log('PULSE_AB_SAMPLE', JSON.stringify({ count: sorted.length, p95 }));
-    expect(lab.longTasks).toEqual([]);
-    expect(lab.cls).toBeLessThanOrEqual(0.01);
-    expect(sorted.length).toBeGreaterThanOrEqual(10);
-    expect(p95).toBeLessThanOrEqual(34);
-    return;
-  }
 
   const completion = page.locator('.workout-completion');
   await expect(completion).toHaveAttribute('data-motion-phase', 'enter');
@@ -526,38 +480,12 @@ test('full Pulse completion motion exposes facts immediately and settles within 
   await page.evaluate(() => {
     (window as PulseLabWindow).__pulseLab!.recording = false;
   });
-  if (cpu) {
-    const { profile } = await cpu.send('Profiler.stop') as { profile: {
-      nodes: { id: number; callFrame: { functionName: string; url: string; lineNumber: number; columnNumber: number } }[];
-      samples?: number[]; timeDeltas?: number[];
-    } };
-    const nodes = new Map(profile.nodes.map((node) => [node.id, node]));
-    const totals = new Map<number, number>();
-    for (let i = 0; i < (profile.samples?.length ?? 0); i++) {
-      const id = profile.samples![i];
-      totals.set(id, (totals.get(id) ?? 0) + (profile.timeDeltas?.[i] ?? 0));
-    }
-    const maps = new Map<string, SourceMapConsumer>();
-    const top = [...totals.entries()].sort((a, b) => b[1] - a[1]).slice(0, 30).map(([id, us]) => {
-      const frame = nodes.get(id)!.callFrame;
-      const file = basename(frame.url.split('?')[0]);
-      const mapPath = join(process.cwd(), 'dist', 'assets', `${file}.map`);
-      let original: unknown = null;
-      if (file && existsSync(mapPath)) {
-        if (!maps.has(mapPath)) maps.set(mapPath, new SourceMapConsumer(JSON.parse(readFileSync(mapPath, 'utf8'))));
-        original = maps.get(mapPath)!.originalPositionFor({ line: frame.lineNumber + 1, column: frame.columnNumber });
-      }
-      return { name: frame.functionName, file, line: frame.lineNumber + 1, ms: Math.round(us / 1000), original };
-    });
-    console.log('PULSE_CPU_PROFILE', JSON.stringify(top));
-    await cpu.detach();
-  }
   const lab = await page.evaluate(() => (window as PulseLabWindow).__pulseLab!);
   const sortedFrameGaps = [...lab.frameGaps].sort((left, right) => left - right);
   const p95FrameGap = sortedFrameGaps[Math.floor(sortedFrameGaps.length * 0.95)] ?? 0;
   expect(lab.longTasks).toEqual([]);
   expect(lab.cls).toBeLessThanOrEqual(0.01);
-  console.log('PULSE_AB_SAMPLE', JSON.stringify({ count: sortedFrameGaps.length, p95: p95FrameGap }));
+  console.log('PULSE_OS_SAMPLE', JSON.stringify({ count: sortedFrameGaps.length, p95: p95FrameGap }));
   expect(sortedFrameGaps.length).toBeGreaterThanOrEqual(10);
   expect(p95FrameGap).toBeLessThanOrEqual(34);
   await expect(completion.locator('.ui-semantic-artwork')).toHaveCount(0);

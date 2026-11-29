@@ -8,7 +8,11 @@ permissions:
 
 jobs:
   webkit-performance:
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, ubuntu-26.04]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     env:
       APP_ENV: test
@@ -61,53 +65,15 @@ jobs:
       - name: Install locked frontend dependencies
         working-directory: frontend
         run: npm ci
+      - name: Build frontend preview
+        working-directory: frontend
+        run: npx vite build
       - name: Install pinned WebKit
         working-directory: frontend
         run: npx playwright install --with-deps webkit
-      - name: Build original frontend
-        run: |
-          git show HEAD^^:frontend/src/shared/telegram/layout.ts > frontend/src/shared/telegram/layout.ts
-          cd frontend
-          npx vite build
-      - name: Measure full original test
-        id: baseline
-        continue-on-error: true
+      - name: Measure unchanged Pulse check
         working-directory: frontend
         run: >-
           npx playwright test --config=playwright.cross-browser.config.ts
           pulse-concepts-pilot.spec.ts --project=webkit --workers=1
-          --repeat-each=10 --retries=0 --grep 'full Pulse completion motion'
-      - name: Measure event-driven timing on original frontend
-        id: native
-        continue-on-error: true
-        env:
-          PULSE_NATIVE_WAIT_DIAGNOSTIC: "1"
-        working-directory: frontend
-        run: >-
-          npx playwright test --config=playwright.cross-browser.config.ts
-          pulse-concepts-pilot.spec.ts --project=webkit --workers=1
-          --repeat-each=10 --retries=0 --grep 'full Pulse completion motion'
-      - name: Build idempotent viewport writes
-        run: |
-          git show HEAD^:frontend/src/shared/telegram/layout.ts > frontend/src/shared/telegram/layout.ts
-          cd frontend
-          npx vite build
-      - name: Measure event-driven timing with idempotent viewport writes
-        id: combined
-        continue-on-error: true
-        env:
-          PULSE_NATIVE_WAIT_DIAGNOSTIC: "1"
-        working-directory: frontend
-        run: >-
-          npx playwright test --config=playwright.cross-browser.config.ts
-          pulse-concepts-pilot.spec.ts --project=webkit --workers=1
-          --repeat-each=10 --retries=0 --grep 'full Pulse completion motion'
-      - name: Preserve comparison outcomes
-        if: always() && steps.baseline.outcome != '' && steps.native.outcome != '' && steps.combined.outcome != ''
-        env:
-          BASELINE_RESULT: ${{ steps.baseline.outcome }}
-          NATIVE_RESULT: ${{ steps.native.outcome }}
-          COMBINED_RESULT: ${{ steps.combined.outcome }}
-        run: |
-          echo "baseline=$BASELINE_RESULT native=$NATIVE_RESULT combined=$COMBINED_RESULT"
-          test "$COMBINED_RESULT" = success
+          --repeat-each=12 --retries=0 --grep 'full Pulse completion motion'
