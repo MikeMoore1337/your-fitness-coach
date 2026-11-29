@@ -64,15 +64,37 @@ jobs:
       - name: Install pinned WebKit
         working-directory: frontend
         run: npx playwright install --with-deps webkit
-      - name: Build frontend and enable temporary WebKit profiler
+      - name: Build baseline theme
         run: |
+          git show HEAD^:frontend/src/shared/theme.ts > frontend/src/shared/theme.ts
           cd frontend
           npx vite build
-          cd ..
-          node scripts/diagnose_webkit_profile.cjs
-      - name: Profile original completion transition
+      - name: Measure baseline Landing and login
+        id: baseline
+        continue-on-error: true
         working-directory: frontend
         run: >-
           npx playwright test --config=playwright.cross-browser.config.ts
-          pulse-concepts-pilot.spec.ts --project=webkit --workers=1
-          --repeat-each=3 --retries=0 --grep 'full Pulse completion motion'
+          performance-hardening.spec.ts --project=webkit --workers=1
+          --repeat-each=6 --retries=0 --grep 'Landing and login keep public/auth initial work bounded'
+      - name: Build idempotent theme application
+        run: |
+          git show HEAD:frontend/src/shared/theme.ts > frontend/src/shared/theme.ts
+          cd frontend
+          npx vite build
+      - name: Measure idempotent Landing and login
+        id: candidate
+        continue-on-error: true
+        working-directory: frontend
+        run: >-
+          npx playwright test --config=playwright.cross-browser.config.ts
+          performance-hardening.spec.ts --project=webkit --workers=1
+          --repeat-each=6 --retries=0 --grep 'Landing and login keep public/auth initial work bounded'
+      - name: Preserve candidate test result
+        if: always() && steps.baseline.outcome != '' && steps.candidate.outcome != ''
+        env:
+          BASELINE_RESULT: ${{ steps.baseline.outcome }}
+          CANDIDATE_RESULT: ${{ steps.candidate.outcome }}
+        run: |
+          echo "baseline=$BASELINE_RESULT candidate=$CANDIDATE_RESULT"
+          test "$CANDIDATE_RESULT" = success
