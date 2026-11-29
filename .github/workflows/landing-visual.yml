@@ -18,6 +18,7 @@ jobs:
     concurrency:
       group: yfc-1545-report-queue-diagnostic
       cancel-in-progress: false
+      queue: max
     steps:
       - name: Occupy or inspect diagnostic slot
         env:
