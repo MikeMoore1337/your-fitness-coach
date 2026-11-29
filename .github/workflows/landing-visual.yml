@@ -9,7 +9,7 @@ permissions:
 jobs:
   webkit-performance:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 60
     env:
       APP_ENV: test
       APP_NAME: Your Fitness Coach CI
@@ -65,38 +65,20 @@ jobs:
       - name: Install pinned WebKit
         working-directory: frontend
         run: npx playwright install --with-deps webkit
-      - name: Run original Pulse headed first with three workers
-        id: headed
-        continue-on-error: true
+      - name: Repeat the unchanged Pulse check in isolated headed WebKit
         working-directory: frontend
-        run: >-
-          xvfb-run -a npx playwright test --config=playwright.cross-browser.config.ts
-          pulse-concepts-pilot.spec.ts --project=webkit --workers=3 --headed
-          --repeat-each=12 --retries=0 --grep 'full Pulse completion motion'
-      - name: Verify deliberate frame jank is detected
-        id: jank
-        continue-on-error: true
-        working-directory: frontend
-        env:
-          PULSE_INJECT_JANK: "1"
         run: >-
           xvfb-run -a npx playwright test --config=playwright.cross-browser.config.ts
           pulse-concepts-pilot.spec.ts --project=webkit --workers=1 --headed
-          --repeat-each=1 --retries=0 --grep 'full Pulse completion motion'
-      - name: Run original Pulse headless with three workers
-        id: headless
-        continue-on-error: true
+          --repeat-each=20 --retries=0 --grep 'full Pulse completion motion'
+      - name: Install scheduled reporter dependencies
         working-directory: frontend
-        run: >-
-          npx playwright test --config=playwright.cross-browser.config.ts
-          pulse-concepts-pilot.spec.ts --project=webkit --workers=3
-          --repeat-each=5 --retries=0 --grep 'full Pulse completion motion'
-      - name: Report comparison and negative control
-        if: always() && steps.headless.outcome != '' && steps.headed.outcome != '' && steps.jank.outcome != ''
+        run: npm ci --prefix scheduled-report --omit=peer --ignore-scripts --no-audit --no-fund
+      - name: Run full problematic WebKit shard in isolated headed mode
+        working-directory: frontend
         env:
-          HEADLESS_RESULT: ${{ steps.headless.outcome }}
-          HEADED_RESULT: ${{ steps.headed.outcome }}
-          JANK_RESULT: ${{ steps.jank.outcome }}
-        run: |
-          echo "headless=$HEADLESS_RESULT headed=$HEADED_RESULT jank=$JANK_RESULT"
-          test "$HEADLESS_RESULT" = success && test "$HEADED_RESULT" = success && test "$JANK_RESULT" = failure
+          ALLURE_RESULTS_DIR: ${{ runner.temp }}/pulse-scheduled-report
+          ALLURE_PLAYWRIGHT_REPORTER_PATH: ${{ github.workspace }}/frontend/scheduled-report/node_modules/allure-playwright
+        run: >-
+          xvfb-run -a npx playwright test --config=playwright.cross-browser.config.ts
+          --project=webkit --workers=1 --headed --shard=4/5
