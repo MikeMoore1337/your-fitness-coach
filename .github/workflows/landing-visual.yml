@@ -66,7 +66,8 @@ jobs:
         run: npx playwright install --with-deps webkit
       - name: Build original viewport focus handler
         run: |
-          git show HEAD^:frontend/src/shared/telegram/layout.ts > frontend/src/shared/telegram/layout.ts
+          git show HEAD^^:frontend/src/shared/telegram/layout.ts > frontend/src/shared/telegram/layout.ts
+          git show HEAD^:frontend/src/features/workouts/WorkoutCompletionSummary.tsx > frontend/src/features/workouts/WorkoutCompletionSummary.tsx
           cd frontend
           npx vite build
       - name: Measure original Pulse transition
@@ -80,6 +81,7 @@ jobs:
       - name: Build candidate viewport focus handler
         run: |
           git show HEAD:frontend/src/shared/telegram/layout.ts > frontend/src/shared/telegram/layout.ts
+          git show HEAD:frontend/src/features/workouts/WorkoutCompletionSummary.tsx > frontend/src/features/workouts/WorkoutCompletionSummary.tsx
           cd frontend
           npx vite build
       - name: Measure candidate Pulse transition
