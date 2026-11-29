@@ -469,98 +469,124 @@ async function captureEvidence(page: Page, label: string): Promise<void> {
   await page.screenshot({ path: resolve(evidenceDir, `${label}.png`), fullPage: false });
 }
 
-test('Task 284 visual evidence checkpoint covers the revised AI hierarchy and workspace geometry', async ({
-  browser,
-}) => {
+test.describe('Task 284 visual evidence checkpoint covers the revised AI hierarchy and workspace geometry', () => {
   const desktopViewport = { width: 1440, height: 900 };
-  const desktopContext = await browser.newContext({ viewport: desktopViewport });
-  const desktopPage = await desktopContext.newPage();
-  await openAiCoachSurface(desktopPage, 'light', desktopViewport);
-  const lightWorkspace = await openWorkspace(desktopPage);
-  await captureEvidence(desktopPage, 'task-284-A-desktop-light-ai-empty');
 
-  const lightInput = lightWorkspace.getByRole('textbox', { name: 'Сообщение AI Coach' });
-  await lightInput.fill('Как лучше восстановиться после тренировки?');
-  await lightWorkspace.getByRole('button', { name: 'Отправить' }).click();
-  await expect(
-    lightWorkspace.getByText('Проверенный ответ по материалам YFC.', { exact: false }),
-  ).toBeVisible();
-  await captureEvidence(desktopPage, 'task-284-B-desktop-light-ai-conversation');
-  await lightWorkspace.locator('.ai-coach-chat__composer').screenshot({
-    path: resolve(evidenceDir, 'task-284-E-composer-close-up.png'),
-  });
-  await desktopContext.close();
+  test('desktop light workspace and conversation', async ({ browser }) => {
+    const desktopContext = await browser.newContext({ viewport: desktopViewport });
+    const desktopPage = await desktopContext.newPage();
+    await openAiCoachSurface(desktopPage, 'light', desktopViewport);
+    const lightWorkspace = await openWorkspace(desktopPage);
+    await captureEvidence(desktopPage, 'task-284-A-desktop-light-ai-empty');
 
-  const darkContext = await browser.newContext({ viewport: desktopViewport });
-  const darkPage = await darkContext.newPage();
-  await openAiCoachSurface(darkPage, 'dark', desktopViewport);
-  const darkWorkspace = await openWorkspace(darkPage);
-  const darkInput = darkWorkspace.getByRole('textbox', { name: 'Сообщение AI Coach' });
-  await darkInput.fill('Как выбрать темп на тренировке?');
-  await darkWorkspace.getByRole('button', { name: 'Отправить' }).click();
-  await expect(
-    darkWorkspace.getByText('Проверенный ответ по материалам YFC.', { exact: false }),
-  ).toBeVisible();
-  await captureEvidence(darkPage, 'task-284-C-desktop-dark-ai-conversation');
-  await darkContext.close();
-
-  const mobileViewport = { width: 390, height: 844 };
-  const mobileContext = await browser.newContext({ viewport: mobileViewport, hasTouch: true });
-  const mobilePage = await mobileContext.newPage();
-  await openAiCoachSurface(mobilePage, 'dark', mobileViewport, true, true);
-  const mobileWorkspace = mobilePage.getByTestId('ai-coach-workspace');
-  await expect(mobileWorkspace).toBeVisible();
-  await expect(mobileWorkspace.getByRole('textbox', { name: 'Сообщение AI Coach' })).toBeVisible();
-  await expect(mobileWorkspace).toBeFocused();
-  await expect(mobileWorkspace.getByRole('button', { name: 'Закрыть AI Coach' })).not.toBeFocused();
-  await captureEvidence(mobilePage, 'task-284-D-mobile-390-dark-tma-ai-open');
-  await mobileContext.close();
-
-  const contextualContext = await browser.newContext({ viewport: { width: 1280, height: 900 } });
-  const contextualPage = await contextualContext.newPage();
-  await contextualPage.addInitScript(() => {
-    localStorage.setItem('app-theme', 'light');
-  });
-  await installPlatformApi(contextualPage, { browserSession: true, fixedDate: '2026-09-06' });
-  await installAiCoachApi(contextualPage);
-
-  await contextualPage.goto('/app?section=today');
-  await contextualPage.getByRole('button', { name: 'Посмотреть упражнения' }).click();
-  await contextualPage.getByTestId('ai-coach-contextual-entry-workout').screenshot({
-    path: resolve(evidenceDir, 'task-284-G-context-workout.png'),
-  });
-  await contextualPage
-    .getByTestId('ai-coach-contextual-entry-workout')
-    .getByRole('link', { name: 'Спросить про тренировку' })
-    .click();
-  const contextualWorkspace = contextualPage.getByTestId('ai-coach-workspace');
-  await expect(contextualWorkspace).toBeVisible();
-  await expect(
-    contextualWorkspace.getByRole('textbox', { name: 'Сообщение AI Coach' }),
-  ).toBeFocused();
-  await captureEvidence(contextualPage, 'task-284-H-desktop-1280-workout-contextual-reflow');
-  await contextualPage.getByRole('button', { name: 'Закрыть AI Coach' }).click();
-  await expect(contextualPage.getByTestId('ai-coach-workspace')).toHaveCount(0);
-
-  for (const surface of [
-    {
-      path: '/app?section=nutrition',
-      testId: 'ai-coach-contextual-entry-nutrition',
-      name: 'nutrition',
-    },
-    { path: '/app?section=programs', testId: 'ai-coach-contextual-entry-program', name: 'program' },
-    {
-      path: '/app?section=progress',
-      testId: 'ai-coach-contextual-entry-progress',
-      name: 'progress',
-    },
-  ]) {
-    await contextualPage.goto(surface.path);
-    await contextualPage.getByTestId(surface.testId).screenshot({
-      path: resolve(evidenceDir, `task-284-G-context-${surface.name}.png`),
+    const lightInput = lightWorkspace.getByRole('textbox', { name: 'Сообщение AI Coach' });
+    await lightInput.fill('Как лучше восстановиться после тренировки?');
+    await lightWorkspace.getByRole('button', { name: 'Отправить' }).click();
+    await expect(
+      lightWorkspace.getByText('Проверенный ответ по материалам YFC.', { exact: false }),
+    ).toBeVisible();
+    await captureEvidence(desktopPage, 'task-284-B-desktop-light-ai-conversation');
+    await lightWorkspace.locator('.ai-coach-chat__composer').screenshot({
+      path: resolve(evidenceDir, 'task-284-E-composer-close-up.png'),
     });
-  }
-  await contextualContext.close();
+    await desktopContext.close();
+  });
+
+  test('desktop dark conversation', async ({ browser }) => {
+    const darkContext = await browser.newContext({ viewport: desktopViewport });
+    const darkPage = await darkContext.newPage();
+    await openAiCoachSurface(darkPage, 'dark', desktopViewport);
+    const darkWorkspace = await openWorkspace(darkPage);
+    const darkInput = darkWorkspace.getByRole('textbox', { name: 'Сообщение AI Coach' });
+    await darkInput.fill('Как выбрать темп на тренировке?');
+    await darkWorkspace.getByRole('button', { name: 'Отправить' }).click();
+    await expect(
+      darkWorkspace.getByText('Проверенный ответ по материалам YFC.', { exact: false }),
+    ).toBeVisible();
+    await captureEvidence(darkPage, 'task-284-C-desktop-dark-ai-conversation');
+    await darkContext.close();
+  });
+
+  test('mobile dark TMA workspace', async ({ browser }) => {
+    const mobileViewport = { width: 390, height: 844 };
+    const mobileContext = await browser.newContext({ viewport: mobileViewport, hasTouch: true });
+    const mobilePage = await mobileContext.newPage();
+    await openAiCoachSurface(mobilePage, 'dark', mobileViewport, true, true);
+    const mobileWorkspace = mobilePage.getByTestId('ai-coach-workspace');
+    await expect(mobileWorkspace).toBeVisible();
+    await expect(
+      mobileWorkspace.getByRole('textbox', { name: 'Сообщение AI Coach' }),
+    ).toBeVisible();
+    await expect(mobileWorkspace).toBeFocused();
+    await expect(
+      mobileWorkspace.getByRole('button', { name: 'Закрыть AI Coach' }),
+    ).not.toBeFocused();
+    await captureEvidence(mobilePage, 'task-284-D-mobile-390-dark-tma-ai-open');
+    await mobileContext.close();
+  });
+
+  test.describe.serial('contextual entries', () => {
+    let contextualContext: BrowserContext;
+    let contextualPage: Page;
+    test.beforeAll(async ({ browser }) => {
+      mkdirSync(evidenceDir, { recursive: true });
+      contextualContext = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+      contextualPage = await contextualContext.newPage();
+      await contextualPage.addInitScript(() => {
+        localStorage.setItem('app-theme', 'light');
+      });
+      await installPlatformApi(contextualPage, { browserSession: true, fixedDate: '2026-09-06' });
+      await installAiCoachApi(contextualPage);
+    });
+    test.afterAll(async () => {
+      await contextualContext?.close();
+    });
+
+    test('workout entry and workspace', async () => {
+      await contextualPage.goto('/app?section=today');
+      await contextualPage.getByRole('button', { name: 'Посмотреть упражнения' }).click();
+      await contextualPage.getByTestId('ai-coach-contextual-entry-workout').screenshot({
+        path: resolve(evidenceDir, 'task-284-G-context-workout.png'),
+      });
+      await contextualPage
+        .getByTestId('ai-coach-contextual-entry-workout')
+        .getByRole('link', { name: 'Спросить про тренировку' })
+        .click();
+      const contextualWorkspace = contextualPage.getByTestId('ai-coach-workspace');
+      await expect(contextualWorkspace).toBeVisible();
+      await expect(
+        contextualWorkspace.getByRole('textbox', { name: 'Сообщение AI Coach' }),
+      ).toBeFocused();
+      await captureEvidence(contextualPage, 'task-284-H-desktop-1280-workout-contextual-reflow');
+      await contextualPage.getByRole('button', { name: 'Закрыть AI Coach' }).click();
+      await expect(contextualPage.getByTestId('ai-coach-workspace')).toHaveCount(0);
+    });
+
+    for (const surface of [
+      {
+        path: '/app?section=nutrition',
+        testId: 'ai-coach-contextual-entry-nutrition',
+        name: 'nutrition',
+      },
+      {
+        path: '/app?section=programs',
+        testId: 'ai-coach-contextual-entry-program',
+        name: 'program',
+      },
+      {
+        path: '/app?section=progress',
+        testId: 'ai-coach-contextual-entry-progress',
+        name: 'progress',
+      },
+    ]) {
+      test(`${surface.name} entry`, async () => {
+        await contextualPage.goto(surface.path);
+        await contextualPage.getByTestId(surface.testId).screenshot({
+          path: resolve(evidenceDir, `task-284-G-context-${surface.name}.png`),
+        });
+      });
+    }
+  });
 });
 
 test('Task 284 owner visual remediation keeps Profile rows aligned and dark selection readable', async ({
