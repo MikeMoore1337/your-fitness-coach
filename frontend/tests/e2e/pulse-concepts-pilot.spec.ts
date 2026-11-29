@@ -528,7 +528,23 @@ test('full Pulse completion motion exposes facts immediately and settles within 
   const sortedFrameGaps = [...lab.frameGaps].sort((left, right) => left - right);
   const p95FrameGap = sortedFrameGaps[Math.floor(sortedFrameGaps.length * 0.95)] ?? 0;
   const debug = await page.evaluate(() => (window as typeof window & { __pulseDebug?: unknown }).__pulseDebug);
-  console.log('PULSE_TIMELINE_DIAGNOSTIC', JSON.stringify({ p95: p95FrameGap, count: sortedFrameGaps.length, debug }));
+  const post = await page.evaluate(async () => {
+    const gaps: number[] = [];
+    let prior: number | null = null;
+    let active = true;
+    const frame = (time: number) => {
+      if (!active) return;
+      if (prior !== null) gaps.push(time - prior);
+      prior = time;
+      requestAnimationFrame(frame);
+    };
+    requestAnimationFrame(frame);
+    await new Promise<void>((resolve) => setTimeout(resolve, 1000));
+    active = false;
+    gaps.sort((a, b) => a - b);
+    return { count: gaps.length, p95: gaps[Math.floor(gaps.length * 0.95)] ?? null, max: gaps.at(-1) ?? null };
+  });
+  console.log('PULSE_TIMELINE_DIAGNOSTIC', JSON.stringify({ p95: p95FrameGap, count: sortedFrameGaps.length, debug, post }));
   expect(lab.longTasks).toEqual([]);
   expect(lab.cls).toBeLessThanOrEqual(0.01);
   expect(sortedFrameGaps.length).toBeGreaterThanOrEqual(10);

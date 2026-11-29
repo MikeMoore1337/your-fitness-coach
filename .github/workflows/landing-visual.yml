@@ -39,7 +39,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 3
+          fetch-depth: 4
       - uses: actions/setup-node@v4
         with:
           node-version: "24"
@@ -66,8 +66,8 @@ jobs:
         run: npx playwright install --with-deps webkit
       - name: Build original frontend
         run: |
-          git show HEAD^^:frontend/src/features/workouts/TodayWorkout.tsx > frontend/src/features/workouts/TodayWorkout.tsx
-          git show HEAD^:frontend/src/features/workouts/finishWorkoutRecovery.ts > frontend/src/features/workouts/finishWorkoutRecovery.ts
+          git show HEAD^^^:frontend/src/features/workouts/TodayWorkout.tsx > frontend/src/features/workouts/TodayWorkout.tsx
+          git show HEAD^^:frontend/src/features/workouts/finishWorkoutRecovery.ts > frontend/src/features/workouts/finishWorkoutRecovery.ts
           cd frontend
           npx vite build
       - name: Measure original history queries and frames
@@ -77,21 +77,21 @@ jobs:
         run: >-
           npx playwright test --config=playwright.cross-browser.config.ts
           pulse-concepts-pilot.spec.ts --project=webkit --workers=1
-          --repeat-each=10 --retries=0 --grep 'full Pulse completion motion'
-      - name: Build ordered completion reconciliation
+          --repeat-each=8 --retries=0 --grep 'full Pulse completion motion'
+      - name: Build deferred secondary refetch
         run: |
           git show HEAD:frontend/src/features/workouts/TodayWorkout.tsx > frontend/src/features/workouts/TodayWorkout.tsx
           git show HEAD:frontend/src/features/workouts/finishWorkoutRecovery.ts > frontend/src/features/workouts/finishWorkoutRecovery.ts
           cd frontend
           npx vite build
-      - name: Measure ordered completion queries and frames
+      - name: Measure deferred refetch and post-animation frames
         id: guarded
         continue-on-error: true
         working-directory: frontend
         run: >-
           npx playwright test --config=playwright.cross-browser.config.ts
           pulse-concepts-pilot.spec.ts --project=webkit --workers=1
-          --repeat-each=10 --retries=0 --grep 'full Pulse completion motion'
+          --repeat-each=8 --retries=0 --grep 'full Pulse completion motion'
       - name: Preserve guarded test result
         if: always() && steps.baseline.outcome != '' && steps.guarded.outcome != ''
         env:
