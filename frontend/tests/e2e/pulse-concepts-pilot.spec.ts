@@ -413,7 +413,7 @@ test('full Pulse completion motion exposes facts immediately and settles within 
     window.fetch = (...args) => {
       const input = args[0];
       const path = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url, location.href).pathname;
-      const label = path.endsWith('/finish') ? 'finish' : path.endsWith('/today') ? 'today' : path.includes('weekly-check-ins') ? 'weekly' : path.includes('set-history') ? 'history' : 'other';
+      const label = path.replace(/\/\d+(?=\/|$)/g, '/:id');
       if (lab.recording) debug.events.push(['fetch-start', performance.now(), label]);
       return originalFetch(...args).then((response) => {
         if (lab.recording) debug.events.push(['fetch-end', performance.now(), label]);
