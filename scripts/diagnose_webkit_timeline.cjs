@@ -11,7 +11,10 @@ const hook = `${needle}
           const data = record.data || {};
           const start = record.startTime ?? data.startTime;
           const end = record.endTime ?? data.endTime;
-          records.push({type: record.type, duration: typeof start === 'number' && typeof end === 'number' ? end - start : null, keys: Object.keys(data).filter(key => /time/i.test(key))});
+          const stack = (record.stackTrace || []).slice(0, 5).map(frame => ({name: frame.functionName, line: frame.lineNumber, column: frame.columnNumber}));
+          const detail = {};
+          for (const key of ['timerId', 'timeout', 'functionName', 'lineNumber', 'columnNumber']) if (data[key] !== undefined) detail[key] = data[key];
+          records.push({type: record.type, duration: typeof start === 'number' && typeof end === 'number' ? end - start : null, keys: Object.keys(data).filter(key => /time/i.test(key)), detail, stack});
           for (const child of record.children || []) collect(child);
         };
         session2.on('Timeline.eventRecorded', ({record}) => collect(record));
@@ -30,6 +33,7 @@ const hook = `${needle}
               if (item.duration !== null) { group.total += item.duration; group.max = Math.max(group.max, item.duration); }
             }
             console.log('PULSE_WEBKIT_TIMELINE', JSON.stringify(groups));
+            console.log('PULSE_WEBKIT_SLOW_EVENTS', JSON.stringify(records.filter(item => item.duration !== null && item.duration >= 0.005).sort((a, b) => b.duration - a.duration).slice(0, 24)));
           });
           profileQueue.catch((e) => console.log('PULSE_WEBKIT_TIMELINE_ERROR', e.message));
         });`;
