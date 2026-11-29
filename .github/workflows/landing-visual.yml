@@ -38,6 +38,8 @@ jobs:
           --health-retries 10
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
       - uses: actions/setup-node@v4
         with:
           node-version: "24"
@@ -59,15 +61,40 @@ jobs:
       - name: Install locked frontend dependencies
         working-directory: frontend
         run: npm ci
-      - name: Build frontend preview
-        working-directory: frontend
-        run: npx vite build --sourcemap
       - name: Install pinned WebKit
         working-directory: frontend
-        run: npx playwright install --with-deps chromium
-      - name: Compare transition, idle, and replay frame delivery
+        run: npx playwright install --with-deps webkit
+      - name: Build original frontend
+        run: |
+          git show HEAD^:frontend/src/shared/telegram/layout.ts > frontend/src/shared/telegram/layout.ts
+          cd frontend
+          npx vite build
+      - name: Measure original viewport writes
+        id: baseline
+        continue-on-error: true
         working-directory: frontend
         run: >-
           npx playwright test --config=playwright.cross-browser.config.ts
-          pulse-concepts-pilot.spec.ts --project=chromium --workers=1
-          --repeat-each=3 --retries=0 --grep 'full Pulse completion motion'
+          pulse-concepts-pilot.spec.ts --project=webkit --workers=1
+          --repeat-each=12 --retries=0 --grep 'full Pulse completion motion'
+      - name: Build idempotent viewport writes
+        run: |
+          git show HEAD:frontend/src/shared/telegram/layout.ts > frontend/src/shared/telegram/layout.ts
+          cd frontend
+          npx vite build
+      - name: Measure idempotent viewport writes
+        id: optimized
+        continue-on-error: true
+        working-directory: frontend
+        run: >-
+          npx playwright test --config=playwright.cross-browser.config.ts
+          pulse-concepts-pilot.spec.ts --project=webkit --workers=1
+          --repeat-each=12 --retries=0 --grep 'full Pulse completion motion'
+      - name: Preserve optimized test result
+        if: always() && steps.baseline.outcome != '' && steps.optimized.outcome != ''
+        env:
+          BASELINE_RESULT: ${{ steps.baseline.outcome }}
+          OPTIMIZED_RESULT: ${{ steps.optimized.outcome }}
+        run: |
+          echo "baseline=$BASELINE_RESULT optimized=$OPTIMIZED_RESULT"
+          test "$OPTIMIZED_RESULT" = success

@@ -90,11 +90,19 @@ export function applyMobileViewportSnapshot(
   telegram: TelegramWebApp | null,
 ): void {
   const root = document.documentElement;
-  root.dataset.yfcViewportActive = String(snapshot.active);
-  root.dataset.yfcLayoutSurface = telegram?.initData ? 'telegram' : 'browser';
-  root.style.setProperty('--yfc-viewport-height', `${snapshot.viewportHeight}px`);
-  root.style.setProperty('--yfc-viewport-stable-height', `${snapshot.viewportStableHeight}px`);
-  root.style.setProperty(
+  const setData = (key: string, value: string) => {
+    if (root.dataset[key] !== value) root.dataset[key] = value;
+  };
+  const setStyle = (key: string, value: string) => {
+    if (root.style.getPropertyValue(key) !== value || root.style.getPropertyPriority(key)) {
+      root.style.setProperty(key, value);
+    }
+  };
+  setData('yfcViewportActive', String(snapshot.active));
+  setData('yfcLayoutSurface', telegram?.initData ? 'telegram' : 'browser');
+  setStyle('--yfc-viewport-height', `${snapshot.viewportHeight}px`);
+  setStyle('--yfc-viewport-stable-height', `${snapshot.viewportStableHeight}px`);
+  setStyle(
     '--yfc-viewport-bottom',
     String(
       Math.max(
@@ -103,21 +111,21 @@ export function applyMobileViewportSnapshot(
       ),
     ) + 'px',
   );
-  root.style.setProperty(
+  setStyle(
     '--yfc-visual-viewport-offset-top',
     String(snapshot.viewportOffsetTop) + 'px',
   );
-  root.style.setProperty(
+  setStyle(
     '--yfc-visual-viewport-offset-bottom',
     String(snapshot.viewportOffsetBottom) + 'px',
   );
 
   for (const side of SIDES) {
-    root.style.setProperty(`--yfc-tg-safe-${side}`, `${snapshot.safeArea[side]}px`);
-    root.style.setProperty(`--yfc-tg-content-safe-${side}`, `${snapshot.contentSafeArea[side]}px`);
+    setStyle(`--yfc-tg-safe-${side}`, `${snapshot.safeArea[side]}px`);
+    setStyle(`--yfc-tg-content-safe-${side}`, `${snapshot.contentSafeArea[side]}px`);
   }
 
-  root.dataset.yfcKeyboard = editableTarget(document.activeElement) ? 'visible' : 'hidden';
+  setData('yfcKeyboard', editableTarget(document.activeElement) ? 'visible' : 'hidden');
 }
 
 export function installMobileLayoutAdapter(telegram: TelegramWebApp | null): () => void {
@@ -152,7 +160,9 @@ export function installMobileLayoutAdapter(telegram: TelegramWebApp | null): () 
       workoutKeyboardClosing,
     );
     // Keep the dock out of the pointer path until the input-blurring click completes.
-    if (keepDockHidden) document.documentElement.dataset.yfcKeyboard = 'visible';
+    if (keepDockHidden && document.documentElement.dataset.yfcKeyboard !== 'visible') {
+      document.documentElement.dataset.yfcKeyboard = 'visible';
+    }
     if (previousActive === false && snapshot.active) {
       window.dispatchEvent(new Event(YFC_PLATFORM_ACTIVATED_EVENT));
     }
