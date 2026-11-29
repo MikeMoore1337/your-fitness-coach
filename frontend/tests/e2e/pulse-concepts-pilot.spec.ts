@@ -446,9 +446,40 @@ test('full Pulse completion motion exposes facts immediately and settles within 
     lab.frameGaps = [];
     lab.longTasks = [];
     lab.recording = true;
-    console.log("PULSE_PROFILE_START");
   });
+  if (process.env.PULSE_QUIET_DIAGNOSTIC === '1') {
+    await page.evaluate(() => {
+      const lab = (window as PulseLabWindow).__pulseLab!;
+      let phaseObserver: MutationObserver | null = null;
+      const findCompletion = new MutationObserver(() => {
+        const node = document.querySelector<HTMLElement>('.workout-completion');
+        if (!node || node.dataset.motionPhase !== 'enter') return;
+        findCompletion.disconnect();
+        phaseObserver = new MutationObserver(() => {
+          if (node.dataset.motionPhase === 'idle') {
+            lab.recording = false;
+            phaseObserver?.disconnect();
+          }
+        });
+        phaseObserver.observe(node, { attributes: true, attributeFilter: ['data-motion-phase'] });
+      });
+      findCompletion.observe(document.documentElement, { childList: true, subtree: true });
+    });
+  }
   await page.getByRole('button', { name: 'Завершить тренировку' }).click();
+  if (process.env.PULSE_QUIET_DIAGNOSTIC === '1') {
+    await page.waitForTimeout(1500);
+    const lab = await page.evaluate(() => (window as PulseLabWindow).__pulseLab!);
+    const sorted = [...lab.frameGaps].sort((a, b) => a - b);
+    const p95 = sorted[Math.floor(sorted.length * 0.95)] ?? 0;
+    console.log('PULSE_QUIET_SAMPLE', JSON.stringify({ count: sorted.length, p95, recording: lab.recording }));
+    expect(lab.recording).toBe(false);
+    expect(lab.longTasks).toEqual([]);
+    expect(lab.cls).toBeLessThanOrEqual(0.01);
+    expect(sorted.length).toBeGreaterThanOrEqual(10);
+    expect(p95).toBeLessThanOrEqual(34);
+    return;
+  }
 
   const completion = page.locator('.workout-completion');
   await expect(completion).toHaveAttribute('data-motion-phase', 'enter');
@@ -480,7 +511,6 @@ test('full Pulse completion motion exposes facts immediately and settles within 
   await expect(completion).toHaveAttribute('data-motion-phase', 'idle', { timeout: 2_000 });
   await page.evaluate(() => {
     (window as PulseLabWindow).__pulseLab!.recording = false;
-    console.log("PULSE_PROFILE_STOP");
   });
   const lab = await page.evaluate(() => (window as PulseLabWindow).__pulseLab!);
   const sortedFrameGaps = [...lab.frameGaps].sort((left, right) => left - right);
