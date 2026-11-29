@@ -14,8 +14,6 @@ interface PulseLabState {
   frameGaps: number[];
   longTasks: number[];
   recording: boolean;
-  frames: Array<[number, number]>;
-  events: Array<[string, number, string]>;
 }
 
 type PulseLabWindow = typeof window & {
@@ -405,28 +403,7 @@ test('full Pulse completion motion exposes facts immediately and settles within 
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.addInitScript(() => {
-    const lab: PulseLabState = {
-      cls: 0,
-      frameGaps: [],
-      longTasks: [],
-      recording: false,
-      frames: [],
-      events: [],
-    };
-    for (const kind of ['pointerdown', 'pointerup', 'click', 'focusin', 'scroll']) {
-      document.addEventListener(
-        kind,
-        (event) => {
-          if (lab.recording)
-            lab.events.push([
-              kind,
-              performance.now(),
-              (event.target as HTMLElement | null)?.tagName ?? 'document',
-            ]);
-        },
-        true,
-      );
-    }
+    const lab: PulseLabState = { cls: 0, frameGaps: [], longTasks: [], recording: false };
     (window as PulseLabWindow).__pulseLab = lab;
     new PerformanceObserver((list) => {
       for (const entry of list.getEntries()) {
@@ -445,10 +422,7 @@ test('full Pulse completion motion exposes facts immediately and settles within 
         requestAnimationFrame(frame);
         return;
       }
-      if (previous != null) {
-        lab.frameGaps.push(timestamp - previous);
-        lab.frames.push([timestamp, timestamp - previous]);
-      }
+      if (previous != null) lab.frameGaps.push(timestamp - previous);
       previous = timestamp;
       requestAnimationFrame(frame);
     };
@@ -466,121 +440,25 @@ test('full Pulse completion motion exposes facts immediately and settles within 
     page.getByRole('button', { name: 'Завершить: Приседания, подход 1' }).click(),
   ]);
   await expect(page.getByText('Синхронизировано')).toBeVisible();
-  const idleLab = await page.evaluate(async () => {
-    const lab = (window as PulseLabWindow).__pulseLab!;
-    lab.frameGaps = [];
-    lab.frames = [];
-    lab.events = [];
-    lab.recording = true;
-    await new Promise<void>((resolve) => window.setTimeout(resolve, 700));
-    lab.recording = false;
-    return { gaps: lab.frameGaps };
-  });
-  const idleSorted = [...idleLab.gaps].sort((left, right) => left - right);
-  console.log(
-    'PULSE_IDLE_DIAGNOSTIC',
-    JSON.stringify({
-      count: idleSorted.length,
-      p95: idleSorted[Math.floor(idleSorted.length * 0.95)] ?? null,
-    }),
-  );
-  await page.evaluate(
-    () =>
-      new Promise<void>((resolve) =>
-        requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
-      ),
-  );
-  if (process.env.PULSE_DIAGNOSTIC_VARIANT === 'composited') {
-    await page.addStyleTag({
-      content:
-        '.workout-completion > :not(.workout-completion__immediate-actions), .workout-completion__facts > div { will-change: transform, opacity; backface-visibility: hidden; }',
-    });
-  } else if (process.env.PULSE_DIAGNOSTIC_VARIANT === 'composited-auto') {
-    await page.addStyleTag({
-      content:
-        '.workout-completion > :not(.workout-completion__immediate-actions), .workout-completion__facts > div { will-change: transform, opacity; backface-visibility: hidden; } .workout-completion > :not(.workout-completion__hero):not(.workout-completion__facts):not(.workout-completion__immediate-actions) { content-visibility: auto; contain-intrinsic-size: auto 200px; }',
-    });
-  } else if (process.env.PULSE_DIAGNOSTIC_VARIANT === 'content-auto') {
-    await page.addStyleTag({
-      content:
-        '.workout-completion > :not(.workout-completion__hero):not(.workout-completion__facts):not(.workout-completion__immediate-actions) { content-visibility: auto; contain-intrinsic-size: auto 200px; }',
-    });
-  } else if (process.env.PULSE_DIAGNOSTIC_VARIANT === 'minimal') {
-    await page.addStyleTag({
-      content:
-        '.workout-completion > :not(.workout-completion__hero):not(.workout-completion__facts):not(.workout-completion__immediate-actions) { display: none !important; }',
-    });
-  } else if (process.env.PULSE_DIAGNOSTIC_VARIANT === 'paused') {
-    await page.addStyleTag({
-      content:
-        ".workout-completion[data-motion-phase='enter'], .workout-completion[data-motion-phase='enter'] * { animation-play-state: paused !important; }",
-    });
-  } else if (process.env.PULSE_DIAGNOSTIC_VARIANT === 'surface') {
-    await page.addStyleTag({
-      content:
-        ".workout-completion[data-motion-phase='enter'] > :not(.workout-completion__immediate-actions) { animation: none !important; }",
-    });
-  } else if (process.env.PULSE_DIAGNOSTIC_VARIANT === 'facts') {
-    await page.addStyleTag({
-      content:
-        ".workout-completion[data-motion-phase='enter'] .workout-completion__facts > div { animation: none !important; }",
-    });
-  }
   await page.evaluate(() => {
     const lab = (window as PulseLabWindow).__pulseLab!;
     lab.cls = 0;
     lab.frameGaps = [];
     lab.longTasks = [];
-    lab.frames = [];
-    lab.events = [];
     lab.recording = true;
   });
   await page.getByRole('button', { name: 'Завершить тренировку' }).click();
 
   const completion = page.locator('.workout-completion');
   await expect(completion).toHaveAttribute('data-motion-phase', 'enter');
-  if (process.env.PULSE_DIAGNOSTIC_VARIANT === 'quiet') {
-    await expect(completion).toHaveAttribute('data-motion-phase', 'idle', { timeout: 2_000 });
-    await page.evaluate(() => {
-      (window as PulseLabWindow).__pulseLab!.recording = false;
-    });
-    const lab = await page.evaluate(() => (window as PulseLabWindow).__pulseLab!);
-    const sorted = [...lab.frameGaps].sort((left, right) => left - right);
-    const p95 = sorted[Math.floor(sorted.length * 0.95)] ?? 0;
-    console.log(
-      'PULSE_EVENT_DIAGNOSTIC',
-      JSON.stringify({
-        variant: 'quiet',
-        p95,
-        frames: lab.frames,
-        events: lab.events,
-        longTasks: lab.longTasks,
-      }),
-    );
-    expect(p95).toBeLessThanOrEqual(34);
-    return;
-  }
-  const durationProbe = () =>
-    completion.evaluate((element) =>
-      element
-        .getAnimations({ subtree: true })
-        .map((animation) => Number(animation.effect?.getTiming().duration ?? 0)),
-    );
-  let durations: number[];
-  if (process.env.PULSE_DIAGNOSTIC_VARIANT === 'parallel') {
-    const results = await Promise.all([
-      expect(page.getByRole('heading', { name: 'Тренировка завершена' })).toBeVisible(),
-      expect(page.getByText('1 ч')).toBeVisible(),
-      expect(page.getByText('1', { exact: true }).first()).toBeVisible(),
-      durationProbe(),
-    ]);
-    durations = results[3];
-  } else {
-    await expect(page.getByRole('heading', { name: 'Тренировка завершена' })).toBeVisible();
-    await expect(page.getByText('1 ч')).toBeVisible();
-    await expect(page.getByText('1', { exact: true }).first()).toBeVisible();
-    durations = await durationProbe();
-  }
+  await expect(page.getByRole('heading', { name: 'Тренировка завершена' })).toBeVisible();
+  await expect(page.getByText('1 ч')).toBeVisible();
+  await expect(page.getByText('1', { exact: true }).first()).toBeVisible();
+  const durations = await completion.evaluate((element) =>
+    element
+      .getAnimations({ subtree: true })
+      .map((animation) => Number(animation.effect?.getTiming().duration ?? 0)),
+  );
   expect(durations.length).toBeGreaterThanOrEqual(3);
   expect(Math.max(...durations)).toBeLessThanOrEqual(760);
 
@@ -607,16 +485,6 @@ test('full Pulse completion motion exposes facts immediately and settles within 
   const p95FrameGap = sortedFrameGaps[Math.floor(sortedFrameGaps.length * 0.95)] ?? 0;
   expect(lab.longTasks).toEqual([]);
   expect(lab.cls).toBeLessThanOrEqual(0.01);
-  console.log(
-    'PULSE_EVENT_DIAGNOSTIC',
-    JSON.stringify({
-      variant: process.env.PULSE_DIAGNOSTIC_VARIANT ?? 'baseline',
-      p95: p95FrameGap,
-      frames: lab.frames,
-      events: lab.events,
-      longTasks: lab.longTasks,
-    }),
-  );
   expect(p95FrameGap).toBeLessThanOrEqual(34);
   await expect(completion.locator('.ui-semantic-artwork')).toHaveCount(0);
   await expect(completion.locator('.workout-completion__hero')).toHaveCSS(
