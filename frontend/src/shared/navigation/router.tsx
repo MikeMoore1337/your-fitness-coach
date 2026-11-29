@@ -65,14 +65,21 @@ export function NavigationProvider({ children }: { children: React.ReactNode }) 
   }));
 
   useEffect(() => {
-    const onLocationChange = () =>
-      setLocation({
+    const onLocationChange = () => {
+      const next = {
         path: window.location.pathname,
         search: window.location.search,
         hash: window.location.hash,
-      });
+      };
+      setLocation((current) =>
+        current.path === next.path && current.search === next.search && current.hash === next.hash
+          ? current
+          : next,
+      );
+    };
     window.addEventListener('popstate', onLocationChange);
     window.addEventListener('hashchange', onLocationChange);
+    onLocationChange();
     return () => {
       window.removeEventListener('popstate', onLocationChange);
       window.removeEventListener('hashchange', onLocationChange);
