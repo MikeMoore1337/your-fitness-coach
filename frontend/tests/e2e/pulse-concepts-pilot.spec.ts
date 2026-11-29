@@ -485,6 +485,8 @@ test('full Pulse completion motion exposes facts immediately and settles within 
   const p95FrameGap = sortedFrameGaps[Math.floor(sortedFrameGaps.length * 0.95)] ?? 0;
   expect(lab.longTasks).toEqual([]);
   expect(lab.cls).toBeLessThanOrEqual(0.01);
+  console.log('PULSE_SAMPLE', JSON.stringify({ count: sortedFrameGaps.length, p95: p95FrameGap }));
+  expect(sortedFrameGaps.length).toBeGreaterThanOrEqual(10);
   expect(p95FrameGap).toBeLessThanOrEqual(34);
   await expect(completion.locator('.ui-semantic-artwork')).toHaveCount(0);
   await expect(completion.locator('.workout-completion__hero')).toHaveCSS(
