@@ -446,7 +446,6 @@ test('full Pulse completion motion exposes facts immediately and settles within 
     lab.frameGaps = [];
     lab.longTasks = [];
     lab.recording = true;
-    console.log("PULSE_PROFILE_START");
   });
   await page.getByRole('button', { name: 'Завершить тренировку' }).click();
 
@@ -480,7 +479,6 @@ test('full Pulse completion motion exposes facts immediately and settles within 
   await expect(completion).toHaveAttribute('data-motion-phase', 'idle', { timeout: 2_000 });
   await page.evaluate(() => {
     (window as PulseLabWindow).__pulseLab!.recording = false;
-    console.log("PULSE_PROFILE_STOP");
   });
   const lab = await page.evaluate(() => (window as PulseLabWindow).__pulseLab!);
   const sortedFrameGaps = [...lab.frameGaps].sort((left, right) => left - right);

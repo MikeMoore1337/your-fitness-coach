@@ -174,6 +174,16 @@ export function installMobileLayoutAdapter(telegram: TelegramWebApp | null): () 
     editablePointerInFlight = false;
     updateAfterFocus();
   };
+  const onFocusIn = () => {
+    if (
+      !editableTarget(document.activeElement) &&
+      document.documentElement.dataset.yfcKeyboard === 'hidden' &&
+      !editablePointerInFlight &&
+      !workoutKeyboardReduced
+    )
+      return;
+    update();
+  };
 
   update();
   LAYOUT_EVENTS.forEach((event) => telegram?.onEvent?.(event, update));
@@ -181,7 +191,7 @@ export function installMobileLayoutAdapter(telegram: TelegramWebApp | null): () 
   window.visualViewport?.addEventListener('scroll', update);
   window.addEventListener('resize', update);
   document.addEventListener('visibilitychange', update);
-  document.addEventListener('focusin', update);
+  document.addEventListener('focusin', onFocusIn);
   document.addEventListener('focusout', updateAfterFocus);
   document.addEventListener('pointerdown', onPointerDown, true);
   document.addEventListener('click', onPointerEnd, true);
@@ -195,7 +205,7 @@ export function installMobileLayoutAdapter(telegram: TelegramWebApp | null): () 
     window.visualViewport?.removeEventListener('scroll', update);
     window.removeEventListener('resize', update);
     document.removeEventListener('visibilitychange', update);
-    document.removeEventListener('focusin', update);
+    document.removeEventListener('focusin', onFocusIn);
     document.removeEventListener('focusout', updateAfterFocus);
     document.removeEventListener('pointerdown', onPointerDown, true);
     document.removeEventListener('click', onPointerEnd, true);
