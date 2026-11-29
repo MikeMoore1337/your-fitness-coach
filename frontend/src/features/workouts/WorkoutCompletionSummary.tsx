@@ -99,12 +99,6 @@ export function WorkoutCompletionSummary({
       document.visibilityState !== 'hidden' &&
       document.documentElement.dataset.yfcViewportActive !== 'false',
   );
-  const [secondaryReady, setSecondaryReady] = useState(!sportMotion);
-  useEffect(() => {
-    if (secondaryReady) return;
-    const frame = window.requestAnimationFrame(() => setSecondaryReady(true));
-    return () => window.cancelAnimationFrame(frame);
-  }, [secondaryReady]);
   const stopSportMotion = useCallback(() => {
     if (document.activeElement === skipRef.current) titleRef.current?.focus();
     setSportMotion(false);
@@ -218,182 +212,168 @@ export function WorkoutCompletionSummary({
         </button>
       </div>
 
-      {secondaryReady && (
-        <>
-          {!!summary?.exercises.length && (
-            <details className="workout-completion__results">
-              <summary className="yfc-disclosure-summary">
-                Записанные результаты
-                <DisclosureIcon />
-              </summary>
-              <ul>
-                {summary.exercises.map((exercise) => (
-                  <li key={exercise.workout_exercise_id}>
-                    <strong>{exercise.exercise_title}</strong>
-                    {exercise.metric_type === 'cardio' ? (
-                      <span>
-                        {[
-                          exercise.duration_minutes != null
-                            ? `${exercise.duration_minutes} мин`
-                            : null,
-                          exercise.distance_km != null
-                            ? formatDistance(exercise.distance_km)
-                            : null,
-                          exercise.average_heart_rate_bpm != null
-                            ? `средний пульс ${exercise.average_heart_rate_bpm}`
-                            : null,
-                          exercise.heart_rate_zone != null
-                            ? `зона ${exercise.heart_rate_zone}`
-                            : null,
-                        ]
-                          .filter(Boolean)
-                          .join(' · ')}
-                      </span>
-                    ) : (
-                      <span>
-                        {exercise.completed_sets}{' '}
-                        {plural(exercise.completed_sets, 'подход', 'подхода', 'подходов')}
-                        {exercise.reps_total != null ? ` · ${exercise.reps_total} повторов` : ''}
-                        {exercise.max_load_kg != null
-                          ? ` · вес до ${formatLoad(exercise.max_load_kg)}`
-                          : ''}
-                      </span>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            </details>
-          )}
+      {!!summary?.exercises.length && (
+        <details className="workout-completion__results">
+          <summary className="yfc-disclosure-summary">
+            Записанные результаты
+            <DisclosureIcon />
+          </summary>
+          <ul>
+            {summary.exercises.map((exercise) => (
+              <li key={exercise.workout_exercise_id}>
+                <strong>{exercise.exercise_title}</strong>
+                {exercise.metric_type === 'cardio' ? (
+                  <span>
+                    {[
+                      exercise.duration_minutes != null ? `${exercise.duration_minutes} мин` : null,
+                      exercise.distance_km != null ? formatDistance(exercise.distance_km) : null,
+                      exercise.average_heart_rate_bpm != null
+                        ? `средний пульс ${exercise.average_heart_rate_bpm}`
+                        : null,
+                      exercise.heart_rate_zone != null ? `зона ${exercise.heart_rate_zone}` : null,
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </span>
+                ) : (
+                  <span>
+                    {exercise.completed_sets}{' '}
+                    {plural(exercise.completed_sets, 'подход', 'подхода', 'подходов')}
+                    {exercise.reps_total != null ? ` · ${exercise.reps_total} повторов` : ''}
+                    {exercise.max_load_kg != null
+                      ? ` · вес до ${formatLoad(exercise.max_load_kg)}`
+                      : ''}
+                  </span>
+                )}
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
 
-          {!!summary?.personal_records.length && (
-            <section
-              className="workout-completion__records"
-              aria-labelledby="workout-records-title"
-            >
-              <span className="eyebrow">Личные результаты</span>
-              <h3 id="workout-records-title">Новый лучший результат</h3>
-              <ul>
-                {summary.personal_records.map((record) => (
-                  <li key={record.exercise_id}>
-                    <strong>{record.exercise_title}</strong>
-                    <span>
-                      {[
-                        record.kinds.includes('max_load') && record.max_load_kg != null
-                          ? `максимальный вес ${formatLoad(record.max_load_kg)}`
-                          : null,
-                        record.kinds.includes('best_set_volume') &&
-                        record.best_set_volume_kg != null
-                          ? `лучший подход ${formatLoad(record.best_set_volume_kg)} (вес × повторы)`
-                          : null,
-                      ]
-                        .filter(Boolean)
-                        .join(' · ')}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
+      {!!summary?.personal_records.length && (
+        <section className="workout-completion__records" aria-labelledby="workout-records-title">
+          <span className="eyebrow">Личные результаты</span>
+          <h3 id="workout-records-title">Новый лучший результат</h3>
+          <ul>
+            {summary.personal_records.map((record) => (
+              <li key={record.exercise_id}>
+                <strong>{record.exercise_title}</strong>
+                <span>
+                  {[
+                    record.kinds.includes('max_load') && record.max_load_kg != null
+                      ? `максимальный вес ${formatLoad(record.max_load_kg)}`
+                      : null,
+                    record.kinds.includes('best_set_volume') && record.best_set_volume_kg != null
+                      ? `лучший подход ${formatLoad(record.best_set_volume_kg)} (вес × повторы)`
+                      : null,
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
-          {readOnly && (
-            <p className="muted demo-capability-notice" role="status">
-              Обратная связь к результату доступна после входа.
+      {readOnly && (
+        <p className="muted demo-capability-notice" role="status">
+          Обратная связь к результату доступна после входа.
+        </p>
+      )}
+      <fieldset className="demo-capability-fieldset" disabled={readOnly}>
+        <form
+          className="workout-completion__feedback"
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (changed && !saveFeedback.isPending) saveFeedback.mutate();
+          }}
+        >
+          <fieldset>
+            <legend>
+              Как ощущалась тренировка? <span>Необязательно</span>
+            </legend>
+            <div className="workout-completion__feedback-options">
+              {feedbackOptions.map(([value, label]) => (
+                <button
+                  key={value}
+                  type="button"
+                  aria-pressed={feedback === value}
+                  data-yfc-choice="compact"
+                  onClick={() => updateFeedback(value)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </fieldset>
+          <label htmlFor={`workout-completion-note-${workout.id}`}>Заметка</label>
+          <textarea
+            id={`workout-completion-note-${workout.id}`}
+            value={note}
+            rows={3}
+            maxLength={NOTE_MAX_LENGTH}
+            placeholder="Что стоит учесть в следующий раз"
+            onChange={(event) => {
+              setNote(event.target.value);
+              saveFeedback.reset();
+            }}
+          />
+          <div className="workout-completion__feedback-footer">
+            <span aria-live="polite">
+              {saveFeedback.isSuccess && !changed
+                ? 'Обратная связь сохранена'
+                : `${note.length} из ${NOTE_MAX_LENGTH}`}
+            </span>
+            <Button type="submit" disabled={!changed || saveFeedback.isPending}>
+              {saveFeedback.isPending ? 'Сохраняем…' : 'Сохранить'}
+            </Button>
+          </div>
+          {saveFeedback.error && (
+            <p className="workout-completion__error" role="alert">
+              {(saveFeedback.error as Error).message} Введённый текст сохранён в форме.
             </p>
           )}
-          <fieldset className="demo-capability-fieldset" disabled={readOnly}>
-            <form
-              className="workout-completion__feedback"
-              onSubmit={(event) => {
-                event.preventDefault();
-                if (changed && !saveFeedback.isPending) saveFeedback.mutate();
-              }}
-            >
-              <fieldset>
-                <legend>
-                  Как ощущалась тренировка? <span>Необязательно</span>
-                </legend>
-                <div className="workout-completion__feedback-options">
-                  {feedbackOptions.map(([value, label]) => (
-                    <button
-                      key={value}
-                      type="button"
-                      aria-pressed={feedback === value}
-                      data-yfc-choice="compact"
-                      onClick={() => updateFeedback(value)}
-                    >
-                      {label}
-                    </button>
-                  ))}
-                </div>
-              </fieldset>
-              <label htmlFor={`workout-completion-note-${workout.id}`}>Заметка</label>
-              <textarea
-                id={`workout-completion-note-${workout.id}`}
-                value={note}
-                rows={3}
-                maxLength={NOTE_MAX_LENGTH}
-                placeholder="Что стоит учесть в следующий раз"
-                onChange={(event) => {
-                  setNote(event.target.value);
-                  saveFeedback.reset();
-                }}
-              />
-              <div className="workout-completion__feedback-footer">
-                <span aria-live="polite">
-                  {saveFeedback.isSuccess && !changed
-                    ? 'Обратная связь сохранена'
-                    : `${note.length} из ${NOTE_MAX_LENGTH}`}
-                </span>
-                <Button type="submit" disabled={!changed || saveFeedback.isPending}>
-                  {saveFeedback.isPending ? 'Сохраняем…' : 'Сохранить'}
-                </Button>
-              </div>
-              {saveFeedback.error && (
-                <p className="workout-completion__error" role="alert">
-                  {(saveFeedback.error as Error).message} Введённый текст сохранён в форме.
-                </p>
-              )}
-            </form>
-          </fieldset>
+        </form>
+      </fieldset>
 
-          <WorkoutFeedbackDisclosure
-            workoutId={workout.id}
-            workoutTitle={workout.title}
-            workoutDate={workout.scheduled_date}
-            exercises={workout.exercises.map((exercise) => ({
-              workoutExerciseId: exercise.id,
-              title: exercise.exercise_title,
-            }))}
-            viewer="client"
-          />
+      <WorkoutFeedbackDisclosure
+        workoutId={workout.id}
+        workoutTitle={workout.title}
+        workoutDate={workout.scheduled_date}
+        exercises={workout.exercises.map((exercise) => ({
+          workoutExerciseId: exercise.id,
+          title: exercise.exercise_title,
+        }))}
+        viewer="client"
+      />
 
-          <section className="workout-completion__next" aria-labelledby="workout-next-title">
-            <span className="eyebrow">Следующий шаг</span>
-            <h3 id="workout-next-title">План продолжается</h3>
-            <p>{nextWorkoutText(summary?.next_workout ?? null)}</p>
-            <div className="workout-completion__actions app-action-group">
-              {onReturnToday ? (
-                <Button type="button" onClick={onReturnToday}>
-                  Вернуться в Сегодня
-                </Button>
-              ) : (
-                <AppLink className="button-link" to="/app?section=today">
-                  Вернуться в Сегодня
-                </AppLink>
-              )}
-              <AppLink className="button-link secondary-link" to="/app?section=progress">
-                Посмотреть Прогресс
-              </AppLink>
-            </div>
-          </section>
+      <section className="workout-completion__next" aria-labelledby="workout-next-title">
+        <span className="eyebrow">Следующий шаг</span>
+        <h3 id="workout-next-title">План продолжается</h3>
+        <p>{nextWorkoutText(summary?.next_workout ?? null)}</p>
+        <div className="workout-completion__actions app-action-group">
+          {onReturnToday ? (
+            <Button type="button" onClick={onReturnToday}>
+              Вернуться в Сегодня
+            </Button>
+          ) : (
+            <AppLink className="button-link" to="/app?section=today">
+              Вернуться в Сегодня
+            </AppLink>
+          )}
+          <AppLink className="button-link secondary-link" to="/app?section=progress">
+            Посмотреть Прогресс
+          </AppLink>
+        </div>
+      </section>
 
-          <AiCoachContextualEntry
-            actionLabel="Разобрать с AI Coach"
-            context={{ surface: 'workout', resourceId: workout.id }}
-            entryPoint="workout"
-          />
-        </>
-      )}
+      <AiCoachContextualEntry
+        actionLabel="Разобрать с AI Coach"
+        context={{ surface: 'workout', resourceId: workout.id }}
+        entryPoint="workout"
+      />
     </section>
   );
 }

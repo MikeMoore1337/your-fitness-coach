@@ -405,6 +405,46 @@ test('full Pulse completion motion exposes facts immediately and settles within 
   await page.addInitScript(() => {
     const lab: PulseLabState = { cls: 0, frameGaps: [], longTasks: [], recording: false };
     (window as PulseLabWindow).__pulseLab = lab;
+    const debug: { frames: number[][]; ticks: number[][]; events: (string | number)[][] } = {
+      frames: [], ticks: [], events: [],
+    };
+    (window as typeof window & { __pulseDebug?: typeof debug }).__pulseDebug = debug;
+    const originalFetch = window.fetch;
+    window.fetch = (...args) => {
+      const input = args[0];
+      const path = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url, location.href).pathname;
+      const label = path.endsWith('/finish') ? 'finish' : path.endsWith('/today') ? 'today' : path.includes('weekly-check-ins') ? 'weekly' : path.includes('set-history') ? 'history' : 'other';
+      if (lab.recording) debug.events.push(['fetch-start', performance.now(), label]);
+      return originalFetch(...args).then((response) => {
+        if (lab.recording) debug.events.push(['fetch-end', performance.now(), label]);
+        return response;
+      });
+    };
+    for (const kind of ['pointerdown', 'click', 'focusin', 'scroll']) {
+      document.addEventListener(kind, (event) => {
+        if (lab.recording) debug.events.push([kind, performance.now(), (event.target as Element | null)?.tagName ?? 'document']);
+      }, true);
+    }
+    let lastTick = performance.now();
+    setInterval(() => {
+      const now = performance.now();
+      if (lab.recording && now - lastTick > 25) debug.ticks.push([now, now - lastTick]);
+      lastTick = now;
+    }, 10);
+    document.addEventListener('DOMContentLoaded', () => {
+      const observer = new MutationObserver((records) => {
+        if (!lab.recording) return;
+        for (const record of records) {
+          for (const node of record.addedNodes) {
+            if (!(node instanceof Element)) continue;
+            if (node.matches('.workout-completion') || node.querySelector('.workout-completion')) {
+              debug.events.push(['completion-added', performance.now()]);
+            }
+          }
+        }
+      });
+      observer.observe(document.documentElement, { childList: true, subtree: true });
+    }, { once: true });
     new PerformanceObserver((list) => {
       for (const entry of list.getEntries()) {
         if (!(entry as PerformanceEntry & { hadRecentInput?: boolean }).hadRecentInput) {
@@ -422,26 +462,16 @@ test('full Pulse completion motion exposes facts immediately and settles within 
         requestAnimationFrame(frame);
         return;
       }
-      if (previous != null) lab.frameGaps.push(timestamp - previous);
+      if (previous != null) {
+        const gap = timestamp - previous;
+        lab.frameGaps.push(gap);
+        if (gap > 30) debug.frames.push([timestamp, gap]);
+      }
       previous = timestamp;
       requestAnimationFrame(frame);
     };
     requestAnimationFrame(frame);
   });
-  if (process.env.PULSE_INSTANT_FOCUS_DIAGNOSTIC === '1') {
-    await page.addInitScript(() => {
-      document.addEventListener('DOMContentLoaded', () => {
-        document.documentElement.style.setProperty('scroll-behavior', 'auto', 'important');
-      }, { once: true });
-      const originalFocus = HTMLElement.prototype.focus;
-      HTMLElement.prototype.focus = function (options?: FocusOptions) {
-        if (this.id === 'workout-completion-title') {
-          originalFocus.call(this, { ...options, preventScroll: true });
-          window.scrollTo({ top: 0, behavior: 'instant' });
-        } else originalFocus.call(this, options);
-      };
-    });
-  }
   await installPlatformApi(page, { browserSession: true, workoutStatus: 'planned' });
   await page.goto('/app?section=today');
   await page.getByRole('button', { name: 'Начать тренировку' }).click();
@@ -497,9 +527,10 @@ test('full Pulse completion motion exposes facts immediately and settles within 
   const lab = await page.evaluate(() => (window as PulseLabWindow).__pulseLab!);
   const sortedFrameGaps = [...lab.frameGaps].sort((left, right) => left - right);
   const p95FrameGap = sortedFrameGaps[Math.floor(sortedFrameGaps.length * 0.95)] ?? 0;
+  const debug = await page.evaluate(() => (window as typeof window & { __pulseDebug?: unknown }).__pulseDebug);
+  console.log('PULSE_TIMELINE_DIAGNOSTIC', JSON.stringify({ p95: p95FrameGap, count: sortedFrameGaps.length, debug }));
   expect(lab.longTasks).toEqual([]);
   expect(lab.cls).toBeLessThanOrEqual(0.01);
-  console.log('PULSE_OS_SAMPLE', JSON.stringify({ count: sortedFrameGaps.length, p95: p95FrameGap }));
   expect(sortedFrameGaps.length).toBeGreaterThanOrEqual(10);
   expect(p95FrameGap).toBeLessThanOrEqual(34);
   await expect(completion.locator('.ui-semantic-artwork')).toHaveCount(0);
