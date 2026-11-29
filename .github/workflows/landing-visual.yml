@@ -65,9 +65,29 @@ jobs:
       - name: Install pinned WebKit
         working-directory: frontend
         run: npx playwright install --with-deps webkit
-      - name: Measure nonempty frame samples in headed WebKit
+      - name: Compare sequential visibility checks
+        id: sequential
+        continue-on-error: true
         working-directory: frontend
         run: >-
           xvfb-run -a npx playwright test --config=playwright.cross-browser.config.ts
           pulse-concepts-pilot.spec.ts --project=webkit --workers=1 --headed
           --repeat-each=10 --retries=0 --grep 'full Pulse completion motion'
+      - name: Compare parallel visibility checks
+        id: parallel
+        continue-on-error: true
+        working-directory: frontend
+        env:
+          PULSE_PARALLEL_DIAGNOSTIC: "1"
+        run: >-
+          xvfb-run -a npx playwright test --config=playwright.cross-browser.config.ts
+          pulse-concepts-pilot.spec.ts --project=webkit --workers=1 --headed
+          --repeat-each=20 --retries=0 --grep 'full Pulse completion motion'
+      - name: Preserve failures in comparison
+        if: always() && steps.sequential.outcome != '' && steps.parallel.outcome != ''
+        env:
+          SEQUENTIAL_RESULT: ${{ steps.sequential.outcome }}
+          PARALLEL_RESULT: ${{ steps.parallel.outcome }}
+        run: |
+          echo "sequential=$SEQUENTIAL_RESULT parallel=$PARALLEL_RESULT"
+          test "$SEQUENTIAL_RESULT" = success && test "$PARALLEL_RESULT" = success
