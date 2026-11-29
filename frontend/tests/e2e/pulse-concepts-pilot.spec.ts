@@ -466,7 +466,17 @@ test('full Pulse completion motion exposes facts immediately and settles within 
     page.getByRole('button', { name: 'Завершить: Приседания, подход 1' }).click(),
   ]);
   await expect(page.getByText('Синхронизировано')).toBeVisible();
-  if (process.env.PULSE_DIAGNOSTIC_VARIANT === 'content-auto') {
+  if (process.env.PULSE_DIAGNOSTIC_VARIANT === 'composited') {
+    await page.addStyleTag({
+      content:
+        '.workout-completion > :not(.workout-completion__immediate-actions), .workout-completion__facts > div { will-change: transform, opacity; backface-visibility: hidden; }',
+    });
+  } else if (process.env.PULSE_DIAGNOSTIC_VARIANT === 'composited-auto') {
+    await page.addStyleTag({
+      content:
+        '.workout-completion > :not(.workout-completion__immediate-actions), .workout-completion__facts > div { will-change: transform, opacity; backface-visibility: hidden; } .workout-completion > :not(.workout-completion__hero):not(.workout-completion__facts):not(.workout-completion__immediate-actions) { content-visibility: auto; contain-intrinsic-size: auto 200px; }',
+    });
+  } else if (process.env.PULSE_DIAGNOSTIC_VARIANT === 'content-auto') {
     await page.addStyleTag({
       content:
         '.workout-completion > :not(.workout-completion__hero):not(.workout-completion__facts):not(.workout-completion__immediate-actions) { content-visibility: auto; contain-intrinsic-size: auto 200px; }',
