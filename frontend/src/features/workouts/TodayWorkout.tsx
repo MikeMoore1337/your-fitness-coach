@@ -3260,7 +3260,6 @@ export function TodayWorkout({
   const historyEnabled = Boolean(
     user?.id &&
     workout.data &&
-    workout.data.status !== 'completed' &&
     online &&
     !workout.isFetching &&
     !workout.isError &&

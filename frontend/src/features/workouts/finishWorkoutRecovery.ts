@@ -7,12 +7,7 @@ export async function reconcileFinishedWorkout(
   clearLocalState: () => Promise<void>,
 ): Promise<void> {
   await clearLocalState();
-  await queryClient.cancelQueries({ queryKey: ['workout', 'today'], exact: true });
-  await queryClient.invalidateQueries({ queryKey: ['workout'], refetchType: 'none' });
-  await queryClient.invalidateQueries({ queryKey: ['weekly-check-ins'], refetchType: 'none' });
+  await queryClient.invalidateQueries({ queryKey: ['workout'] });
+  await queryClient.invalidateQueries({ queryKey: ['weekly-check-ins'] });
   queryClient.setQueryData(['workout', 'today'], completedWorkout);
-  window.setTimeout(() => {
-    void queryClient.refetchQueries({ queryKey: ['workout'], type: 'active' });
-    void queryClient.refetchQueries({ queryKey: ['weekly-check-ins'], type: 'active' });
-  }, 650);
 }
