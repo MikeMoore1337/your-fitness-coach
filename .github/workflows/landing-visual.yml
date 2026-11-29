@@ -65,28 +65,29 @@ jobs:
       - name: Install pinned WebKit
         working-directory: frontend
         run: npx playwright install --with-deps webkit
-      - name: Measure headed WebKit on default virtual screen
-        id: default
+      - name: Measure original recording boundary
+        id: original
         continue-on-error: true
         working-directory: frontend
         run: >-
           xvfb-run -a npx playwright test --config=playwright.cross-browser.config.ts
           pulse-concepts-pilot.spec.ts --project=webkit --workers=1 --headed
           --repeat-each=15 --retries=0 --grep 'full Pulse completion motion'
-      - name: Measure headed WebKit on viewport-sized virtual screen
-        id: small
+      - name: Measure from actual pointer input
+        id: pointer
         continue-on-error: true
         working-directory: frontend
-        run: >-
-          xvfb-run -a -s '-screen 0 800x1024x24 -nolisten tcp' npx playwright test
-          --config=playwright.cross-browser.config.ts pulse-concepts-pilot.spec.ts
-          --project=webkit --workers=1 --headed --repeat-each=15 --retries=0
-          --grep 'full Pulse completion motion'
-      - name: Preserve comparison failures
-        if: always() && steps.default.outcome != '' && steps.small.outcome != ''
         env:
-          DEFAULT_RESULT: ${{ steps.default.outcome }}
-          SMALL_RESULT: ${{ steps.small.outcome }}
+          PULSE_START_ON_INPUT: "1"
+        run: >-
+          xvfb-run -a npx playwright test --config=playwright.cross-browser.config.ts
+          pulse-concepts-pilot.spec.ts --project=webkit --workers=1 --headed
+          --repeat-each=15 --retries=0 --grep 'full Pulse completion motion'
+      - name: Preserve comparison failures
+        if: always() && steps.original.outcome != '' && steps.pointer.outcome != ''
+        env:
+          ORIGINAL_RESULT: ${{ steps.original.outcome }}
+          POINTER_RESULT: ${{ steps.pointer.outcome }}
         run: |
-          echo "default=$DEFAULT_RESULT small=$SMALL_RESULT"
-          test "$DEFAULT_RESULT" = success && test "$SMALL_RESULT" = success
+          echo "original=$ORIGINAL_RESULT pointer=$POINTER_RESULT"
+          test "$ORIGINAL_RESULT" = success && test "$POINTER_RESULT" = success

@@ -452,7 +452,16 @@ test('full Pulse completion motion exposes facts immediately and settles within 
     lab.longTasks = [];
     lab.recording = true;
   });
-  await page.getByRole('button', { name: 'Завершить тренировку' }).click();
+  const finishButton = page.getByRole('button', { name: 'Завершить тренировку' });
+  if (process.env.PULSE_START_ON_INPUT === '1') {
+    await finishButton.evaluate((button) => {
+      const lab = (window as PulseLabWindow).__pulseLab!;
+      lab.recording = false;
+      lab.frameGaps = [];
+      button.addEventListener('pointerdown', () => { lab.recording = true; }, { once: true });
+    });
+  }
+  await finishButton.click();
 
   const completion = page.locator('.workout-completion');
   await expect(completion).toHaveAttribute('data-motion-phase', 'enter');
