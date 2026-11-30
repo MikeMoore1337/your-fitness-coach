@@ -113,6 +113,23 @@ async function expectAppReady(page: Page): Promise<void> {
   await settlePage(page);
 }
 
+test('UI audit distinguishes offscreen fixed controls from visible clipping', async ({ page }) => {
+  await page.setContent(`
+    <div id="clip" style="position: absolute; top: -120px; height: 100px; width: 300px; overflow: hidden">
+      <button id="control" style="position: fixed; top: -50px; left: 10px; height: 40px">Control</button>
+    </div>
+  `);
+  const clipping = async () =>
+    (await collectUiAudit(page)).issues.filter((issue) => issue.code === 'UI-AUDIT-CLIPPING');
+  expect(await clipping()).toEqual([]);
+
+  await page.locator('#clip').evaluate((element) => (element.style.top = '-90px'));
+  await page.locator('#control').evaluate((element) => (element.style.top = '-15px'));
+  expect(await clipping()).toEqual(
+    expect.arrayContaining([expect.objectContaining({ selector: '#control' })]),
+  );
+});
+
 test('@ui-audit-pr fast high-signal gate covers public, app and shared shell geometry', async ({
   page,
 }, testInfo) => {
@@ -159,6 +176,8 @@ test('@ui-audit-pr fast high-signal gate covers public, app and shared shell geo
         theme,
         viewport,
       });
+      // Finish profile requests before navigating to the next public page.
+      await page.waitForLoadState('networkidle');
     }
   }
 

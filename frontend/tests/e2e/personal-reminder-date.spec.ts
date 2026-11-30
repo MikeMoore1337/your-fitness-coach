@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { installTelegramHarness } from './fixtures/mobile-tma';
 import { installPlatformApi } from './fixtures/platform-api';
+import { scrollIntoStablePosition } from './fixtures/stable-position';
 
 test.use({ serviceWorkers: 'block', timezoneId: 'UTC' });
 
@@ -71,7 +72,11 @@ for (const surface of surfaces) {
 
     await page.goto('/app?section=profile#profile-notifications');
     const personal = page.locator('.notification-personal');
-    await personal.locator(':scope > summary').click();
+    const summary = personal.locator(':scope > summary');
+    await summary.focus();
+    await expect(summary).toBeFocused();
+    await summary.press('Enter');
+    await expect(personal).toHaveAttribute('open', '');
     const title = personal.getByRole('textbox', { name: 'Заголовок', exact: true });
     const body = personal.getByRole('textbox', {
       name: 'Текст внутри приложения',
@@ -83,6 +88,7 @@ for (const surface of surfaces) {
     await title.fill('Проверка варианта B');
     await body.fill('Не менять введённое время');
     await date.fill('2026-10-10');
+    await scrollIntoStablePosition(create);
     await create.click();
 
     await expect(page.getByText(PAST_TODAY_MESSAGE, { exact: true })).toBeVisible();
@@ -92,6 +98,7 @@ for (const surface of surfaces) {
     expect(writes).toHaveLength(0);
 
     await date.fill('2026-10-11');
+    await scrollIntoStablePosition(create);
     await create.click();
     await expect.poll(() => writes.length).toBe(1);
     expect(writes[0]).toMatchObject({ scheduled_for: '2026-10-11T09:00:00' });

@@ -2159,38 +2159,36 @@ test('Progress has no decorative one-sided lime rails across themes and widths',
   }
 });
 
-test('all Progress views keep decorative lime edges out of informational surfaces', async ({
-  page,
-}) => {
-  const views = ['overview', 'body', 'training', 'nutrition', 'cardio', 'wellbeing', 'history'];
-  const viewLabels: Record<string, string> = {
-    overview: 'Обзор',
-    body: 'Тело',
-    training: 'Тренировки',
-    nutrition: 'Питание',
-    cardio: 'Кардио',
-    wellbeing: 'Самочувствие',
-    history: 'История',
-  };
-  const viewports = [
+for (const colorScheme of ['light', 'dark'] as const) {
+  for (const viewport of [
     { width: 320, height: 844 },
     { width: 393, height: 844 },
     { width: 1440, height: 1000 },
-  ];
+  ]) {
+    test(`all Progress views keep decorative lime edges out of informational surfaces: ${colorScheme} ${viewport.width}px`, async ({
+      page,
+    }) => {
+      const views = ['overview', 'body', 'training', 'nutrition', 'cardio', 'wellbeing', 'history'];
+      const viewLabels: Record<string, string> = {
+        overview: 'Обзор',
+        body: 'Тело',
+        training: 'Тренировки',
+        nutrition: 'Питание',
+        cardio: 'Кардио',
+        wellbeing: 'Самочувствие',
+        history: 'История',
+      };
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await mockProgress(page);
+      await page.goto('/app?section=progress');
+      await page.getByRole('button', { name: 'Клиент' }).click();
+      await page
+        .getByRole('navigation', { name: 'Основная навигация' })
+        .getByRole('link', { name: 'Прогресс' })
+        .click();
+      await expect(page.getByRole('heading', { name: 'Прогресс', exact: true })).toBeVisible();
 
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  await mockProgress(page);
-  await page.goto('/app?section=progress');
-  await page.getByRole('button', { name: 'Клиент' }).click();
-  await page
-    .getByRole('navigation', { name: 'Основная навигация' })
-    .getByRole('link', { name: 'Прогресс' })
-    .click();
-  await expect(page.getByRole('heading', { name: 'Прогресс', exact: true })).toBeVisible();
-
-  for (const colorScheme of ['light', 'dark'] as const) {
-    await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
-    for (const viewport of viewports) {
+      await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
       await page.setViewportSize(viewport);
       await page.goto('/app?section=progress&progress_view=overview');
       await expect(page.getByRole('heading', { name: 'Прогресс', exact: true })).toBeVisible();
@@ -2337,9 +2335,9 @@ test('all Progress views keep decorative lime edges out of informational surface
         expect(audit.violations, `${colorScheme}/${viewport.width}/${view}`).toEqual([]);
         expect(audit.unevenInfoFrames, `${colorScheme}/${viewport.width}/${view}`).toEqual([]);
       }
-    }
+    });
   }
-});
+}
 
 test('mobile Body keeps expanded surfaces separated and reachable above the dock', async ({
   page,
@@ -4051,37 +4049,39 @@ test('progress header keeps the title row separate from period and report contro
   await expect(page.locator('.progress-hero__download + .progress-hero__period')).toBeVisible();
 });
 
-test('progress header keeps expanded help and custom period in normal flow', async ({ page }) => {
-  test.setTimeout(120_000);
-  await page.addInitScript(() => localStorage.setItem('app-theme', 'light'));
-  await mockProgress(page);
-  await page.goto('/app?section=progress&progress_period=days_30');
-  await page.getByRole('button', { name: 'Клиент' }).click();
-  await expect(page.getByRole('heading', { name: 'Прогресс', exact: true })).toBeVisible();
+for (const width of [320, 360, 390, 393, 430, 1280, 1440, 1920, 2560]) {
+  test(`progress header keeps expanded help and custom period in normal flow: ${width}px`, async ({
+    page,
+  }) => {
+    test.setTimeout(120_000);
+    await page.addInitScript(() => localStorage.setItem('app-theme', 'light'));
+    await mockProgress(page);
+    await page.goto('/app?section=progress&progress_period=days_30');
+    await page.getByRole('button', { name: 'Клиент' }).click();
+    await expect(page.getByRole('heading', { name: 'Прогресс', exact: true })).toBeVisible();
 
-  const captureDirectory = CAPTURE_PROGRESS_865
-    ? resolve(
-        process.cwd(),
-        '..',
-        'docs',
-        'ux',
-        'final-issues-acceptance',
-        'evidence',
-        '865',
-        CAPTURE_PROGRESS_865,
-      )
-    : null;
+    const captureDirectory = CAPTURE_PROGRESS_865
+      ? resolve(
+          process.cwd(),
+          '..',
+          'docs',
+          'ux',
+          'final-issues-acceptance',
+          'evidence',
+          '865',
+          CAPTURE_PROGRESS_865,
+        )
+      : null;
 
-  for (const theme of ['light', 'dark'] as const) {
-    if (theme === 'dark') {
-      await page.evaluate(() => {
-        localStorage.setItem('app-theme', 'dark');
-        window.dispatchEvent(new CustomEvent('yfc-theme-preference-change'));
-      });
-    }
-    await expect(page.locator('html')).toHaveAttribute('data-color-scheme', theme);
+    for (const theme of ['light', 'dark'] as const) {
+      if (theme === 'dark') {
+        await page.evaluate(() => {
+          localStorage.setItem('app-theme', 'dark');
+          window.dispatchEvent(new CustomEvent('yfc-theme-preference-change'));
+        });
+      }
+      await expect(page.locator('html')).toHaveAttribute('data-color-scheme', theme);
 
-    for (const width of [320, 360, 390, 393, 430, 1280, 1440, 1920, 2560]) {
       await page.setViewportSize({ width, height: width < 500 ? 844 : 900 });
       const summary = page.locator('.progress-hero__help summary');
       const helpBody = page.locator('.progress-hero__help .contextual-help__body');
@@ -4307,8 +4307,8 @@ test('progress header keeps expanded help and custom period in normal flow', asy
       await period.getByRole('button', { name: 'Отмена' }).click();
       await expect(customForm).toBeHidden();
     }
-  }
-});
+  });
+}
 
 const ISSUE_873_CAPTURE_SECTIONS = [
   'overview',
