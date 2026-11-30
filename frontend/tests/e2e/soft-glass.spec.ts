@@ -19,6 +19,31 @@ for (const theme of ['light', 'dark'] as const) {
         browserSession: true,
         fixedDate: '2026-09-12',
       });
+      await page.route('**/api/v1/workouts/42/rest-sessions', async (route) => {
+        if (route.request().method() !== 'POST') return route.fallback();
+        const start = route.request().postDataJSON() as {
+          source_set_id: number;
+          started_at: string;
+          mutation_id: string;
+        };
+        await route.fulfill({
+          json: {
+            id: 1,
+            workout_id: 42,
+            source_set_id: start.source_set_id,
+            started_at: start.started_at,
+            ended_at: null,
+            planned_seconds: 90,
+            adjusted_seconds: 90,
+            measured_seconds: null,
+            status: 'running',
+            source: null,
+            quality: 'measured',
+            version: 1,
+            start_mutation_id: start.mutation_id,
+          },
+        });
+      });
       const errors: string[] = [];
       page.on('pageerror', (error) => errors.push(error.message));
 
@@ -133,8 +158,15 @@ for (const theme of ['light', 'dark'] as const) {
         path: testInfo.outputPath(`workout-${width}-${theme}.png`),
         fullPage: true,
       });
+      const restStarted = page.waitForResponse(
+        (response) =>
+          response.url().endsWith('/api/v1/workouts/42/rest-sessions') &&
+          response.request().method() === 'POST' &&
+          response.ok(),
+      );
       await page.getByRole('button', { name: /^Завершить:.*подход 1/ }).click();
       await expect.poll(() => api.workoutValues().completed).toBe(true);
+      await restStarted;
 
       await page.goto('/app?section=nutrition');
       await expect(page.locator('.nutrition-diary')).toBeVisible();
