@@ -292,7 +292,7 @@ test('lower-body aliases, compact guide and program selection work on small view
   await context.close();
 });
 
-test('lower-body catalog and picker keep Mobile Web and desktop parity', async ({ browser }) => {
+test('lower-body catalog and picker work on Mobile Web', async ({ browser }) => {
   const { context, page } = await newMobilePage(browser, 'baseline');
   await installExerciseMocks(page);
 
@@ -366,6 +366,12 @@ test('lower-body catalog and picker keep Mobile Web and desktop parity', async (
   await expect(picker).toContainText('Ягодичный мост в рычажном тренажёре');
   await expectNoHorizontalOverflow(page);
 
+  await context.close();
+});
+
+test('lower-body catalog and guide work on desktop', async ({ browser }) => {
+  const { context, page } = await newMobilePage(browser, 'baseline');
+  await installExerciseMocks(page);
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/app?section=catalog');
   await page.getByRole('searchbox', { name: 'Поиск' }).fill('v squat machine');

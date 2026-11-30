@@ -159,6 +159,8 @@ test('@ui-audit-pr fast high-signal gate covers public, app and shared shell geo
         theme,
         viewport,
       });
+      // Finish profile requests before navigating to the next public page.
+      await page.waitForLoadState('networkidle');
     }
   }
 
