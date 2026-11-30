@@ -293,6 +293,7 @@ export function AppShell({
   const focusedTrainerTab = useRef<string | null>(null);
   const pendingTrainerFocus = useRef<string | null>(null);
   const captureTrainerFocus = useCallback(() => {
+    console.log('FOCUSDIAG capture', focusedTrainerTab.current, document.activeElement?.outerHTML.slice(0, 250));
     pendingTrainerFocus.current = focusedTrainerTab.current;
   }, []);
   const mobileNavigation = useMobileNavigation(captureTrainerFocus);
@@ -325,6 +326,7 @@ export function AppShell({
         tabIndex >= 0
           ? (['today', 'clients', 'programs', 'tools'][tabIndex] ?? null)
           : (mobileTab ?? (focused?.closest('#appBottomNav') ? currentTrainerTab.current : null));
+      console.log('FOCUSDIAG track', focusedTrainerTab.current, focused?.outerHTML.slice(0, 250));
     };
     const clearOnPointer = (event: PointerEvent) => {
       if (
@@ -344,6 +346,7 @@ export function AppShell({
   }, [preserveTrainerFocus]);
   useLayoutEffect(() => {
     const key = pendingTrainerFocus.current;
+    console.log('FOCUSDIAG layout', key, mobileNavigation, preserveTrainerFocus);
     if (!preserveTrainerFocus || !key) return;
     const index = ['today', 'clients', 'programs', 'tools'].indexOf(key);
     const target = mobileNavigation
@@ -358,11 +361,12 @@ export function AppShell({
     const previousFocus = document.activeElement;
     const frame = requestAnimationFrame(() => {
       const active = document.activeElement;
+      console.log('FOCUSDIAG frame', key, active?.outerHTML.slice(0, 250), active === previousFocus, active === document.body);
       if (active === document.body || active === previousFocus || active === target) {
         target?.focus({ preventScroll: true });
       }
     });
-    return () => cancelAnimationFrame(frame);
+    return () => { console.log('FOCUSDIAG cancel', key); cancelAnimationFrame(frame); };
   }, [demo?.trainerNavigation, demoTrainerWorkspace, mobileNavigation, preserveTrainerFocus]);
   const personalWorkspace = Boolean(
     demo?.trainerReturnTo || (!demo && user?.is_coach && path === '/app' && section),

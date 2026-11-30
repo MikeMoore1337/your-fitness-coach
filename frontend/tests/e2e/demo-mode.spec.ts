@@ -2105,6 +2105,9 @@ for (const theme of ['light', 'dark'] as const) {
 }
 
 test('trainer demo navigation keeps Telegram Back and wide layout usable', async ({ page }) => {
+  page.on('console', (message) => {
+    if (message.text().includes('FOCUSDIAG')) console.log(message.text());
+  });
   await page.setViewportSize({ width: 390, height: 844 });
   await installTelegramHarness(page);
   await installDemoTransport(page);

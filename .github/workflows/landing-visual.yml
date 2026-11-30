@@ -67,9 +67,9 @@ jobs:
       - name: Build unmodified app
         working-directory: frontend
         run: npx vite build
-      - name: Measure full Pulse and input frame intervals
+      - name: Diagnose trainer focus transfer
         working-directory: frontend
         run: >-
           npx playwright test --config=playwright.cross-browser.config.ts
-          pulse-concepts-pilot.spec.ts --project=webkit --workers=1
-          --repeat-each=10 --retries=0 --grep 'full Pulse completion motion'
+          demo-mode.spec.ts --project=webkit --workers=1
+          --repeat-each=8 --retries=0 --grep 'trainer demo navigation keeps Telegram Back'
