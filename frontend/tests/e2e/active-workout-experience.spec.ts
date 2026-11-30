@@ -7382,6 +7382,7 @@ test.describe('#980 completed-set geometry regression', () => {
 
         const finish = page.getByRole('button', { name: 'Завершить тренировку', exact: true });
         await finish.scrollIntoViewIfNeeded();
+        await finish.click({ trial: true });
         const finishGeometry = await page.evaluate(() => {
           const target = document.querySelector<HTMLElement>(
             'button[aria-label="Завершить тренировку"], button:not([aria-label])[type="button"]',
