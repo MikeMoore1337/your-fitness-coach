@@ -67,19 +67,19 @@ jobs:
       - name: Build unmodified app
         working-directory: frontend
         run: npx vite build
-      - name: Compare hero decoding on one runner
+      - name: Compare theme writes on one runner
         working-directory: frontend
         run: |
           set +e
-          git show 9450474ed:frontend/src/pages/landing/LandingV10Hero.tsx > src/pages/landing/LandingV10Hero.tsx || exit $?
+          git show HEAD^:frontend/src/shared/theme.ts > src/shared/theme.ts || exit $?
           npx vite build --logLevel error || exit $?
           echo 'BENCHMARK baseline'
           npx playwright test --config=playwright.cross-browser.config.ts performance-hardening.spec.ts --project=webkit --workers=1 --repeat-each=8 --retries=0 --grep 'Landing and login keep public/auth initial work bounded'
           baseline=$?
-          git show HEAD:frontend/src/pages/landing/LandingV10Hero.tsx > src/pages/landing/LandingV10Hero.tsx || exit $?
+          git show HEAD:frontend/src/shared/theme.ts > src/shared/theme.ts || exit $?
           npx vite build --logLevel error || exit $?
-          echo 'BENCHMARK async-decode'
+          echo 'BENCHMARK idempotent-theme'
           npx playwright test --config=playwright.cross-browser.config.ts performance-hardening.spec.ts --project=webkit --workers=1 --repeat-each=8 --retries=0 --grep 'Landing and login keep public/auth initial work bounded'
           candidate=$?
-          echo "BENCHMARK exit codes baseline=$baseline async-decode=$candidate"
+          echo "BENCHMARK exit codes baseline=$baseline idempotent-theme=$candidate"
           if [ "$baseline" -ne 0 ] || [ "$candidate" -ne 0 ]; then exit 1; fi

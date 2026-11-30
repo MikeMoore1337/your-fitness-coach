@@ -74,7 +74,6 @@ export function LandingV10Hero({ audience }: { audience: LandingAudience }) {
         width="1536"
         height="1024"
         fetchPriority="high"
-        decoding="async"
         hidden={unavailable}
         onError={() => setUnavailable(true)}
       />

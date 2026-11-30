@@ -59,7 +59,7 @@ export function saveAppThemePreference(preference: ThemePreference): void {
 
 export function applyColorScheme(theme: AppColorScheme, source: ThemeSource = 'web'): void {
   const root = document.documentElement;
-  root.dataset.colorScheme = theme;
+  if (root.dataset.colorScheme !== theme) root.dataset.colorScheme = theme;
   root.dataset.themeSource = source;
   if (source === 'web') root.dataset.themePreference = storedAppThemePreference();
   else delete root.dataset.themePreference;
