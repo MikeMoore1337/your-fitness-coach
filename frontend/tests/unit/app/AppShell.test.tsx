@@ -2,7 +2,7 @@ import { useContext } from 'react';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QuickAddPlacementContext } from '../../../src/app/QuickAddPlacementContext';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { AppShell } from '../../../src/app/AppShell';
+import { AppShell, TRAINER_DESTINATIONS, type DemoAppShellConfig } from '../../../src/app/AppShell';
 import { PRODUCT_EVENT_NAME } from '../../../src/shared/analytics/productEvents';
 
 const logout = vi.fn();
@@ -99,6 +99,66 @@ describe('AppShell', () => {
     vi.unstubAllGlobals();
     stubViewport(1280);
     delete window.Telegram;
+  });
+
+  it('restores demo trainer focus after a rerender cancels the pending frame', () => {
+    const resize = stubViewport(390);
+    let frameId = 0;
+    const frames = new Map<number, FrameRequestCallback>();
+    vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
+      frames.set(++frameId, callback);
+      return frameId;
+    });
+    vi.stubGlobal('cancelAnimationFrame', (id: number) => frames.delete(id));
+    const demo: DemoAppShellConfig = {
+      activeSection: 'trainer',
+      brandTo: '/demo',
+      destinations: [],
+      displayName: 'Демо',
+      exitTo: '/',
+      moreLinks: [],
+      onReset: () => {},
+      trainerNavigation: { activeTab: 'clients', destinations: TRAINER_DESTINATIONS },
+    };
+    const content = (
+      <>
+        <div className="coach-os-desktop-nav">
+          <button role="tab">Сегодня</button>
+          <button role="tab">Клиенты</button>
+          <button role="tab">Программы</button>
+          <button role="tab">Ещё</button>
+        </div>
+        <button>Другое действие</button>
+      </>
+    );
+    const view = render(<AppShell demo={demo}>{content}</AppShell>);
+    frames.clear();
+    within(document.querySelector('#appBottomNav') as HTMLElement)
+      .getByRole('link', { name: 'Клиенты' })
+      .focus();
+    act(() => resize(1280));
+    view.rerender(
+      <AppShell demo={{ ...demo, trainerNavigation: { ...demo.trainerNavigation! } }}>
+        {content}
+      </AppShell>,
+    );
+    act(() => {
+      for (const callback of [...frames.values()]) callback(0);
+    });
+    expect(screen.getByRole('tab', { name: 'Клиенты' })).toHaveFocus();
+
+    act(() => resize(390));
+    frames.clear();
+    within(document.querySelector('#appBottomNav') as HTMLElement)
+      .getByRole('link', { name: 'Клиенты' })
+      .focus();
+    act(() => resize(1280));
+    const other = screen.getByRole('button', { name: 'Другое действие' });
+    other.focus();
+    act(() => {
+      for (const callback of [...frames.values()]) callback(0);
+    });
+    expect(other).toHaveFocus();
   });
 
   it('показывает основные направления и отделяет рабочее пространство тренера', () => {
