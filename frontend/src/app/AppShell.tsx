@@ -353,13 +353,15 @@ export function AppShell({
       ? document.querySelector<HTMLElement>(`[data-trainer-tab="${key}"]`)
       : document.querySelectorAll<HTMLElement>('.coach-os-desktop-nav [role="tab"]')[index];
     if (!target) return;
-    pendingTrainerFocus.current = null;
     if (!demoTrainerWorkspace) {
+      pendingTrainerFocus.current = null;
       target?.focus({ preventScroll: true });
       return;
     }
     const previousFocus = document.activeElement;
     const frame = requestAnimationFrame(() => {
+      if (pendingTrainerFocus.current !== key) return;
+      pendingTrainerFocus.current = null;
       const active = document.activeElement;
       console.log('FOCUSDIAG frame', key, active?.outerHTML.slice(0, 250), active === previousFocus, active === document.body);
       if (active === document.body || active === previousFocus || active === target) {
