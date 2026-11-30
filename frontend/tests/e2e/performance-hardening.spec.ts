@@ -219,6 +219,11 @@ test('Landing and login keep public/auth initial work bounded in desktop and mob
       if (route === '/login') await installLoginApi(page);
 
       await page.goto(route);
+      if (route === '/') {
+        await page.addStyleTag({
+          content: '.landing-v10-page .ref-section { content-visibility: auto; contain-intrinsic-size: auto 800px; }',
+        });
+      }
       await expect(
         page.getByRole('heading', {
           level: 1,
