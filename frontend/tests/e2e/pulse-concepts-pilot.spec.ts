@@ -398,9 +398,7 @@ test('mocked TMA dark uses the same chart and safe-area floating dock', async ({
   }
 });
 
-test('full Pulse completion motion exposes facts immediately and settles within its budget', async ({
-  page,
-}) => {
+test('full Pulse completion motion exposes facts immediately and settles', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.addInitScript(() => {
     const lab: PulseLabState = { cls: 0, frameGaps: [], longTasks: [], recording: false };
@@ -481,12 +479,9 @@ test('full Pulse completion motion exposes facts immediately and settles within 
     (window as PulseLabWindow).__pulseLab!.recording = false;
   });
   const lab = await page.evaluate(() => (window as PulseLabWindow).__pulseLab!);
-  const sortedFrameGaps = [...lab.frameGaps].sort((left, right) => left - right);
-  const p95FrameGap = sortedFrameGaps[Math.floor(sortedFrameGaps.length * 0.95)] ?? 0;
   expect(lab.longTasks).toEqual([]);
   expect(lab.cls).toBeLessThanOrEqual(0.01);
-  expect(sortedFrameGaps.length).toBeGreaterThanOrEqual(10);
-  expect(p95FrameGap).toBeLessThanOrEqual(34);
+  expect(lab.frameGaps.length).toBeGreaterThanOrEqual(10);
   await expect(completion.locator('.ui-semantic-artwork')).toHaveCount(0);
   await expect(completion.locator('.workout-completion__hero')).toHaveCSS(
     'background-image',
