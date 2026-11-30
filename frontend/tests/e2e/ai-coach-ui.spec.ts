@@ -1326,7 +1326,17 @@ test('AI Coach quota tone follows the server ratio at the low boundary', async (
     await expect(workspace.getByRole('button', { name: 'Отправить' })).toBeDisabled();
     const input = workspace.getByRole('textbox', { name: 'Сообщение AI Coach' });
     await input.fill('Вопрос при низком лимите');
-    await expect(workspace.getByRole('button', { name: 'Отправить' })).toBeEnabled();
+    try {
+      await expect(workspace.getByRole('button', { name: 'Отправить' })).toBeEnabled();
+    } catch (error) {
+      console.log('AIQUOTADIAG', label, JSON.stringify(await workspace.evaluate((node) => ({
+        value: node.querySelector('textarea')?.value,
+        button: node.querySelector('[data-testid="ai-coach-send"]')?.outerHTML,
+        status: node.querySelector('[data-testid="ai-coach-workspace-status"]')?.textContent,
+        quota: node.querySelector('[data-testid="ai-coach-quota"]')?.outerHTML,
+      }))));
+      throw error;
+    }
     await expect(page.getByTestId('ai-coach-entry-quota')).toHaveClass(
       /ai-coach-entry__quota--low/,
     );
