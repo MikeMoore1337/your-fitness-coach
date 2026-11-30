@@ -64,39 +64,12 @@ jobs:
       - name: Install pinned WebKit
         working-directory: frontend
         run: npx playwright install --with-deps webkit
-      - name: Build original viewport focus handler
-        run: |
-          git show HEAD^^:frontend/src/shared/telegram/layout.ts > frontend/src/shared/telegram/layout.ts
-          git show HEAD^:frontend/src/features/workouts/WorkoutCompletionSummary.tsx > frontend/src/features/workouts/WorkoutCompletionSummary.tsx
-          cd frontend
-          npx vite build
-      - name: Measure original Pulse transition
-        id: baseline
-        continue-on-error: true
+      - name: Build unmodified app
+        working-directory: frontend
+        run: npx vite build
+      - name: Measure full Pulse and input frame intervals
         working-directory: frontend
         run: >-
           npx playwright test --config=playwright.cross-browser.config.ts
           pulse-concepts-pilot.spec.ts --project=webkit --workers=1
-          --repeat-each=8 --retries=0 --grep 'full Pulse completion motion'
-      - name: Build candidate viewport focus handler
-        run: |
-          git show HEAD:frontend/src/shared/telegram/layout.ts > frontend/src/shared/telegram/layout.ts
-          git show HEAD:frontend/src/features/workouts/WorkoutCompletionSummary.tsx > frontend/src/features/workouts/WorkoutCompletionSummary.tsx
-          cd frontend
-          npx vite build
-      - name: Measure candidate Pulse transition
-        id: candidate
-        continue-on-error: true
-        working-directory: frontend
-        run: >-
-          npx playwright test --config=playwright.cross-browser.config.ts
-          pulse-concepts-pilot.spec.ts --project=webkit --workers=1
-          --repeat-each=8 --retries=0 --grep 'full Pulse completion motion'
-      - name: Preserve candidate test result
-        if: always() && steps.baseline.outcome != '' && steps.candidate.outcome != ''
-        env:
-          BASELINE_RESULT: ${{ steps.baseline.outcome }}
-          CANDIDATE_RESULT: ${{ steps.candidate.outcome }}
-        run: |
-          echo "baseline=$BASELINE_RESULT candidate=$CANDIDATE_RESULT"
-          test "$CANDIDATE_RESULT" = success
+          --repeat-each=10 --retries=0 --grep 'full Pulse completion motion'

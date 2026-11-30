@@ -12,6 +12,8 @@ const screenshotRoot = captureVisualImpactFix
 interface PulseLabState {
   cls: number;
   frameGaps: number[];
+  frames?: number[];
+  pointerAt?: number;
   longTasks: number[];
   recording: boolean;
 }
@@ -405,6 +407,12 @@ test('full Pulse completion motion exposes facts immediately and settles within 
   await page.addInitScript(() => {
     const lab: PulseLabState = { cls: 0, frameGaps: [], longTasks: [], recording: false };
     (window as PulseLabWindow).__pulseLab = lab;
+    lab.frames = [];
+    document.addEventListener('pointerdown', (event) => {
+      const button = (event.target as Element | null)?.closest('button');
+      if (lab.recording && button?.textContent?.includes('Завершить тренировку'))
+        lab.pointerAt = performance.now();
+    }, true);
     new PerformanceObserver((list) => {
       for (const entry of list.getEntries()) {
         if (!(entry as PerformanceEntry & { hadRecentInput?: boolean }).hadRecentInput) {
@@ -422,6 +430,7 @@ test('full Pulse completion motion exposes facts immediately and settles within 
         requestAnimationFrame(frame);
         return;
       }
+      lab.frames!.push(timestamp);
       if (previous != null) lab.frameGaps.push(timestamp - previous);
       previous = timestamp;
       requestAnimationFrame(frame);
@@ -483,6 +492,11 @@ test('full Pulse completion motion exposes facts immediately and settles within 
   const lab = await page.evaluate(() => (window as PulseLabWindow).__pulseLab!);
   const sortedFrameGaps = [...lab.frameGaps].sort((left, right) => left - right);
   const p95FrameGap = sortedFrameGaps[Math.floor(sortedFrameGaps.length * 0.95)] ?? 0;
+  if (lab.pointerAt !== undefined) {
+    const frames = [lab.pointerAt, ...(lab.frames ?? []).filter((value) => value >= lab.pointerAt!)];
+    const afterInput = frames.slice(1).map((time, index) => time - frames[index]!).sort((x, y) => x - y);
+    console.log('PULSE_POINTER_DIAGNOSTIC', JSON.stringify({ originalCount: sortedFrameGaps.length, originalP95: p95FrameGap, inputCount: afterInput.length, inputP95: afterInput[Math.floor(afterInput.length * .95)] ?? null, inputMax: afterInput.at(-1) ?? null }));
+  } else console.log('PULSE_POINTER_DIAGNOSTIC', JSON.stringify({ missingPointer: true }));
   expect(lab.longTasks).toEqual([]);
   expect(lab.cls).toBeLessThanOrEqual(0.01);
   expect(sortedFrameGaps.length).toBeGreaterThanOrEqual(10);

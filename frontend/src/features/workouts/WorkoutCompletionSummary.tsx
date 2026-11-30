@@ -106,13 +106,7 @@ export function WorkoutCompletionSummary({
 
   useEffect(() => {
     if (playFinishMotion) {
-      if (document.activeElement === document.body) {
-        const frame = window.requestAnimationFrame(() => {
-          if (document.activeElement === document.body) titleRef.current?.focus();
-          onFinishMotionConsumed?.();
-        });
-        return () => window.cancelAnimationFrame(frame);
-      }
+      if (document.activeElement === document.body) titleRef.current?.focus();
       onFinishMotionConsumed?.();
     }
   }, [onFinishMotionConsumed, playFinishMotion]);
