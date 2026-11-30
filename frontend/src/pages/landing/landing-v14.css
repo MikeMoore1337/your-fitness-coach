@@ -1,4 +1,8 @@
 /* Landing V14 keeps the existing scenes and routes while adapting the approved V4 layout. */
+.landing-v10-page .public-shell__header {
+  will-change: transform;
+}
+
 .landing-v10-page .ref-hero {
   position: relative;
   height: auto;
