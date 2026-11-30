@@ -537,7 +537,7 @@ test('cardio quick log keeps retry, editing and shared Mobile Web/TMA behavior',
   await tma.setViewport(MOBILE_CONTEXTS.baseline.height, MOBILE_CONTEXTS.baseline.height);
   await tma.setTheme('dark');
   const tmaToastClose = tmaPage.getByRole('button', { name: 'Закрыть сообщение', exact: true });
-  if (await tmaToastClose.isVisible()) await tmaToastClose.click();
+  await expect(tmaToastClose).toBeHidden({ timeout: 10_000 });
   await finalTmaRow.scrollIntoViewIfNeeded();
   await expectNoOverlap(finalTmaRow, tmaPage.locator('#appBottomNav'));
   await tmaPage.screenshot({
@@ -549,7 +549,7 @@ test('cardio quick log keeps retry, editing and shared Mobile Web/TMA behavior',
     name: 'Закрыть сообщение',
     exact: true,
   });
-  if (await mobileToastClose.isVisible()) await mobileToastClose.click();
+  await expect(mobileToastClose).toBeHidden({ timeout: 10_000 });
   await savedMobileRow.scrollIntoViewIfNeeded();
   await mobilePage.screenshot({
     path: '../.artifacts/screenshots/task-66/mobile-web-360x800-light-cardio-saved.png',
