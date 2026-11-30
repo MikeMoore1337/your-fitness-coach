@@ -267,8 +267,13 @@ export async function collectUiAudit(
           const clipsY = style.overflowY === 'hidden' || style.overflowY === 'clip';
           const clippedHorizontally =
             clipsX && (rect.left < ancestorRect.left - 1 || rect.right > ancestorRect.right + 1);
+          const fixedOutsideViewport =
+            getComputedStyle(element).position === 'fixed' &&
+            (rect.bottom <= 0 || rect.top >= viewportHeight);
           const clippedVertically =
-            clipsY && (rect.top < ancestorRect.top - 1 || rect.bottom > ancestorRect.bottom + 1);
+            clipsY &&
+            !fixedOutsideViewport &&
+            (rect.top < ancestorRect.top - 1 || rect.bottom > ancestorRect.bottom + 1);
           if (
             (clippedHorizontally || clippedVertically) &&
             !(clippedHorizontally && insideHorizontalScroller) &&
