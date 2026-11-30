@@ -9,6 +9,7 @@ type PerformanceWindow = typeof window & {
     lcp: number | null;
     inp: number | null;
     eventTimingSupported: boolean;
+    interactionDetails: Array<{ name: string; duration: number; input: number; processing: number; presentation: number }>;
   };
 };
 
@@ -21,6 +22,7 @@ async function observeLabMetrics(page: Page) {
       lcp: null as number | null,
       inp: null as number | null,
       eventTimingSupported: false,
+      interactionDetails: [],
     };
     (window as PerformanceWindow).__yfcLabMetrics = state;
     if (state.cls !== null) {
@@ -60,9 +62,12 @@ async function observeLabMetrics(page: Page) {
           const interaction = entry as PerformanceEntry & {
             duration: number;
             interactionId?: number;
+            processingStart: number;
+            processingEnd: number;
           };
           if (interaction.interactionId && interaction.duration > (state.inp ?? 0)) {
             state.inp = interaction.duration;
+            state.interactionDetails.push({ name: interaction.name, duration: interaction.duration, input: interaction.processingStart - interaction.startTime, processing: interaction.processingEnd - interaction.processingStart, presentation: interaction.duration - (interaction.processingEnd - interaction.startTime) });
           }
         }
       }).observe({
