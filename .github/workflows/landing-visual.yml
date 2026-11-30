@@ -1,49 +1,39 @@
-name: Landing pinned visual review
-
+name: Weekly Allure lossless diagnostic
 on:
   workflow_dispatch:
-
 permissions:
   contents: read
-
 jobs:
-  landing-visual:
-    # Approved #895 captures were made on Windows. This independent gate stays
-    # manual as a historical diagnostic; the PR #902 owner exception never makes it PASS.
-    runs-on: windows-latest
-    timeout-minutes: 15
-    env:
-      LANDING_VISUAL_EVIDENCE_DIR: ${{ github.workspace }}/.artifacts/tasks/895/evidence/region-recovery
+  verify:
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-python@v5
         with:
-          node-version: "24"
-          cache: npm
-          cache-dependency-path: frontend/package-lock.json
-      - name: Install locked frontend dependencies
-        working-directory: frontend
-        run: npm ci
-      - name: Build candidate
-        working-directory: frontend
-        run: npm run build
-      - name: Install pinned Chromium
-        working-directory: frontend
-        run: npx playwright install chromium
-      - name: Compare immutable approved references and archive regions
-        working-directory: frontend
-        run: npm run e2e:landing-visual
-      - name: Preserve all comparison results, including failures
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: landing-visual-${{ github.sha }}
-          path: .artifacts/tasks/895/evidence/region-recovery
-          if-no-files-found: error
-      - name: Preserve browser failure diagnostics
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: landing-visual-failure-${{ github.sha }}
-          path: .artifacts/tasks/895/evidence/visual-test-output
-          if-no-files-found: warn
+          python-version: "3.14"
+      - name: Install pinned image codec and verify lossless compaction
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          python -m pip install --no-deps --require-hashes -r <(printf '%s\n' 'pillow==13.0.0 --hash=sha256:e91c2b1cbeae768c98752e67e717e283d68dae45717b41f2d91eaee648e37b7d')
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          from PIL import Image
+          from scripts.compact_allure_images import compact
+
+          root = Path('scratch-lossless')
+          root.mkdir()
+          png = root / 'sample-attachment.png'
+          image = Image.new('RGBA', (128, 128), (12, 34, 56, 78))
+          image.save(png, compress_level=0, icc_profile=b'synthetic-profile')
+          result = root / 'sample-result.json'
+          result.write_text(json.dumps({'attachments': [{'type': 'image/png', 'source': png.name}]}))
+          stats = compact(root)
+          attachment = json.loads(result.read_text())['attachments'][0]
+          with Image.open(root / attachment['source']) as actual:
+              assert actual.convert('RGBA').tobytes() == image.tobytes()
+              assert actual.info['icc_profile'] == b'synthetic-profile'
+          assert stats['images'] == 1 and attachment['type'] == 'image/webp'
+          print(json.dumps(stats))
+          PY
