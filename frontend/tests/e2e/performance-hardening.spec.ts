@@ -9,7 +9,8 @@ type PerformanceWindow = typeof window & {
     lcp: number | null;
     inp: number | null;
     eventTimingSupported: boolean;
-    interactionDetails: Array<{ name: string; duration: number; input: number; processing: number; presentation: number }>;
+    interactionDetails: Array<{ name: string; start: number; duration: number; input: number; processing: number; presentation: number }>;
+    pointerEvents: Array<{ name: string; start: number; observed: number }>;
   };
 };
 
@@ -23,8 +24,14 @@ async function observeLabMetrics(page: Page) {
       inp: null as number | null,
       eventTimingSupported: false,
       interactionDetails: [],
+      pointerEvents: [],
     };
     (window as PerformanceWindow).__yfcLabMetrics = state;
+    for (const name of ['pointerdown', 'pointerup', 'click']) {
+      document.addEventListener(name, (event) => {
+        state.pointerEvents.push({ name, start: event.timeStamp, observed: performance.now() });
+      }, true);
+    }
     if (state.cls !== null) {
       new PerformanceObserver((list) => {
         for (const entry of list.getEntries()) {
@@ -65,9 +72,9 @@ async function observeLabMetrics(page: Page) {
             processingStart: number;
             processingEnd: number;
           };
-          if (interaction.interactionId && interaction.duration > (state.inp ?? 0)) {
-            state.inp = interaction.duration;
-            state.interactionDetails.push({ name: interaction.name, duration: interaction.duration, input: interaction.processingStart - interaction.startTime, processing: interaction.processingEnd - interaction.processingStart, presentation: interaction.duration - (interaction.processingEnd - interaction.startTime) });
+          if (interaction.interactionId) {
+            if (interaction.duration > (state.inp ?? 0)) state.inp = interaction.duration;
+            state.interactionDetails.push({ name: interaction.name, start: interaction.startTime, duration: interaction.duration, input: interaction.processingStart - interaction.startTime, processing: interaction.processingEnd - interaction.processingStart, presentation: interaction.duration - (interaction.processingEnd - interaction.startTime) });
           }
         }
       }).observe({

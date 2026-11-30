@@ -67,19 +67,9 @@ jobs:
       - name: Build unmodified app
         working-directory: frontend
         run: npx vite build
-      - name: Compare theme writes on one runner
+      - name: Measure pointer event timing
         working-directory: frontend
-        run: |
-          set +e
-          git show HEAD^:frontend/src/shared/theme.ts > src/shared/theme.ts || exit $?
-          npx vite build --logLevel error || exit $?
-          echo 'BENCHMARK baseline'
-          npx playwright test --config=playwright.cross-browser.config.ts performance-hardening.spec.ts --project=webkit --workers=1 --repeat-each=8 --retries=0 --grep 'Landing and login keep public/auth initial work bounded'
-          baseline=$?
-          git show HEAD:frontend/src/shared/theme.ts > src/shared/theme.ts || exit $?
-          npx vite build --logLevel error || exit $?
-          echo 'BENCHMARK idempotent-theme'
-          npx playwright test --config=playwright.cross-browser.config.ts performance-hardening.spec.ts --project=webkit --workers=1 --repeat-each=8 --retries=0 --grep 'Landing and login keep public/auth initial work bounded'
-          candidate=$?
-          echo "BENCHMARK exit codes baseline=$baseline idempotent-theme=$candidate"
-          if [ "$baseline" -ne 0 ] || [ "$candidate" -ne 0 ]; then exit 1; fi
+        run: >-
+          npx playwright test --config=playwright.cross-browser.config.ts
+          performance-hardening.spec.ts --project=webkit --workers=1
+          --repeat-each=8 --retries=0 --grep 'Landing and login keep public/auth initial work bounded'
