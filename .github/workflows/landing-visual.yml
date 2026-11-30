@@ -67,19 +67,19 @@ jobs:
       - name: Build unmodified app
         working-directory: frontend
         run: npx vite build
-      - name: Compare header compositing on one runner
+      - name: Diagnose header blur cost
         working-directory: frontend
         run: |
           set +e
-          git show HEAD^:frontend/src/pages/landing/landing-v14.css > src/pages/landing/landing-v14.css || exit $?
+          git show e2c90da31:frontend/src/pages/landing/landing-v14.css > src/pages/landing/landing-v14.css || exit $?
           npx vite build --logLevel error || exit $?
           echo 'BENCHMARK baseline'
           npx playwright test --config=playwright.cross-browser.config.ts performance-hardening.spec.ts --project=webkit --workers=1 --repeat-each=8 --retries=0 --grep 'Landing and login keep public/auth initial work bounded'
           baseline=$?
           git show HEAD:frontend/src/pages/landing/landing-v14.css > src/pages/landing/landing-v14.css || exit $?
           npx vite build --logLevel error || exit $?
-          echo 'BENCHMARK composited-header'
+          echo 'BENCHMARK no-header-blur-diagnostic'
           npx playwright test --config=playwright.cross-browser.config.ts performance-hardening.spec.ts --project=webkit --workers=1 --repeat-each=8 --retries=0 --grep 'Landing and login keep public/auth initial work bounded'
           candidate=$?
-          echo "BENCHMARK exit codes baseline=$baseline composited-header=$candidate"
+          echo "BENCHMARK exit codes baseline=$baseline no-header-blur-diagnostic=$candidate"
           if [ "$baseline" -ne 0 ] || [ "$candidate" -ne 0 ]; then exit 1; fi

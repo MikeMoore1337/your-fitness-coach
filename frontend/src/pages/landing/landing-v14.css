@@ -1,6 +1,7 @@
 /* Landing V14 keeps the existing scenes and routes while adapting the approved V4 layout. */
 .landing-v10-page .public-shell__header {
-  will-change: transform;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
 }
 
 .landing-v10-page .ref-hero {
