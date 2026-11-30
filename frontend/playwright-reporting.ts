@@ -6,5 +6,15 @@ export function getPlaywrightReporters(): ReporterDescription[] {
   if (!resultDirectory) return [nativeReporter];
 
   const reporter = process.env.ALLURE_PLAYWRIGHT_REPORTER_PATH ?? 'allure-playwright';
-  return [nativeReporter, [reporter, { resultsDir: resultDirectory }]];
+  return [
+    nativeReporter,
+    [
+      reporter,
+      {
+        resultsDir: resultDirectory,
+        // Keep named steps and attachments, but omit verbose automatic Playwright steps in weekly.
+        detail: !process.env.YFC_CROSS_BROWSER_PROJECT,
+      },
+    ],
+  ];
 }
