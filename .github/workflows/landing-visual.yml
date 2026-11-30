@@ -67,9 +67,9 @@ jobs:
       - name: Build unmodified app
         working-directory: frontend
         run: npx vite build
-      - name: Diagnose AI Coach quota input
+      - name: Measure public theme interaction
         working-directory: frontend
         run: >-
           npx playwright test --config=playwright.cross-browser.config.ts
-          ai-coach-ui.spec.ts --project=webkit --workers=1
-          --repeat-each=8 --retries=0 --grep 'AI Coach quota tone follows the server ratio at the low boundary'
+          performance-hardening.spec.ts --project=webkit --workers=1
+          --repeat-each=8 --retries=0 --grep 'Landing and login keep public/auth initial work bounded'
