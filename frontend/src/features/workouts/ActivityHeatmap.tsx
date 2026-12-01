@@ -263,7 +263,7 @@ function DesktopActivityCalendar({
     event.preventDefault();
     const day = days[next];
     if (day && !day.is_future)
-      root.current?.querySelector<HTMLButtonElement>(`button[data-date="${day.date}"]`)?.focus({ preventScroll: true });
+      root.current?.querySelector<HTMLButtonElement>(`button[data-date="${day.date}"]`)?.focus();
   }
   return (
     <div className="activity-heatmap__year" ref={root} onMouseLeave={() => setTip(null)}>

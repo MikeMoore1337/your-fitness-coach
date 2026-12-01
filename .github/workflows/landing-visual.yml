@@ -67,6 +67,12 @@ jobs:
       - name: Build unmodified app
         working-directory: frontend
         run: npx vite build
-      - name: Reproduce soft glass on Linux WebKit
+      - name: Compare trace sizes without filmstrip
         working-directory: frontend
-        run: npx playwright test --config=playwright.cross-browser.config.ts progress-experience.spec.ts --project=webkit --workers=3 --repeat-each=8 --retries=0 --grep '#835 month calendar selects days and resets years at 1440px light'
+        run: |
+          for mode in 1 0; do
+            export YFC_DIAG_SCREENSHOTS="$mode"
+            export PLAYWRIGHT_OUTPUT_DIR="$RUNNER_TEMP/trace-$mode"
+            npx playwright test --config=playwright.trace-diagnostic.config.ts progress-experience.spec.ts --project=webkit --workers=1 --retries=0 --grep '#835 month calendar selects days and resets years at 1440px light' || true
+            python -c 'import pathlib,zipfile,sys; p=pathlib.Path(sys.argv[1]); zips=list(p.rglob("trace.zip")); print("TRACE_MODE",sys.argv[2],"TRACES",len(zips)); [print("TRACE_BYTES",sum(i.file_size for i in zipfile.ZipFile(z).infolist()),"SCREENCAST_BYTES",sum(i.file_size for i in zipfile.ZipFile(z).infolist() if "screencast" in i.filename),"MEMBERS",len(zipfile.ZipFile(z).infolist())) for z in zips]' "$PLAYWRIGHT_OUTPUT_DIR" "$mode"
+          done

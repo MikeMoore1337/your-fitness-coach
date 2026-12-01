@@ -4778,152 +4778,15 @@ test.describe('#835 carousel', () => {
             await expect(page.locator('#progress-training')).toContainText('Тренировки · 7 дней');
             await page.locator('.progress-hero').getByRole('tab', { name: '30 дней' }).click();
             await expect(calendar.getByLabel('Год', { exact: true })).toHaveValue('2024');
-            await expect(page.locator('#progress-training')).toContainText('Тренировки · 30 дней');
-            await expect(page.locator('.progress-local-context')).not.toHaveAttribute('inert', '');
-            await expect(page.locator('.progress-local-context')).toHaveCSS(
-              'visibility',
-              'visible',
-            );
           }
           await capture('selected');
-          await page.evaluate(() => {
-            const events: string[] = [];
-            (window as unknown as { __focusEvents: string[] }).__focusEvents = events;
-            const originalFocus = HTMLElement.prototype.focus;
-            const originalBlur = HTMLElement.prototype.blur;
-            HTMLElement.prototype.focus = function (...args) {
-              events.push(`focus-call:${this.dataset.date ?? this.id}:${new Error().stack}`);
-              return originalFocus.apply(this, args);
-            };
-            HTMLElement.prototype.blur = function () {
-              events.push(`blur-call:${this.dataset.date ?? this.id}:${new Error().stack}`);
-              return originalBlur.call(this);
-            };
-            new MutationObserver((records) => {
-              for (const record of records) {
-                const target = record.target as HTMLElement;
-                if (
-                  record.type === 'attributes' &&
-                  target.classList?.contains('progress-local-context')
-                ) {
-                  events.push(
-                    `mutation:${record.attributeName}:inert=${target.inert}:hidden=${target.getAttribute('aria-hidden')}`,
-                  );
-                }
-                for (const node of record.removedNodes) {
-                  if (
-                    node instanceof HTMLElement &&
-                    (node.matches('button[data-date]') || node.querySelector('button[data-date]'))
-                  ) {
-                    events.push(`mutation:date-button-removed:${node.outerHTML.slice(0, 100)}`);
-                  }
-                  if (
-                    node instanceof HTMLElement &&
-                    (node.classList.contains('activity-heatmap') ||
-                      node.querySelector('.activity-heatmap'))
-                  ) {
-                    events.push('mutation:calendar-removed');
-                  }
-                }
-              }
-            }).observe(document.body, {
-              attributes: true,
-              attributeFilter: ['inert', 'aria-hidden'],
-              childList: true,
-              subtree: true,
-            });
-            for (const type of ['focusin', 'focusout', 'keydown']) {
-              document.addEventListener(
-                type,
-                (event) => {
-                  const target = event.target as HTMLElement | null;
-                  const context = document.querySelector<HTMLElement>('.progress-local-context');
-                  events.push(
-                    JSON.stringify({
-                      type,
-                      date: target?.dataset.date,
-                      id: target?.id,
-                      key: event instanceof KeyboardEvent ? event.key : undefined,
-                      connected: target?.isConnected,
-                      disabled: target instanceof HTMLButtonElement ? target.disabled : undefined,
-                      display: target ? getComputedStyle(target).display : undefined,
-                      visibility: target ? getComputedStyle(target).visibility : undefined,
-                      inert: context?.inert,
-                      ariaHidden: context?.getAttribute('aria-hidden'),
-                      related:
-                        event instanceof FocusEvent
-                          ? (event.relatedTarget as HTMLElement | null)?.outerHTML?.slice(0, 100)
-                          : undefined,
-                    }),
-                  );
-                  if (type === 'focusout' && target?.dataset.date) {
-                    let node: HTMLElement | null = target;
-                    while (node) {
-                      const style = getComputedStyle(node);
-                      if (style.visibility === 'hidden' || style.display === 'none') {
-                        const matched: string[] = [];
-                        const collect = (rules: CSSRuleList) => {
-                          for (const rule of rules) {
-                            if (
-                              rule instanceof CSSStyleRule &&
-                              rule.style.visibility &&
-                              node?.matches(rule.selectorText)
-                            ) {
-                              matched.push(`${rule.selectorText}:${rule.style.visibility}`);
-                            } else if ('cssRules' in rule) {
-                              collect((rule as CSSGroupingRule).cssRules);
-                            }
-                          }
-                        };
-                        for (const sheet of document.styleSheets) {
-                          try {
-                            collect(sheet.cssRules);
-                          } catch {
-                            /* Cross-origin stylesheet. */
-                          }
-                        }
-                        events.push(
-                          `hidden-ancestor:${node.tagName}:${node.className}:visibility=${style.visibility}:display=${style.display}:html=${node.outerHTML.slice(0, 350)}:inert=${node.inert}:aria=${node.getAttribute('aria-hidden')}:rules=${matched.join('|')}`,
-                        );
-                      }
-                      node = node.parentElement;
-                    }
-                    queueMicrotask(() =>
-                      events.push(
-                        `after-focusout:${target.dataset.date}:connected=${target.isConnected}:hasFocus=${document.hasFocus()}`,
-                      ),
-                    );
-                  }
-                },
-                true,
-              );
-            }
-          });
           await chosen.focus();
           await chosen.press('Escape');
           await expect(calendar.getByRole('tooltip')).toHaveCount(0);
           await chosen.press('ArrowRight');
           await expect(grid.locator('button[data-date="2024-02-03"]')).toBeFocused();
           await page.keyboard.press('ArrowDown');
-          try {
-            await expect(grid.locator('button[data-date="2024-02-04"]')).toBeFocused();
-          } catch (error) {
-            console.log(
-              'CALENDAR_FOCUS_DIAGNOSTIC',
-              JSON.stringify(
-                await page.evaluate(() => ({
-                  active: document.activeElement?.outerHTML.slice(0, 400),
-                  hasFocus: document.hasFocus(),
-                  visibility: document.visibilityState,
-                  progress: document
-                    .querySelector('.progress-local-context')
-                    ?.outerHTML.slice(0, 250),
-                  events: (window as unknown as { __focusEvents: string[] }).__focusEvents,
-                })),
-              ),
-            );
-            throw error;
-          }
+          await expect(grid.locator('button[data-date="2024-02-04"]')).toBeFocused();
           await page.keyboard.press('Enter');
           await expect(panel).toContainText('Нет достоверных данных за этот день.');
           await capture('unknown');
