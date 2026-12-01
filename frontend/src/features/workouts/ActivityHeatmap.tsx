@@ -320,7 +320,7 @@ function DesktopActivityCalendar({
                           tabIndex={!day.is_future && focused === day.date ? 0 : -1}
                           onFocus={(event) => {
                             setFocused(day.date);
-                            showTip(day, event.currentTarget);
+                            // Diagnostic: isolate tooltip focus interaction.
                           }}
                           onBlur={() => setTip(null)}
                           onClick={() => {
