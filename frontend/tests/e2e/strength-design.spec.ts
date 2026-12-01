@@ -1,24 +1,32 @@
 import { expect, test } from '@playwright/test';
 import { installPlatformApi } from './fixtures/platform-api';
 
-test.use({ video: { mode: 'on', size: { width: 1280, height: 900 } } });
+test.use({
+  video: {
+    mode:
+      process.env.YFC_CROSS_BROWSER_PROJECT && process.env.ALLURE_RESULTS_DIR
+        ? 'retain-on-failure'
+        : 'on',
+    size: { width: 1280, height: 900 },
+  },
+});
 
 for (const theme of ['light', 'dark'] as const) {
   for (const width of [390, 768, 1440]) {
-    test(`redesign core surfaces ${theme} ${width}`, async ({ page }, testInfo) => {
-      await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
-      await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' });
-      await page.addInitScript((value) => localStorage.setItem('app-theme', value), theme);
-      await page.clock.setFixedTime(new Date('2026-09-06T12:00:00+03:00'));
-      await installPlatformApi(page, {
-        browserSession: true,
-        fixedDate: '2026-09-06',
-        measurementHistory: 'many',
-        programHistory: 'many',
-      });
-      const failures: string[] = [];
-      page.on('pageerror', (error) => failures.push(error.message));
-      for (const section of ['today', 'programs', 'nutrition', 'progress', 'profile']) {
+    for (const section of ['today', 'programs', 'nutrition', 'progress', 'profile']) {
+      test(`redesign core surfaces ${theme} ${width} ${section}`, async ({ page }, testInfo) => {
+        await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+        await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' });
+        await page.addInitScript((value) => localStorage.setItem('app-theme', value), theme);
+        await page.clock.setFixedTime(new Date('2026-09-06T12:00:00+03:00'));
+        await installPlatformApi(page, {
+          browserSession: true,
+          fixedDate: '2026-09-06',
+          measurementHistory: 'many',
+          programHistory: 'many',
+        });
+        const failures: string[] = [];
+        page.on('pageerror', (error) => failures.push(error.message));
         await page.goto(`/app?section=${section}`);
         await expect(page.locator('.app-shell')).toBeVisible();
         await expect(page.locator('[role="status"][aria-busy="true"]')).toHaveCount(0);
@@ -59,9 +67,10 @@ for (const theme of ['light', 'dark'] as const) {
         );
         await page.screenshot({ path: testInfo.outputPath(`${section}.png`), fullPage: true });
         await page.screenshot({ path: testInfo.outputPath(`${section}-viewport.png`) });
-      }
-      expect(failures).toEqual([]);
-    });
+        await page.waitForLoadState('networkidle');
+        expect(failures).toEqual([]);
+      });
+    }
   }
 }
 
