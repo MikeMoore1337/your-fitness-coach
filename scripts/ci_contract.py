@@ -41,6 +41,8 @@ else:
 CONTRACT_VERSION = "ci-contract-v2"
 ROUTER_VERSION = "ci-router-v2"
 SHARDABLE_GROUPS = frozenset({"frontend-e2e", "python-tests"})
+PR_FRONTEND_E2E_SHARD_COUNT = 10
+PR_PYTHON_TEST_SHARD_COUNT = 10
 SHARD_RE = re.compile(r"(?P<number>[1-9][0-9]*)/(?P<count>[1-9][0-9]*)\Z")
 
 
@@ -1237,9 +1239,14 @@ def contract_payload() -> dict[str, object]:
         },
         "profiles": {name: list(groups) for name, groups in sorted(PROFILE_GROUPS.items())},
         "sharding": {
-            "frontend-e2e": {"count": FRONTEND_E2E_SHARD_COUNT, "strategy": "playwright"},
+            "frontend-e2e": {
+                "count": FRONTEND_E2E_SHARD_COUNT,
+                "pull_request_count": PR_FRONTEND_E2E_SHARD_COUNT,
+                "strategy": "playwright",
+            },
             "python-tests": {
                 "count": PYTHON_TEST_SHARD_COUNT,
+                "pull_request_count": PR_PYTHON_TEST_SHARD_COUNT,
                 "strategy": "pytest-node-round-robin",
             },
         },
@@ -1309,7 +1316,7 @@ def _check_prerequisite(root: Path, prerequisite: str, env: Mapping[str, str]) -
 
 
 def missing_prerequisites(
-    group: str, *, root: Path, env: Mapping[str, str] | None = None
+    group: str, *, root: Path, env: Mapping[str, str] | None = None, lane: str | None = None
 ) -> list[str]:
     if group not in COMMAND_GROUPS:
         raise CIContractError(f"Unknown CI command group: {group}")
@@ -1317,6 +1324,11 @@ def missing_prerequisites(
     return [
         missing
         for prerequisite in COMMAND_GROUPS[group].prerequisites
+        if not (
+            group == "migrated-stack"
+            and lane == "races"
+            and prerequisite in {"npm", "frontend/node_modules"}
+        )
         if (missing := _check_prerequisite(root, prerequisite, values)) is not None
     ]
 
@@ -1464,6 +1476,11 @@ def _local_command(command: CommandSpec, *, group: str, env: Mapping[str, str]) 
     )
 
 
+_MIGRATED_SETUP_COMMANDS = frozenset({"migrations-upgrade", "migrations-check"})
+_MIGRATED_BROWSER_COMMANDS = frozenset({"migrated-api-smoke", "migrated-browser-smoke"})
+_MIGRATED_RACE_COMMANDS = frozenset({"rest-pg16-replay-and-races", "program-cycle-pg16-races"})
+
+
 def run_group(
     group: str,
     *,
@@ -1471,9 +1488,12 @@ def run_group(
     env: Mapping[str, str] | None = None,
     shard: str | None = None,
     local: bool = False,
+    lane: str | None = None,
 ) -> None:
     if group not in COMMAND_GROUPS:
         raise CIContractError(f"Unknown CI command group: {group}")
+    if lane is not None and (group != "migrated-stack" or lane not in {"full", "browser", "races"}):
+        raise CIContractError("Invalid migrated-stack lane")
     project_root = (root or Path.cwd()).resolve()
     effective_env = dict(os.environ) | dict(env or {})
     shard_index: int | None = None
@@ -1482,11 +1502,19 @@ def run_group(
         if group not in SHARDABLE_GROUPS:
             raise CIContractError(f"CI group {group} does not support sharding")
         shard_index, shard_count = parse_shard(shard)
-    missing = missing_prerequisites(group, root=project_root, env=effective_env)
+    missing = missing_prerequisites(group, root=project_root, env=effective_env, lane=lane)
     if missing:
         raise CIContractError(f"Required prerequisite missing for {group}: {', '.join(missing)}")
     spec = COMMAND_GROUPS[group]
+    if lane in {"browser", "races"} and {command.name for command in spec.commands} != (
+        _MIGRATED_SETUP_COMMANDS | _MIGRATED_BROWSER_COMMANDS | _MIGRATED_RACE_COMMANDS
+    ):
+        raise CIContractError("Migrated-stack lane command set differs from contract")
     for command in spec.commands:
+        if lane == "browser" and command.name in _MIGRATED_RACE_COMMANDS:
+            continue
+        if lane == "races" and command.name in _MIGRATED_BROWSER_COMMANDS:
+            continue
         effective_command = command
         if shard_index is not None and shard_count is not None:
             if group == "python-tests" and command.name == "python-suite":
@@ -1591,6 +1619,7 @@ def _parser() -> argparse.ArgumentParser:
     run.add_argument("group", choices=sorted(COMMAND_GROUPS))
     run.add_argument("--root", type=Path, default=Path.cwd())
     run.add_argument("--shard")
+    run.add_argument("--lane", choices=("full", "browser", "races"))
     route = subparsers.add_parser("route")
     route.add_argument(
         "--event", choices=("pull_request", "push", "schedule", "workflow_dispatch"), required=True
@@ -1626,7 +1655,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             print(json.dumps(list(groups), ensure_ascii=False))
             return 0
         if args.command == "run-group":
-            run_group(args.group, root=args.root, shard=args.shard)
+            run_group(args.group, root=args.root, shard=args.shard, lane=args.lane)
             return 0
         if args.command == "route":
             decision = route_repository(

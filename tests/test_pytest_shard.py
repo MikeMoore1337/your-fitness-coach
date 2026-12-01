@@ -1,9 +1,15 @@
 """Tests of single-collection Python CI sharding."""
 
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
 from scripts import pytest_shard
+from scripts.verify_pytest_shards import verify
 
 
 def _invoke(value: str | None, nodeids: list[str]):
@@ -43,3 +49,110 @@ def test_empty_shard_fails_closed() -> None:
 def test_duplicate_node_ids_fail_closed() -> None:
     with pytest.raises(pytest.UsageError, match="Duplicate pytest nodeids"):
         _invoke("1/2", ["a", "a"])
+
+
+def _receipts(tmp_path):
+    all_tests = [pytest_shard._digest(f"test_{index}") for index in range(7)]
+    for index in range(1, 4):
+        directory = tmp_path / str(index)
+        directory.mkdir()
+        (directory / "receipt.json").write_text(
+            json.dumps(
+                {
+                    "shard": f"{index}/3",
+                    "all": all_tests,
+                    "selected": all_tests[index - 1 :: 3],
+                    "called": all_tests[index - 1 :: 3],
+                    "skipped": [],
+                }
+            ),
+            encoding="utf-8",
+        )
+
+
+def test_receipts_cover_collection_exactly_once(tmp_path) -> None:
+    _receipts(tmp_path)
+    verify(tmp_path, 3)
+
+
+@pytest.mark.parametrize(
+    "corruption", ["missing", "duplicate", "selection", "collection", "outcome"]
+)
+def test_receipts_fail_closed_for_incomplete_or_inconsistent_shards(tmp_path, corruption) -> None:
+    _receipts(tmp_path)
+    receipt_path = tmp_path / "2" / "receipt.json"
+    if corruption == "missing":
+        receipt_path.unlink()
+    else:
+        receipt = json.loads(receipt_path.read_text(encoding="utf-8"))
+        if corruption == "duplicate":
+            receipt["shard"] = "1/3"
+        elif corruption == "selection":
+            receipt["selected"] = receipt["selected"][:-1]
+        elif corruption == "collection":
+            receipt["all"] = receipt["all"][:-1]
+        else:
+            receipt["called"] = receipt["called"][:-1]
+        receipt_path.write_text(json.dumps(receipt), encoding="utf-8")
+    with pytest.raises(ValueError):
+        verify(tmp_path, 3)
+
+
+def test_receipts_report_skips_separately(tmp_path) -> None:
+    _receipts(tmp_path)
+    path = tmp_path / "1" / "receipt.json"
+    receipt = json.loads(path.read_text(encoding="utf-8"))
+    receipt["skipped"].append(receipt["called"].pop())
+    path.write_text(json.dumps(receipt), encoding="utf-8")
+    assert verify(tmp_path, 3) == 1
+
+
+def test_missing_worker_receipt_fails_closed(tmp_path) -> None:
+    receipt = pytest_shard.ShardReceipt(str(tmp_path / "receipt.json"))
+    receipt.pytest_testnodedown(SimpleNamespace(workeroutput={}), None)
+    session = SimpleNamespace(exitstatus=0)
+    receipt.pytest_sessionfinish(session, 0)
+    assert session.exitstatus == 1
+    assert not receipt.path.exists()
+
+
+def test_xdist_receipt_counts_real_subtests_as_one_node(tmp_path) -> None:
+    fixture = tmp_path / "test_subtests.py"
+    fixture.write_text(
+        "import unittest\n"
+        "class Example(unittest.TestCase):\n"
+        "    def test_examples(self):\n"
+        "        for value in (1, 2, 3):\n"
+        "            with self.subTest(value=value):\n"
+        "                self.assertGreater(value, 0)\n",
+        encoding="utf-8",
+    )
+    receipt = tmp_path / "shard" / "receipt.json"
+    env = dict(os.environ, YFC_PYTEST_SHARD_RECEIPT=str(receipt))
+    root = Path(__file__).parents[1]
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "pytest",
+            "-o",
+            "addopts=",
+            "-o",
+            f"cache_dir={tmp_path / 'cache'}",
+            f"--basetemp={tmp_path / 'worker'}",
+            "-p",
+            "scripts.pytest_shard",
+            "--yfc-shard=1/1",
+            "-n",
+            "1",
+            str(fixture),
+            "-q",
+        ],
+        cwd=root,
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert verify(tmp_path, 1) == 0
