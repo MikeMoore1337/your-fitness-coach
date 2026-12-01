@@ -4778,6 +4778,12 @@ test.describe('#835 carousel', () => {
             await expect(page.locator('#progress-training')).toContainText('Тренировки · 7 дней');
             await page.locator('.progress-hero').getByRole('tab', { name: '30 дней' }).click();
             await expect(calendar.getByLabel('Год', { exact: true })).toHaveValue('2024');
+            await expect(page.locator('#progress-training')).toContainText('Тренировки · 30 дней');
+            await expect(page.locator('.progress-local-context')).not.toHaveAttribute('inert', '');
+            await expect(page.locator('.progress-local-context')).toHaveCSS(
+              'visibility',
+              'visible',
+            );
           }
           await capture('selected');
           await page.evaluate(() => {
