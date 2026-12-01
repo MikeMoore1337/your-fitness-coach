@@ -1302,6 +1302,18 @@ def test_report_validation_rejects_symlink_root(tmp_path: Path) -> None:
         allure_report.validate_report(report_root, metadata_path=tmp_path / "metadata.json")
 
 
+def test_report_validation_rejects_oversize_with_actual_size(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    report_root = tmp_path / "report"
+    report_root.mkdir()
+    (report_root / "index.html").write_bytes(b"a" * 17)
+    monkeypatch.setattr(allure_report, "MAX_REPORT_BYTES", 16)
+
+    with pytest.raises(allure_report.AllureReportError, match=r"17 bytes.*16 bytes"):
+        allure_report.validate_report(report_root, metadata_path=tmp_path / "metadata.json")
+
+
 def test_summary_ignores_skipped_weekly_only_jobs_for_daily_runs(tmp_path: Path) -> None:
     metadata = _aggregate_metadata(tmp_path)
     metadata_path = tmp_path / "metadata.json"

@@ -674,7 +674,9 @@ def validate_report(
             _scan_file(path)
             total_bytes += path.stat().st_size
     if total_bytes > MAX_REPORT_BYTES:
-        raise AllureReportError(f"generated report exceeds {MAX_REPORT_BYTES} bytes")
+        raise AllureReportError(
+            f"generated report is {total_bytes} bytes and exceeds {MAX_REPORT_BYTES} bytes"
+        )
     metadata = _load_object(metadata_path)
     if metadata.get("status") not in {"complete", "incomplete"}:
         raise AllureReportError("generated report metadata has an unsupported status")
