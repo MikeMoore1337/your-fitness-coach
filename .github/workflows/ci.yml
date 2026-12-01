@@ -1452,6 +1452,16 @@ jobs:
             --node-version "24" \
             --playwright-version "$playwright_version" \
             --duration-seconds "$duration_seconds"
+      - name: Compact weekly screenshots losslessly
+        id: compact-screenshots
+        if: always() && steps.quarantine-verified.outcome == 'success'
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          if [ "$RUN_KIND" = weekly ]; then
+            python -m pip install --no-deps --require-hashes -r <(printf '%s\n' 'pillow==13.0.0 --hash=sha256:e91c2b1cbeae768c98752e67e717e283d68dae45717b41f2d91eaee648e37b7d')
+            python scripts/compact_allure_images.py "$MERGED_RESULTS_ROOT"
+          fi
       - name: Generate Allure HTML
         if: always()
         continue-on-error: true
@@ -1462,7 +1472,7 @@ jobs:
         continue-on-error: true
         run: python scripts/allure_report.py validate --report-root "$REPORT_ROOT" --metadata "$REPORT_METADATA"
       - name: Publish private report to isolated VPS origin
-        if: always() && steps.quarantine-verified.outcome == 'success'
+        if: always() && steps.quarantine-verified.outcome == 'success' && steps.compact-screenshots.outcome == 'success'
         continue-on-error: true
         env:
           ALLURE_REPORT_SSH_PRIVATE_KEY: ${{ secrets.ALLURE_REPORT_SSH_PRIVATE_KEY }}
