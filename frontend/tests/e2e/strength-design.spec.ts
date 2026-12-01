@@ -16,6 +16,10 @@ for (const theme of ['light', 'dark'] as const) {
         measurementHistory: 'many',
         programHistory: 'many',
       });
+      await page.route('**/api/v1/programs/templates/mine*', async (route) => {
+        await new Promise((resolve) => setTimeout(resolve, 2000));
+        await route.fallback();
+      });
       const failures: string[] = [];
       page.on('pageerror', (error) => failures.push(error.message));
       for (const section of ['today', 'programs', 'nutrition', 'progress', 'profile']) {

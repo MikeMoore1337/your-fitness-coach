@@ -67,12 +67,16 @@ jobs:
       - name: Build unmodified app
         working-directory: frontend
         run: npx vite build
-      - name: Compare trace sizes without filmstrip
+      - name: Compare WebKit navigation with delayed requests
         working-directory: frontend
         run: |
-          for mode in 0; do
-            export YFC_DIAG_SCREENSHOTS="$mode"
-            export PLAYWRIGHT_OUTPUT_DIR="$RUNNER_TEMP/trace-$mode"
-            npx playwright test --config=playwright.trace-diagnostic.config.ts final-ux-closeout.spec.ts --project=webkit --workers=1 --retries=0 --grep 'final UX closeout available screens dark' || true
-            python -c 'import pathlib,zipfile,sys; p=pathlib.Path(sys.argv[1]); zips=list(p.rglob("trace.zip")); print("TRACE_MODE",sys.argv[2],"TRACES",len(zips)); [print("TRACE_BYTES",sum(i.file_size for i in zipfile.ZipFile(z).infolist()),"SCREENCAST_BYTES",sum(i.file_size for i in zipfile.ZipFile(z).infolist() if "screencast" in i.filename),"MEMBERS",len(zipfile.ZipFile(z).infolist())) for z in zips]' "$PLAYWRIGHT_OUTPUT_DIR" "$mode"
-          done
+          set +e
+          npx playwright test --config=playwright.cross-browser.config.ts strength-design.spec.ts --project=webkit --workers=3 --repeat-each=6 --retries=0 --grep 'redesign core surfaces dark 1440' > "$RUNNER_TEMP/baseline.log" 2>&1
+          baseline=$?
+          tail -n 35 "$RUNNER_TEMP/baseline.log"
+          python -c 'from pathlib import Path; p=Path("tests/e2e/strength-design.spec.ts"); s=p.read_text(); marker="        await page.screenshot({ path: testInfo.outputPath(`${section}-viewport.png`) });"; assert s.count(marker)==1; p.write_text(s.replace(marker, marker + "\n        await page.waitForLoadState(\x27networkidle\x27);"))'
+          npx playwright test --config=playwright.cross-browser.config.ts strength-design.spec.ts --project=webkit --workers=3 --repeat-each=6 --retries=0 --grep 'redesign core surfaces dark 1440' > "$RUNNER_TEMP/candidate.log" 2>&1
+          candidate=$?
+          tail -n 35 "$RUNNER_TEMP/candidate.log"
+          echo "DIAGNOSTIC_EXIT baseline=$baseline candidate=$candidate"
+          exit 0
