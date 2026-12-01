@@ -6,7 +6,11 @@ import { collectUiAudit } from './fixtures/ui-audit';
 import { makeProgressReportFixture } from '../fixtures/progress-report';
 
 // Preserve the first failure: a retry can fail on a different surface.
-test.use({ trace: 'retain-on-failure' });
+test.use({
+  trace: process.env.YFC_CROSS_BROWSER_PROJECT
+    ? { mode: 'retain-on-failure', screenshots: false, snapshots: false }
+    : 'retain-on-failure',
+});
 
 const FIXED_DATE = '2026-09-06';
 const WIDTHS = [320, 360, 390, 393, 430, 1280, 1440];

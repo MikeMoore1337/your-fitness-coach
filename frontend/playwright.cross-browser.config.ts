@@ -31,7 +31,9 @@ export default defineConfig({
   reporter: getPlaywrightReporters(),
   use: {
     baseURL: process.env.PW_BASE_URL ?? `http://127.0.0.1:${previewPort}`,
-    trace: 'on-first-retry',
+    trace: process.env.YFC_CROSS_BROWSER_PROJECT
+      ? { mode: 'on-first-retry', screenshots: false, snapshots: false }
+      : 'on-first-retry',
     serviceWorkers: 'block',
   },
   projects: [
