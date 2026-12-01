@@ -70,7 +70,7 @@ jobs:
       - name: Compare trace sizes without filmstrip
         working-directory: frontend
         run: |
-          for mode in 1 0; do
+          for mode in 0; do
             export YFC_DIAG_SCREENSHOTS="$mode"
             export PLAYWRIGHT_OUTPUT_DIR="$RUNNER_TEMP/trace-$mode"
             npx playwright test --config=playwright.trace-diagnostic.config.ts final-ux-closeout.spec.ts --project=webkit --workers=1 --retries=0 --grep 'final UX closeout available screens dark' || true
