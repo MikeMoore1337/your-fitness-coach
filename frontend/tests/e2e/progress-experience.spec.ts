@@ -4862,7 +4862,7 @@ test.describe('#835 carousel', () => {
                       const style = getComputedStyle(node);
                       if (style.visibility === 'hidden' || style.display === 'none') {
                         events.push(
-                          `hidden-ancestor:${node.tagName}:${node.className}:inert=${node.inert}:aria=${node.getAttribute('aria-hidden')}`,
+                          `hidden-ancestor:${node.tagName}:${node.className}:visibility=${style.visibility}:display=${style.display}:html=${node.outerHTML.slice(0, 350)}:inert=${node.inert}:aria=${node.getAttribute('aria-hidden')}`,
                         );
                       }
                       node = node.parentElement;
