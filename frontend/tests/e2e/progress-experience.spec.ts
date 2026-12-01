@@ -4851,6 +4851,16 @@ test.describe('#835 carousel', () => {
                     }),
                   );
                   if (type === 'focusout' && target?.dataset.date) {
+                    let node: HTMLElement | null = target;
+                    while (node) {
+                      const style = getComputedStyle(node);
+                      if (style.visibility === 'hidden' || style.display === 'none') {
+                        events.push(
+                          `hidden-ancestor:${node.tagName}:${node.className}:inert=${node.inert}:aria=${node.getAttribute('aria-hidden')}`,
+                        );
+                      }
+                      node = node.parentElement;
+                    }
                     queueMicrotask(() =>
                       events.push(
                         `after-focusout:${target.dataset.date}:connected=${target.isConnected}:hasFocus=${document.hasFocus()}`,
