@@ -1,4 +1,5 @@
 name: CI
+# Issue #1458: baseline for the complete pull-request CI profile.
 
 on:
   pull_request:
