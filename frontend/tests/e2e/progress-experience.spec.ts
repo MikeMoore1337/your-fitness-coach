@@ -4783,6 +4783,16 @@ test.describe('#835 carousel', () => {
           await page.evaluate(() => {
             const events: string[] = [];
             (window as unknown as { __focusEvents: string[] }).__focusEvents = events;
+            const originalFocus = HTMLElement.prototype.focus;
+            const originalBlur = HTMLElement.prototype.blur;
+            HTMLElement.prototype.focus = function (...args) {
+              events.push(`focus-call:${this.dataset.date ?? this.id}:${new Error().stack}`);
+              return originalFocus.apply(this, args);
+            };
+            HTMLElement.prototype.blur = function () {
+              events.push(`blur-call:${this.dataset.date ?? this.id}:${new Error().stack}`);
+              return originalBlur.call(this);
+            };
             new MutationObserver((records) => {
               for (const record of records) {
                 const target = record.target as HTMLElement;
@@ -4829,6 +4839,9 @@ test.describe('#835 carousel', () => {
                       id: target?.id,
                       key: event instanceof KeyboardEvent ? event.key : undefined,
                       connected: target?.isConnected,
+                      disabled: target instanceof HTMLButtonElement ? target.disabled : undefined,
+                      display: target ? getComputedStyle(target).display : undefined,
+                      visibility: target ? getComputedStyle(target).visibility : undefined,
                       inert: context?.inert,
                       ariaHidden: context?.getAttribute('aria-hidden'),
                       related:
