@@ -74,8 +74,7 @@ jobs:
           npx playwright test --config=playwright.cross-browser.config.ts strength-design.spec.ts --project=webkit --workers=3 --repeat-each=6 --retries=0 --grep 'redesign core surfaces dark 1440' > "$RUNNER_TEMP/baseline.log" 2>&1
           baseline=$?
           tail -n 35 "$RUNNER_TEMP/baseline.log"
-          python -c 'from pathlib import Path; p=Path("tests/e2e/strength-design.spec.ts"); s=p.read_text(); marker="        await page.screenshot({ path: testInfo.outputPath(`${section}-viewport.png`) });"; assert s.count(marker)==1; p.write_text(s.replace(marker, marker + "\n        await page.waitForLoadState(\x27networkidle\x27);"))'
-          npx playwright test --config=playwright.cross-browser.config.ts strength-design.spec.ts --project=webkit --workers=3 --repeat-each=6 --retries=0 --grep 'redesign core surfaces dark 1440' > "$RUNNER_TEMP/candidate.log" 2>&1
+          npx playwright test --config=playwright.cross-browser.config.ts strength-design-split-diagnostic.spec.ts --project=webkit --workers=3 --repeat-each=2 --retries=0 --grep 'redesign core surfaces dark 1440' > "$RUNNER_TEMP/candidate.log" 2>&1
           candidate=$?
           tail -n 35 "$RUNNER_TEMP/candidate.log"
           echo "DIAGNOSTIC_EXIT baseline=$baseline candidate=$candidate"
