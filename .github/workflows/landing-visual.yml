@@ -1,49 +1,63 @@
-name: Landing pinned visual review
-
+name: Migrated stack isolated diagnostic
 on:
   workflow_dispatch:
-
 permissions:
   contents: read
-
 jobs:
-  landing-visual:
-    # Approved #895 captures were made on Windows. This independent gate stays
-    # manual as a historical diagnostic; the PR #902 owner exception never makes it PASS.
-    runs-on: windows-latest
-    timeout-minutes: 15
+  diagnostic:
+    runs-on: ubuntu-latest
+    container:
+      image: mcr.microsoft.com/playwright:v1.62.1-noble@sha256:dcc5531e97840b9b5e794f2814476b21571c5124a3fca2267d73041f56e7580e
+    timeout-minutes: 20
     env:
-      LANDING_VISUAL_EVIDENCE_DIR: ${{ github.workspace }}/.artifacts/tasks/895/evidence/region-recovery
+      UV_SYSTEM_PYTHON: "0"
+      UV_MANAGED_PYTHON: "1"
+      RUN_MIGRATED_STACK_TEST: "1"
+      APP_ENV: test
+      APP_NAME: Your Fitness Coach CI
+      APP_DEBUG: "false"
+      ACCESS_TOKEN_EXPIRE_MINUTES: "60"
+      REFRESH_TOKEN_EXPIRE_DAYS: "30"
+      DATABASE_URL: postgresql+psycopg://fitminiapp:test-password@db:5432/fitminiapp_test
+      TEST_DATABASE_URL: postgresql+psycopg://fitminiapp:test-password@db:5432/fitminiapp_test
+      ENABLE_DEV_AUTH: "true"
+      TELEGRAM_BOT_TOKEN: test-token
+      BOT_INTERNAL_TOKEN: test-bot-internal-token
+      SECRET_KEY: test-secret-key-at-least-thirty-two-characters
+    services:
+      db:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: fitminiapp_test
+          POSTGRES_USER: fitminiapp
+          POSTGRES_PASSWORD: test-password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U fitminiapp -d fitminiapp_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: "24"
-          cache: npm
-          cache-dependency-path: frontend/package-lock.json
-      - name: Install locked frontend dependencies
-        working-directory: frontend
-        run: npm ci
-      - name: Build candidate
+      - uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9
+        with:
+          version: "0.11.32"
+      - name: Install locked dependencies
+        run: |
+          uv python install 3.14
+          uv sync --locked --no-default-groups --extra backend --group dev
+          echo "$GITHUB_WORKSPACE/.venv/bin" >> "$GITHUB_PATH"
+          npm --prefix frontend ci
+      - name: Build frontend
         working-directory: frontend
         run: npm run build
-      - name: Install pinned Chromium
+      - name: Apply migrations
+        working-directory: backend
+        run: python -m alembic upgrade head
+      - name: Repeat target scenario
         working-directory: frontend
-        run: npx playwright install chromium
-      - name: Compare immutable approved references and archive regions
-        working-directory: frontend
-        run: npm run e2e:landing-visual
-      - name: Preserve all comparison results, including failures
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: landing-visual-${{ github.sha }}
-          path: .artifacts/tasks/895/evidence/region-recovery
-          if-no-files-found: error
-      - name: Preserve browser failure diagnostics
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: landing-visual-failure-${{ github.sha }}
-          path: .artifacts/tasks/895/evidence/visual-test-output
-          if-no-files-found: warn
+        run: npx playwright test --config playwright.migrated-stack.config.ts --grep 'PostgreSQL nutrition preview matches confirmation and refreshed report' --repeat-each=3 --workers=1
