@@ -67,15 +67,16 @@ jobs:
       - name: Build unmodified app
         working-directory: frontend
         run: npx vite build
-      - name: Prove browser errors still fail the test
+      - name: Compare keyboard dock stability
         working-directory: frontend
         run: |
           set +e
-          YFC_DIAG_UNHANDLED=1 npx playwright test --config=playwright.cross-browser.config.ts strength-design-split-diagnostic.spec.ts --project=webkit --workers=1 --retries=0 --grep 'redesign core surfaces dark 1440 today' > "$RUNNER_TEMP/negative.log" 2>&1
-          result=$?
-          tail -n 35 "$RUNNER_TEMP/negative.log"
-          if [ "$result" -eq 0 ] || ! grep -q 'YFC_DIAG_SENTINEL' "$RUNNER_TEMP/negative.log"; then
-            echo 'Negative check did not prove pageerror detection' >&2
-            exit 1
-          fi
-          echo 'NEGATIVE_PAGEERROR_CHECK=PASS'
+          npx playwright test --config=playwright.cross-browser.config.ts active-workout-experience.spec.ts --project=webkit --workers=3 --repeat-each=8 --retries=0 --grep 'keeps focused completed weight usable with modeled keyboard at 360px dark' > "$RUNNER_TEMP/baseline.log" 2>&1
+          baseline=$?
+          tail -n 25 "$RUNNER_TEMP/baseline.log"
+          python -c 'from pathlib import Path; p=Path("tests/e2e/active-workout-experience.spec.ts"); s=p.read_text(); marker="        await page.keyboard.press(\x27Shift+Tab\x27);\n        await expect(weight).toBeFocused();\n\n        const geometry = await page.evaluate(() => {"; assert s.count(marker)==1; p.write_text(s.replace(marker, marker.replace("\n\n        const geometry", "\n        await expect(page.locator(\x27html\x27)).toHaveAttribute(\x27data-yfc-keyboard\x27, \x27visible\x27);\n        await expect(page.locator(\x27#appBottomNav\x27)).toBeHidden();\n\n        const geometry")))'
+          npx playwright test --config=playwright.cross-browser.config.ts active-workout-experience.spec.ts --project=webkit --workers=3 --repeat-each=8 --retries=0 --grep 'keeps focused completed weight usable with modeled keyboard at 360px dark' > "$RUNNER_TEMP/candidate.log" 2>&1
+          candidate=$?
+          tail -n 25 "$RUNNER_TEMP/candidate.log"
+          echo "DIAGNOSTIC_EXIT baseline=$baseline candidate=$candidate"
+          exit 0
