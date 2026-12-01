@@ -4861,8 +4861,29 @@ test.describe('#835 carousel', () => {
                     while (node) {
                       const style = getComputedStyle(node);
                       if (style.visibility === 'hidden' || style.display === 'none') {
+                        const matched: string[] = [];
+                        const collect = (rules: CSSRuleList) => {
+                          for (const rule of rules) {
+                            if (
+                              rule instanceof CSSStyleRule &&
+                              rule.style.visibility &&
+                              node?.matches(rule.selectorText)
+                            ) {
+                              matched.push(`${rule.selectorText}:${rule.style.visibility}`);
+                            } else if ('cssRules' in rule) {
+                              collect((rule as CSSGroupingRule).cssRules);
+                            }
+                          }
+                        };
+                        for (const sheet of document.styleSheets) {
+                          try {
+                            collect(sheet.cssRules);
+                          } catch {
+                            /* Cross-origin stylesheet. */
+                          }
+                        }
                         events.push(
-                          `hidden-ancestor:${node.tagName}:${node.className}:visibility=${style.visibility}:display=${style.display}:html=${node.outerHTML.slice(0, 350)}:inert=${node.inert}:aria=${node.getAttribute('aria-hidden')}`,
+                          `hidden-ancestor:${node.tagName}:${node.className}:visibility=${style.visibility}:display=${style.display}:html=${node.outerHTML.slice(0, 350)}:inert=${node.inert}:aria=${node.getAttribute('aria-hidden')}:rules=${matched.join('|')}`,
                         );
                       }
                       node = node.parentElement;
