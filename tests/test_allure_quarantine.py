@@ -289,4 +289,12 @@ def test_scheduled_publication_requires_quarantine_and_verified_approval() -> No
     ].split("- name: Aggregate and enrich Allure results", 1)[0]
     assert "if: always() && steps.quarantine-verified.outcome == 'success'" in decrypt_step
     assert "if: always() && steps.quarantine-verified.outcome == 'success'" in publisher_job
+    publish_step = publisher_job.split("- name: Publish private report to isolated VPS origin", 1)[
+        1
+    ].split("- name: Write scheduled report summary", 1)[0]
+    assert "steps.quarantine-verified.outcome == 'success'" in publish_step
+    assert "steps.compact-screenshots.outcome == 'success'" in publish_step
+    assert publisher_job.index("- name: Aggregate and enrich Allure results") < publisher_job.index(
+        "- name: Compact weekly screenshots losslessly"
+    )
     assert "python scripts/publish_allure_report.py publish" not in quarantine_job
