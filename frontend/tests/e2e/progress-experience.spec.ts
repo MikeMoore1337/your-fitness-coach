@@ -4797,6 +4797,12 @@ test.describe('#835 carousel', () => {
                 for (const node of record.removedNodes) {
                   if (
                     node instanceof HTMLElement &&
+                    (node.matches('button[data-date]') || node.querySelector('button[data-date]'))
+                  ) {
+                    events.push(`mutation:date-button-removed:${node.outerHTML.slice(0, 100)}`);
+                  }
+                  if (
+                    node instanceof HTMLElement &&
                     (node.classList.contains('activity-heatmap') ||
                       node.querySelector('.activity-heatmap'))
                   ) {
@@ -4831,6 +4837,13 @@ test.describe('#835 carousel', () => {
                           : undefined,
                     }),
                   );
+                  if (type === 'focusout' && target?.dataset.date) {
+                    queueMicrotask(() =>
+                      events.push(
+                        `after-focusout:${target.dataset.date}:connected=${target.isConnected}:hasFocus=${document.hasFocus()}`,
+                      ),
+                    );
+                  }
                 },
                 true,
               );
@@ -4850,6 +4863,8 @@ test.describe('#835 carousel', () => {
               JSON.stringify(
                 await page.evaluate(() => ({
                   active: document.activeElement?.outerHTML.slice(0, 400),
+                  hasFocus: document.hasFocus(),
+                  visibility: document.visibilityState,
                   progress: document
                     .querySelector('.progress-local-context')
                     ?.outerHTML.slice(0, 250),
