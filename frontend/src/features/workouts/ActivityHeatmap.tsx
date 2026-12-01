@@ -263,7 +263,7 @@ function DesktopActivityCalendar({
     event.preventDefault();
     const day = days[next];
     if (day && !day.is_future)
-      root.current?.querySelector<HTMLButtonElement>(`button[data-date="${day.date}"]`)?.focus();
+      root.current?.querySelector<HTMLButtonElement>(`button[data-date="${day.date}"]`)?.focus({ preventScroll: true });
   }
   return (
     <div className="activity-heatmap__year" ref={root} onMouseLeave={() => setTip(null)}>
@@ -320,7 +320,7 @@ function DesktopActivityCalendar({
                           tabIndex={!day.is_future && focused === day.date ? 0 : -1}
                           onFocus={(event) => {
                             setFocused(day.date);
-                            // Diagnostic: isolate tooltip focus interaction.
+                            showTip(day, event.currentTarget);
                           }}
                           onBlur={() => setTip(null)}
                           onClick={() => {
