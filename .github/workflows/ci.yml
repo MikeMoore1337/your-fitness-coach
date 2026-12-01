@@ -350,6 +350,7 @@ jobs:
     env:
       ALLURE_RESULTS_DIR: ${{ needs.scope-router.outputs.run_scheduled_report == 'true' && format('{0}/.artifacts/runtime/tests/allure-results/frontend-e2e-shard-{1}', github.workspace, matrix.shard) || '' }}
       ALLURE_PLAYWRIGHT_REPORTER_PATH: ${{ github.workspace }}/frontend/scheduled-report/node_modules/allure-playwright
+      YFC_ALLURE_COMPACT_STEPS: ${{ needs.scope-router.outputs.profile == 'weekly-exhaustive' && '1' || '' }}
 
     steps:
       - uses: actions/checkout@v4
