@@ -67,15 +67,15 @@ jobs:
       - name: Build unmodified app
         working-directory: frontend
         run: npx vite build
-      - name: Compare WebKit navigation with delayed requests
+      - name: Prove browser errors still fail the test
         working-directory: frontend
         run: |
           set +e
-          npx playwright test --config=playwright.cross-browser.config.ts strength-design.spec.ts --project=webkit --workers=3 --repeat-each=6 --retries=0 --grep 'redesign core surfaces dark 1440' > "$RUNNER_TEMP/baseline.log" 2>&1
-          baseline=$?
-          tail -n 35 "$RUNNER_TEMP/baseline.log"
-          npx playwright test --config=playwright.cross-browser.config.ts strength-design-split-diagnostic.spec.ts --project=webkit --workers=3 --repeat-each=2 --retries=0 --grep 'redesign core surfaces dark 1440' > "$RUNNER_TEMP/candidate.log" 2>&1
-          candidate=$?
-          tail -n 35 "$RUNNER_TEMP/candidate.log"
-          echo "DIAGNOSTIC_EXIT baseline=$baseline candidate=$candidate"
-          exit 0
+          YFC_DIAG_UNHANDLED=1 npx playwright test --config=playwright.cross-browser.config.ts strength-design-split-diagnostic.spec.ts --project=webkit --workers=1 --retries=0 --grep 'redesign core surfaces dark 1440 today' > "$RUNNER_TEMP/negative.log" 2>&1
+          result=$?
+          tail -n 35 "$RUNNER_TEMP/negative.log"
+          if [ "$result" -eq 0 ] || ! grep -q 'YFC_DIAG_SENTINEL' "$RUNNER_TEMP/negative.log"; then
+            echo 'Negative check did not prove pageerror detection' >&2
+            exit 1
+          fi
+          echo 'NEGATIVE_PAGEERROR_CHECK=PASS'

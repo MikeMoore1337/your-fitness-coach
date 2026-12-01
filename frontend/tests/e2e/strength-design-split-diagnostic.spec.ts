@@ -64,6 +64,10 @@ for (const theme of ['light', 'dark'] as const) {
         await page.screenshot({ path: testInfo.outputPath(`${section}.png`), fullPage: true });
         await page.screenshot({ path: testInfo.outputPath(`${section}-viewport.png`) });
         await page.waitForLoadState('networkidle');
+      if (process.env.YFC_DIAG_UNHANDLED === '1') {
+        await page.evaluate(() => setTimeout(() => { throw new Error('YFC_DIAG_SENTINEL'); }, 0));
+        await page.waitForTimeout(100);
+      }
       expect(failures).toEqual([]);
       });
     }
