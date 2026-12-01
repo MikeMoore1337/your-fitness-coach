@@ -7509,6 +7509,8 @@ test.describe('#980 completed editing keyboard and safe-area regression', () => 
         await expect(reps).toBeFocused();
         await page.keyboard.press('Shift+Tab');
         await expect(weight).toBeFocused();
+        await expect(page.locator('html')).toHaveAttribute('data-yfc-keyboard', 'visible');
+        await expect(page.locator('#appBottomNav')).toBeHidden();
 
         const geometry = await page.evaluate(() => {
           const root = document.documentElement;
