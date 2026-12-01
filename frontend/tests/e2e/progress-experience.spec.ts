@@ -4780,13 +4780,42 @@ test.describe('#835 carousel', () => {
             await expect(calendar.getByLabel('Год', { exact: true })).toHaveValue('2024');
           }
           await capture('selected');
+          await page.evaluate(() => {
+            const events: string[] = [];
+            (window as unknown as { __focusEvents: string[] }).__focusEvents = events;
+            for (const type of ['focusin', 'focusout', 'keydown']) {
+              document.addEventListener(
+                type,
+                (event) => {
+                  const target = event.target as HTMLElement | null;
+                  events.push(
+                    `${type}:${target?.tagName}:${target?.dataset.date ?? ''}:${target?.id ?? ''}:${event instanceof KeyboardEvent ? event.key : ''}`,
+                  );
+                },
+                true,
+              );
+            }
+          });
           await chosen.focus();
           await chosen.press('Escape');
           await expect(calendar.getByRole('tooltip')).toHaveCount(0);
           await chosen.press('ArrowRight');
           await expect(grid.locator('button[data-date="2024-02-03"]')).toBeFocused();
           await page.keyboard.press('ArrowDown');
-          await expect(grid.locator('button[data-date="2024-02-04"]')).toBeFocused();
+          try {
+            await expect(grid.locator('button[data-date="2024-02-04"]')).toBeFocused();
+          } catch (error) {
+            console.log(
+              'CALENDAR_FOCUS_DIAGNOSTIC',
+              JSON.stringify(
+                await page.evaluate(() => ({
+                  active: document.activeElement?.outerHTML.slice(0, 400),
+                  events: (window as unknown as { __focusEvents: string[] }).__focusEvents,
+                })),
+              ),
+            );
+            throw error;
+          }
           await page.keyboard.press('Enter');
           await expect(panel).toContainText('Нет достоверных данных за этот день.');
           await capture('unknown');
