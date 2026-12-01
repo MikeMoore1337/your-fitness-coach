@@ -4783,13 +4783,53 @@ test.describe('#835 carousel', () => {
           await page.evaluate(() => {
             const events: string[] = [];
             (window as unknown as { __focusEvents: string[] }).__focusEvents = events;
+            new MutationObserver((records) => {
+              for (const record of records) {
+                const target = record.target as HTMLElement;
+                if (
+                  record.type === 'attributes' &&
+                  target.classList?.contains('progress-local-context')
+                ) {
+                  events.push(
+                    `mutation:${record.attributeName}:inert=${target.inert}:hidden=${target.getAttribute('aria-hidden')}`,
+                  );
+                }
+                for (const node of record.removedNodes) {
+                  if (
+                    node instanceof HTMLElement &&
+                    (node.classList.contains('activity-heatmap') ||
+                      node.querySelector('.activity-heatmap'))
+                  ) {
+                    events.push('mutation:calendar-removed');
+                  }
+                }
+              }
+            }).observe(document.body, {
+              attributes: true,
+              attributeFilter: ['inert', 'aria-hidden'],
+              childList: true,
+              subtree: true,
+            });
             for (const type of ['focusin', 'focusout', 'keydown']) {
               document.addEventListener(
                 type,
                 (event) => {
                   const target = event.target as HTMLElement | null;
+                  const context = document.querySelector<HTMLElement>('.progress-local-context');
                   events.push(
-                    `${type}:${target?.tagName}:${target?.dataset.date ?? ''}:${target?.id ?? ''}:${event instanceof KeyboardEvent ? event.key : ''}`,
+                    JSON.stringify({
+                      type,
+                      date: target?.dataset.date,
+                      id: target?.id,
+                      key: event instanceof KeyboardEvent ? event.key : undefined,
+                      connected: target?.isConnected,
+                      inert: context?.inert,
+                      ariaHidden: context?.getAttribute('aria-hidden'),
+                      related:
+                        event instanceof FocusEvent
+                          ? (event.relatedTarget as HTMLElement | null)?.outerHTML?.slice(0, 100)
+                          : undefined,
+                    }),
                   );
                 },
                 true,
@@ -4810,6 +4850,9 @@ test.describe('#835 carousel', () => {
               JSON.stringify(
                 await page.evaluate(() => ({
                   active: document.activeElement?.outerHTML.slice(0, 400),
+                  progress: document
+                    .querySelector('.progress-local-context')
+                    ?.outerHTML.slice(0, 250),
                   events: (window as unknown as { __focusEvents: string[] }).__focusEvents,
                 })),
               ),
