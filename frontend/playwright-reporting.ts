@@ -13,7 +13,7 @@ export function getPlaywrightReporters(): ReporterDescription[] {
       {
         resultsDir: resultDirectory,
         // Keep named steps and attachments, but omit verbose automatic Playwright steps in weekly.
-        detail: !process.env.YFC_CROSS_BROWSER_PROJECT,
+        detail: !process.env.YFC_CROSS_BROWSER_PROJECT && !process.env.YFC_ALLURE_COMPACT_STEPS,
       },
     ],
   ];
