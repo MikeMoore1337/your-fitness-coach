@@ -724,7 +724,13 @@ def _is_migration_path(path: str) -> bool:
 
 
 def _is_container_security_path(path: str) -> bool:
-    return path in _CONTAINER_SECURITY_PATHS or path.startswith("security/")
+    return (
+        path in _CONTAINER_SECURITY_PATHS
+        or path.startswith(
+            ("security/", "deploy/hermes-discovery/", "deploy/hermes-editorial-worker/")
+        )
+        or Path(path).name in {"Dockerfile", ".dockerignore"}
+    )
 
 
 def _dependency_kind(path: str) -> tuple[bool, bool, bool]:
