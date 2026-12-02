@@ -163,9 +163,6 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.14"
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "24"
       - uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9
         with:
           version: "0.11.32"
@@ -336,7 +333,7 @@ jobs:
           browser: node-unit
 
   frontend-smoke:
-    name: Frontend smoke (${{ matrix.shard }}/${{ github.event_name == 'pull_request' && '10' || '5' }})
+    name: Frontend smoke (${{ matrix.shard }}/5)
     needs: scope-router
     if: needs.scope-router.result == 'success' && needs.scope-router.outputs.run_frontend_smoke == 'true'
     runs-on: ubuntu-latest
@@ -349,7 +346,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: ${{ fromJSON(github.event_name == 'pull_request' && '[1,2,3,4,5,6,7,8,9,10]' || '[1,2,3,4,5]') }}
+        shard: [1, 2, 3, 4, 5]
     env:
       ALLURE_RESULTS_DIR: ${{ needs.scope-router.outputs.run_scheduled_report == 'true' && format('{0}/.artifacts/runtime/tests/allure-results/frontend-e2e-shard-{1}', github.workspace, matrix.shard) || '' }}
       ALLURE_PLAYWRIGHT_REPORTER_PATH: ${{ github.workspace }}/frontend/scheduled-report/node_modules/allure-playwright
@@ -377,15 +374,6 @@ jobs:
         if: needs.scope-router.outputs.run_scheduled_report == 'true'
         working-directory: frontend
         run: npm ci --prefix scheduled-report --omit=peer --ignore-scripts --no-audit --no-fund
-      - name: Collect Playwright test plan
-        if: github.event_name == 'pull_request'
-        working-directory: frontend
-        env:
-          PW_EXTERNAL_SERVER: "1"
-          PW_TEST_REPORTER: ${{ github.workspace }}/scripts/playwright_ci_receipt.cjs
-          YFC_E2E_PHASE: plan
-          YFC_E2E_PLAN_DIR: ${{ github.workspace }}/.artifacts/runtime/tests/playwright-shard
-        run: npx playwright test --list --reporter=null --forbid-only
       - name: Build frontend for smoke tests
         working-directory: frontend
         run: npx vite build
@@ -418,20 +406,7 @@ jobs:
       - name: Run shared frontend E2E group
         env:
           YFC_LEGACY_HYDRATION_DIST: ${{ github.event_name == 'pull_request' && github.event.pull_request.number == 1459 && format('{0}/.artifacts/runtime/tests/legacy-hydration-source/frontend/dist', github.workspace) || '' }}
-          PW_TEST_REPORTER: ${{ github.event_name == 'pull_request' && format('{0}/scripts/playwright_ci_receipt.cjs', github.workspace) || '' }}
-          YFC_E2E_PHASE: ${{ github.event_name == 'pull_request' && 'run' || '' }}
-          YFC_E2E_PLAN_DIR: ${{ github.workspace }}/.artifacts/runtime/tests/playwright-shard
-          YFC_E2E_SHARD: ${{ matrix.shard }}/${{ github.event_name == 'pull_request' && '10' || '5' }}
-        run: python scripts/ci_contract.py run-group frontend-e2e --shard "${{ matrix.shard }}/${{ github.event_name == 'pull_request' && '10' || '5' }}"
-      - name: Upload Playwright shard receipt
-        if: github.event_name == 'pull_request'
-        uses: actions/upload-artifact@v4
-        with:
-          name: playwright-shard-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.shard }}
-          path: .artifacts/runtime/tests/playwright-shard/receipt.json
-          include-hidden-files: true
-          if-no-files-found: error
-          retention-days: 1
+        run: python scripts/ci_contract.py run-group frontend-e2e --shard "${{ matrix.shard }}/5"
       - name: Upload Playwright traces on failure
         if: failure() && github.event_name != 'schedule' && github.event_name != 'workflow_dispatch'
         uses: actions/upload-artifact@v4
@@ -737,7 +712,7 @@ jobs:
           browser: ${{ matrix.browser }}-shard-${{ matrix.shard }}
 
   python-tests:
-    name: Python tests (${{ matrix.shard }}/${{ github.event_name == 'pull_request' && '10' || '5' }})
+    name: Python tests (${{ matrix.shard }}/5)
     needs: scope-router
     if: needs.scope-router.result == 'success' && needs.scope-router.outputs.run_python == 'true'
     runs-on: ubuntu-latest
@@ -747,7 +722,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: ${{ fromJSON(github.event_name == 'pull_request' && '[1,2,3,4,5,6,7,8,9,10]' || '[1,2,3,4,5]') }}
+        shard: [1, 2, 3, 4, 5]
 
     services:
       postgres:
@@ -784,22 +759,12 @@ jobs:
         run: uv sync --locked --no-default-groups --extra backend --extra bot --group dev --group scheduled-report
       - name: Run shared Python tests group
         env:
-          YFC_PYTEST_SHARD_RECEIPT: ${{ github.event_name == 'pull_request' && format('{0}/.artifacts/runtime/tests/python-shard/receipt.json', github.workspace) || '' }}
           TEST_DATABASE_URL: postgresql+psycopg://fitminiapp:test-password@127.0.0.1:5432/fitminiapp_test
           ENABLE_DEV_AUTH: "true"
           TELEGRAM_BOT_TOKEN: test-token
           BOT_INTERNAL_TOKEN: test-bot-internal-token
           SECRET_KEY: test-secret-key-at-least-thirty-two-characters
-        run: python scripts/ci_contract.py run-group python-tests --shard "${{ matrix.shard }}/${{ github.event_name == 'pull_request' && '10' || '5' }}"
-      - name: Upload Python shard receipt
-        if: github.event_name == 'pull_request'
-        uses: actions/upload-artifact@v4
-        with:
-          name: python-shard-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.shard }}
-          path: .artifacts/runtime/tests/python-shard/receipt.json
-          include-hidden-files: true
-          if-no-files-found: error
-          retention-days: 1
+        run: python scripts/ci_contract.py run-group python-tests --shard "${{ matrix.shard }}/5"
       - name: Upload encrypted Allure results
         if: always() && needs.scope-router.outputs.run_scheduled_report == 'true'
         uses: ./.github/actions/upload-allure-results
@@ -814,7 +779,7 @@ jobs:
           browser: python-shard-${{ matrix.shard }}
 
   migrated-stack:
-    name: Migrated PostgreSQL stack (${{ matrix.lane }})
+    name: Migrated PostgreSQL stack
     needs: scope-router
     if: needs.scope-router.result == 'success' && needs.scope-router.outputs.run_migrated_stack == 'true'
     runs-on: ubuntu-latest
@@ -823,10 +788,6 @@ jobs:
     container:
       image: mcr.microsoft.com/playwright:v1.62.1-noble@sha256:dcc5531e97840b9b5e794f2814476b21571c5124a3fca2267d73041f56e7580e
     timeout-minutes: 20
-    strategy:
-      fail-fast: false
-      matrix:
-        lane: ${{ fromJSON(github.event_name == 'pull_request' && '["browser","races"]' || '["full"]') }}
     env:
       # setup-python's Ubuntu 26.04 toolcache links to OpenSSL 3.3, unavailable
       # in this pinned Ubuntu 24.04 image. Use uv's portable Python instead.
@@ -851,14 +812,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        if: matrix.lane != 'races'
         id: npm-setup
         with:
           node-version: "24"
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - name: Report npm cache
-        if: matrix.lane != 'races'
         run: |
           echo "CI_CACHE package=npm hit=${{ steps.npm-setup.outputs.cache-hit }}"
           echo "CI_CACHE package=npm path=$(npm config get cache)"
@@ -878,7 +837,7 @@ jobs:
           uv sync --locked --no-default-groups --extra backend --group dev
           .venv/bin/python -c 'import ssl, psycopg; print(ssl.OPENSSL_VERSION, psycopg.__version__)'
           echo "$GITHUB_WORKSPACE/.venv/bin" >> "$GITHUB_PATH"
-          if [ '${{ matrix.lane }}' != races ]; then npm --prefix frontend ci; fi
+          npm --prefix frontend ci
       - name: Sync scheduled Pytest Allure adapter
         if: needs.scope-router.outputs.run_scheduled_report == 'true'
         run: uv sync --locked --no-default-groups --extra backend --group dev --group scheduled-report
@@ -887,14 +846,12 @@ jobs:
         working-directory: frontend
         run: npm ci --prefix scheduled-report --omit=peer --ignore-scripts --no-audit --no-fund
       - name: Verify baked Playwright Chromium
-        if: matrix.lane != 'races'
         working-directory: frontend
         run: |
           test "${PLAYWRIGHT_BROWSERS_PATH:-}" = /ms-playwright
           npx playwright --version
           test -d /ms-playwright
       - name: Build frontend preview
-        if: matrix.lane != 'races'
         working-directory: frontend
         run: npm run build
       - name: Run shared migrated-stack group
@@ -911,7 +868,7 @@ jobs:
           TELEGRAM_BOT_TOKEN: test-token
           BOT_INTERNAL_TOKEN: test-bot-internal-token
           SECRET_KEY: test-secret-key-at-least-thirty-two-characters
-        run: python scripts/ci_contract.py run-group migrated-stack --lane "${{ matrix.lane }}"
+        run: python scripts/ci_contract.py run-group migrated-stack
       - name: Upload encrypted Allure results
         if: always() && needs.scope-router.outputs.run_scheduled_report == 'true'
         uses: ./.github/actions/upload-allure-results
@@ -1609,30 +1566,10 @@ jobs:
           sparse-checkout: |
             scripts/ci_contract.py
             scripts/scheduled_regression.py
-            scripts/verify_pytest_shards.py
-            scripts/verify_playwright_shards.py
           sparse-checkout-cone-mode: false
       - uses: actions/setup-python@v5
         with:
           python-version: "3.14"
-      - name: Download Python shard receipts
-        if: github.event_name == 'pull_request' && needs.scope-router.outputs.run_python == 'true' && needs.python-tests.result == 'success'
-        uses: actions/download-artifact@v4
-        with:
-          pattern: python-shard-${{ github.run_id }}-${{ github.run_attempt }}-*
-          path: .artifacts/runtime/tests/python-shards
-      - name: Verify Python shard coverage
-        if: github.event_name == 'pull_request' && needs.scope-router.outputs.run_python == 'true' && needs.python-tests.result == 'success'
-        run: python scripts/verify_pytest_shards.py .artifacts/runtime/tests/python-shards
-      - name: Download Playwright shard receipts
-        if: github.event_name == 'pull_request' && needs.scope-router.outputs.run_frontend_smoke == 'true' && needs.frontend-smoke.result == 'success'
-        uses: actions/download-artifact@v4
-        with:
-          pattern: playwright-shard-${{ github.run_id }}-${{ github.run_attempt }}-*
-          path: .artifacts/runtime/tests/playwright-shards
-      - name: Verify Playwright shard coverage
-        if: github.event_name == 'pull_request' && needs.scope-router.outputs.run_frontend_smoke == 'true' && needs.frontend-smoke.result == 'success'
-        run: python scripts/verify_playwright_shards.py .artifacts/runtime/tests/playwright-shards
       # The required "checks" result must deny direct feature->master PRs.
       # Same-repository dev is the sole normal production promotion source.
       - name: Require accepted dev promotion for master PR

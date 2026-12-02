@@ -1,13 +1,10 @@
-import json
 import subprocess
 import tomllib
-from dataclasses import replace
 from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
 from scripts import ci_contract, local_checks
-from scripts.verify_playwright_shards import verify as verify_playwright_shards
 
 
 def test_shallow_sparse_pr_router_matches_full_history_and_rejects_missing_parent(
@@ -153,7 +150,7 @@ def test_frontend_e2e_shard_is_forwarded_to_playwright(monkeypatch, tmp_path: Pa
     monkeypatch.setattr(
         ci_contract,
         "missing_prerequisites",
-        lambda group, *, root, env, lane=None: [],
+        lambda group, *, root, env: [],
     )
 
     def fake_run(argv, **kwargs):
@@ -172,7 +169,7 @@ def test_python_shard_collects_and_runs_only_its_node_ids(monkeypatch, tmp_path:
     monkeypatch.setattr(
         ci_contract,
         "missing_prerequisites",
-        lambda group, *, root, env, lane=None: [],
+        lambda group, *, root, env: [],
     )
     collected = "\n".join(
         [
@@ -244,131 +241,6 @@ def test_migrations_use_the_selected_python_interpreter() -> None:
         "-n",
         "1",
     )  # The worker owns a disposable database, not the migrated one.
-
-
-def test_migrated_pr_lanes_preserve_all_commands_and_run_migrations(monkeypatch, tmp_path) -> None:
-    calls = []
-    monkeypatch.setattr(ci_contract, "missing_prerequisites", lambda *args, **kwargs: [])
-    monkeypatch.setattr(
-        ci_contract, "_run_command", lambda command, **kwargs: calls.append(command.name)
-    )
-    ci_contract.run_group("migrated-stack", root=tmp_path, env={}, lane="browser")
-    browser = calls[:]
-    calls.clear()
-    ci_contract.run_group("migrated-stack", root=tmp_path, env={}, lane="races")
-    races = calls[:]
-    full = [command.name for command in ci_contract.COMMAND_GROUPS["migrated-stack"].commands]
-    assert browser[:2] == races[:2] == ["migrations-upgrade", "migrations-check"]
-    assert set(browser) | set(races) == set(full)
-    assert set(browser) & set(races) == {"migrations-upgrade", "migrations-check"}
-    calls.clear()
-    ci_contract.run_group("migrated-stack", root=tmp_path, env={}, lane="full")
-    assert calls == full
-    with pytest.raises(ci_contract.CIContractError, match="Invalid migrated-stack lane"):
-        ci_contract.run_group("python-tests", root=tmp_path, env={}, lane="races")
-
-
-def test_migrated_lanes_reject_unassigned_future_command(monkeypatch, tmp_path) -> None:
-    spec = ci_contract.COMMAND_GROUPS["migrated-stack"]
-    changed = replace(
-        spec, commands=(*spec.commands, ci_contract.CommandSpec("new-test", ("true",)))
-    )
-    monkeypatch.setitem(ci_contract.COMMAND_GROUPS, "migrated-stack", changed)
-    monkeypatch.setattr(ci_contract, "missing_prerequisites", lambda *args, **kwargs: [])
-    with pytest.raises(ci_contract.CIContractError, match="lane command set"):
-        ci_contract.run_group("migrated-stack", root=tmp_path, env={}, lane="browser")
-
-
-def test_python_pr_receipts_are_required_before_aggregate_checks() -> None:
-    workflow = (Path(__file__).parents[1] / ".github/workflows/ci.yml").read_text(encoding="utf-8")
-    python_job = workflow.split("  python-tests:\n", 1)[1].split("  migrated-stack:\n", 1)[0]
-    aggregate = workflow.split("  checks:\n", 1)[1]
-    assert "YFC_PYTEST_SHARD_RECEIPT:" in python_job
-    assert (
-        "python-shard-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.shard }}"
-        in python_job
-    )
-    assert "if-no-files-found: error" in python_job
-    assert "scripts/verify_pytest_shards.py" in aggregate
-    assert "python-shard-${{ github.run_id }}-${{ github.run_attempt }}-*" in aggregate
-    assert aggregate.index("Verify Python shard coverage") < aggregate.index(
-        "Verify required result set"
-    )
-
-
-def test_playwright_receipts_reject_missing_duplicate_or_unexecuted_tests(tmp_path) -> None:
-    all_tests = ["id-a", "id-b", "id-c"]
-    for index, ids in enumerate((["id-a", "id-c"], ["id-b"]), 1):
-        directory = tmp_path / str(index)
-        directory.mkdir()
-        (directory / "receipt.json").write_text(
-            json.dumps(
-                {
-                    "shard": f"{index}/2",
-                    "all": all_tests,
-                    "selected": ids,
-                    "skipped": [],
-                    "retries": 0,
-                }
-            ),
-            encoding="utf-8",
-        )
-    assert verify_playwright_shards(tmp_path, 2) == (0, 0)
-    path = tmp_path / "2" / "receipt.json"
-    receipt = json.loads(path.read_text(encoding="utf-8"))
-    receipt["selected"] = ["id-a"]
-    path.write_text(json.dumps(receipt), encoding="utf-8")
-    with pytest.raises(ValueError, match="coverage differs"):
-        verify_playwright_shards(tmp_path, 2)
-    path.unlink()
-    with pytest.raises(ValueError, match="receipts"):
-        verify_playwright_shards(tmp_path, 2)
-
-
-def test_playwright_reporter_fails_when_collected_test_has_no_result(tmp_path) -> None:
-    reporter = Path(__file__).parents[1] / "scripts/playwright_ci_receipt.cjs"
-    script = """
-const Reporter = require(process.argv[1]);
-const fs = require('node:fs');
-const path = require('node:path');
-process.env.YFC_E2E_PLAN_DIR = process.argv[2];
-process.env.YFC_E2E_PHASE = 'plan';
-const suite = {allTests: () => [{id: 'a'}, {id: 'b'}]};
-new Reporter().onBegin({}, suite);
-process.env.YFC_E2E_PHASE = 'run';
-process.env.YFC_E2E_SHARD = '1/1';
-const reporter = new Reporter();
-reporter.onBegin({}, suite);
-reporter.onTestEnd({id: 'a'}, {retry: 0, status: 'passed'});
-const result = reporter.onEnd({status: 'passed'});
-if (result.status !== 'failed' || fs.existsSync(path.join(process.argv[2], 'receipt.json'))) process.exit(1);
-"""
-    result = subprocess.run(
-        ["node", "-e", script, str(reporter), str(tmp_path)], capture_output=True, text=True
-    )
-    assert result.returncode == 0, result.stderr
-
-
-def test_playwright_pr_receipts_gate_aggregate_checks() -> None:
-    workflow = (Path(__file__).parents[1] / ".github/workflows/ci.yml").read_text(encoding="utf-8")
-    smoke = workflow.split("  frontend-smoke:\n", 1)[1].split("  frontend-mobile-regression:\n", 1)[
-        0
-    ]
-    policy = workflow.split("  policy:\n", 1)[1].split("  frontend:\n", 1)[0]
-    aggregate = workflow.split("  checks:\n", 1)[1]
-    assert "uses: actions/setup-node@v4" in policy
-    assert 'node-version: "24"' in policy
-    assert "Collect Playwright test plan" in smoke
-    assert "scripts/playwright_ci_receipt.cjs" in smoke
-    assert (
-        "playwright-shard-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.shard }}"
-        in smoke
-    )
-    assert "if-no-files-found: error" in smoke
-    assert "scripts/verify_playwright_shards.py" in aggregate
-    assert aggregate.index("Verify Playwright shard coverage") < aggregate.index(
-        "Verify required result set"
-    )
 
 
 def test_cross_browser_group_migrates_database_for_ready_backend() -> None:
@@ -539,20 +411,15 @@ def test_allure_dependencies_are_scheduled_only() -> None:
     assert "ALLURE_RESULTS_DIR:" in workflow[python_job_start:python_steps_start]
 
 
-def test_workflow_keeps_pr_and_scheduled_shards_independent() -> None:
+def test_workflow_keeps_frontend_and_python_five_way_shards_independent() -> None:
     root = Path(__file__).parents[1]
     workflow = (root / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
 
-    count_expr = "${{ github.event_name == 'pull_request' && '10' || '5' }}"
-    matrix_expr = (
-        "fromJSON(github.event_name == 'pull_request' && '[1,2,3,4,5,6,7,8,9,10]' || '[1,2,3,4,5]')"
-    )
-    assert f"name: Frontend smoke (${{{{ matrix.shard }}}}/{count_expr})" in workflow
-    assert f"name: Python tests (${{{{ matrix.shard }}}}/{count_expr})" in workflow
-    assert workflow.count(matrix_expr) == 2
-    assert workflow.count("        shard: [1, 2, 3, 4, 5]") == 1
-    assert f'run-group frontend-e2e --shard "${{{{ matrix.shard }}}}/{count_expr}"' in workflow
-    assert f'run-group python-tests --shard "${{{{ matrix.shard }}}}/{count_expr}"' in workflow
+    assert "name: Frontend smoke (${{ matrix.shard }}/5)" in workflow
+    assert "name: Python tests (${{ matrix.shard }}/5)" in workflow
+    assert workflow.count("        shard: [1, 2, 3, 4, 5]") == 3
+    assert 'run-group frontend-e2e --shard "${{ matrix.shard }}/5"' in workflow
+    assert 'run-group python-tests --shard "${{ matrix.shard }}/5"' in workflow
     assert "name: Frontend (${{ matrix.lane }})" in workflow
     assert "        lane: [checks, unit]" in workflow
     assert "run-group frontend-checks" in workflow
@@ -566,15 +433,11 @@ def test_workflow_keeps_pr_and_scheduled_shards_independent() -> None:
         == 0
     )
     assert (
-        f"  frontend-smoke:\n    name: Frontend smoke (${{{{ matrix.shard }}}}/{count_expr})\n    needs: scope-router\n    if:"
+        "  frontend-smoke:\n    name: Frontend smoke (${{ matrix.shard }}/5)\n    needs: scope-router\n    if:"
         in workflow
     )
     assert (
-        "  migrated-stack:\n    name: Migrated PostgreSQL stack (${{ matrix.lane }})\n    needs: scope-router\n    if:"
-        in workflow
-    )
-    assert (
-        "fromJSON(github.event_name == 'pull_request' && '[\"browser\",\"races\"]' || '[\"full\"]')"
+        "  migrated-stack:\n    name: Migrated PostgreSQL stack\n    needs: scope-router\n    if:"
         in workflow
     )
     assert "run-group frontend-mobile-regression" in workflow
@@ -660,18 +523,14 @@ def test_contract_exposes_independent_frontend_and_python_shard_counts() -> None
 
     assert payload["sharding"]["frontend-e2e"] == {
         "count": ci_contract.FRONTEND_E2E_SHARD_COUNT,
-        "pull_request_count": ci_contract.PR_FRONTEND_E2E_SHARD_COUNT,
         "strategy": "playwright",
     }
     assert payload["sharding"]["python-tests"] == {
         "count": ci_contract.PYTHON_TEST_SHARD_COUNT,
-        "pull_request_count": ci_contract.PR_PYTHON_TEST_SHARD_COUNT,
         "strategy": "pytest-node-round-robin",
     }
     assert ci_contract.FRONTEND_E2E_SHARD_COUNT == 5
     assert ci_contract.PYTHON_TEST_SHARD_COUNT == 5
-    assert ci_contract.PR_FRONTEND_E2E_SHARD_COUNT == 10
-    assert ci_contract.PR_PYTHON_TEST_SHARD_COUNT == 10
 
 
 def test_cross_stack_profile_includes_delivery_policy_gates() -> None:
