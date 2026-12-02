@@ -333,7 +333,7 @@ jobs:
           browser: node-unit
 
   frontend-smoke:
-    name: Frontend smoke (${{ matrix.shard }}/5)
+    name: Frontend smoke (${{ matrix.shard }}/${{ github.event_name == 'pull_request' && '8' || '5' }})
     needs: scope-router
     if: needs.scope-router.result == 'success' && needs.scope-router.outputs.run_frontend_smoke == 'true'
     runs-on: ubuntu-latest
@@ -346,7 +346,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5]
+        shard: ${{ fromJSON(github.event_name == 'pull_request' && '[1,2,3,4,5,6,7,8]' || '[1,2,3,4,5]') }}
     env:
       ALLURE_RESULTS_DIR: ${{ needs.scope-router.outputs.run_scheduled_report == 'true' && format('{0}/.artifacts/runtime/tests/allure-results/frontend-e2e-shard-{1}', github.workspace, matrix.shard) || '' }}
       ALLURE_PLAYWRIGHT_REPORTER_PATH: ${{ github.workspace }}/frontend/scheduled-report/node_modules/allure-playwright
@@ -407,7 +407,7 @@ jobs:
         if: github.event_name == 'pull_request'
         env:
           YFC_E2E_DIR: ${{ github.workspace }}/.artifacts/runtime/tests/balanced-e2e
-        run: python scripts/plan_balanced_e2e.py "${{ matrix.shard }}/5"
+        run: python scripts/plan_balanced_e2e.py "${{ matrix.shard }}/8"
       - name: Run shared frontend E2E group
         env:
           YFC_LEGACY_HYDRATION_DIST: ${{ github.event_name == 'pull_request' && github.event.pull_request.number == 1459 && format('{0}/.artifacts/runtime/tests/legacy-hydration-source/frontend/dist', github.workspace) || '' }}
@@ -415,7 +415,7 @@ jobs:
           YFC_E2E_PLAN: ${{ github.workspace }}/.artifacts/runtime/tests/balanced-e2e/plan.json
           YFC_E2E_RECEIPT: ${{ github.workspace }}/.artifacts/runtime/tests/balanced-e2e/receipt.json
           YFC_E2E_RECEIPT_REPORTER: ${{ github.event_name == 'pull_request' && format('{0}/scripts/playwright_balanced_reporter.cjs', github.workspace) || '' }}
-        run: python scripts/ci_contract.py run-group frontend-e2e --shard "${{ matrix.shard }}/5"
+        run: python scripts/ci_contract.py run-group frontend-e2e --shard "${{ matrix.shard }}/${{ github.event_name == 'pull_request' && '8' || '5' }}"
       - name: Upload Playwright shard receipt
         if: always() && github.event_name == 'pull_request'
         uses: actions/upload-artifact@v4

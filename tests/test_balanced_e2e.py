@@ -6,15 +6,16 @@ from scripts.plan_balanced_e2e import test_selector as make_test_selector
 from scripts.verify_balanced_e2e import verify
 
 
-def receipts(root: Path) -> list[dict]:
+def receipts(root: Path, count: int = 5) -> list[dict]:
     result = []
-    for index in range(1, 6):
+    all_tests = [chr(ord("a") + index) for index in range(count)]
+    for index in range(1, count + 1):
         value = {
-            "shard": f"{index}/5",
+            "shard": f"{index}/{count}",
             "sha": "sha",
             "run": "123",
             "attempt": "1",
-            "all": ["a", "b", "c", "d", "e"],
+            "all": all_tests,
             "selected": [chr(ord("a") + index - 1)],
             "skipped": [],
             "retries": 0,
@@ -23,6 +24,14 @@ def receipts(root: Path) -> list[dict]:
         result.append(value)
         write_receipt(root, index, value)
     return result
+
+
+def test_eight_pr_shards_fail_closed_when_one_is_missing(tmp_path: Path) -> None:
+    receipts(tmp_path, 8)
+    assert verify(tmp_path, 8, "sha", "123", "1") == (0, 0)
+    (tmp_path / "8" / "receipt.json").unlink()
+    with pytest.raises(ValueError, match="Expected 8 receipts"):
+        verify(tmp_path, 8, "sha", "123", "1")
 
 
 def write_receipt(root: Path, index: int, value: dict) -> None:

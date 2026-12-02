@@ -7,6 +7,11 @@ import sys
 from collections import Counter
 from pathlib import Path
 
+if __package__:
+    from scripts.ci_contract import PR_FRONTEND_E2E_SHARD_COUNT
+else:
+    from ci_contract import PR_FRONTEND_E2E_SHARD_COUNT
+
 
 def verify(directory: Path, count: int, sha: str, run: str, attempt: str) -> tuple[int, int]:
     files = sorted(directory.glob("*/receipt.json"))
@@ -62,7 +67,7 @@ if __name__ == "__main__":
     try:
         skipped, retries = verify(
             Path(sys.argv[1]),
-            5,
+            PR_FRONTEND_E2E_SHARD_COUNT,
             os.environ["GITHUB_SHA"],
             os.environ["GITHUB_RUN_ID"],
             os.environ["GITHUB_RUN_ATTEMPT"],
