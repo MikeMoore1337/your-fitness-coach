@@ -42,7 +42,7 @@ CONTRACT_VERSION = "ci-contract-v2"
 ROUTER_VERSION = "ci-router-v2"
 SHARDABLE_GROUPS = frozenset({"frontend-e2e", "python-tests"})
 PR_FRONTEND_E2E_SHARD_COUNT = 8
-PR_PYTHON_TEST_SHARD_COUNT = 8
+PR_PYTHON_TEST_SHARD_COUNT = 6
 SHARD_RE = re.compile(r"(?P<number>[1-9][0-9]*)/(?P<count>[1-9][0-9]*)\Z")
 
 

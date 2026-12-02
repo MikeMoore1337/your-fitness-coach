@@ -78,12 +78,13 @@ def test_receipts_cover_collection_exactly_once(tmp_path) -> None:
     verify(tmp_path, 3, "sha", "123", "1")
 
 
-def test_eight_pr_shards_fail_closed_when_one_is_missing(tmp_path) -> None:
-    _receipts(tmp_path, count=8)
-    assert verify(tmp_path, 8, "sha", "123", "1") == 0
-    (tmp_path / "8" / "receipt.json").unlink()
-    with pytest.raises(ValueError, match="Expected 8 receipts"):
-        verify(tmp_path, 8, "sha", "123", "1")
+@pytest.mark.parametrize("count", [6, 8])
+def test_pr_shards_fail_closed_when_one_is_missing(tmp_path, count: int) -> None:
+    _receipts(tmp_path, count=count)
+    assert verify(tmp_path, count, "sha", "123", "1") == 0
+    (tmp_path / str(count) / "receipt.json").unlink()
+    with pytest.raises(ValueError, match=f"Expected {count} receipts"):
+        verify(tmp_path, count, "sha", "123", "1")
 
 
 @pytest.mark.parametrize(
