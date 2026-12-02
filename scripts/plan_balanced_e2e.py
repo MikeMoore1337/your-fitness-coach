@@ -29,6 +29,17 @@ HEAVY_GROUPS = {
         "[chromium] › active-workout-experience.spec.ts › #1001 keyboard input stability",
     ),
 }
+# Rotations are a scheduling heuristic measured against two full PR runs.
+# Every group still uses each native shard exactly once.
+OFFSETS = {
+    "workflows": 1,
+    "nutrition": 2,
+    "progress": 2,
+    "audit": 2,
+    "preview": 3,
+    "completion": 2,
+    "keyboard": 3,
+}
 
 
 def collect(directory: Path, label: str, *args: str) -> list[dict]:
@@ -83,6 +94,10 @@ def main(shard: str, directory: Path) -> None:
     number, count = map(int, shard.split("/"))
     if number > count:
         raise ValueError("Invalid shard")
+
+    def native_shard(label: str) -> str:
+        return f"{(number - 1 + OFFSETS.get(label, 0)) % count + 1}/{count}"
+
     directory.mkdir(parents=True, exist_ok=True)
     all_tests = collect(directory, "all")
     selected: list[dict] = []
@@ -98,7 +113,7 @@ def main(shard: str, directory: Path) -> None:
         group = collect(
             directory,
             label,
-            f"--shard={shard}",
+            f"--shard={native_shard(label)}",
             f"--test-list={file_list}",
             f"--test-list-invert={heavy_list}",
         )
@@ -107,7 +122,9 @@ def main(shard: str, directory: Path) -> None:
     for label, selectors in HEAVY_GROUPS.items():
         group_list = directory / f"{label}-group.txt"
         group_list.write_text("\n".join(selectors) + "\n", encoding="utf-8")
-        group = collect(directory, label, f"--shard={shard}", f"--test-list={group_list}")
+        group = collect(
+            directory, label, f"--shard={native_shard(label)}", f"--test-list={group_list}"
+        )
         selected.extend(group)
         counts[label] = len(group)
     strata_list = directory / "strata-files.txt"
