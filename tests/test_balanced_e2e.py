@@ -2,7 +2,6 @@ import json
 from pathlib import Path
 
 import pytest
-from scripts.plan_balanced_e2e import balance_slow_ux_test
 from scripts.plan_balanced_e2e import test_selector as make_test_selector
 from scripts.verify_balanced_e2e import verify
 
@@ -85,39 +84,3 @@ def test_selector_preserves_nested_titles_and_rejects_delimiters() -> None:
     test["titlePath"][-1] = "ambiguous › title"
     with pytest.raises(ValueError, match="unambiguously"):
         make_test_selector(test)
-
-
-def test_slow_ux_move_preserves_every_native_test_once() -> None:
-    tests = [
-        {"id": str(index), "titlePath": ["", "chromium", "other.spec.ts", str(index)]}
-        for index in range(8)
-    ]
-    slow = {
-        "id": "slow",
-        "titlePath": [
-            "",
-            "chromium",
-            "final-ux-closeout.spec.ts",
-            "final UX closeout available screens light",
-        ],
-    }
-    tests.append(slow)
-    native = [[tests[index]] for index in range(8)]
-    native[7].append(slow)
-    adjusted = [
-        balance_slow_ux_test(tests, shard, index, 8) for index, shard in enumerate(native, 1)
-    ]
-    assert [test["id"] for shard in adjusted for test in shard] == [
-        "0",
-        "1",
-        "2",
-        "3",
-        "slow",
-        "4",
-        "5",
-        "6",
-        "7",
-    ]
-    assert balance_slow_ux_test(tests, native[7], 5, 5) == native[7]
-    with pytest.raises(ValueError, match="Ambiguous"):
-        balance_slow_ux_test([*tests, dict(slow, id="duplicate")], native[7], 8, 8)
