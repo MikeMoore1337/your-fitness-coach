@@ -51,21 +51,21 @@ def test_duplicate_node_ids_fail_closed() -> None:
         _invoke("1/2", ["a", "a"])
 
 
-def _receipts(tmp_path):
-    all_tests = [pytest_shard._digest(f"test_{index}") for index in range(7)]
-    for index in range(1, 4):
+def _receipts(tmp_path, count=3):
+    all_tests = [pytest_shard._digest(f"test_{index}") for index in range(max(7, 2 * count + 1))]
+    for index in range(1, count + 1):
         directory = tmp_path / str(index)
         directory.mkdir()
         (directory / "receipt.json").write_text(
             json.dumps(
                 {
-                    "shard": f"{index}/3",
+                    "shard": f"{index}/{count}",
                     "sha": "sha",
                     "run": "123",
                     "attempt": "1",
                     "all": all_tests,
-                    "selected": all_tests[index - 1 :: 3],
-                    "called": all_tests[index - 1 :: 3],
+                    "selected": all_tests[index - 1 :: count],
+                    "called": all_tests[index - 1 :: count],
                     "skipped": [],
                 }
             ),
@@ -76,6 +76,14 @@ def _receipts(tmp_path):
 def test_receipts_cover_collection_exactly_once(tmp_path) -> None:
     _receipts(tmp_path)
     verify(tmp_path, 3, "sha", "123", "1")
+
+
+def test_eight_pr_shards_fail_closed_when_one_is_missing(tmp_path) -> None:
+    _receipts(tmp_path, count=8)
+    assert verify(tmp_path, 8, "sha", "123", "1") == 0
+    (tmp_path / "8" / "receipt.json").unlink()
+    with pytest.raises(ValueError, match="Expected 8 receipts"):
+        verify(tmp_path, 8, "sha", "123", "1")
 
 
 @pytest.mark.parametrize(

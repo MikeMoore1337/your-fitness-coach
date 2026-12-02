@@ -8,9 +8,9 @@ from collections import Counter
 from pathlib import Path
 
 if __package__:
-    from scripts.ci_contract import PYTHON_TEST_SHARD_COUNT
+    from scripts.ci_contract import PR_PYTHON_TEST_SHARD_COUNT
 else:
-    from ci_contract import PYTHON_TEST_SHARD_COUNT
+    from ci_contract import PR_PYTHON_TEST_SHARD_COUNT
 
 _DIGEST = re.compile(r"[0-9a-f]{64}\Z")
 
@@ -60,7 +60,7 @@ if __name__ == "__main__":
     try:
         skipped = verify(
             Path(sys.argv[1]),
-            PYTHON_TEST_SHARD_COUNT,
+            PR_PYTHON_TEST_SHARD_COUNT,
             os.environ["GITHUB_SHA"],
             os.environ["GITHUB_RUN_ID"],
             os.environ["GITHUB_RUN_ATTEMPT"],
