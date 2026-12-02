@@ -1,4 +1,4 @@
-"""Record the full Playwright collection and one native shard."""
+"""Record the full Playwright collection and one deterministic PR shard."""
 
 import json
 import os
@@ -58,6 +58,32 @@ def test_selector(test: dict) -> str:
     return " › ".join([f"[{titles[1]}]", titles[2], *titles[3:]])
 
 
+def balance_slow_ux_test(
+    all_tests: list[dict], selected: list[dict], number: int, count: int
+) -> list[dict]:
+    """Place one measured long test on a lighter PR shard without changing coverage."""
+    if count != 8:
+        return selected
+    title = [
+        "",
+        "chromium",
+        "final-ux-closeout.spec.ts",
+        "final UX closeout available screens light",
+    ]
+    matching = [test for test in all_tests if test.get("titlePath") == title]
+    if len(matching) > 1:
+        raise ValueError("Ambiguous final UX test in Playwright collection")
+    if not matching:
+        return selected
+    slow_test = matching[0]
+    adjusted = [test for test in selected if test["id"] != slow_test["id"]]
+    # Six PR receipts placed both 90-127s closeout tests on shard 8; shard 4
+    # had substantially less total test time in those same runs.
+    if number == 4:
+        adjusted.append(slow_test)
+    return adjusted
+
+
 def main(shard: str, directory: Path) -> None:
     if not re.fullmatch(r"[1-9][0-9]*/[1-9][0-9]*", shard):
         raise ValueError("Invalid shard")
@@ -68,6 +94,7 @@ def main(shard: str, directory: Path) -> None:
     directory.mkdir(parents=True, exist_ok=True)
     all_tests = collect(directory, "all")
     selected = collect(directory, "selected", f"--shard={shard}")
+    selected = balance_slow_ux_test(all_tests, selected, number, count)
     all_ids = test_ids(all_tests)
     selected_ids = test_ids(selected)
     if not all_ids or not selected_ids or not set(selected_ids).issubset(all_ids):
