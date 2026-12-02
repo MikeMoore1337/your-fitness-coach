@@ -1,4 +1,4 @@
-"""Build a Playwright shard from native shards of video and other tests."""
+"""Build a Playwright shard from native shards of measured test groups."""
 
 import json
 import os
@@ -10,7 +10,17 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 FRONTEND = ROOT / "frontend"
 REPORTER = ROOT / "scripts" / "playwright_balanced_reporter.cjs"
-VIDEO_SPEC = "active-workout-experience.spec.ts"
+STRATA = {
+    "video": ("active-workout-experience.spec.ts",),
+    "workflows": ("app.spec.ts", "coach-workspace.spec.ts"),
+    "nutrition": (
+        "nutrition-diary.spec.ts",
+        "landing-production.spec.ts",
+        "landing-v14.spec.ts",
+    ),
+    "progress": ("progress-experience.spec.ts", "demo-mode.spec.ts"),
+    "audit": ("final-ux-closeout.spec.ts", "ui-quality-gate.spec.ts"),
+}
 
 
 def collect(directory: Path, label: str, *args: str) -> list[dict]:
@@ -66,15 +76,25 @@ def main(shard: str, directory: Path) -> None:
     if number > count:
         raise ValueError("Invalid shard")
     directory.mkdir(parents=True, exist_ok=True)
-    video_list = directory / "video-spec.txt"
-    video_list.write_text(VIDEO_SPEC + "\n", encoding="utf-8")
     all_tests = collect(directory, "all")
-    video = collect(directory, "video", f"--shard={shard}", f"--test-list={video_list}")
-    other = collect(directory, "other", f"--shard={shard}", f"--test-list-invert={video_list}")
+    selected: list[dict] = []
+    counts: dict[str, int] = {}
+    for label, files in STRATA.items():
+        file_list = directory / f"{label}-files.txt"
+        file_list.write_text("\n".join(files) + "\n", encoding="utf-8")
+        group = collect(directory, label, f"--shard={shard}", f"--test-list={file_list}")
+        selected.extend(group)
+        counts[label] = len(group)
+    strata_list = directory / "strata-files.txt"
+    strata_list.write_text(
+        "\n".join(file for files in STRATA.values() for file in files) + "\n", encoding="utf-8"
+    )
+    other = collect(directory, "other", f"--shard={shard}", f"--test-list-invert={strata_list}")
+    selected.extend(other)
+    counts["other"] = len(other)
     all_ids = test_ids(all_tests)
-    selected = video + other
     selected_ids = test_ids(selected)
-    if not all_ids or not video or not other or not set(selected_ids).issubset(all_ids):
+    if not all_ids or not selected_ids or not set(selected_ids).issubset(all_ids):
         raise ValueError("Empty or inconsistent Playwright shard plan")
     selectors = [test_selector(test) for test in selected]
     if len(selectors) != len(set(selectors)):
@@ -83,9 +103,7 @@ def main(shard: str, directory: Path) -> None:
     (directory / "plan.json").write_text(
         json.dumps({"shard": shard, "all": all_ids, "selected": selected_ids}), encoding="utf-8"
     )
-    print(
-        f"Balanced Playwright {shard}: {len(video)} video, {len(other)} other; {len(all_ids)} total"
-    )
+    print(f"Balanced Playwright {shard}: {counts}; {len(all_ids)} total")
 
 
 if __name__ == "__main__":

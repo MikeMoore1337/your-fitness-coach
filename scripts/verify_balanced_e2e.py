@@ -32,6 +32,7 @@ def verify(directory: Path, count: int, sha: str, run: str, attempt: str) -> tup
         if total != count or number not in range(1, count + 1) or number in seen:
             raise ValueError("Invalid or duplicate shard")
         shard, skipped, retries = receipt["selected"], receipt["skipped"], receipt["retries"]
+        durations = receipt["durations_ms"]
         if (
             receipt["all"] != reference
             or (receipt["sha"], receipt["run"], receipt["attempt"]) != (sha, run, attempt)
@@ -43,6 +44,9 @@ def verify(directory: Path, count: int, sha: str, run: str, attempt: str) -> tup
             or not isinstance(retries, int)
             or isinstance(retries, bool)
             or retries < 0
+            or not isinstance(durations, dict)
+            or set(durations) != set(shard)
+            or any(type(value) is not int or value < 0 for value in durations.values())
         ):
             raise ValueError("Invalid shard collection, run identity or outcomes")
         seen.add(number)

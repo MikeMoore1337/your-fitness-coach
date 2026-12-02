@@ -29,6 +29,7 @@ class BalancedReceiptReporter {
     }
     this.selected = ids(tests);
     this.outcomes = new Map();
+    this.durations = new Map();
     try {
       this.plan = JSON.parse(fs.readFileSync(process.env.YFC_E2E_PLAN, "utf8"));
       this.invalid = !same(this.selected, this.plan.selected);
@@ -49,6 +50,12 @@ class BalancedReceiptReporter {
     )
       this.invalid = true;
     if (result.retry > 0) this.retries += 1;
+    if (!Number.isFinite(result.duration) || result.duration < 0)
+      this.invalid = true;
+    this.durations.set(
+      test.id,
+      (this.durations.get(test.id) || 0) + Math.round(result.duration),
+    );
     this.outcomes.set(test.id, result.status);
   }
 
@@ -80,6 +87,7 @@ class BalancedReceiptReporter {
           selected: this.selected,
           skipped,
           retries: this.retries,
+          durations_ms: Object.fromEntries(this.durations),
         }),
       );
     } catch (error) {

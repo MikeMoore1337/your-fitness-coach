@@ -18,6 +18,7 @@ def receipts(root: Path) -> list[dict]:
             "selected": [chr(ord("a") + index - 1)],
             "skipped": [],
             "retries": 0,
+            "durations_ms": {chr(ord("a") + index - 1): 100},
         }
         result.append(value)
         write_receipt(root, index, value)
@@ -34,10 +35,12 @@ def test_receipts_require_exact_once_coverage_and_run_identity(tmp_path: Path) -
     values = receipts(tmp_path)
     assert verify(tmp_path, 5, "sha", "123", "1") == (0, 0)
     values[1]["selected"] = ["a"]
+    values[1]["durations_ms"] = {"a": 100}
     write_receipt(tmp_path, 2, values[1])
     with pytest.raises(ValueError, match="coverage"):
         verify(tmp_path, 5, "sha", "123", "1")
     values[1]["selected"] = ["b"]
+    values[1]["durations_ms"] = {"b": 100}
     values[1]["sha"] = "other"
     write_receipt(tmp_path, 2, values[1])
     with pytest.raises(ValueError, match="identity"):
