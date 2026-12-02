@@ -677,6 +677,24 @@ def test_daily_and_weekly_profiles_have_bounded_expansion() -> None:
             {"frontend-e2e", "python-tests", "migrated-stack"},
         ),
         (
+            ["deploy/hermes-discovery/Dockerfile"],
+            "workflow-platform",
+            {"container-contract", "workflow-config", "image-contract", "deployment-contract"},
+            {"frontend-e2e", "python-tests", "migrated-stack"},
+        ),
+        (
+            ["deploy/hermes-editorial-worker/editorial_worker.py"],
+            "workflow-platform",
+            {"container-contract", "workflow-config", "image-contract", "deployment-contract"},
+            {"frontend-e2e", "python-tests", "migrated-stack"},
+        ),
+        (
+            ["deploy/hermes-editorial-worker/.dockerignore"],
+            "workflow-platform",
+            {"container-contract", "workflow-config", "image-contract", "deployment-contract"},
+            {"frontend-e2e", "python-tests", "migrated-stack"},
+        ),
+        (
             ["scripts/ci_contract.py"],
             "cross-stack",
             {
