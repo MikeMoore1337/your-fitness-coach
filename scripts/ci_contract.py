@@ -41,6 +41,7 @@ else:
 CONTRACT_VERSION = "ci-contract-v2"
 ROUTER_VERSION = "ci-router-v2"
 SHARDABLE_GROUPS = frozenset({"frontend-e2e", "python-tests"})
+PR_PYTHON_TEST_SHARD_COUNT = 10
 SHARD_RE = re.compile(r"(?P<number>[1-9][0-9]*)/(?P<count>[1-9][0-9]*)\Z")
 
 
@@ -1247,6 +1248,7 @@ def contract_payload() -> dict[str, object]:
             "frontend-e2e": {"count": FRONTEND_E2E_SHARD_COUNT, "strategy": "playwright"},
             "python-tests": {
                 "count": PYTHON_TEST_SHARD_COUNT,
+                "pull_request_count": PR_PYTHON_TEST_SHARD_COUNT,
                 "strategy": "pytest-node-round-robin",
             },
         },
