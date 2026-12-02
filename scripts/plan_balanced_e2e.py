@@ -1,4 +1,4 @@
-"""Build a Playwright shard from native shards of measured test groups."""
+"""Record the full Playwright collection and one native shard."""
 
 import json
 import os
@@ -10,36 +10,6 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 FRONTEND = ROOT / "frontend"
 REPORTER = ROOT / "scripts" / "playwright_balanced_reporter.cjs"
-STRATA = {
-    "video": ("active-workout-experience.spec.ts",),
-    "workflows": ("app.spec.ts", "coach-workspace.spec.ts"),
-    "nutrition": (
-        "nutrition-diary.spec.ts",
-        "landing-production.spec.ts",
-        "landing-v14.spec.ts",
-    ),
-    "progress": ("progress-experience.spec.ts", "demo-mode.spec.ts"),
-    "audit": ("final-ux-closeout.spec.ts", "ui-quality-gate.spec.ts"),
-}
-# These independent describe groups dominated an otherwise balanced CI shard.
-HEAVY_GROUPS = {
-    "preview": ("[chromium] › app.spec.ts › универсальная геометрия предпросмотра #1185",),
-    "completion": ("[chromium] › active-workout-experience.spec.ts › #1001 completion navigation",),
-    "keyboard": (
-        "[chromium] › active-workout-experience.spec.ts › #1001 keyboard input stability",
-    ),
-}
-# Rotations are a scheduling heuristic measured against two full PR runs.
-# Every group still uses each native shard exactly once.
-OFFSETS = {
-    "workflows": 1,
-    "nutrition": 2,
-    "progress": 2,
-    "audit": 2,
-    "preview": 3,
-    "completion": 2,
-    "keyboard": 3,
-}
 
 
 def collect(directory: Path, label: str, *args: str) -> list[dict]:
@@ -95,45 +65,9 @@ def main(shard: str, directory: Path) -> None:
     if number > count:
         raise ValueError("Invalid shard")
 
-    def native_shard(label: str) -> str:
-        return f"{(number - 1 + OFFSETS.get(label, 0)) % count + 1}/{count}"
-
     directory.mkdir(parents=True, exist_ok=True)
     all_tests = collect(directory, "all")
-    selected: list[dict] = []
-    counts: dict[str, int] = {}
-    heavy_list = directory / "heavy-groups.txt"
-    heavy_list.write_text(
-        "\n".join(selector for selectors in HEAVY_GROUPS.values() for selector in selectors) + "\n",
-        encoding="utf-8",
-    )
-    for label, files in STRATA.items():
-        file_list = directory / f"{label}-files.txt"
-        file_list.write_text("\n".join(files) + "\n", encoding="utf-8")
-        group = collect(
-            directory,
-            label,
-            f"--shard={native_shard(label)}",
-            f"--test-list={file_list}",
-            f"--test-list-invert={heavy_list}",
-        )
-        selected.extend(group)
-        counts[label] = len(group)
-    for label, selectors in HEAVY_GROUPS.items():
-        group_list = directory / f"{label}-group.txt"
-        group_list.write_text("\n".join(selectors) + "\n", encoding="utf-8")
-        group = collect(
-            directory, label, f"--shard={native_shard(label)}", f"--test-list={group_list}"
-        )
-        selected.extend(group)
-        counts[label] = len(group)
-    strata_list = directory / "strata-files.txt"
-    strata_list.write_text(
-        "\n".join(file for files in STRATA.values() for file in files) + "\n", encoding="utf-8"
-    )
-    other = collect(directory, "other", f"--shard={shard}", f"--test-list-invert={strata_list}")
-    selected.extend(other)
-    counts["other"] = len(other)
+    selected = collect(directory, "selected", f"--shard={shard}")
     all_ids = test_ids(all_tests)
     selected_ids = test_ids(selected)
     if not all_ids or not selected_ids or not set(selected_ids).issubset(all_ids):
@@ -145,7 +79,7 @@ def main(shard: str, directory: Path) -> None:
     (directory / "plan.json").write_text(
         json.dumps({"shard": shard, "all": all_ids, "selected": selected_ids}), encoding="utf-8"
     )
-    print(f"Balanced Playwright {shard}: {counts}; {len(all_ids)} total")
+    print(f"Playwright {shard}: {len(selected_ids)} selected; {len(all_ids)} total")
 
 
 if __name__ == "__main__":
