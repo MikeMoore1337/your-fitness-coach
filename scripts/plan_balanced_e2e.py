@@ -21,6 +21,14 @@ STRATA = {
     "progress": ("progress-experience.spec.ts", "demo-mode.spec.ts"),
     "audit": ("final-ux-closeout.spec.ts", "ui-quality-gate.spec.ts"),
 }
+# These independent describe groups dominated an otherwise balanced CI shard.
+HEAVY_GROUPS = {
+    "preview": ("[chromium] › app.spec.ts › универсальная геометрия предпросмотра #1185",),
+    "completion": ("[chromium] › active-workout-experience.spec.ts › #1001 completion navigation",),
+    "keyboard": (
+        "[chromium] › active-workout-experience.spec.ts › #1001 keyboard input stability",
+    ),
+}
 
 
 def collect(directory: Path, label: str, *args: str) -> list[dict]:
@@ -79,10 +87,27 @@ def main(shard: str, directory: Path) -> None:
     all_tests = collect(directory, "all")
     selected: list[dict] = []
     counts: dict[str, int] = {}
+    heavy_list = directory / "heavy-groups.txt"
+    heavy_list.write_text(
+        "\n".join(selector for selectors in HEAVY_GROUPS.values() for selector in selectors) + "\n",
+        encoding="utf-8",
+    )
     for label, files in STRATA.items():
         file_list = directory / f"{label}-files.txt"
         file_list.write_text("\n".join(files) + "\n", encoding="utf-8")
-        group = collect(directory, label, f"--shard={shard}", f"--test-list={file_list}")
+        group = collect(
+            directory,
+            label,
+            f"--shard={shard}",
+            f"--test-list={file_list}",
+            f"--test-list-invert={heavy_list}",
+        )
+        selected.extend(group)
+        counts[label] = len(group)
+    for label, selectors in HEAVY_GROUPS.items():
+        group_list = directory / f"{label}-group.txt"
+        group_list.write_text("\n".join(selectors) + "\n", encoding="utf-8")
+        group = collect(directory, label, f"--shard={shard}", f"--test-list={group_list}")
         selected.extend(group)
         counts[label] = len(group)
     strata_list = directory / "strata-files.txt"

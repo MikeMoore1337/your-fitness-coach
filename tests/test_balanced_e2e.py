@@ -58,6 +58,14 @@ def test_receipts_fail_on_missing_shard_and_bad_outcomes(tmp_path: Path) -> None
         verify(tmp_path, 5, "sha", "123", "1")
 
 
+def test_receipts_fail_when_test_timings_are_incomplete(tmp_path: Path) -> None:
+    values = receipts(tmp_path)
+    values[0]["durations_ms"] = {}
+    write_receipt(tmp_path, 1, values[0])
+    with pytest.raises(ValueError, match="outcomes"):
+        verify(tmp_path, 5, "sha", "123", "1")
+
+
 def test_selector_preserves_nested_titles_and_rejects_delimiters() -> None:
     test = {
         "file": "example.spec.ts",
