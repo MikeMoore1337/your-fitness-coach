@@ -164,6 +164,22 @@ def test_frontend_e2e_shard_is_forwarded_to_playwright(monkeypatch, tmp_path: Pa
     assert calls[0][-2:] == ["--", "--shard=2/4"]
 
 
+def test_frontend_balanced_shard_uses_the_planned_test_list(monkeypatch, tmp_path: Path) -> None:
+    calls: list[list[str]] = []
+    monkeypatch.setattr(ci_contract, "missing_prerequisites", lambda *args, **kwargs: [])
+
+    def fake_run(argv, **kwargs):
+        del kwargs
+        calls.append(list(argv))
+        return SimpleNamespace(returncode=0)
+
+    monkeypatch.setattr(ci_contract.subprocess, "run", fake_run)
+    ci_contract.run_group(
+        "frontend-e2e", root=tmp_path, env={"YFC_E2E_TEST_LIST": "plan.txt"}, shard="2/5"
+    )
+    assert calls[0][-2:] == ["--", "--test-list=plan.txt"]
+
+
 def test_python_shard_collects_and_runs_only_its_node_ids(monkeypatch, tmp_path: Path) -> None:
     calls: list[list[str]] = []
     monkeypatch.setattr(

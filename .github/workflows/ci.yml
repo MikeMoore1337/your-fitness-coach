@@ -403,10 +403,28 @@ jobs:
           test "${PLAYWRIGHT_BROWSERS_PATH:-}" = /ms-playwright
           npx playwright --version
           test -d /ms-playwright
+      - name: Plan balanced Playwright shard
+        if: github.event_name == 'pull_request'
+        env:
+          YFC_E2E_DIR: ${{ github.workspace }}/.artifacts/runtime/tests/balanced-e2e
+        run: python scripts/plan_balanced_e2e.py "${{ matrix.shard }}/5"
       - name: Run shared frontend E2E group
         env:
           YFC_LEGACY_HYDRATION_DIST: ${{ github.event_name == 'pull_request' && github.event.pull_request.number == 1459 && format('{0}/.artifacts/runtime/tests/legacy-hydration-source/frontend/dist', github.workspace) || '' }}
+          YFC_E2E_TEST_LIST: ${{ github.event_name == 'pull_request' && format('{0}/.artifacts/runtime/tests/balanced-e2e/selected.txt', github.workspace) || '' }}
+          YFC_E2E_PLAN: ${{ github.workspace }}/.artifacts/runtime/tests/balanced-e2e/plan.json
+          YFC_E2E_RECEIPT: ${{ github.workspace }}/.artifacts/runtime/tests/balanced-e2e/receipt.json
+          YFC_E2E_RECEIPT_REPORTER: ${{ github.event_name == 'pull_request' && format('{0}/scripts/playwright_balanced_reporter.cjs', github.workspace) || '' }}
         run: python scripts/ci_contract.py run-group frontend-e2e --shard "${{ matrix.shard }}/5"
+      - name: Upload Playwright shard receipt
+        if: always() && github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-balanced-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.shard }}
+          path: .artifacts/runtime/tests/balanced-e2e/receipt.json
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 1
       - name: Upload Playwright traces on failure
         if: failure() && github.event_name != 'schedule' && github.event_name != 'workflow_dispatch'
         uses: actions/upload-artifact@v4
@@ -1566,10 +1584,20 @@ jobs:
           sparse-checkout: |
             scripts/ci_contract.py
             scripts/scheduled_regression.py
+            scripts/verify_balanced_e2e.py
           sparse-checkout-cone-mode: false
       - uses: actions/setup-python@v5
         with:
           python-version: "3.14"
+      - name: Download Playwright shard receipts
+        if: github.event_name == 'pull_request' && needs.scope-router.outputs.run_frontend_smoke == 'true'
+        uses: actions/download-artifact@v4
+        with:
+          pattern: playwright-balanced-${{ github.run_id }}-${{ github.run_attempt }}-*
+          path: .artifacts/runtime/tests/balanced-e2e-receipts
+      - name: Verify Playwright shard coverage
+        if: github.event_name == 'pull_request' && needs.scope-router.outputs.run_frontend_smoke == 'true'
+        run: python scripts/verify_balanced_e2e.py .artifacts/runtime/tests/balanced-e2e-receipts
       # The required "checks" result must deny direct feature->master PRs.
       # Same-repository dev is the sole normal production promotion source.
       - name: Require accepted dev promotion for master PR

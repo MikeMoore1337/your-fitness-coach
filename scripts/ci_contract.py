@@ -360,6 +360,7 @@ COMMAND_GROUPS: dict[str, GroupSpec] = {
                 "pytest",
                 "tests/test_release_safeguards.py",
                 "tests/test_ci_contract.py",
+                "tests/test_balanced_e2e.py",
                 "tests/test_dev_release_flow.py",
                 "tests/test_pytest_shard.py",
                 "tests/test_ci_timing.py",
@@ -1436,12 +1437,17 @@ def _sharded_python_command(
 
 
 def _sharded_frontend_command(
-    command: CommandSpec, *, shard_index: int, shard_count: int
+    command: CommandSpec, *, shard_index: int, shard_count: int, env: Mapping[str, str]
 ) -> CommandSpec:
     shard_label = f"{shard_index + 1}/{shard_count}"
+    test_list = env.get("YFC_E2E_TEST_LIST")
     return CommandSpec(
         name=f"{command.name}-shard",
-        argv=(*command.argv, "--", f"--shard={shard_label}"),
+        argv=(
+            *command.argv,
+            "--",
+            f"--test-list={test_list}" if test_list else f"--shard={shard_label}",
+        ),
         cwd=command.cwd,
     )
 
@@ -1505,7 +1511,7 @@ def run_group(
                 )
             elif group == "frontend-e2e":
                 effective_command = _sharded_frontend_command(
-                    command, shard_index=shard_index, shard_count=shard_count
+                    command, shard_index=shard_index, shard_count=shard_count, env=effective_env
                 )
         if local:
             effective_command = _local_command(
