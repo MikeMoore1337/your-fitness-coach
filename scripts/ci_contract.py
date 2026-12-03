@@ -615,6 +615,7 @@ ROUTER_OUTPUTS: dict[str, str] = {
 
 ROUTER_GROUP_OUTPUTS: dict[str, str] = {
     "external-skill-security": "run_external_skill_security",
+    "critical-smoke": "run_critical_smoke_group",
     "workflow-config": "run_workflow_config",
     "image-contract": "run_image_contract",
     "deployment-contract": "run_deployment_contract",
@@ -864,9 +865,13 @@ def expected_jobs_for_groups(groups: Sequence[str], *, event: str = "pull_reques
         jobs.add("scheduled-report")
     for group in groups:
         job = GROUP_TO_JOB.get(group)
-        # A PR already running delivery policy can check workflow contracts
-        # on the same runner. Other routes still use their own job.
-        if job == "workflow-contracts" and event == "pull_request" and "policy" in groups:
+        # A PR already running delivery policy can run the short smoke and
+        # workflow contract groups on the same runner.
+        if (
+            job in {"critical-smoke", "workflow-contracts"}
+            and event == "pull_request"
+            and "policy" in groups
+        ):
             job = "policy"
         if job is not None:
             jobs.add(job)
@@ -1595,6 +1600,7 @@ def validate_contract() -> None:
         raise CIContractError("CI router outputs do not cover the stable job set")
     if set(ROUTER_GROUP_OUTPUTS) != {
         "external-skill-security",
+        "critical-smoke",
         "workflow-config",
         "image-contract",
         "deployment-contract",

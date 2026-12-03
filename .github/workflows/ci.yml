@@ -64,6 +64,7 @@ jobs:
       run_python_dependency_audit: ${{ steps.route.outputs.run_python_dependency_audit }}
       run_containers: ${{ steps.route.outputs.run_containers }}
       run_critical_smoke: ${{ steps.route.outputs.run_critical_smoke }}
+      run_critical_smoke_group: ${{ steps.route.outputs.run_critical_smoke_group }}
       run_workflow_contracts: ${{ steps.route.outputs.run_workflow_contracts }}
       run_workflow_config: ${{ steps.route.outputs.run_workflow_config }}
       run_image_contract: ${{ steps.route.outputs.run_image_contract }}
@@ -179,6 +180,11 @@ jobs:
           cache-dependency-glob: uv.lock
           cache-local-path: ${{ env.UV_CACHE_DIR }}
           cache-suffix: policy
+      - name: Run shared critical smoke group
+        if: github.event_name == 'pull_request' && needs.scope-router.outputs.run_critical_smoke == 'false' && needs.scope-router.outputs.run_critical_smoke_group == 'true'
+        run: |
+          uv sync --locked --no-default-groups --extra backend --extra bot
+          .venv/bin/python scripts/ci_contract.py run-group critical-smoke
       - name: Sync Python dependencies
         run: |
           uv sync --locked --no-default-groups --extra backend --extra bot --group dev

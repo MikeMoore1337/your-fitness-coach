@@ -283,6 +283,30 @@ def test_pr_workflow_contracts_share_runner_only_with_required_delivery_policy()
     assert {"policy", "workflow-contracts"} <= set(scheduled)
 
 
+def test_pr_critical_smoke_shares_policy_runner_with_runtime_only_dependencies() -> None:
+    cross_stack = ci_contract.classify_scope([".github/workflows/ci.yml"])
+    assert "critical-smoke" in cross_stack["required_groups"]
+    assert "policy" in cross_stack["required_jobs"]
+    assert "critical-smoke" not in cross_stack["required_jobs"]
+    assert cross_stack["outputs"]["run_critical_smoke_group"]
+    assert not cross_stack["outputs"]["run_critical_smoke"]
+
+    backend = ci_contract.classify_scope(["backend/fitminiapp_api/services/example.py"])
+    assert backend["outputs"]["run_critical_smoke"]
+    assert "critical-smoke" in ci_contract.expected_jobs_for_groups(
+        ["policy", "critical-smoke"], event="schedule"
+    )
+
+    workflow = (Path(__file__).parents[1] / ".github/workflows/ci.yml").read_text(encoding="utf-8")
+    smoke = (
+        workflow.split("  policy:\n", 1)[1]
+        .split("      - name: Run shared critical smoke group", 1)[1]
+        .split("      - name: Sync Python dependencies", 1)[0]
+    )
+    assert "uv sync --locked --no-default-groups --extra backend --extra bot\n" in smoke
+    assert ".venv/bin/python scripts/ci_contract.py run-group critical-smoke" in smoke
+
+
 def test_migrated_pr_build_reuses_only_required_frontend_typecheck() -> None:
     migration = ci_contract.classify_scope(["backend/alembic/versions/example.py"])
     cross_stack = ci_contract.classify_scope(
