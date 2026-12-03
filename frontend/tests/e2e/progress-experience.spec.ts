@@ -3083,6 +3083,7 @@ test('nutrition report preserves truthful period context, daily drill-down and r
   await page.setViewportSize({ width: 768, height: 900 });
   await report.screenshot({
     path: '../.artifacts/screenshots/task-57/tablet-768x900-light-long-range.png',
+    animations: 'disabled',
   });
 
   await selector.getByRole('tab', { name: '7 дней' }).click();

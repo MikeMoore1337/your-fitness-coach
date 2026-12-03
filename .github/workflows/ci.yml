@@ -881,7 +881,15 @@ jobs:
           test -d /ms-playwright
       - name: Build frontend preview
         working-directory: frontend
-        run: npm run build
+        env:
+          # The aggregate already requires the separate typecheck for this route.
+          FRONTEND_CHECKS_REQUIRED: ${{ github.event_name == 'pull_request' && contains(fromJSON(needs.scope-router.outputs.required_groups), 'frontend-checks') }}
+        run: |
+          if [ "$FRONTEND_CHECKS_REQUIRED" = true ]; then
+            ./node_modules/.bin/vite build
+          else
+            npm run build
+          fi
       - name: Run shared migrated-stack group
         env:
           RUN_MIGRATED_STACK_TEST: "1"

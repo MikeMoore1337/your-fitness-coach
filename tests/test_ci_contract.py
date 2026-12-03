@@ -259,6 +259,30 @@ def test_migrations_use_the_selected_python_interpreter() -> None:
     )  # The worker owns a disposable database, not the migrated one.
 
 
+def test_migrated_pr_build_reuses_only_required_frontend_typecheck() -> None:
+    migration = ci_contract.classify_scope(["backend/alembic/versions/example.py"])
+    cross_stack = ci_contract.classify_scope(
+        ["backend/alembic/versions/example.py", "frontend/src/app/App.tsx"]
+    )
+    assert "migrated-stack" in migration["required_groups"]
+    assert "frontend-checks" not in migration["required_groups"]
+    assert {"migrated-stack", "frontend-checks"} <= set(cross_stack["required_groups"])
+    assert {"frontend", "migrated-stack"} <= set(cross_stack["required_jobs"])
+
+    workflow = (Path(__file__).parents[1] / ".github/workflows/ci.yml").read_text(encoding="utf-8")
+    build = workflow.split("  migrated-stack:\n", 1)[1].split(
+        "      - name: Run shared migrated-stack group", 1
+    )[0]
+    assert (
+        "github.event_name == 'pull_request' && contains(fromJSON(needs.scope-router.outputs.required_groups), 'frontend-checks')"
+        in build
+    )
+    assert (
+        'if [ "$FRONTEND_CHECKS_REQUIRED" = true ]; then\n            ./node_modules/.bin/vite build\n          else\n            npm run build'
+        in build
+    )
+
+
 def test_cross_browser_group_migrates_database_for_ready_backend() -> None:
     spec = ci_contract.COMMAND_GROUPS["frontend-cross-browser"]
     assert spec.commands[0].argv == ("python", "-m", "alembic", "upgrade", "head")
