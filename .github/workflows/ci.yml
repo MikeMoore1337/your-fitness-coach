@@ -372,7 +372,34 @@ jobs:
       YFC_ALLURE_COMPACT_STEPS: ${{ needs.scope-router.outputs.profile == 'weekly-exhaustive' && '1' || '' }}
 
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout PR browser sources and fixtures
+        if: github.event_name == 'pull_request' && github.event.pull_request.number != 1459
+        uses: actions/checkout@v4
+        with:
+          # Preserve the source tree and the documentation fixtures read by E2E.
+          sparse-checkout: |
+            .agents
+            .codex
+            .github
+            .impeccable
+            .make-feature
+            backend
+            bot
+            codex-backlog
+            deploy
+            frontend
+            scripts
+            security
+            tests
+            docs/app-experience-v3/stage-0/prototype
+            docs/design/references/landing-archive-owner-canonical
+            docs/design/references/product-v10-landing-approved/final-895
+            docs/ux/final-issues-acceptance/visual-package-20261013/prototypes
+            docs/ux/post-release-reset/prototype
+            docs/ux-proposals/issue-827-v12
+      - name: Checkout full browser tree for scheduled and legacy hydration runs
+        if: github.event_name != 'pull_request' || github.event.pull_request.number == 1459
+        uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         id: npm-setup
         with:

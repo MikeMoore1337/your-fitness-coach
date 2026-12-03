@@ -614,6 +614,33 @@ def test_frontend_smoke_uses_existing_pinned_browser_container_without_apt() -> 
     assert "run_scheduled_report == 'true'\n        with:\n          python-version" not in smoke
 
 
+def test_pr_browser_checkout_preserves_external_fixtures() -> None:
+    workflow = (Path(__file__).parents[1] / ".github/workflows/ci.yml").read_text(encoding="utf-8")
+    smoke = workflow.split("  frontend-smoke:\n", 1)[1].split("  frontend-mobile-regression:\n", 1)[
+        0
+    ]
+    checkout, full_checkout = smoke.split(
+        "- name: Checkout full browser tree for scheduled and legacy hydration runs", 1
+    )
+    assert (
+        "github.event_name == 'pull_request' && github.event.pull_request.number != 1459"
+        in checkout
+    )
+    assert "github.event_name != 'pull_request' || github.event.pull_request.number == 1459" in (
+        full_checkout
+    )
+    paths = checkout.split("sparse-checkout: |\n", 1)[1].split()
+    assert {
+        "frontend",
+        "scripts",
+        "tests",
+        "docs/app-experience-v3/stage-0/prototype",
+        "docs/ux/final-issues-acceptance/visual-package-20261013/prototypes",
+        "docs/ux/post-release-reset/prototype",
+        "docs/ux-proposals/issue-827-v12",
+    }.issubset(paths)
+
+
 def test_migrated_postgres_stack_uses_prebuilt_chromium_and_service_dns() -> None:
     workflow = (Path(__file__).parents[1] / ".github/workflows/ci.yml").read_text(encoding="utf-8")
     migrated = workflow.split("  migrated-stack:\n", 1)[1]
