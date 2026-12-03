@@ -2835,6 +2835,7 @@ async function assertTask748MobileSafeArea(page: Page, grocery: Locator): Promis
     });
 
   await addButton.scrollIntoViewIfNeeded();
+  await expect(updateToast).toHaveAttribute('data-motion-phase', 'open');
   const actionGeometry = await readGeometry();
   expect(actionGeometry.action).not.toBeNull();
   expect(actionGeometry.controls[2]).not.toBeNull();
