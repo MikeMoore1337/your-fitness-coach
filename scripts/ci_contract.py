@@ -864,6 +864,10 @@ def expected_jobs_for_groups(groups: Sequence[str], *, event: str = "pull_reques
         jobs.add("scheduled-report")
     for group in groups:
         job = GROUP_TO_JOB.get(group)
+        # A PR already running delivery policy can check workflow contracts
+        # on the same runner. Other routes still use their own job.
+        if job == "workflow-contracts" and event == "pull_request" and "policy" in groups:
+            job = "policy"
         if job is not None:
             jobs.add(job)
     return sorted(jobs)

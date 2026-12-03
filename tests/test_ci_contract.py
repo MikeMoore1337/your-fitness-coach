@@ -259,6 +259,30 @@ def test_migrations_use_the_selected_python_interpreter() -> None:
     )  # The worker owns a disposable database, not the migrated one.
 
 
+def test_pr_workflow_contracts_share_runner_only_with_required_delivery_policy() -> None:
+    contracts = {"workflow-config", "image-contract", "deployment-contract"}
+    cross_stack = ci_contract.classify_scope([".github/workflows/ci.yml"])
+    assert contracts | {"policy"} <= set(cross_stack["required_groups"])
+    assert cross_stack["outputs"]["run_policy"]
+    assert not cross_stack["outputs"]["run_workflow_contracts"]
+    assert all(
+        cross_stack["outputs"][ci_contract.ROUTER_GROUP_OUTPUTS[group]] for group in contracts
+    )
+    jobs = cross_stack["required_jobs"]
+    assert "policy" in jobs and "workflow-contracts" not in jobs
+    with pytest.raises(ci_contract.CIContractError, match=r"policy.*failure"):
+        ci_contract.verify_results(
+            jobs, {job: "failure" if job == "policy" else "success" for job in jobs}
+        )
+
+    docs = ci_contract.classify_scope(["docs/example.md"])
+    assert not docs["outputs"]["run_policy"] and docs["outputs"]["run_workflow_contracts"]
+    scheduled = ci_contract.expected_jobs_for_groups(
+        ["policy", *sorted(contracts)], event="schedule"
+    )
+    assert {"policy", "workflow-contracts"} <= set(scheduled)
+
+
 def test_migrated_pr_build_reuses_only_required_frontend_typecheck() -> None:
     migration = ci_contract.classify_scope(["backend/alembic/versions/example.py"])
     cross_stack = ci_contract.classify_scope(
