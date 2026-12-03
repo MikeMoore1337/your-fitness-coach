@@ -1,4 +1,4 @@
-"""Record the full Playwright collection and one native shard."""
+"""Record the full Playwright collection and one deterministic PR shard."""
 
 import json
 import os
@@ -10,6 +10,18 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 FRONTEND = ROOT / "frontend"
 REPORTER = ROOT / "scripts" / "playwright_balanced_reporter.cjs"
+
+# Whole files and the #1185 describe block stay together. The eight-shard layout
+# uses test durations measured in all three attempts of Actions run 47090873833.
+PR_FILE_SHARDS = {
+    "final-ux-closeout.spec.ts": 5,
+    "project-icons.spec.ts": 1,
+    "task-294-mobile-first-ux.spec.ts": 3,
+    "task-295-today-daily-snapshot.spec.ts": 2,
+    "typography-system.spec.ts": 1,
+    "ui-backlog-869-870.spec.ts": 2,
+    "workout-copy.spec.ts": 3,
+}
 
 
 def collect(directory: Path, label: str, *args: str) -> list[dict]:
@@ -58,6 +70,14 @@ def test_selector(test: dict) -> str:
     return " › ".join([f"[{titles[1]}]", titles[2], *titles[3:]])
 
 
+def assigned_pr_shard(test: dict) -> int | None:
+    if test["file"] == "app.spec.ts" and test["titlePath"][3:4] == [
+        "универсальная геометрия предпросмотра #1185"
+    ]:
+        return 4
+    return PR_FILE_SHARDS.get(test["file"])
+
+
 def main(shard: str, directory: Path) -> None:
     if not re.fullmatch(r"[1-9][0-9]*/[1-9][0-9]*", shard):
         raise ValueError("Invalid shard")
@@ -72,6 +92,12 @@ def main(shard: str, directory: Path) -> None:
     selected_ids = test_ids(selected)
     if not all_ids or not selected_ids or not set(selected_ids).issubset(all_ids):
         raise ValueError("Empty or inconsistent Playwright shard plan")
+    if count == 8:
+        selected = [test for test in selected if assigned_pr_shard(test) is None]
+        selected.extend(test for test in all_tests if assigned_pr_shard(test) == number)
+        selected_ids = test_ids(selected)
+        if not selected_ids:
+            raise ValueError("Empty balanced Playwright shard plan")
     selectors = [test_selector(test) for test in selected]
     if len(selectors) != len(set(selectors)):
         raise ValueError("Duplicate Playwright selectors")

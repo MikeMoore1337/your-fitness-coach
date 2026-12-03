@@ -1,7 +1,9 @@
 import json
+from collections import Counter
 from pathlib import Path
 
 import pytest
+from scripts import plan_balanced_e2e
 from scripts.plan_balanced_e2e import test_selector as make_test_selector
 from scripts.verify_balanced_e2e import verify
 
@@ -84,3 +86,53 @@ def test_selector_preserves_nested_titles_and_rejects_delimiters() -> None:
     test["titlePath"][-1] = "ambiguous › title"
     with pytest.raises(ValueError, match="unambiguously"):
         make_test_selector(test)
+
+
+def test_pr_plan_moves_complete_groups_and_preserves_every_native_test(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    def case(identifier: str, file: str, *titles: str) -> dict:
+        return {
+            "id": identifier,
+            "file": file,
+            "titlePath": ["", "chromium", file, *titles, identifier],
+        }
+
+    native = {str(shard): [case(str(shard), "other.spec.ts")] for shard in range(1, 9)}
+    preview = "универсальная геометрия предпросмотра #1185"
+    native["1"].extend(
+        [
+            case("preview", "app.spec.ts", preview),
+            case("preview-nested", "app.spec.ts", preview, "nested"),
+            case("app-serial", "app.spec.ts", "another suite"),
+        ]
+    )
+    native["8"].extend(
+        [case("light", "final-ux-closeout.spec.ts"), case("dark", "final-ux-closeout.spec.ts")]
+    )
+    all_tests = [test for tests in native.values() for test in tests]
+
+    def collect(_directory: Path, _label: str, *args: str) -> list[dict]:
+        return native[args[0].removeprefix("--shard=").split("/")[0]] if args else all_tests
+
+    monkeypatch.setattr(plan_balanced_e2e, "collect", collect)
+    planned = {}
+    for shard in native:
+        directory = tmp_path / shard
+        plan_balanced_e2e.main(f"{shard}/8", directory)
+        planned[shard] = json.loads((directory / "plan.json").read_text())["selected"]
+    assert planned["1"] == ["1", "app-serial"]
+    assert planned["4"] == ["4", "preview", "preview-nested"]
+    assert planned["5"] == ["5", "dark", "light"]
+    assert Counter(test_id for ids in planned.values() for test_id in ids) == Counter(
+        test["id"] for test in all_tests
+    )
+
+    directory = tmp_path / "scheduled"
+    plan_balanced_e2e.main("1/5", directory)
+    assert json.loads((directory / "plan.json").read_text())["selected"] == [
+        "1",
+        "app-serial",
+        "preview",
+        "preview-nested",
+    ]
