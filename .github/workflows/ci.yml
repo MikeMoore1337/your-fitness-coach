@@ -64,6 +64,7 @@ jobs:
       run_python_dependency_audit: ${{ steps.route.outputs.run_python_dependency_audit }}
       run_containers: ${{ steps.route.outputs.run_containers }}
       run_critical_smoke: ${{ steps.route.outputs.run_critical_smoke }}
+      run_critical_smoke_group: ${{ steps.route.outputs.run_critical_smoke_group }}
       run_workflow_contracts: ${{ steps.route.outputs.run_workflow_contracts }}
       run_workflow_config: ${{ steps.route.outputs.run_workflow_config }}
       run_image_contract: ${{ steps.route.outputs.run_image_contract }}
@@ -139,6 +140,7 @@ jobs:
       - uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9
         with:
           version: "0.11.32"
+          download-from-astral-mirror: ${{ github.event_name != 'pull_request' }}
           enable-cache: true
           cache-dependency-glob: uv.lock
           cache-local-path: ${{ env.UV_CACHE_DIR }}
@@ -163,13 +165,28 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.14"
+      - name: Validate shared CI contract
+        if: github.event_name == 'pull_request' && needs.scope-router.outputs.run_workflow_contracts == 'false' && needs.scope-router.outputs.run_workflow_config == 'true'
+        run: python scripts/ci_contract.py run-group workflow-config
+      - name: Validate image contract
+        if: github.event_name == 'pull_request' && needs.scope-router.outputs.run_workflow_contracts == 'false' && needs.scope-router.outputs.run_image_contract == 'true'
+        run: python scripts/ci_contract.py run-group image-contract
+      - name: Validate deployment contract
+        if: github.event_name == 'pull_request' && needs.scope-router.outputs.run_workflow_contracts == 'false' && needs.scope-router.outputs.run_deployment_contract == 'true'
+        run: python scripts/ci_contract.py run-group deployment-contract
       - uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9
         with:
           version: "0.11.32"
+          download-from-astral-mirror: ${{ github.event_name != 'pull_request' }}
           enable-cache: true
           cache-dependency-glob: uv.lock
           cache-local-path: ${{ env.UV_CACHE_DIR }}
           cache-suffix: policy
+      - name: Run shared critical smoke group
+        if: github.event_name == 'pull_request' && needs.scope-router.outputs.run_critical_smoke == 'false' && needs.scope-router.outputs.run_critical_smoke_group == 'true'
+        run: |
+          uv sync --locked --no-default-groups --extra backend --extra bot
+          .venv/bin/python scripts/ci_contract.py run-group critical-smoke
       - name: Sync Python dependencies
         run: |
           uv sync --locked --no-default-groups --extra backend --extra bot --group dev
@@ -193,7 +210,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        lane: [checks, unit]
+        # Required PR routes always run both groups; share checkout, browser image and npm ci.
+        lane: ${{ fromJSON(github.event_name == 'pull_request' && '["checks"]' || '["checks","unit"]') }}
     env:
       UV_SYSTEM_PYTHON: "0"
       UV_MANAGED_PYTHON: "1"
@@ -216,6 +234,7 @@ jobs:
       - uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9
         with:
           version: "0.11.32"
+          download-from-astral-mirror: ${{ github.event_name != 'pull_request' }}
           enable-cache: true
           cache-dependency-glob: uv.lock
           cache-local-path: ${{ env.UV_CACHE_DIR }}
@@ -236,11 +255,11 @@ jobs:
           test "${PLAYWRIGHT_BROWSERS_PATH:-}" = /ms-playwright
           node -e 'const { chromium } = require("@playwright/test"); (async () => { const browser = await chromium.launch(); const page = await browser.newPage(); await page.setContent("<title>Chromium ready</title>"); if (await page.title() !== "Chromium ready") throw new Error("Chromium page failed"); console.log(`Chromium ${browser.version()} launched`); await browser.close(); })().catch(error => { console.error(error); process.exit(1); });'
       - name: Install scheduled Vitest reporter
-        if: matrix.lane == 'unit' && (needs.scope-router.outputs.run_scheduled_report == 'true' || github.event_name == 'pull_request')
+        if: github.event_name == 'pull_request' || (matrix.lane == 'unit' && needs.scope-router.outputs.run_scheduled_report == 'true')
         working-directory: frontend
         run: npm ci --prefix scheduled-report --omit=peer --ignore-scripts --no-audit --no-fund
       - name: Verify scheduled Vitest reporter on PRs
-        if: matrix.lane == 'unit' && github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request'
         working-directory: frontend
         shell: bash
         env:
@@ -269,7 +288,7 @@ jobs:
           echo "::add-mask::$key"
           echo "ALLURE_PR_SMOKE_KEY=$key" >> "$GITHUB_ENV"
       - name: Encrypt synthetic reporter results on PRs
-        if: matrix.lane == 'unit' && github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request'
         uses: ./.github/actions/upload-allure-results
         env:
           ALLURE_REPORT_ENCRYPTION_KEY: ${{ env.ALLURE_PR_SMOKE_KEY }}
@@ -281,7 +300,7 @@ jobs:
           suite: frontend-checks
           browser: pr-smoke
       - name: Verify synthetic encrypted results on PRs
-        if: matrix.lane == 'unit' && github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request'
         shell: bash
         env:
           ALLURE_REPORT_ENCRYPTION_KEY: ${{ env.ALLURE_PR_SMOKE_KEY }}
@@ -317,7 +336,7 @@ jobs:
           GIT_CONFIG_VALUE_0: ${{ github.workspace }}
         run: python scripts/ci_contract.py run-group frontend-checks
       - name: Run shared frontend unit group
-        if: matrix.lane == 'unit'
+        if: matrix.lane == 'unit' || github.event_name == 'pull_request'
         run: python scripts/ci_contract.py run-group frontend-unit
       - name: Upload encrypted Allure results
         if: always() && matrix.lane == 'unit' && needs.scope-router.outputs.run_scheduled_report == 'true'
@@ -333,7 +352,7 @@ jobs:
           browser: node-unit
 
   frontend-smoke:
-    name: Frontend smoke (${{ matrix.shard }}/5)
+    name: Frontend smoke (${{ matrix.shard }}/${{ github.event_name == 'pull_request' && '8' || '5' }})
     needs: scope-router
     if: needs.scope-router.result == 'success' && needs.scope-router.outputs.run_frontend_smoke == 'true'
     runs-on: ubuntu-latest
@@ -346,14 +365,41 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5]
+        shard: ${{ fromJSON(github.event_name == 'pull_request' && '[1,2,3,4,5,6,7,8]' || '[1,2,3,4,5]') }}
     env:
       ALLURE_RESULTS_DIR: ${{ needs.scope-router.outputs.run_scheduled_report == 'true' && format('{0}/.artifacts/runtime/tests/allure-results/frontend-e2e-shard-{1}', github.workspace, matrix.shard) || '' }}
       ALLURE_PLAYWRIGHT_REPORTER_PATH: ${{ github.workspace }}/frontend/scheduled-report/node_modules/allure-playwright
       YFC_ALLURE_COMPACT_STEPS: ${{ needs.scope-router.outputs.profile == 'weekly-exhaustive' && '1' || '' }}
 
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout PR browser sources and fixtures
+        if: github.event_name == 'pull_request' && github.event.pull_request.number != 1459
+        uses: actions/checkout@v4
+        with:
+          # Preserve the source tree and the documentation fixtures read by E2E.
+          sparse-checkout: |
+            .agents
+            .codex
+            .github
+            .impeccable
+            .make-feature
+            backend
+            bot
+            codex-backlog
+            deploy
+            frontend
+            scripts
+            security
+            tests
+            docs/app-experience-v3/stage-0/prototype
+            docs/design/references/landing-archive-owner-canonical
+            docs/design/references/product-v10-landing-approved/final-895
+            docs/ux/final-issues-acceptance/visual-package-20261013/prototypes
+            docs/ux/post-release-reset/prototype
+            docs/ux-proposals/issue-827-v12
+      - name: Checkout full browser tree for scheduled and legacy hydration runs
+        if: github.event_name != 'pull_request' || github.event.pull_request.number == 1459
+        uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         id: npm-setup
         with:
@@ -403,10 +449,28 @@ jobs:
           test "${PLAYWRIGHT_BROWSERS_PATH:-}" = /ms-playwright
           npx playwright --version
           test -d /ms-playwright
+      - name: Plan balanced Playwright shard
+        if: github.event_name == 'pull_request'
+        env:
+          YFC_E2E_DIR: ${{ github.workspace }}/.artifacts/runtime/tests/balanced-e2e
+        run: python scripts/plan_balanced_e2e.py "${{ matrix.shard }}/8"
       - name: Run shared frontend E2E group
         env:
           YFC_LEGACY_HYDRATION_DIST: ${{ github.event_name == 'pull_request' && github.event.pull_request.number == 1459 && format('{0}/.artifacts/runtime/tests/legacy-hydration-source/frontend/dist', github.workspace) || '' }}
-        run: python scripts/ci_contract.py run-group frontend-e2e --shard "${{ matrix.shard }}/5"
+          YFC_E2E_TEST_LIST: ${{ github.event_name == 'pull_request' && format('{0}/.artifacts/runtime/tests/balanced-e2e/selected.txt', github.workspace) || '' }}
+          YFC_E2E_PLAN: ${{ github.workspace }}/.artifacts/runtime/tests/balanced-e2e/plan.json
+          YFC_E2E_RECEIPT: ${{ github.workspace }}/.artifacts/runtime/tests/balanced-e2e/receipt.json
+          YFC_E2E_RECEIPT_REPORTER: ${{ github.event_name == 'pull_request' && format('{0}/scripts/playwright_balanced_reporter.cjs', github.workspace) || '' }}
+        run: python scripts/ci_contract.py run-group frontend-e2e --shard "${{ matrix.shard }}/${{ github.event_name == 'pull_request' && '8' || '5' }}"
+      - name: Upload Playwright shard receipt
+        if: always() && github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-balanced-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.shard }}
+          path: .artifacts/runtime/tests/balanced-e2e/receipt.json
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 1
       - name: Upload Playwright traces on failure
         if: failure() && github.event_name != 'schedule' && github.event_name != 'workflow_dispatch'
         uses: actions/upload-artifact@v4
@@ -443,8 +507,12 @@ jobs:
 
   frontend-mobile-regression:
     name: Mobile regression (Chromium + WebKit)
-    needs: scope-router
-    if: needs.scope-router.result == 'success' && needs.scope-router.outputs.run_frontend_mobile_regression == 'true'
+    # Give the long test matrices the first runner slots on full PRs.
+    needs: [scope-router, quality]
+    if: >-
+      !cancelled() &&
+      needs.scope-router.result == 'success' &&
+      needs.scope-router.outputs.run_frontend_mobile_regression == 'true'
     runs-on: ubuntu-latest
     # The image pins the exact playwright/package-lock.json version and provides
     # real Chromium/WebKit binaries and system libraries without slow Ubuntu apt mirrors.
@@ -649,6 +717,7 @@ jobs:
       - uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9
         with:
           version: "0.11.32"
+          download-from-astral-mirror: ${{ github.event_name != 'pull_request' }}
           enable-cache: true
           cache-dependency-glob: uv.lock
           cache-local-path: ${{ env.UV_CACHE_DIR }}
@@ -712,7 +781,7 @@ jobs:
           browser: ${{ matrix.browser }}-shard-${{ matrix.shard }}
 
   python-tests:
-    name: Python tests (${{ matrix.shard }}/5)
+    name: Python tests (${{ matrix.shard }}/${{ github.event_name == 'pull_request' && '8' || '5' }})
     needs: scope-router
     if: needs.scope-router.result == 'success' && needs.scope-router.outputs.run_python == 'true'
     runs-on: ubuntu-latest
@@ -722,7 +791,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5]
+        shard: ${{ fromJSON(github.event_name == 'pull_request' && '[1,2,3,4,5,6,7,8]' || '[1,2,3,4,5]') }}
 
     services:
       postgres:
@@ -746,6 +815,7 @@ jobs:
       - uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9
         with:
           version: "0.11.32"
+          download-from-astral-mirror: ${{ github.event_name != 'pull_request' }}
           enable-cache: true
           cache-dependency-glob: uv.lock
           cache-local-path: ${{ env.UV_CACHE_DIR }}
@@ -759,12 +829,22 @@ jobs:
         run: uv sync --locked --no-default-groups --extra backend --extra bot --group dev --group scheduled-report
       - name: Run shared Python tests group
         env:
+          YFC_PYTEST_SHARD_RECEIPT: ${{ github.event_name == 'pull_request' && format('{0}/.artifacts/runtime/tests/python-shard/receipt.json', github.workspace) || '' }}
           TEST_DATABASE_URL: postgresql+psycopg://fitminiapp:test-password@127.0.0.1:5432/fitminiapp_test
           ENABLE_DEV_AUTH: "true"
           TELEGRAM_BOT_TOKEN: test-token
           BOT_INTERNAL_TOKEN: test-bot-internal-token
           SECRET_KEY: test-secret-key-at-least-thirty-two-characters
-        run: python scripts/ci_contract.py run-group python-tests --shard "${{ matrix.shard }}/5"
+        run: python scripts/ci_contract.py run-group python-tests --shard "${{ matrix.shard }}/${{ github.event_name == 'pull_request' && '8' || '5' }}"
+      - name: Upload Python shard receipt
+        if: always() && github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: python-balanced-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.shard }}
+          path: .artifacts/runtime/tests/python-shard/receipt.json
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 1
       - name: Upload encrypted Allure results
         if: always() && needs.scope-router.outputs.run_scheduled_report == 'true'
         uses: ./.github/actions/upload-allure-results
@@ -824,6 +904,7 @@ jobs:
       - uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9
         with:
           version: "0.11.32"
+          download-from-astral-mirror: ${{ github.event_name != 'pull_request' }}
           enable-cache: true
           cache-dependency-glob: uv.lock
           cache-local-path: ${{ env.UV_CACHE_DIR }}
@@ -853,7 +934,15 @@ jobs:
           test -d /ms-playwright
       - name: Build frontend preview
         working-directory: frontend
-        run: npm run build
+        env:
+          # The aggregate already requires the separate typecheck for this route.
+          FRONTEND_CHECKS_REQUIRED: ${{ github.event_name == 'pull_request' && contains(fromJSON(needs.scope-router.outputs.required_groups), 'frontend-checks') }}
+        run: |
+          if [ "$FRONTEND_CHECKS_REQUIRED" = true ]; then
+            ./node_modules/.bin/vite build
+          else
+            npm run build
+          fi
       - name: Run shared migrated-stack group
         env:
           RUN_MIGRATED_STACK_TEST: "1"
@@ -884,7 +973,8 @@ jobs:
 
   dependency-audit:
     name: Dependency audit
-    needs: scope-router
+    # Wait for the first runner wave; audit still runs if policy fails or is skipped.
+    needs: [scope-router, policy]
     if: >-
       always() &&
       needs.scope-router.result == 'success' &&
@@ -913,6 +1003,7 @@ jobs:
       - uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9
         with:
           version: "0.11.32"
+          download-from-astral-mirror: ${{ github.event_name != 'pull_request' }}
           enable-cache: true
           cache-dependency-glob: uv.lock
           cache-local-path: ${{ env.UV_CACHE_DIR }}
@@ -941,6 +1032,7 @@ jobs:
       - uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9
         with:
           version: "0.11.32"
+          download-from-astral-mirror: ${{ github.event_name != 'pull_request' }}
           enable-cache: true
           cache-dependency-glob: uv.lock
           cache-local-path: ${{ env.UV_CACHE_DIR }}
@@ -1498,8 +1590,13 @@ jobs:
 
   codeql-security:
     name: CodeQL security (${{ matrix.language }})
-    needs: scope-router
-    if: github.event_name == 'pull_request' && needs.scope-router.result == 'success'
+    # Reserve initial runner slots for the longest test groups. CodeQL remains
+    # independent of the quality result, including when quality is skipped.
+    needs: [scope-router, quality]
+    if: >-
+      !cancelled() &&
+      github.event_name == 'pull_request' &&
+      needs.scope-router.result == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -1529,8 +1626,13 @@ jobs:
 
   security-audit:
     name: Free PR security audit
-    needs: scope-router
-    if: github.event_name == 'pull_request' && needs.scope-router.result == 'success'
+    # Long test shards can enter the hosted runner queue before this short PR scan.
+    # This job still runs when delivery policy fails or is skipped.
+    needs: [scope-router, policy]
+    if: >-
+      !cancelled() &&
+      github.event_name == 'pull_request' &&
+      needs.scope-router.result == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -1566,10 +1668,30 @@ jobs:
           sparse-checkout: |
             scripts/ci_contract.py
             scripts/scheduled_regression.py
+            scripts/verify_balanced_e2e.py
+            scripts/verify_pytest_shards.py
           sparse-checkout-cone-mode: false
       - uses: actions/setup-python@v5
         with:
           python-version: "3.14"
+      - name: Download Playwright shard receipts
+        if: github.event_name == 'pull_request' && needs.scope-router.outputs.run_frontend_smoke == 'true'
+        uses: actions/download-artifact@v4
+        with:
+          pattern: playwright-balanced-${{ github.run_id }}-${{ github.run_attempt }}-*
+          path: .artifacts/runtime/tests/balanced-e2e-receipts
+      - name: Verify Playwright shard coverage
+        if: github.event_name == 'pull_request' && needs.scope-router.outputs.run_frontend_smoke == 'true'
+        run: python scripts/verify_balanced_e2e.py .artifacts/runtime/tests/balanced-e2e-receipts
+      - name: Download Python shard receipts
+        if: github.event_name == 'pull_request' && needs.scope-router.outputs.run_python == 'true'
+        uses: actions/download-artifact@v4
+        with:
+          pattern: python-balanced-${{ github.run_id }}-${{ github.run_attempt }}-*
+          path: .artifacts/runtime/tests/python-shard-receipts
+      - name: Verify Python shard coverage
+        if: github.event_name == 'pull_request' && needs.scope-router.outputs.run_python == 'true'
+        run: python scripts/verify_pytest_shards.py .artifacts/runtime/tests/python-shard-receipts
       # The required "checks" result must deny direct feature->master PRs.
       # Same-repository dev is the sole normal production promotion source.
       - name: Require accepted dev promotion for master PR

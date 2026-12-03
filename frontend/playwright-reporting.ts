@@ -2,12 +2,15 @@ import type { ReporterDescription } from '@playwright/test';
 
 export function getPlaywrightReporters(): ReporterDescription[] {
   const nativeReporter: ReporterDescription = [process.env.CI ? 'github' : 'list'];
+  const receiptReporter = process.env.YFC_E2E_RECEIPT_REPORTER;
+  const reporters: ReporterDescription[] = [nativeReporter];
+  if (receiptReporter) reporters.push([receiptReporter]);
   const resultDirectory = process.env.ALLURE_RESULTS_DIR;
-  if (!resultDirectory) return [nativeReporter];
+  if (!resultDirectory) return reporters;
 
   const reporter = process.env.ALLURE_PLAYWRIGHT_REPORTER_PATH ?? 'allure-playwright';
   return [
-    nativeReporter,
+    ...reporters,
     [
       reporter,
       {

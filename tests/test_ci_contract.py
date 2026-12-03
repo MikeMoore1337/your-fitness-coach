@@ -164,6 +164,22 @@ def test_frontend_e2e_shard_is_forwarded_to_playwright(monkeypatch, tmp_path: Pa
     assert calls[0][-2:] == ["--", "--shard=2/4"]
 
 
+def test_frontend_balanced_shard_uses_the_planned_test_list(monkeypatch, tmp_path: Path) -> None:
+    calls: list[list[str]] = []
+    monkeypatch.setattr(ci_contract, "missing_prerequisites", lambda *args, **kwargs: [])
+
+    def fake_run(argv, **kwargs):
+        del kwargs
+        calls.append(list(argv))
+        return SimpleNamespace(returncode=0)
+
+    monkeypatch.setattr(ci_contract.subprocess, "run", fake_run)
+    ci_contract.run_group(
+        "frontend-e2e", root=tmp_path, env={"YFC_E2E_TEST_LIST": "plan.txt"}, shard="2/5"
+    )
+    assert calls[0][-2:] == ["--", "--test-list=plan.txt"]
+
+
 def test_python_shard_collects_and_runs_only_its_node_ids(monkeypatch, tmp_path: Path) -> None:
     calls: list[list[str]] = []
     monkeypatch.setattr(
@@ -241,6 +257,78 @@ def test_migrations_use_the_selected_python_interpreter() -> None:
         "-n",
         "1",
     )  # The worker owns a disposable database, not the migrated one.
+
+
+def test_pr_workflow_contracts_share_runner_only_with_required_delivery_policy() -> None:
+    contracts = {"workflow-config", "image-contract", "deployment-contract"}
+    cross_stack = ci_contract.classify_scope([".github/workflows/ci.yml"])
+    assert contracts | {"policy"} <= set(cross_stack["required_groups"])
+    assert cross_stack["outputs"]["run_policy"]
+    assert not cross_stack["outputs"]["run_workflow_contracts"]
+    assert all(
+        cross_stack["outputs"][ci_contract.ROUTER_GROUP_OUTPUTS[group]] for group in contracts
+    )
+    jobs = cross_stack["required_jobs"]
+    assert "policy" in jobs and "workflow-contracts" not in jobs
+    with pytest.raises(ci_contract.CIContractError, match=r"policy.*failure"):
+        ci_contract.verify_results(
+            jobs, {job: "failure" if job == "policy" else "success" for job in jobs}
+        )
+
+    docs = ci_contract.classify_scope(["docs/example.md"])
+    assert not docs["outputs"]["run_policy"] and docs["outputs"]["run_workflow_contracts"]
+    scheduled = ci_contract.expected_jobs_for_groups(
+        ["policy", *sorted(contracts)], event="schedule"
+    )
+    assert {"policy", "workflow-contracts"} <= set(scheduled)
+
+
+def test_pr_critical_smoke_shares_policy_runner_with_runtime_only_dependencies() -> None:
+    cross_stack = ci_contract.classify_scope([".github/workflows/ci.yml"])
+    assert "critical-smoke" in cross_stack["required_groups"]
+    assert "policy" in cross_stack["required_jobs"]
+    assert "critical-smoke" not in cross_stack["required_jobs"]
+    assert cross_stack["outputs"]["run_critical_smoke_group"]
+    assert not cross_stack["outputs"]["run_critical_smoke"]
+
+    backend = ci_contract.classify_scope(["backend/fitminiapp_api/services/example.py"])
+    assert backend["outputs"]["run_critical_smoke"]
+    assert "critical-smoke" in ci_contract.expected_jobs_for_groups(
+        ["policy", "critical-smoke"], event="schedule"
+    )
+
+    workflow = (Path(__file__).parents[1] / ".github/workflows/ci.yml").read_text(encoding="utf-8")
+    smoke = (
+        workflow.split("  policy:\n", 1)[1]
+        .split("      - name: Run shared critical smoke group", 1)[1]
+        .split("      - name: Sync Python dependencies", 1)[0]
+    )
+    assert "uv sync --locked --no-default-groups --extra backend --extra bot\n" in smoke
+    assert ".venv/bin/python scripts/ci_contract.py run-group critical-smoke" in smoke
+
+
+def test_migrated_pr_build_reuses_only_required_frontend_typecheck() -> None:
+    migration = ci_contract.classify_scope(["backend/alembic/versions/example.py"])
+    cross_stack = ci_contract.classify_scope(
+        ["backend/alembic/versions/example.py", "frontend/src/app/App.tsx"]
+    )
+    assert "migrated-stack" in migration["required_groups"]
+    assert "frontend-checks" not in migration["required_groups"]
+    assert {"migrated-stack", "frontend-checks"} <= set(cross_stack["required_groups"])
+    assert {"frontend", "migrated-stack"} <= set(cross_stack["required_jobs"])
+
+    workflow = (Path(__file__).parents[1] / ".github/workflows/ci.yml").read_text(encoding="utf-8")
+    build = workflow.split("  migrated-stack:\n", 1)[1].split(
+        "      - name: Run shared migrated-stack group", 1
+    )[0]
+    assert (
+        "github.event_name == 'pull_request' && contains(fromJSON(needs.scope-router.outputs.required_groups), 'frontend-checks')"
+        in build
+    )
+    assert (
+        'if [ "$FRONTEND_CHECKS_REQUIRED" = true ]; then\n            ./node_modules/.bin/vite build\n          else\n            npm run build'
+        in build
+    )
 
 
 def test_cross_browser_group_migrates_database_for_ready_backend() -> None:
@@ -334,15 +422,42 @@ def test_pr_dependency_audit_has_one_owner_and_keeps_trivy_security_gate() -> No
         "  checks:\n", maxsplit=1
     )[0]
 
-    assert "needs: scope-router" in dependency_job
+    assert "needs: [scope-router, policy]" in dependency_job
+    assert "      always() &&" in dependency_job
+    assert "needs.policy.result" not in dependency_job
     assert "needs.quality" not in dependency_job
     assert dependency_job.count("run-group dependency-audit") == 1
+    assert "needs: [scope-router, policy]" in security_job
+    assert (
+        "if: >-\n"
+        "      !cancelled() &&\n"
+        "      github.event_name == 'pull_request' &&\n"
+        "      needs.scope-router.result == 'success'"
+    ) in security_job
     assert "run-group dependency-audit" not in security_job
     assert "actions/setup-node@v4" not in security_job
     assert "actions/setup-python@v5" not in security_job
     assert "astral-sh/setup-uv@" not in security_job
     assert "aquasecurity/trivy-action@" in security_job
     assert "scanners: vuln,misconfig,secret" in security_job
+
+
+def test_pr_runner_order_does_not_require_quality_success_for_codeql_or_mobile() -> None:
+    root = Path(__file__).parents[1]
+    workflow = (root / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+    codeql = workflow.split("  codeql-security:\n", 1)[1].split("  security-audit:\n", 1)[0]
+    mobile = workflow.split("  frontend-mobile-regression:\n", 1)[1].split(
+        "  frontend-mobile-regression-extended:\n", 1
+    )[0]
+
+    for job in (codeql, mobile):
+        assert "needs: [scope-router, quality]" in job
+        assert "      !cancelled() &&" in job
+        assert "needs.quality.result" not in job
+
+    assert "github.event_name == 'pull_request'" in codeql
+    assert "language: [python, javascript-typescript]" in codeql
+    assert "needs.scope-router.outputs.run_frontend_mobile_regression == 'true'" in mobile
 
 
 def test_all_pr_profiles_require_dependency_audit_once() -> None:
@@ -411,17 +526,33 @@ def test_allure_dependencies_are_scheduled_only() -> None:
     assert "ALLURE_RESULTS_DIR:" in workflow[python_job_start:python_steps_start]
 
 
-def test_workflow_keeps_frontend_and_python_five_way_shards_independent() -> None:
+def test_workflow_keeps_frontend_and_python_shards_independent() -> None:
     root = Path(__file__).parents[1]
     workflow = (root / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
 
-    assert "name: Frontend smoke (${{ matrix.shard }}/5)" in workflow
-    assert "name: Python tests (${{ matrix.shard }}/5)" in workflow
-    assert workflow.count("        shard: [1, 2, 3, 4, 5]") == 3
-    assert 'run-group frontend-e2e --shard "${{ matrix.shard }}/5"' in workflow
-    assert 'run-group python-tests --shard "${{ matrix.shard }}/5"' in workflow
+    assert (
+        "name: Frontend smoke (${{ matrix.shard }}/${{ github.event_name == 'pull_request' && '8' || '5' }})"
+        in workflow
+    )
+    assert (
+        "name: Python tests (${{ matrix.shard }}/${{ github.event_name == 'pull_request' && '8' || '5' }})"
+        in workflow
+    )
+    assert workflow.count("        shard: [1, 2, 3, 4, 5]") == 1
+    assert workflow.count("[1,2,3,4,5,6,7,8]") == 2
+    assert (
+        "run-group frontend-e2e --shard \"${{ matrix.shard }}/${{ github.event_name == 'pull_request' && '8' || '5' }}\""
+        in workflow
+    )
+    assert (
+        "run-group python-tests --shard \"${{ matrix.shard }}/${{ github.event_name == 'pull_request' && '8' || '5' }}\""
+        in workflow
+    )
     assert "name: Frontend (${{ matrix.lane }})" in workflow
-    assert "        lane: [checks, unit]" in workflow
+    assert (
+        "fromJSON(github.event_name == 'pull_request' && "
+        """'["checks"]' || '["checks","unit"]')"""
+    ) in workflow
     assert "run-group frontend-checks" in workflow
     assert "run-group frontend-unit" in workflow
     # Chromium is baked into the pinned smoke container: no redundant cache.
@@ -433,7 +564,7 @@ def test_workflow_keeps_frontend_and_python_five_way_shards_independent() -> Non
         == 0
     )
     assert (
-        "  frontend-smoke:\n    name: Frontend smoke (${{ matrix.shard }}/5)\n    needs: scope-router\n    if:"
+        "  frontend-smoke:\n    name: Frontend smoke (${{ matrix.shard }}/${{ github.event_name == 'pull_request' && '8' || '5' }})\n    needs: scope-router\n    if:"
         in workflow
     )
     assert (
@@ -469,6 +600,16 @@ def test_frontend_checks_uses_pinned_browser_and_managed_python() -> None:
     assert "uv python find --managed-python 3.14" in frontend
     assert "GIT_CONFIG_KEY_0: safe.directory" in frontend
     assert "GIT_CONFIG_VALUE_0: ${{ github.workspace }}" in frontend
+    assert "name: Run shared frontend checks group\n        if: matrix.lane == 'checks'" in frontend
+    assert (
+        "name: Run shared frontend unit group\n"
+        "        if: matrix.lane == 'unit' || github.event_name == 'pull_request'"
+    ) in frontend
+    assert (
+        "name: Upload encrypted Allure results\n"
+        "        if: always() && matrix.lane == 'unit' && "
+        "needs.scope-router.outputs.run_scheduled_report == 'true'"
+    ) in frontend
     assert "run-group frontend-checks" in frontend and "run-group frontend-unit" in frontend
 
 
@@ -491,6 +632,33 @@ def test_frontend_smoke_uses_existing_pinned_browser_container_without_apt() -> 
     assert "run-group frontend-e2e" in smoke
     assert 'python-version: "3.14"' in smoke
     assert "run_scheduled_report == 'true'\n        with:\n          python-version" not in smoke
+
+
+def test_pr_browser_checkout_preserves_external_fixtures() -> None:
+    workflow = (Path(__file__).parents[1] / ".github/workflows/ci.yml").read_text(encoding="utf-8")
+    smoke = workflow.split("  frontend-smoke:\n", 1)[1].split("  frontend-mobile-regression:\n", 1)[
+        0
+    ]
+    checkout, full_checkout = smoke.split(
+        "- name: Checkout full browser tree for scheduled and legacy hydration runs", 1
+    )
+    assert (
+        "github.event_name == 'pull_request' && github.event.pull_request.number != 1459"
+        in checkout
+    )
+    assert "github.event_name != 'pull_request' || github.event.pull_request.number == 1459" in (
+        full_checkout
+    )
+    paths = checkout.split("sparse-checkout: |\n", 1)[1].split()
+    assert {
+        "frontend",
+        "scripts",
+        "tests",
+        "docs/app-experience-v3/stage-0/prototype",
+        "docs/ux/final-issues-acceptance/visual-package-20261013/prototypes",
+        "docs/ux/post-release-reset/prototype",
+        "docs/ux-proposals/issue-827-v12",
+    }.issubset(paths)
 
 
 def test_migrated_postgres_stack_uses_prebuilt_chromium_and_service_dns() -> None:
@@ -518,19 +686,33 @@ def test_migrated_postgres_stack_uses_prebuilt_chromium_and_service_dns() -> Non
     assert "uses: actions/setup-python@v5" not in migrated
 
 
+def test_pr_uv_setup_uses_the_pinned_github_release_origin() -> None:
+    workflow = (Path(__file__).parents[1] / ".github/workflows/ci.yml").read_text(encoding="utf-8")
+    python = workflow.split("  python-tests:\n", 1)[1].split("  migrated-stack:\n", 1)[0]
+
+    release_origin = "download-from-astral-mirror: ${{ github.event_name != 'pull_request' }}"
+    assert workflow.count(release_origin) == workflow.count("uses: astral-sh/setup-uv@") > 0
+    assert "uv sync --locked --no-default-groups --extra backend --extra bot --group dev" in python
+    assert "run-group python-tests --shard" in python
+
+
 def test_contract_exposes_independent_frontend_and_python_shard_counts() -> None:
     payload = ci_contract.contract_payload()
 
     assert payload["sharding"]["frontend-e2e"] == {
         "count": ci_contract.FRONTEND_E2E_SHARD_COUNT,
+        "pull_request_count": ci_contract.PR_FRONTEND_E2E_SHARD_COUNT,
         "strategy": "playwright",
     }
     assert payload["sharding"]["python-tests"] == {
         "count": ci_contract.PYTHON_TEST_SHARD_COUNT,
+        "pull_request_count": ci_contract.PR_PYTHON_TEST_SHARD_COUNT,
         "strategy": "pytest-node-round-robin",
     }
     assert ci_contract.FRONTEND_E2E_SHARD_COUNT == 5
+    assert ci_contract.PR_FRONTEND_E2E_SHARD_COUNT == 8
     assert ci_contract.PYTHON_TEST_SHARD_COUNT == 5
+    assert ci_contract.PR_PYTHON_TEST_SHARD_COUNT == 8
 
 
 def test_cross_stack_profile_includes_delivery_policy_gates() -> None:
@@ -672,6 +854,24 @@ def test_daily_and_weekly_profiles_have_bounded_expansion() -> None:
         ),
         (
             [".trivyignore.yaml"],
+            "workflow-platform",
+            {"container-contract", "workflow-config", "image-contract", "deployment-contract"},
+            {"frontend-e2e", "python-tests", "migrated-stack"},
+        ),
+        (
+            ["deploy/hermes-discovery/Dockerfile"],
+            "workflow-platform",
+            {"container-contract", "workflow-config", "image-contract", "deployment-contract"},
+            {"frontend-e2e", "python-tests", "migrated-stack"},
+        ),
+        (
+            ["deploy/hermes-editorial-worker/editorial_worker.py"],
+            "workflow-platform",
+            {"container-contract", "workflow-config", "image-contract", "deployment-contract"},
+            {"frontend-e2e", "python-tests", "migrated-stack"},
+        ),
+        (
+            ["deploy/hermes-editorial-worker/.dockerignore"],
             "workflow-platform",
             {"container-contract", "workflow-config", "image-contract", "deployment-contract"},
             {"frontend-e2e", "python-tests", "migrated-stack"},
@@ -834,7 +1034,7 @@ def test_post_merge_container_gate_allows_intentional_skipped_quality() -> None:
     assert "always()" in container_job
     assert "github.event_name == 'push' && needs.quality.result == 'skipped'" in container_job
     assert "needs.quality.result == 'success'" in container_job
-    assert "needs: scope-router" in audit_job
+    assert "needs: [scope-router, policy]" in audit_job
     assert "needs.quality" not in audit_job
 
     assert "needs.scope-router.outputs.run_containers == 'true'" in container_job
