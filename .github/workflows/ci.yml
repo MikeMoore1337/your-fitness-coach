@@ -140,6 +140,7 @@ jobs:
       - uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9
         with:
           version: "0.11.32"
+          download-from-astral-mirror: ${{ github.event_name != 'pull_request' }}
           enable-cache: true
           cache-dependency-glob: uv.lock
           cache-local-path: ${{ env.UV_CACHE_DIR }}
@@ -176,6 +177,7 @@ jobs:
       - uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9
         with:
           version: "0.11.32"
+          download-from-astral-mirror: ${{ github.event_name != 'pull_request' }}
           enable-cache: true
           cache-dependency-glob: uv.lock
           cache-local-path: ${{ env.UV_CACHE_DIR }}
@@ -232,6 +234,7 @@ jobs:
       - uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9
         with:
           version: "0.11.32"
+          download-from-astral-mirror: ${{ github.event_name != 'pull_request' }}
           enable-cache: true
           cache-dependency-glob: uv.lock
           cache-local-path: ${{ env.UV_CACHE_DIR }}
@@ -683,6 +686,7 @@ jobs:
       - uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9
         with:
           version: "0.11.32"
+          download-from-astral-mirror: ${{ github.event_name != 'pull_request' }}
           enable-cache: true
           cache-dependency-glob: uv.lock
           cache-local-path: ${{ env.UV_CACHE_DIR }}
@@ -780,6 +784,7 @@ jobs:
       - uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9
         with:
           version: "0.11.32"
+          download-from-astral-mirror: ${{ github.event_name != 'pull_request' }}
           enable-cache: true
           cache-dependency-glob: uv.lock
           cache-local-path: ${{ env.UV_CACHE_DIR }}
@@ -868,6 +873,7 @@ jobs:
       - uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9
         with:
           version: "0.11.32"
+          download-from-astral-mirror: ${{ github.event_name != 'pull_request' }}
           enable-cache: true
           cache-dependency-glob: uv.lock
           cache-local-path: ${{ env.UV_CACHE_DIR }}
@@ -965,6 +971,7 @@ jobs:
       - uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9
         with:
           version: "0.11.32"
+          download-from-astral-mirror: ${{ github.event_name != 'pull_request' }}
           enable-cache: true
           cache-dependency-glob: uv.lock
           cache-local-path: ${{ env.UV_CACHE_DIR }}
@@ -993,6 +1000,7 @@ jobs:
       - uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9
         with:
           version: "0.11.32"
+          download-from-astral-mirror: ${{ github.event_name != 'pull_request' }}
           enable-cache: true
           cache-dependency-glob: uv.lock
           cache-local-path: ${{ env.UV_CACHE_DIR }}

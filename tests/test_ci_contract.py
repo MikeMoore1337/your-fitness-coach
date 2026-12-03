@@ -639,6 +639,16 @@ def test_migrated_postgres_stack_uses_prebuilt_chromium_and_service_dns() -> Non
     assert "uses: actions/setup-python@v5" not in migrated
 
 
+def test_pr_uv_setup_uses_the_pinned_github_release_origin() -> None:
+    workflow = (Path(__file__).parents[1] / ".github/workflows/ci.yml").read_text(encoding="utf-8")
+    python = workflow.split("  python-tests:\n", 1)[1].split("  migrated-stack:\n", 1)[0]
+
+    release_origin = "download-from-astral-mirror: ${{ github.event_name != 'pull_request' }}"
+    assert workflow.count(release_origin) == workflow.count("uses: astral-sh/setup-uv@") > 0
+    assert "uv sync --locked --no-default-groups --extra backend --extra bot --group dev" in python
+    assert "run-group python-tests --shard" in python
+
+
 def test_contract_exposes_independent_frontend_and_python_shard_counts() -> None:
     payload = ci_contract.contract_payload()
 
