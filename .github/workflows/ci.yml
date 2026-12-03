@@ -507,8 +507,12 @@ jobs:
 
   frontend-mobile-regression:
     name: Mobile regression (Chromium + WebKit)
-    needs: scope-router
-    if: needs.scope-router.result == 'success' && needs.scope-router.outputs.run_frontend_mobile_regression == 'true'
+    # Give the long test matrices the first runner slots on full PRs.
+    needs: [scope-router, quality]
+    if: >-
+      !cancelled() &&
+      needs.scope-router.result == 'success' &&
+      needs.scope-router.outputs.run_frontend_mobile_regression == 'true'
     runs-on: ubuntu-latest
     # The image pins the exact playwright/package-lock.json version and provides
     # real Chromium/WebKit binaries and system libraries without slow Ubuntu apt mirrors.
@@ -969,7 +973,8 @@ jobs:
 
   dependency-audit:
     name: Dependency audit
-    needs: scope-router
+    # Wait for the first runner wave; audit still runs if policy fails or is skipped.
+    needs: [scope-router, policy]
     if: >-
       always() &&
       needs.scope-router.result == 'success' &&
@@ -1585,8 +1590,13 @@ jobs:
 
   codeql-security:
     name: CodeQL security (${{ matrix.language }})
-    needs: scope-router
-    if: github.event_name == 'pull_request' && needs.scope-router.result == 'success'
+    # Reserve initial runner slots for the longest test groups. CodeQL remains
+    # independent of the quality result, including when quality is skipped.
+    needs: [scope-router, quality]
+    if: >-
+      !cancelled() &&
+      github.event_name == 'pull_request' &&
+      needs.scope-router.result == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:

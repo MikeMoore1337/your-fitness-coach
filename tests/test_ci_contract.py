@@ -422,7 +422,9 @@ def test_pr_dependency_audit_has_one_owner_and_keeps_trivy_security_gate() -> No
         "  checks:\n", maxsplit=1
     )[0]
 
-    assert "needs: scope-router" in dependency_job
+    assert "needs: [scope-router, policy]" in dependency_job
+    assert "      always() &&" in dependency_job
+    assert "needs.policy.result" not in dependency_job
     assert "needs.quality" not in dependency_job
     assert dependency_job.count("run-group dependency-audit") == 1
     assert "needs: [scope-router, policy]" in security_job
@@ -438,6 +440,24 @@ def test_pr_dependency_audit_has_one_owner_and_keeps_trivy_security_gate() -> No
     assert "astral-sh/setup-uv@" not in security_job
     assert "aquasecurity/trivy-action@" in security_job
     assert "scanners: vuln,misconfig,secret" in security_job
+
+
+def test_pr_runner_order_does_not_require_quality_success_for_codeql_or_mobile() -> None:
+    root = Path(__file__).parents[1]
+    workflow = (root / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+    codeql = workflow.split("  codeql-security:\n", 1)[1].split("  security-audit:\n", 1)[0]
+    mobile = workflow.split("  frontend-mobile-regression:\n", 1)[1].split(
+        "  frontend-mobile-regression-extended:\n", 1
+    )[0]
+
+    for job in (codeql, mobile):
+        assert "needs: [scope-router, quality]" in job
+        assert "      !cancelled() &&" in job
+        assert "needs.quality.result" not in job
+
+    assert "github.event_name == 'pull_request'" in codeql
+    assert "language: [python, javascript-typescript]" in codeql
+    assert "needs.scope-router.outputs.run_frontend_mobile_regression == 'true'" in mobile
 
 
 def test_all_pr_profiles_require_dependency_audit_once() -> None:
@@ -1014,7 +1034,7 @@ def test_post_merge_container_gate_allows_intentional_skipped_quality() -> None:
     assert "always()" in container_job
     assert "github.event_name == 'push' && needs.quality.result == 'skipped'" in container_job
     assert "needs.quality.result == 'success'" in container_job
-    assert "needs: scope-router" in audit_job
+    assert "needs: [scope-router, policy]" in audit_job
     assert "needs.quality" not in audit_job
 
     assert "needs.scope-router.outputs.run_containers == 'true'" in container_job
