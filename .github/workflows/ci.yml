@@ -1581,8 +1581,13 @@ jobs:
 
   security-audit:
     name: Free PR security audit
-    needs: scope-router
-    if: github.event_name == 'pull_request' && needs.scope-router.result == 'success'
+    # Long test shards can enter the hosted runner queue before this short PR scan.
+    # This job still runs when delivery policy fails or is skipped.
+    needs: [scope-router, policy]
+    if: >-
+      !cancelled() &&
+      github.event_name == 'pull_request' &&
+      needs.scope-router.result == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:

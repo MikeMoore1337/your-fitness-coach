@@ -425,6 +425,13 @@ def test_pr_dependency_audit_has_one_owner_and_keeps_trivy_security_gate() -> No
     assert "needs: scope-router" in dependency_job
     assert "needs.quality" not in dependency_job
     assert dependency_job.count("run-group dependency-audit") == 1
+    assert "needs: [scope-router, policy]" in security_job
+    assert (
+        "if: >-\n"
+        "      !cancelled() &&\n"
+        "      github.event_name == 'pull_request' &&\n"
+        "      needs.scope-router.result == 'success'"
+    ) in security_job
     assert "run-group dependency-audit" not in security_job
     assert "actions/setup-node@v4" not in security_job
     assert "actions/setup-python@v5" not in security_job
