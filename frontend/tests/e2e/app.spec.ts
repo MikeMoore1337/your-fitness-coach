@@ -3657,7 +3657,9 @@ for (const width of [360, 390, 430]) {
       expect(await dialog.innerText()).not.toMatch(/source-backed|draft|lifecycle|\bpreview\b/);
       await page.setViewportSize({ width, height: 600 });
       const confirm = dialog.getByRole('button', { name: 'Подтвердить программу' });
-      await confirm.scrollIntoViewIfNeeded();
+      const result = dialog.locator('.program-wizard-result');
+      await result.hover();
+      await page.mouse.wheel(0, await result.evaluate((element) => element.scrollHeight));
       await expect(confirm).toBeInViewport();
       expect(await panel.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(
         true,
