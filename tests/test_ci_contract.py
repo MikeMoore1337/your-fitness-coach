@@ -522,7 +522,10 @@ def test_workflow_keeps_frontend_and_python_shards_independent() -> None:
         in workflow
     )
     assert "name: Frontend (${{ matrix.lane }})" in workflow
-    assert "        lane: [checks, unit]" in workflow
+    assert (
+        "fromJSON(github.event_name == 'pull_request' && "
+        """'["combined"]' || '["checks","unit"]')"""
+    ) in workflow
     assert "run-group frontend-checks" in workflow
     assert "run-group frontend-unit" in workflow
     # Chromium is baked into the pinned smoke container: no redundant cache.
@@ -570,6 +573,13 @@ def test_frontend_checks_uses_pinned_browser_and_managed_python() -> None:
     assert "uv python find --managed-python 3.14" in frontend
     assert "GIT_CONFIG_KEY_0: safe.directory" in frontend
     assert "GIT_CONFIG_VALUE_0: ${{ github.workspace }}" in frontend
+    assert "name: Run shared frontend checks group\n        if: matrix.lane != 'unit'" in frontend
+    assert "name: Run shared frontend unit group\n        if: matrix.lane != 'checks'" in frontend
+    assert (
+        "name: Upload encrypted Allure results\n"
+        "        if: always() && matrix.lane == 'unit' && "
+        "needs.scope-router.outputs.run_scheduled_report == 'true'"
+    ) in frontend
     assert "run-group frontend-checks" in frontend and "run-group frontend-unit" in frontend
 
 

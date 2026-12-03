@@ -208,7 +208,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        lane: [checks, unit]
+        # Required PR routes always run both groups; share checkout, browser image and npm ci.
+        lane: ${{ fromJSON(github.event_name == 'pull_request' && '["combined"]' || '["checks","unit"]') }}
     env:
       UV_SYSTEM_PYTHON: "0"
       UV_MANAGED_PYTHON: "1"
@@ -245,17 +246,17 @@ jobs:
         working-directory: frontend
         run: npm ci
       - name: Verify Chromium and system libraries
-        if: matrix.lane == 'checks'
+        if: matrix.lane != 'unit'
         working-directory: frontend
         run: |
           test "${PLAYWRIGHT_BROWSERS_PATH:-}" = /ms-playwright
           node -e 'const { chromium } = require("@playwright/test"); (async () => { const browser = await chromium.launch(); const page = await browser.newPage(); await page.setContent("<title>Chromium ready</title>"); if (await page.title() !== "Chromium ready") throw new Error("Chromium page failed"); console.log(`Chromium ${browser.version()} launched`); await browser.close(); })().catch(error => { console.error(error); process.exit(1); });'
       - name: Install scheduled Vitest reporter
-        if: matrix.lane == 'unit' && (needs.scope-router.outputs.run_scheduled_report == 'true' || github.event_name == 'pull_request')
+        if: matrix.lane != 'checks' && (needs.scope-router.outputs.run_scheduled_report == 'true' || github.event_name == 'pull_request')
         working-directory: frontend
         run: npm ci --prefix scheduled-report --omit=peer --ignore-scripts --no-audit --no-fund
       - name: Verify scheduled Vitest reporter on PRs
-        if: matrix.lane == 'unit' && github.event_name == 'pull_request'
+        if: matrix.lane != 'checks' && github.event_name == 'pull_request'
         working-directory: frontend
         shell: bash
         env:
@@ -284,7 +285,7 @@ jobs:
           echo "::add-mask::$key"
           echo "ALLURE_PR_SMOKE_KEY=$key" >> "$GITHUB_ENV"
       - name: Encrypt synthetic reporter results on PRs
-        if: matrix.lane == 'unit' && github.event_name == 'pull_request'
+        if: matrix.lane != 'checks' && github.event_name == 'pull_request'
         uses: ./.github/actions/upload-allure-results
         env:
           ALLURE_REPORT_ENCRYPTION_KEY: ${{ env.ALLURE_PR_SMOKE_KEY }}
@@ -296,7 +297,7 @@ jobs:
           suite: frontend-checks
           browser: pr-smoke
       - name: Verify synthetic encrypted results on PRs
-        if: matrix.lane == 'unit' && github.event_name == 'pull_request'
+        if: matrix.lane != 'checks' && github.event_name == 'pull_request'
         shell: bash
         env:
           ALLURE_REPORT_ENCRYPTION_KEY: ${{ env.ALLURE_PR_SMOKE_KEY }}
@@ -320,19 +321,19 @@ jobs:
                   raise SystemExit('encrypted reporter bundle did not preserve a synthetic attachment')
           PY
       - name: Sync API schema dependencies
-        if: matrix.lane == 'checks'
+        if: matrix.lane != 'unit'
         run: |
           uv sync --locked --no-default-groups --extra backend
           echo "$GITHUB_WORKSPACE/.venv/bin" >> "$GITHUB_PATH"
       - name: Run shared frontend checks group
-        if: matrix.lane == 'checks'
+        if: matrix.lane != 'unit'
         env:
           GIT_CONFIG_COUNT: "1"
           GIT_CONFIG_KEY_0: safe.directory
           GIT_CONFIG_VALUE_0: ${{ github.workspace }}
         run: python scripts/ci_contract.py run-group frontend-checks
       - name: Run shared frontend unit group
-        if: matrix.lane == 'unit'
+        if: matrix.lane != 'checks'
         run: python scripts/ci_contract.py run-group frontend-unit
       - name: Upload encrypted Allure results
         if: always() && matrix.lane == 'unit' && needs.scope-router.outputs.run_scheduled_report == 'true'
