@@ -368,24 +368,7 @@ jobs:
       YFC_ALLURE_COMPACT_STEPS: ${{ needs.scope-router.outputs.profile == 'weekly-exhaustive' && '1' || '' }}
 
     steps:
-      - name: Checkout browser smoke sources and fixtures
-        if: github.event_name == 'pull_request' && github.event.pull_request.number != 1459
-        uses: actions/checkout@v4
-        with:
-          # Keep the whole source and fixture tree except independent visual archives.
-          sparse-checkout: |
-            /*
-            !/docs/ux-proposals/issue-835/
-            !/docs/ux-proposals/issue-832-v12/
-            !/docs/ux-proposals/issue-1203/
-            !/docs/ux-proposals/issue-833/
-            !/docs/ux-proposals/issue-1429/
-            !/docs/ux/issue-873-progress-implementation/
-            !/docs/ux/mobile-release-859-914/
-          sparse-checkout-cone-mode: false
-      - name: Checkout full browser smoke tree for scheduled and legacy hydration runs
-        if: github.event_name != 'pull_request' || github.event.pull_request.number == 1459
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         id: npm-setup
         with:

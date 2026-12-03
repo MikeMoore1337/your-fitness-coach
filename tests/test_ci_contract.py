@@ -586,15 +586,6 @@ def test_frontend_smoke_uses_existing_pinned_browser_container_without_apt() -> 
     )
     assert "@sha256:" in image_line
     assert image_line in smoke
-    assert (
-        "if: github.event_name == 'pull_request' && github.event.pull_request.number != 1459\n"
-        "        uses: actions/checkout@v4"
-    ) in smoke
-    assert (
-        "if: github.event_name != 'pull_request' || github.event.pull_request.number == 1459\n"
-        "        uses: actions/checkout@v4"
-    ) in smoke
-    assert "sparse-checkout-cone-mode: false" in smoke
     assert "npx playwright install --with-deps" not in smoke
     assert "Cache Playwright browsers" not in smoke
     assert "test -d /ms-playwright" in smoke
