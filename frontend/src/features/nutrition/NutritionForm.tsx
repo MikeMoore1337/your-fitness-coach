@@ -644,9 +644,7 @@ export function NutritionForm({
                     <p>Поправка под цель: {goalAdjustmentLabels[form.goal]}.</p>
                     <p>Целевая калорийность: {estimate.calories} ккал.</p>
                     <p>
-                      <strong>
-                        Точность стартовой оценки: {accuracyLabels[estimate.accuracy]}.
-                      </strong>
+                      <strong>Полнота исходных данных: {accuracyLabels[estimate.accuracy]}.</strong>
                     </p>
                   </details>
 
