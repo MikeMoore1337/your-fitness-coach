@@ -57,7 +57,7 @@ describe('NutritionForm', () => {
     expect(
       screen.getByText('Стартовый ориентир. Проверьте результат по динамике за 14–21 день.'),
     ).toBeInTheDocument();
-    expect(screen.getByText('Точность стартовой оценки: высокая.')).toBeInTheDocument();
+    expect(screen.getByText('Полнота исходных данных: высокая.')).toBeInTheDocument();
     expect(screen.getByText(/Смарт-часы и фитнес-браслеты оценивают/)).toBeInTheDocument();
     expect(document.body).not.toHaveTextContent(/MET/i);
     expect(document.body).not.toHaveTextContent(/×\s*1[.,]5/);
@@ -107,7 +107,7 @@ describe('NutritionForm', () => {
       target: { value: 'unknown' },
     });
 
-    expect(screen.getByText('Точность стартовой оценки: низкая.')).toBeInTheDocument();
+    expect(screen.getByText('Полнота исходных данных: низкая.')).toBeInTheDocument();
   });
 
   it('submits only the new detailed activity fields', async () => {
