@@ -7,7 +7,6 @@ from fastapi import APIRouter, Header, HTTPException, Request, status
 from pydantic import TypeAdapter, ValidationError
 
 from fitminiapp_api.core.config import settings
-from fitminiapp_api.db.session import get_session_context
 from fitminiapp_api.schemas.articles import (
     HermesWebArticleIntakeRequest,
     HermesWebArticleIntakeResponse,
@@ -16,7 +15,7 @@ from fitminiapp_api.services.news_hermes import HermesIntakeError, verify_hermes
 from fitminiapp_api.services.web_articles import (
     HERMES_WEB_ARTICLE_SCHEMA_VERSION,
     WebArticleError,
-    accept_hermes_article_submission,
+    accept_hermes_article_submission_transactionally,
 )
 
 router = APIRouter()
@@ -102,12 +101,10 @@ async def receive_hermes_web_article_intake(
     if payload.schema_version != HERMES_WEB_ARTICLE_SCHEMA_VERSION:
         raise _http_error(WebArticleError("schema_version_unsupported"))
     try:
-        with get_session_context() as db:
-            result = accept_hermes_article_submission(
-                db,
-                payload,
-                payload_hash=hashlib.sha256(body).hexdigest(),
-            )
+        result = accept_hermes_article_submission_transactionally(
+            payload,
+            payload_hash=hashlib.sha256(body).hexdigest(),
+        )
     except WebArticleError as exc:
         raise _http_error(exc) from exc
     return HermesWebArticleIntakeResponse(
