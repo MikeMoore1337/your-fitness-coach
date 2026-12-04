@@ -1,6 +1,30 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
 test.use({ serviceWorkers: 'allow' });
+
+async function waitForPwaController(page: Page, timeout = 10_000) {
+  const deadline = Date.now() + timeout;
+  const remaining = () => Math.max(1, deadline - Date.now());
+  await page.waitForFunction(
+    async () => {
+      const registration = await navigator.serviceWorker.ready;
+      return (
+        registration.active?.state === 'activated' &&
+        registration.active.scriptURL === new URL('/sw.js', location.origin).href
+      );
+    },
+    undefined,
+    { timeout: remaining() },
+  );
+  if (!(await page.evaluate(() => Boolean(navigator.serviceWorker.controller)))) {
+    await page.reload({ timeout: remaining() });
+  }
+  await page.waitForFunction(
+    () => navigator.serviceWorker.controller?.scriptURL === new URL('/sw.js', location.origin).href,
+    undefined,
+    { timeout: remaining() },
+  );
+}
 
 test('serves the install manifest, canonical icons and service worker contract', async ({
   page,
@@ -76,20 +100,13 @@ test('serves the install manifest, canonical icons and service worker contract',
     'href',
     '/manifest.webmanifest',
   );
-  await page.waitForFunction(
-    () =>
-      navigator.serviceWorker.getRegistration('/').then((registration) => Boolean(registration)),
-    undefined,
-    { timeout: 10_000 },
-  );
-  if (!(await page.evaluate(() => Boolean(navigator.serviceWorker.controller)))) {
-    await page.reload();
-  }
-  await page.waitForFunction(
-    () => navigator.serviceWorker.controller?.scriptURL.endsWith('/sw.js') ?? false,
-    undefined,
-    { timeout: 10_000 },
-  );
+  await waitForPwaController(page);
+  await page.reload();
+  await waitForPwaController(page);
+  const reopened = await page.context().newPage();
+  await reopened.goto('/');
+  await waitForPwaController(reopened);
+  await reopened.close();
 
   const cacheKeys = await page.evaluate(async () => {
     const names = await caches.keys();
@@ -101,4 +118,20 @@ test('serves the install manifest, canonical icons and service worker contract',
     return keys;
   });
   expect(cacheKeys.every((key) => !new URL(key).pathname.startsWith('/api/'))).toBe(true);
+});
+
+test('rejects a page without an active service worker', async ({ page }) => {
+  await page.goto('/manifest.webmanifest');
+  expect(await page.evaluate(() => navigator.serviceWorker.getRegistrations())).toHaveLength(0);
+  await expect(waitForPwaController(page, 1_000)).rejects.toThrow(/Timeout/);
+});
+
+test('rejects a different active service worker', async ({ page }) => {
+  await page.goto('/manifest.webmanifest');
+  const activeScript = await page.evaluate(async () => {
+    await navigator.serviceWorker.register('/sw.js?unexpected', { scope: '/' });
+    return (await navigator.serviceWorker.ready).active?.scriptURL;
+  });
+  expect(new URL(activeScript!).search).toBe('?unexpected');
+  await expect(waitForPwaController(page, 1_000)).rejects.toThrow(/Timeout/);
 });

@@ -344,6 +344,12 @@ test.describe('универсальная геометрия предпросм�
                 actions.getByRole('button', { name: 'Создать копию', exact: true }),
               ).toBeVisible();
               await actions.getByRole('button', { name: 'Выбрать', exact: true }).click();
+              const toast = page.locator('.toast[role="status"]');
+              await expect(toast).toContainText(
+                'Программа выбрана. Назначение выполняется отдельно.',
+              );
+              await toast.getByRole('button', { name: 'Закрыть сообщение' }).click();
+              await expect(toast).toBeHidden();
               await expect(
                 actions.getByRole('button', { name: 'Выбрана', exact: true }),
               ).toBeVisible();
@@ -3651,7 +3657,9 @@ for (const width of [360, 390, 430]) {
       expect(await dialog.innerText()).not.toMatch(/source-backed|draft|lifecycle|\bpreview\b/);
       await page.setViewportSize({ width, height: 600 });
       const confirm = dialog.getByRole('button', { name: 'Подтвердить программу' });
-      await confirm.scrollIntoViewIfNeeded();
+      const result = dialog.locator('.program-wizard-result');
+      await result.hover();
+      await page.mouse.wheel(0, await result.evaluate((element) => element.scrollHeight));
       await expect(confirm).toBeInViewport();
       expect(await panel.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(
         true,

@@ -1654,6 +1654,7 @@ for (const surface of ['desktop', 'mobile', 'tma'] as const) {
     }
     if (surface === 'tma') {
       await new TelegramHarness(page).clickBack();
+      await expect(page.getByRole('heading', { name: 'Предложение отклонено' })).toBeHidden();
       await expect(
         page.getByRole('button', { name: 'Подробный отчёт и история целей' }),
       ).toBeVisible();

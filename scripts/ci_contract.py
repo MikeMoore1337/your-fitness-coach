@@ -41,6 +41,8 @@ else:
 CONTRACT_VERSION = "ci-contract-v2"
 ROUTER_VERSION = "ci-router-v2"
 SHARDABLE_GROUPS = frozenset({"frontend-e2e", "python-tests"})
+PR_FRONTEND_E2E_SHARD_COUNT = 8
+PR_PYTHON_TEST_SHARD_COUNT = 8
 SHARD_RE = re.compile(r"(?P<number>[1-9][0-9]*)/(?P<count>[1-9][0-9]*)\Z")
 
 
@@ -360,6 +362,7 @@ COMMAND_GROUPS: dict[str, GroupSpec] = {
                 "pytest",
                 "tests/test_release_safeguards.py",
                 "tests/test_ci_contract.py",
+                "tests/test_balanced_e2e.py",
                 "tests/test_dev_release_flow.py",
                 "tests/test_pytest_shard.py",
                 "tests/test_ci_timing.py",
@@ -612,6 +615,7 @@ ROUTER_OUTPUTS: dict[str, str] = {
 
 ROUTER_GROUP_OUTPUTS: dict[str, str] = {
     "external-skill-security": "run_external_skill_security",
+    "critical-smoke": "run_critical_smoke_group",
     "workflow-config": "run_workflow_config",
     "image-contract": "run_image_contract",
     "deployment-contract": "run_deployment_contract",
@@ -724,7 +728,13 @@ def _is_migration_path(path: str) -> bool:
 
 
 def _is_container_security_path(path: str) -> bool:
-    return path in _CONTAINER_SECURITY_PATHS or path.startswith("security/")
+    return (
+        path in _CONTAINER_SECURITY_PATHS
+        or path.startswith(
+            ("security/", "deploy/hermes-discovery/", "deploy/hermes-editorial-worker/")
+        )
+        or Path(path).name in {"Dockerfile", ".dockerignore"}
+    )
 
 
 def _dependency_kind(path: str) -> tuple[bool, bool, bool]:
@@ -855,6 +865,14 @@ def expected_jobs_for_groups(groups: Sequence[str], *, event: str = "pull_reques
         jobs.add("scheduled-report")
     for group in groups:
         job = GROUP_TO_JOB.get(group)
+        # A PR already running delivery policy can run the short smoke and
+        # workflow contract groups on the same runner.
+        if (
+            job in {"critical-smoke", "workflow-contracts"}
+            and event == "pull_request"
+            and "policy" in groups
+        ):
+            job = "policy"
         if job is not None:
             jobs.add(job)
     return sorted(jobs)
@@ -1237,9 +1255,14 @@ def contract_payload() -> dict[str, object]:
         },
         "profiles": {name: list(groups) for name, groups in sorted(PROFILE_GROUPS.items())},
         "sharding": {
-            "frontend-e2e": {"count": FRONTEND_E2E_SHARD_COUNT, "strategy": "playwright"},
+            "frontend-e2e": {
+                "count": FRONTEND_E2E_SHARD_COUNT,
+                "pull_request_count": PR_FRONTEND_E2E_SHARD_COUNT,
+                "strategy": "playwright",
+            },
             "python-tests": {
                 "count": PYTHON_TEST_SHARD_COUNT,
+                "pull_request_count": PR_PYTHON_TEST_SHARD_COUNT,
                 "strategy": "pytest-node-round-robin",
             },
         },
@@ -1430,12 +1453,17 @@ def _sharded_python_command(
 
 
 def _sharded_frontend_command(
-    command: CommandSpec, *, shard_index: int, shard_count: int
+    command: CommandSpec, *, shard_index: int, shard_count: int, env: Mapping[str, str]
 ) -> CommandSpec:
     shard_label = f"{shard_index + 1}/{shard_count}"
+    test_list = env.get("YFC_E2E_TEST_LIST")
     return CommandSpec(
         name=f"{command.name}-shard",
-        argv=(*command.argv, "--", f"--shard={shard_label}"),
+        argv=(
+            *command.argv,
+            "--",
+            f"--test-list={test_list}" if test_list else f"--shard={shard_label}",
+        ),
         cwd=command.cwd,
     )
 
@@ -1499,7 +1527,7 @@ def run_group(
                 )
             elif group == "frontend-e2e":
                 effective_command = _sharded_frontend_command(
-                    command, shard_index=shard_index, shard_count=shard_count
+                    command, shard_index=shard_index, shard_count=shard_count, env=effective_env
                 )
         if local:
             effective_command = _local_command(
@@ -1572,6 +1600,7 @@ def validate_contract() -> None:
         raise CIContractError("CI router outputs do not cover the stable job set")
     if set(ROUTER_GROUP_OUTPUTS) != {
         "external-skill-security",
+        "critical-smoke",
         "workflow-config",
         "image-contract",
         "deployment-contract",

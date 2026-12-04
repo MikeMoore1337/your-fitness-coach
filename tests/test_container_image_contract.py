@@ -1,9 +1,65 @@
+import json
 from pathlib import Path
 
 import pytest
 import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+@pytest.mark.parametrize(
+    ("directory", "provenance_file"),
+    [
+        ("hermes-discovery", "hermes-discovery-provenance.json"),
+        ("hermes-editorial-worker", "hermes-provenance.json"),
+    ],
+)
+def test_hermes_alpine_security_updates_are_pinned_and_recorded(
+    directory: str, provenance_file: str
+) -> None:
+    root = ROOT / "deploy" / directory
+    dockerfile = (root / "Dockerfile").read_text(encoding="utf-8")
+    dependencies = json.loads((root / provenance_file).read_text(encoding="utf-8"))["dependencies"]
+    repository = "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/x86_64"
+    patches = [
+        {
+            "name": "busybox",
+            "version": "1.37.0-r32",
+            "sha256": "5aa726009dd00e4b0f07cc78b8ed7310c02dd628e2cc093cd8d2af577538b88b",
+        },
+        {
+            "name": "busybox-binsh",
+            "version": "1.37.0-r32",
+            "sha256": "d07c503fd58968b3246c37a03084f053e58aaa81e7317a89983e603e93c30b8b",
+        },
+        {
+            "name": "ssl_client",
+            "version": "1.37.0-r32",
+            "sha256": "4e3079af6bfb7ff406283fca446100744543defdbae4baa61b1787028e4d7739",
+        },
+        {
+            "name": "libcrypto3",
+            "version": "3.5.10-r0",
+            "sha256": "4d83ddbbfb98473a7a203abcef0388a1ded210d9e08d9605cc3efb1f5904c817",
+        },
+        {
+            "name": "libssl3",
+            "version": "3.5.10-r0",
+            "sha256": "f854b75592662f5cf4057386deda2af70b88cf24c688ab516c45bb08039534a4",
+        },
+    ]
+    assert dependencies["apkPatchRepository"] == repository
+    assert dependencies["apkPatches"] == patches
+    for package in patches:
+        filename = f"{package['name']}-{package['version']}.apk"
+        assert f"{repository}/{filename}" in dockerfile
+        assert f"{package['sha256']}  {filename}" in dockerfile
+    assert dockerfile.count("sha256sum -c -") == len(patches)
+    assert "apk add --no-network --no-cache" in dockerfile
+    assert "--allow-untrusted" not in dockerfile
+    assert dockerfile.index("apk add --no-network --no-cache") < dockerfile.index(
+        "RUN python /opt/hermes/license_bundle.py"
+    )
 
 
 def test_ci_rebuilds_and_verifies_bot_runtime_sources_before_publish() -> None:
