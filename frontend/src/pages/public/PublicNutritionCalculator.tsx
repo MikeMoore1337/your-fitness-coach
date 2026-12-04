@@ -96,8 +96,8 @@ function ResultSummary({ estimate }: { estimate: NutritionEstimate }) {
         </div>
       </div>
       <p>
-        Для поддержания: {formatNumber(estimate.maintenanceCalories)} ккал. Точность стартовой
-        оценки: {accuracyLabels[estimate.accuracy]}.
+        Для поддержания: {formatNumber(estimate.maintenanceCalories)} ккал. Полнота исходных данных:{' '}
+        {accuracyLabels[estimate.accuracy]}.
       </p>
       <small>Проверьте ориентир по средней динамике за 14–21 день, а не по одному измерению.</small>
     </div>

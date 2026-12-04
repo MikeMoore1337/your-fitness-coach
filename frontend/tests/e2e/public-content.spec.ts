@@ -748,6 +748,9 @@ test('public KBJU calculator works without auth or sensitive transport and stays
     await page.goto('/nutrition');
 
     await expect(page.getByRole('heading', { level: 1, name: /рассчитать кбжу/i })).toBeVisible();
+    await expect(
+      page.getByText('Полнота показывает, какие сведения вы указали', { exact: false }),
+    ).toBeVisible();
     const calculator = page.locator('#public-kbju-calculator');
     await expect(calculator).toHaveClass(/ym-hide-content/);
     const form = calculator.getByRole('form', { name: 'Рассчитать КБЖУ онлайн' });
