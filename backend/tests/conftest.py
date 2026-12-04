@@ -3,6 +3,7 @@ import os
 import re
 import sys
 import warnings
+from contextlib import nullcontext
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -165,8 +166,16 @@ def database_schema():
 
 def _clear_database() -> None:
     with engine.begin() as connection:
-        for table in reversed(Base.metadata.sorted_tables):
-            connection.execute(table.delete())
+        # Send the same ordered deletes in one pipeline on Psycopg. Exiting
+        # the pipeline surfaces errors before the outer transaction commits.
+        cleanup = (
+            connection.connection.driver_connection.pipeline()
+            if connection.dialect.name == "postgresql" and connection.dialect.driver == "psycopg"
+            else nullcontext()
+        )
+        with cleanup:
+            for table in reversed(Base.metadata.sorted_tables):
+                connection.execute(table.delete())
 
 
 @pytest.fixture(autouse=True)

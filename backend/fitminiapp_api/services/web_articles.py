@@ -11,9 +11,11 @@ from datetime import datetime, timedelta
 from typing import Any
 from urllib.parse import urlsplit
 
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from fitminiapp_api.core.config import settings
+from fitminiapp_api.db.session import get_session_context
 from fitminiapp_api.models.audit import AuditEvent
 from fitminiapp_api.models.news import (
     HermesWebArticleSubmission,
@@ -22,6 +24,7 @@ from fitminiapp_api.models.news import (
     WebArticleRevision,
 )
 from fitminiapp_api.schemas.articles import (
+    HermesWebArticleIntakeRequest,
     HermesWebArticleProposal,
     WebArticleCard,
     WebArticleResponse,
@@ -438,6 +441,29 @@ def _article_result(
     )
 
 
+def _existing_hermes_article_result(
+    db: Session,
+    payload: HermesWebArticleIntakeRequest,
+    *,
+    payload_hash: str,
+    now: datetime,
+) -> HermesWebArticleIntakeResult | None:
+    existing = _find_existing_submission(
+        db,
+        idempotency_key=payload.idempotency_key,
+        request_nonce=payload.request_nonce,
+        payload_hash=payload_hash,
+        now=now,
+    )
+    if existing is None:
+        return None
+    article = db.get(WebArticle, existing.article_id)
+    if article is None:
+        raise WebArticleError("submission_result_missing")
+    blockers = tuple(existing.response_metadata.get("review_blockers", []))
+    return _article_result(existing, article, status="duplicate", blockers=blockers)
+
+
 # Reuse the existing strictly HMAC-authenticated /hermes/articles/intake route.
 # No public candidate-provisioning endpoint or separate privileged credential.
 _I4_PRIMARY_SOURCE_HOSTS = frozenset(
@@ -507,19 +533,9 @@ def accept_hermes_article_submission(
     now: datetime | None = None,
 ) -> HermesWebArticleIntakeResult:
     current = now or utcnow()
-    existing = _find_existing_submission(
-        db,
-        idempotency_key=payload.idempotency_key,
-        request_nonce=payload.request_nonce,
-        payload_hash=payload_hash,
-        now=current,
-    )
+    existing = _existing_hermes_article_result(db, payload, payload_hash=payload_hash, now=current)
     if existing is not None:
-        article = db.get(WebArticle, existing.article_id)
-        if article is None:
-            raise WebArticleError("submission_result_missing")
-        blockers = tuple(existing.response_metadata.get("review_blockers", []))
-        return _article_result(existing, article, status="duplicate", blockers=blockers)
+        return existing
     if payload.schema_version != HERMES_WEB_ARTICLE_SCHEMA_VERSION:
         raise WebArticleError("schema_version_unsupported")
     if payload.provenance.skill_version != HERMES_WEB_ARTICLE_SKILL_VERSION:
@@ -579,13 +595,26 @@ def accept_hermes_article_submission(
         db.query(WebArticle).filter(WebArticle.slug == payload.article.slug).one_or_none()
     )
     is_update = existing_article is not None
-    if candidate.status not in {"candidate", "approved", "researching", "draft", "review"}:
-        raise WebArticleError("candidate_not_ready")
-    if is_update and (
+    candidate_ready = candidate.status in {
+        "candidate",
+        "approved",
+        "researching",
+        "draft",
+        "review",
+    }
+    slug_conflict = existing_article is not None and (
         existing_article.status != "update_required"
         or existing_article.candidate_id != candidate.id
-    ):
-        raise WebArticleError("slug_conflict")
+    )
+    if not candidate_ready or slug_conflict:
+        # A concurrent request can commit after the first receipt lookup but
+        # before this candidate/article read. Recheck before reporting conflict.
+        existing = _existing_hermes_article_result(
+            db, payload, payload_hash=payload_hash, now=current
+        )
+        if existing is not None:
+            return existing
+        raise WebArticleError("candidate_not_ready" if not candidate_ready else "slug_conflict")
     warnings = validate_article_proposal(payload.article)
     blockers = _review_blockers(payload.article, warnings)
     classification = classify_editorial_text(
@@ -596,7 +625,7 @@ def accept_hermes_article_submission(
         blockers = tuple(dict.fromkeys((*blockers, "sensitive_topic_manual_review")))
     if classification.risk_level in {"high", "critical"}:
         blockers = tuple(dict.fromkeys((*blockers, "taxonomy_risk_manual_review")))
-    content_version = existing_article.content_version + 1 if is_update else 1
+    content_version = existing_article.content_version + 1 if existing_article is not None else 1
     article = existing_article or WebArticle(id=secrets.token_hex(16), candidate_id=candidate.id)
     if not is_update:
         db.add(article)
@@ -677,6 +706,38 @@ def accept_hermes_article_submission(
     )
     db.flush()
     return _article_result(submission, article, status="accepted", blockers=blockers)
+
+
+_HERMES_INTAKE_RACE_CONSTRAINTS = frozenset(
+    {
+        "web_article_candidates_pkey",
+        "web_articles_slug_key",
+        "uq_web_article_revision_version",
+        "uq_hermes_web_article_idempotency",
+        "uq_hermes_web_article_nonce",
+    }
+)
+
+
+def accept_hermes_article_submission_transactionally(
+    payload: HermesWebArticleIntakeRequest, *, payload_hash: str
+) -> HermesWebArticleIntakeResult:
+    """Retry one recognized uniqueness race after the losing transaction is rolled back."""
+    for attempt in range(2):
+        try:
+            with get_session_context() as db:
+                return accept_hermes_article_submission(db, payload, payload_hash=payload_hash)
+        except IntegrityError as exc:
+            original = exc.orig
+            diagnostics = getattr(original, "diag", None)
+            if (
+                attempt != 0
+                or getattr(original, "sqlstate", None) != "23505"
+                or getattr(diagnostics, "constraint_name", None)
+                not in _HERMES_INTAKE_RACE_CONSTRAINTS
+            ):
+                raise
+    raise AssertionError("unreachable")
 
 
 def article_card(article: WebArticle) -> WebArticleCard:

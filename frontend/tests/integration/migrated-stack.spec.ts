@@ -2053,7 +2053,11 @@ testWithoutServiceWorker(
     });
     expect(emptyLogin.status()).toBe(200);
     const emptyToken = (await emptyLogin.json()).access_token as string;
-    const emptyPage = await page.context().newPage();
+    const context = page.context();
+    // The first account's checks are complete. Keep shared storage and cookies,
+    // but do not leave a competing tab active during the second account switch.
+    await page.close();
+    const emptyPage = await context.newPage();
     const emptyPageApiErrors: number[] = [];
     emptyPage.on('pageerror', (error) => {
       console.log(
