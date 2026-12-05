@@ -825,6 +825,8 @@ def rollback(args: argparse.Namespace) -> dict[str, object]:
         json.loads((parent / "manifest.json").read_text(encoding="utf-8")),
         allow_historical_prompt=True,
     )
+    if parent_manifest["release_id"] != parent_id:
+        raise ColocationError("parent release ID does not match the current manifest")
     _switch_release_links(
         runtime_root=args.runtime_root,
         config_root=args.config_root,
