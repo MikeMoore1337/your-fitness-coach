@@ -440,7 +440,11 @@ def _release_paths(release_dir: Path) -> tuple[tuple[str, Path], ...]:
     )
 
 
-def _validate_staged_release(release_dir: Path, manifest: dict[str, Any]) -> None:
+def _validate_staged_release(
+    release_dir: Path, manifest: dict[str, Any], *, allow_historical_prompt: bool = False
+) -> None:
+    from hermes_release import HISTORICAL_PROMPT_VERSIONS
+
     components = manifest.get("components")
     if not isinstance(components, dict):
         raise ColocationError("release manifest components are invalid")
@@ -464,8 +468,25 @@ def _validate_staged_release(release_dir: Path, manifest: dict[str, Any]) -> Non
         / "hermes-provenance.json",
         "source-definitions.json": release_dir / "config" / "source-definitions.json",
     }
+    compatibility = manifest.get("compatibility")
+    prompt_version = (
+        compatibility.get("prompt_version") if isinstance(compatibility, dict) else None
+    )
+    historical_prompt = (
+        allow_historical_prompt
+        and isinstance(prompt_version, str)
+        and prompt_version in HISTORICAL_PROMPT_VERSIONS
+    )
     for component, path in staged.items():
         expected = components.get(component)
+        if (
+            component == "deploy/hermes-editorial-worker/EDITORIAL_STYLE_PROMPT.txt"
+            and expected is None
+            and historical_prompt
+        ):
+            if path.exists() or path.is_symlink():
+                raise ColocationError("unexpected prompt file in historical release")
+            continue
         if not isinstance(expected, str) or sha256_file(path) != expected:
             raise ColocationError(f"staged Hermes component does not match manifest: {component}")
 
@@ -821,12 +842,36 @@ def rollback(args: argparse.Namespace) -> dict[str, object]:
     ):
         raise ColocationError("no validated Hermes parent release is available")
     parent = args.runtime_root / "releases" / parent_id
+    if parent.is_symlink() or not parent.is_dir():
+        raise ColocationError("parent release directory is invalid")
+    parent_manifest_path = parent / "manifest.json"
+    if parent_manifest_path.is_symlink() or not parent_manifest_path.is_file():
+        raise ColocationError("parent release manifest is invalid")
     parent_manifest = validate_manifest(
-        json.loads((parent / "manifest.json").read_text(encoding="utf-8")),
+        json.loads(parent_manifest_path.read_text(encoding="utf-8")),
         allow_historical_prompt=True,
     )
     if parent_manifest["release_id"] != parent_id:
         raise ColocationError("parent release ID does not match the current manifest")
+    try:
+        for directory in (parent / "config", parent / "editorial-worker", parent / "systemd"):
+            if directory.is_symlink() or not directory.is_dir():
+                raise ColocationError("parent release directory is invalid")
+        _validate_staged_release(parent, parent_manifest, allow_historical_prompt=True)
+        if sha256_file(parent / "config" / "worker.env") != parent_manifest["worker_env_sha256"]:
+            raise ColocationError("parent release worker environment does not match manifest")
+        for name in (
+            "hermes-network-anchor.service",
+            "hermes-discovery.service",
+            "hermes-worker-drain.service",
+            "hermes-discovery.target",
+            "hermes-discovery.timer",
+        ):
+            unit = parent / "systemd" / name
+            if unit.is_symlink() or not unit.is_file():
+                raise ColocationError("parent release systemd unit is invalid")
+    except (OSError, ReleaseManifestError, ColocationError) as exc:
+        raise ColocationError("parent release files are invalid") from exc
     _switch_release_links(
         runtime_root=args.runtime_root,
         config_root=args.config_root,
