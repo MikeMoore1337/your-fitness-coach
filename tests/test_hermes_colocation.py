@@ -644,6 +644,87 @@ def test_unknown_signed_historical_prompt_is_rejected(tmp_path: Path) -> None:
         hermes.validate_manifest(unsupported, allow_historical_prompt=True)
 
 
+def _rollback_manifests(tmp_path: Path, version: str) -> tuple[dict, dict]:
+    root = Path(__file__).parents[1]
+    definitions = tmp_path / "definitions.json"
+    definitions.write_text("{}", encoding="utf-8")
+
+    def build(sha: str, parent: str | None = None) -> dict:
+        return hermes.build_manifest(
+            source_root=root,
+            source_definitions=definitions,
+            worker_env_sha256="f" * 64,
+            yfc_sha=sha * 40,
+            discovery_image="registry.invalid/discovery@sha256:" + "c" * 64,
+            worker_image="registry.invalid/worker@sha256:" + "d" * 64,
+            mode="separate-vm",
+            deployment_lock="none",
+            release_parent=parent,
+        )
+
+    parent = _signed_manifest_with_prompt_version(build("a"), version)
+    return build("b", parent["release_id"]), parent
+
+
+def _prepare_rollback(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, current: dict, parent: dict):
+    current_dir = tmp_path / "current-release"
+    current_dir.mkdir()
+    (current_dir / "manifest.json").write_text(json.dumps(current), encoding="utf-8")
+    parent_dir = tmp_path / "releases" / current["release_parent"]
+    parent_dir.mkdir(parents=True)
+    (parent_dir / "manifest.json").write_text(json.dumps(parent), encoding="utf-8")
+    monkeypatch.setattr(hermes, "_runtime_release", lambda args: current_dir)
+    switches = []
+    monkeypatch.setattr(hermes, "_switch_release_links", lambda **kwargs: switches.append(kwargs))
+    args = hermes._parser().parse_args(["rollback", "--runtime-root", str(tmp_path)])
+    return args, parent_dir, switches
+
+
+@pytest.mark.parametrize(
+    "version",
+    [
+        "task403-editorial-worker-v1",
+        "task403-editorial-worker-v2-human-writing",
+        "task403-editorial-worker-v3-clear-voice-1.0.0",
+    ],
+)
+def test_rollback_accepts_the_exact_valid_parent(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, version: str
+) -> None:
+    current, parent = _rollback_manifests(tmp_path, version)
+    args, parent_dir, switches = _prepare_rollback(tmp_path, monkeypatch, current, parent)
+
+    result = hermes.rollback(args)
+
+    assert result["release_id"] == parent["release_id"]
+    assert len(switches) == 1
+    assert switches[0]["release_dir"] == parent_dir
+
+
+def test_rollback_rejects_another_valid_parent_manifest_before_switch(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    current, _ = _rollback_manifests(tmp_path, "task403-editorial-worker-v1")
+    _, foreign = _rollback_manifests(tmp_path, "task403-editorial-worker-v2-human-writing")
+    args, _, switches = _prepare_rollback(tmp_path, monkeypatch, current, foreign)
+
+    with pytest.raises(hermes.ColocationError, match="parent release ID"):
+        hermes.rollback(args)
+    assert switches == []
+
+
+def test_rollback_rejects_tampered_parent_before_switch(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    current, parent = _rollback_manifests(tmp_path, "task403-editorial-worker-v1")
+    parent["worker_env_sha256"] = "0" * 64
+    args, _, switches = _prepare_rollback(tmp_path, monkeypatch, current, parent)
+
+    with pytest.raises(hermes.ReleaseManifestError):
+        hermes.rollback(args)
+    assert switches == []
+
+
 def test_release_manifest_is_immutable_and_self_validating(tmp_path: Path) -> None:
     root = Path(__file__).parents[1]
     definitions = tmp_path / "source-definitions.json"
