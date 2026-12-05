@@ -18,7 +18,6 @@ from typing import Any
 
 try:
     from hermes_release import (
-        HISTORICAL_PROMPT_VERSIONS,
         ReleaseManifestError,
         build_manifest,
         sha256_file,
@@ -27,7 +26,6 @@ try:
 except ModuleNotFoundError:  # pragma: no cover - direct import from a test loader
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     from hermes_release import (  # type: ignore[no-redef]
-        HISTORICAL_PROMPT_VERSIONS,
         ReleaseManifestError,
         build_manifest,
         sha256_file,
@@ -445,6 +443,8 @@ def _release_paths(release_dir: Path) -> tuple[tuple[str, Path], ...]:
 def _validate_staged_release(
     release_dir: Path, manifest: dict[str, Any], *, allow_historical_prompt: bool = False
 ) -> None:
+    from hermes_release import HISTORICAL_PROMPT_VERSIONS
+
     components = manifest.get("components")
     if not isinstance(components, dict):
         raise ColocationError("release manifest components are invalid")

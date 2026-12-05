@@ -665,7 +665,10 @@ def _rollback_manifests(
         )
 
     parent = build("a")
-    if version in hermes.HISTORICAL_PROMPT_VERSIONS and not include_legacy_prompt:
+    if (
+        version in ("task403-editorial-worker-v1", "task403-editorial-worker-v2-human-writing")
+        and not include_legacy_prompt
+    ):
         parent["components"].pop("deploy/hermes-editorial-worker/EDITORIAL_STYLE_PROMPT.txt")
     parent = _signed_manifest_with_prompt_version(parent, version)
     return build("b", parent["release_id"]), parent
