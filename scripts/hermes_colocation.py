@@ -371,9 +371,9 @@ def _render_units(
             raise ColocationError(f"unresolved systemd template marker in {name}")
         _atomic_copy_text(rendered, target_root / name.removesuffix(".template"), mode=0o644)
     for name in ("hermes-discovery.target", "hermes-discovery.timer"):
-        _atomic_copy_text(
-            (source / name).read_text(encoding="utf-8"), target_root / name, mode=0o644
-        )
+        unit_source = source / name
+        unit_target = target_root / name
+        _atomic_copy(unit_source, unit_target, mode=0o644, uid=0, gid=0)
 
 
 def _atomic_copy_text(value: str, target: Path, *, mode: int) -> None:
@@ -416,7 +416,7 @@ def _current_manifest(runtime_root: Path) -> dict[str, Any] | None:
         raise ColocationError("current Hermes release manifest is invalid") from exc
 
 
-def _atomic_symlink(target: Path, link: Path) -> None:
+def _atomic_symlink(target: str | Path, link: Path) -> None:
     link.parent.mkdir(parents=True, exist_ok=True)
     if (link.exists() or link.is_symlink()) and not link.is_symlink():
         raise ColocationError(f"Hermes link target is not a symlink: {link}")
@@ -440,7 +440,11 @@ def _release_paths(release_dir: Path) -> tuple[tuple[str, Path], ...]:
     )
 
 
-def _validate_staged_release(release_dir: Path, manifest: dict[str, Any]) -> None:
+def _validate_staged_release(
+    release_dir: Path, manifest: dict[str, Any], *, allow_historical_prompt: bool = False
+) -> None:
+    from hermes_release import HISTORICAL_PROMPT_VERSIONS
+
     components = manifest.get("components")
     if not isinstance(components, dict):
         raise ColocationError("release manifest components are invalid")
@@ -463,9 +467,29 @@ def _validate_staged_release(release_dir: Path, manifest: dict[str, Any]) -> Non
         / "editorial-worker"
         / "hermes-provenance.json",
         "source-definitions.json": release_dir / "config" / "source-definitions.json",
+        "deploy/hermes-discovery/systemd/hermes-discovery.timer": release_dir
+        / "systemd"
+        / "hermes-discovery.timer",
     }
+    compatibility = manifest.get("compatibility")
+    prompt_version = (
+        compatibility.get("prompt_version") if isinstance(compatibility, dict) else None
+    )
+    historical_prompt = (
+        allow_historical_prompt
+        and isinstance(prompt_version, str)
+        and prompt_version in HISTORICAL_PROMPT_VERSIONS
+    )
     for component, path in staged.items():
         expected = components.get(component)
+        if (
+            component == "deploy/hermes-editorial-worker/EDITORIAL_STYLE_PROMPT.txt"
+            and expected is None
+            and historical_prompt
+        ):
+            if path.exists() or path.is_symlink():
+                raise ColocationError("unexpected prompt file in historical release")
+            continue
         if not isinstance(expected, str) or sha256_file(path) != expected:
             raise ColocationError(f"staged Hermes component does not match manifest: {component}")
 
@@ -600,7 +624,8 @@ def _install_release_links(
     systemd_root: Path,
     release_dir: Path,
     backup_dir: Path,
-) -> list[tuple[Path, str, str | Path | None]]:
+    records: list[tuple[Path, str, str | Path | None]],
+) -> None:
     targets = [
         (runtime_root / "current", release_dir),
         (config_root / "current", runtime_root / "current" / "config"),
@@ -615,25 +640,19 @@ def _install_release_links(
             )
         ],
     ]
-    records: list[tuple[Path, str, str | Path | None]] = []
     backup_dir.mkdir(parents=True, exist_ok=True)
-    try:
-        for index, (link, target) in enumerate(targets):
-            if link.is_symlink():
-                records.append((link, "symlink", os.readlink(link)))
-            elif link.exists():
-                if not link.is_file():
-                    raise ColocationError(f"Hermes link target is not a regular file: {link}")
-                backup = backup_dir / f"previous-{index}-{os.getpid()}"
-                os.replace(link, backup)
-                records.append((link, "file", backup))
-            else:
-                records.append((link, "missing", None))
-            _atomic_symlink(target, link)
-    except BaseException:
-        _restore_link_state(records)
-        raise
-    return records
+    for index, (link, target) in enumerate(targets):
+        if link.is_symlink():
+            records.append((link, "symlink", os.readlink(link)))
+        elif link.exists():
+            if not link.is_file():
+                raise ColocationError(f"Hermes link target is not a regular file: {link}")
+            backup = backup_dir / f"previous-{index}-{os.getpid()}"
+            os.replace(link, backup)
+            records.append((link, "file", backup))
+        else:
+            records.append((link, "missing", None))
+        _atomic_symlink(target, link)
 
 
 def _assert_timer_disabled() -> None:
@@ -660,23 +679,47 @@ def _switch_release_links(
     release_dir: Path,
     backup_dir: Path,
 ) -> list[tuple[Path, str, str | Path | None]]:
-    # Stop and disable the timer while its current trigger unit still exists. Replacing
-    # release-managed systemd links under an active timer can make systemd fail it with
-    # "Unit to trigger vanished".
-    _disable_timer(systemd_root)
-    link_records = _install_release_links(
-        runtime_root=runtime_root,
-        config_root=config_root,
-        systemd_root=systemd_root,
-        release_dir=release_dir,
-        backup_dir=backup_dir,
-    )
+    timer = "hermes-discovery.timer"
+    timer_link = systemd_root / "timers.target.wants" / timer
     try:
+        previous_timer_link = os.readlink(timer_link)
+    except FileNotFoundError:
+        previous_timer_link = None
+    except OSError as exc:
+        raise ColocationError("Hermes timer enablement must be a symlink") from exc
+    timer_state = _run(
+        ["systemctl", "show", "--property=ActiveState", "--value", timer], capture=True
+    ).stdout.strip()
+    if timer_state not in {"active", "inactive", "failed"}:
+        raise ColocationError("Hermes timer state is not stable enough to switch")
+
+    link_records: list[tuple[Path, str, str | Path | None]] = []
+    try:
+        # Quiesce the current timer before replacing the unit it triggers.
+        _disable_timer(systemd_root)
+        _install_release_links(
+            runtime_root=runtime_root,
+            config_root=config_root,
+            systemd_root=systemd_root,
+            release_dir=release_dir,
+            backup_dir=backup_dir,
+            records=link_records,
+        )
         _run(["systemctl", "daemon-reload"])
         _assert_timer_disabled()
     except BaseException:
         _restore_link_state(link_records)
-        _run(["systemctl", "daemon-reload"], check=False)
+        if previous_timer_link is not None:
+            try:
+                current_timer_link = os.readlink(timer_link)
+            except FileNotFoundError:
+                _atomic_symlink(previous_timer_link, timer_link)
+            else:
+                if current_timer_link != previous_timer_link:
+                    raise ColocationError("Hermes timer enablement changed during release switch")
+        _run(["systemctl", "daemon-reload"])
+        if timer_state == "active":
+            _run(["systemctl", "start", timer])
         raise
     return link_records
 
@@ -821,12 +864,36 @@ def rollback(args: argparse.Namespace) -> dict[str, object]:
     ):
         raise ColocationError("no validated Hermes parent release is available")
     parent = args.runtime_root / "releases" / parent_id
+    if parent.is_symlink() or not parent.is_dir():
+        raise ColocationError("parent release directory is invalid")
+    parent_manifest_path = parent / "manifest.json"
+    if parent_manifest_path.is_symlink() or not parent_manifest_path.is_file():
+        raise ColocationError("parent release manifest is invalid")
     parent_manifest = validate_manifest(
-        json.loads((parent / "manifest.json").read_text(encoding="utf-8")),
+        json.loads(parent_manifest_path.read_text(encoding="utf-8")),
         allow_historical_prompt=True,
     )
     if parent_manifest["release_id"] != parent_id:
         raise ColocationError("parent release ID does not match the current manifest")
+    try:
+        for directory in (parent / "config", parent / "editorial-worker", parent / "systemd"):
+            if directory.is_symlink() or not directory.is_dir():
+                raise ColocationError("parent release directory is invalid")
+        _validate_staged_release(parent, parent_manifest, allow_historical_prompt=True)
+        if sha256_file(parent / "config" / "worker.env") != parent_manifest["worker_env_sha256"]:
+            raise ColocationError("parent release worker environment does not match manifest")
+        for name in (
+            "hermes-network-anchor.service",
+            "hermes-discovery.service",
+            "hermes-worker-drain.service",
+            "hermes-discovery.target",
+            "hermes-discovery.timer",
+        ):
+            unit = parent / "systemd" / name
+            if unit.is_symlink() or not unit.is_file():
+                raise ColocationError("parent release systemd unit is invalid")
+    except (OSError, ReleaseManifestError, ColocationError) as exc:
+        raise ColocationError("parent release files are invalid") from exc
     _switch_release_links(
         runtime_root=args.runtime_root,
         config_root=args.config_root,
