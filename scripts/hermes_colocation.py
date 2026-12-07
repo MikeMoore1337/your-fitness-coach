@@ -370,18 +370,10 @@ def _render_units(
         if any(marker in rendered for marker in replacements):
             raise ColocationError(f"unresolved systemd template marker in {name}")
         _atomic_copy_text(rendered, target_root / name.removesuffix(".template"), mode=0o644)
-    _atomic_copy_text(
-        (source / "hermes-discovery.target").read_text(encoding="utf-8"),
-        target_root / "hermes-discovery.target",
-        mode=0o644,
-    )
-    _atomic_copy(
-        source / "hermes-discovery.timer",
-        target_root / "hermes-discovery.timer",
-        mode=0o644,
-        uid=0,
-        gid=0,
-    )
+    for name in ("hermes-discovery.target", "hermes-discovery.timer"):
+        unit_source = source / name
+        unit_target = target_root / name
+        _atomic_copy(unit_source, unit_target, mode=0o644, uid=0, gid=0)
 
 
 def _atomic_copy_text(value: str, target: Path, *, mode: int) -> None:
