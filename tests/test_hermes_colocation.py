@@ -5,6 +5,7 @@ import importlib.util
 import json
 import os
 import shutil
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -109,6 +110,32 @@ def test_unit_rendering_preserves_repository_digest_separator(tmp_path: Path) ->
     assert "@DISCOVERY_IMAGE@" not in rendered
 
 
+def test_unit_rendering_preserves_timer_bytes(tmp_path: Path) -> None:
+    source = tmp_path / "source" / "deploy" / "hermes-discovery" / "systemd"
+    source.mkdir(parents=True)
+    original = Path(__file__).parents[1] / "deploy" / "hermes-discovery" / "systemd"
+    for unit in original.iterdir():
+        if unit.is_file():
+            shutil.copyfile(unit, source / unit.name)
+    timer = source / "hermes-discovery.timer"
+    timer_bytes = (
+        b"[Timer]\nOnBootSec=5min\n" if os.linesep == "\r\n" else b"[Timer]\r\nOnBootSec=5min\r\n"
+    )
+    timer.write_bytes(timer_bytes)
+    target = tmp_path / "systemd"
+
+    hermes._render_units(
+        tmp_path / "source",
+        target,
+        definitions_digest="e" * 64,
+        discovery_image="registry.invalid/discovery@sha256:" + "d" * 64,
+        mode="separate-vm",
+        deployment_lock="none",
+    )
+
+    assert (target / "hermes-discovery.timer").read_bytes() == timer_bytes
+
+
 def test_separate_vm_unit_rendering_does_not_embed_yfc_deployment_target(tmp_path: Path) -> None:
     root = Path(__file__).parents[1]
     target = tmp_path / "systemd"
@@ -210,9 +237,9 @@ def test_release_switch_quiesces_timer_before_replacing_systemd_links(
         lambda _root: events.append("disable"),
     )
 
-    def install_links(**_kwargs):
+    def install_links(*, records: list, **_kwargs):
         events.append("links")
-        return records
+        records.append((tmp_path / "unit", "missing", None))
 
     monkeypatch.setattr(hermes, "_install_release_links", install_links)
 
@@ -221,6 +248,8 @@ def test_release_switch_quiesces_timer_before_replacing_systemd_links(
         stdout = ""
 
     def fake_run(args: list[str], *, check: bool = True, capture: bool = False) -> Result:
+        if args[:2] == ["systemctl", "show"]:
+            return subprocess.CompletedProcess(args, 0, stdout="inactive\n")
         assert args == ["systemctl", "daemon-reload"]
         events.append("daemon-reload")
         return Result()
@@ -242,6 +271,99 @@ def test_release_switch_quiesces_timer_before_replacing_systemd_links(
 
     assert result == records
     assert events == ["disable", "links", "daemon-reload", "assert-disabled"]
+
+
+@pytest.mark.parametrize(
+    ("failure", "previously_active"),
+    [("link", True), ("reload", True), ("reload", False), ("restore-reload", True)],
+)
+def test_failed_release_switch_restores_previous_timer(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, failure: str, previously_active: bool
+) -> None:
+    runtime = tmp_path / "runtime"
+    previous = runtime / "releases" / "previous"
+    candidate = runtime / "releases" / "candidate"
+    previous.mkdir(parents=True)
+    candidate.mkdir()
+    current = runtime / "current"
+    current.symlink_to(previous)
+    config = tmp_path / "config"
+    config.mkdir()
+    config_current = config / "current"
+    config_current.symlink_to(current / "config")
+    systemd = tmp_path / "systemd"
+    wants = systemd / "timers.target.wants"
+    wants.mkdir(parents=True)
+    timer_name = "hermes-discovery.timer"
+    timer = systemd / timer_name
+    timer.symlink_to(previous / "systemd" / timer_name)
+    enablement = wants / timer_name
+    previous_enablement = "../" + timer_name
+    if previously_active:
+        enablement.symlink_to(previous_enablement)
+
+    real_symlink = hermes._atomic_symlink
+
+    def install_link(target: str | Path, link: Path) -> None:
+        if failure == "link" and link == timer and target == candidate / "systemd" / timer_name:
+            raise OSError("injected link failure")
+        real_symlink(target, link)
+
+    monkeypatch.setattr(hermes, "_atomic_symlink", install_link)
+    active = previously_active
+    reloads = 0
+    starts = 0
+
+    def fake_run(args: list[str], *, check: bool = True, capture: bool = False):
+        nonlocal active, reloads, starts
+        verb = args[1]
+        if verb == "show":
+            stdout = "active" if active else "inactive"
+        elif verb == "is-enabled":
+            stdout = "enabled" if enablement.is_symlink() else "linked"
+        elif verb == "is-active":
+            return subprocess.CompletedProcess(
+                args, 0 if active else 3, stdout="active" if active else "inactive"
+            )
+        elif verb == "stop":
+            active = False
+            stdout = ""
+        elif verb == "daemon-reload":
+            reloads += 1
+            if reloads == 2 and failure != "link":
+                assert current.resolve() == candidate
+                raise subprocess.CalledProcessError(1, args)
+            if reloads == 3 and failure == "restore-reload":
+                assert current.resolve() == previous
+                raise subprocess.CalledProcessError(1, args)
+            stdout = ""
+        else:
+            assert verb == "start" and args[-1] == timer_name
+            assert current.resolve() == previous
+            assert os.readlink(timer) == str(previous / "systemd" / timer_name)
+            assert os.readlink(enablement) == previous_enablement
+            starts += 1
+            active = True
+            stdout = ""
+        return subprocess.CompletedProcess(args, 0, stdout=stdout)
+
+    monkeypatch.setattr(hermes, "_run", fake_run)
+    with pytest.raises(OSError if failure == "link" else subprocess.CalledProcessError):
+        hermes._switch_release_links(
+            runtime_root=runtime,
+            config_root=config,
+            systemd_root=systemd,
+            release_dir=candidate,
+            backup_dir=tmp_path / "backup",
+        )
+
+    assert current.resolve() == previous
+    assert os.readlink(config_current) == str(current / "config")
+    assert os.readlink(timer) == str(previous / "systemd" / timer_name)
+    assert enablement.is_symlink() == previously_active
+    expected_rearm = previously_active and failure != "restore-reload"
+    assert active == expected_rearm
+    assert starts == int(expected_rearm)
 
 
 def _activate_args(*extra: str):
@@ -644,6 +766,261 @@ def test_unknown_signed_historical_prompt_is_rejected(tmp_path: Path) -> None:
         hermes.validate_manifest(unsupported, allow_historical_prompt=True)
 
 
+def _rollback_manifests(
+    tmp_path: Path, version: str, *, include_legacy_prompt: bool = False
+) -> tuple[dict, dict]:
+    root = Path(__file__).parents[1]
+    definitions = tmp_path / "definitions.json"
+    definitions.write_text("{}", encoding="utf-8")
+
+    def build(sha: str, parent: str | None = None) -> dict:
+        return hermes.build_manifest(
+            source_root=root,
+            source_definitions=definitions,
+            worker_env_sha256=hashlib.sha256(b"synthetic-worker-env\n").hexdigest(),
+            yfc_sha=sha * 40,
+            discovery_image="registry.invalid/discovery@sha256:" + "c" * 64,
+            worker_image="registry.invalid/worker@sha256:" + "d" * 64,
+            mode="separate-vm",
+            deployment_lock="none",
+            release_parent=parent,
+        )
+
+    parent = build("a")
+    if (
+        version in ("task403-editorial-worker-v1", "task403-editorial-worker-v2-human-writing")
+        and not include_legacy_prompt
+    ):
+        parent["components"].pop("deploy/hermes-editorial-worker/EDITORIAL_STYLE_PROMPT.txt")
+    parent = _signed_manifest_with_prompt_version(parent, version)
+    return build("b", parent["release_id"]), parent
+
+
+def _prepare_rollback(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, current: dict, parent: dict):
+    current_dir = tmp_path / "current-release"
+    current_dir.mkdir()
+    (current_dir / "manifest.json").write_text(json.dumps(current), encoding="utf-8")
+    parent_dir = tmp_path / "releases" / current["release_parent"]
+    parent_dir.mkdir(parents=True)
+    (parent_dir / "manifest.json").write_text(json.dumps(parent), encoding="utf-8")
+    source_root = Path(__file__).parents[1]
+    staged = {
+        "deploy/hermes-discovery/discovery_runner.py": "discovery_runner.py",
+        "deploy/hermes-discovery/hermes_worker_drain.py": "hermes_worker_drain.py",
+        "deploy/hermes-discovery/hermes_resource_guard.py": "hermes_resource_guard.py",
+        "deploy/hermes-discovery/hermes_egress.py": "hermes_egress.py",
+        "deploy/hermes-discovery/hermes_health.py": "hermes_health.py",
+        "deploy/hermes-discovery/hermes-discovery-provenance.json": "hermes-discovery-provenance.json",
+        "deploy/hermes-editorial-worker/editorial_worker.py": "editorial-worker/editorial_worker.py",
+        "deploy/hermes-editorial-worker/EDITORIAL_STYLE_PROMPT.txt": "editorial-worker/EDITORIAL_STYLE_PROMPT.txt",
+        "deploy/hermes-editorial-worker/hermes-provenance.json": "editorial-worker/hermes-provenance.json",
+    }
+    for component, relative in staged.items():
+        if component not in parent["components"]:
+            continue
+        destination = parent_dir / relative
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(source_root / component, destination)
+    config = parent_dir / "config"
+    config.mkdir(exist_ok=True)
+    shutil.copyfile(tmp_path / "definitions.json", config / "source-definitions.json")
+    (config / "worker.env").write_bytes(b"synthetic-worker-env\n")
+    systemd = parent_dir / "systemd"
+    systemd.mkdir()
+    for unit in (
+        "hermes-network-anchor.service",
+        "hermes-discovery.service",
+        "hermes-worker-drain.service",
+        "hermes-discovery.target",
+        "hermes-discovery.timer",
+    ):
+        if unit == "hermes-discovery.timer":
+            shutil.copyfile(source_root / "deploy/hermes-discovery/systemd" / unit, systemd / unit)
+        else:
+            (systemd / unit).write_text("synthetic unit\n", encoding="utf-8")
+    monkeypatch.setattr(hermes, "_runtime_release", lambda args: current_dir)
+    switches = []
+    monkeypatch.setattr(hermes, "_switch_release_links", lambda **kwargs: switches.append(kwargs))
+    args = hermes._parser().parse_args(["rollback", "--runtime-root", str(tmp_path)])
+    return args, parent_dir, switches
+
+
+@pytest.mark.parametrize(
+    "version",
+    [
+        "task403-editorial-worker-v1",
+        "task403-editorial-worker-v2-human-writing",
+        "task403-editorial-worker-v3-clear-voice-1.0.0",
+    ],
+)
+def test_rollback_accepts_the_exact_valid_parent(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, version: str
+) -> None:
+    current, parent = _rollback_manifests(tmp_path, version)
+    args, parent_dir, switches = _prepare_rollback(tmp_path, monkeypatch, current, parent)
+
+    result = hermes.rollback(args)
+
+    assert result["release_id"] == parent["release_id"]
+    assert len(switches) == 1
+    assert switches[0]["release_dir"] == parent_dir
+
+
+def test_rollback_rejects_another_valid_parent_manifest_before_switch(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    current, _ = _rollback_manifests(tmp_path, "task403-editorial-worker-v1")
+    _, foreign = _rollback_manifests(tmp_path, "task403-editorial-worker-v2-human-writing")
+    args, _, switches = _prepare_rollback(tmp_path, monkeypatch, current, foreign)
+
+    with pytest.raises(hermes.ColocationError, match="parent release ID"):
+        hermes.rollback(args)
+    assert switches == []
+
+
+def test_rollback_rejects_tampered_parent_before_switch(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    current, parent = _rollback_manifests(tmp_path, "task403-editorial-worker-v1")
+    parent["worker_env_sha256"] = "0" * 64
+    args, _, switches = _prepare_rollback(tmp_path, monkeypatch, current, parent)
+
+    with pytest.raises(hermes.ReleaseManifestError):
+        hermes.rollback(args)
+    assert switches == []
+
+
+def test_rollback_rejects_missing_parent_components_before_switch(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    current, parent = _rollback_manifests(tmp_path, "task403-editorial-worker-v1")
+    args, parent_dir, switches = _prepare_rollback(tmp_path, monkeypatch, current, parent)
+    (parent_dir / "hermes_health.py").unlink()
+
+    with pytest.raises(hermes.ColocationError, match="parent release"):
+        hermes.rollback(args)
+    assert switches == []
+
+
+@pytest.mark.parametrize(
+    "relative", ["hermes_health.py", "config/worker.env", "systemd/hermes-discovery.timer"]
+)
+def test_rollback_rejects_modified_parent_files_before_switch(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, relative: str
+) -> None:
+    current, parent = _rollback_manifests(tmp_path, "task403-editorial-worker-v1")
+    args, parent_dir, switches = _prepare_rollback(tmp_path, monkeypatch, current, parent)
+    (parent_dir / relative).write_text("tampered\n", encoding="utf-8")
+
+    with pytest.raises(hermes.ColocationError, match="parent release"):
+        hermes.rollback(args)
+    assert switches == []
+
+
+def test_rollback_rejects_missing_parent_systemd_unit_before_switch(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    current, parent = _rollback_manifests(tmp_path, "task403-editorial-worker-v1")
+    args, parent_dir, switches = _prepare_rollback(tmp_path, monkeypatch, current, parent)
+    (parent_dir / "systemd" / "hermes-discovery.timer").unlink()
+
+    with pytest.raises(hermes.ColocationError, match="parent release"):
+        hermes.rollback(args)
+    assert switches == []
+
+
+def test_rollback_checks_prompt_when_legacy_manifest_declares_it(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    current, parent = _rollback_manifests(
+        tmp_path, "task403-editorial-worker-v1", include_legacy_prompt=True
+    )
+    args, parent_dir, switches = _prepare_rollback(tmp_path, monkeypatch, current, parent)
+    (parent_dir / "editorial-worker" / "EDITORIAL_STYLE_PROMPT.txt").unlink()
+
+    with pytest.raises(hermes.ColocationError, match="parent release"):
+        hermes.rollback(args)
+    assert switches == []
+
+
+def test_rollback_rejects_current_version_without_prompt_component(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    version = "task403-editorial-worker-v3-clear-voice-1.0.0"
+    current, parent = _rollback_manifests(tmp_path, version)
+    parent["components"].pop("deploy/hermes-editorial-worker/EDITORIAL_STYLE_PROMPT.txt")
+    parent = _signed_manifest_with_prompt_version(parent, version)
+    current["release_parent"] = parent["release_id"]
+    current = _signed_manifest_with_prompt_version(current, version)
+    args, _, switches = _prepare_rollback(tmp_path, monkeypatch, current, parent)
+
+    with pytest.raises(hermes.ColocationError, match="parent release"):
+        hermes.rollback(args)
+    assert switches == []
+
+
+@pytest.mark.parametrize(
+    "version", ["task403-editorial-worker-v1", "task403-editorial-worker-v2-human-writing"]
+)
+def test_rollback_accepts_legacy_prompt_when_manifest_declares_it(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, version: str
+) -> None:
+    current, parent = _rollback_manifests(tmp_path, version, include_legacy_prompt=True)
+    args, parent_dir, switches = _prepare_rollback(tmp_path, monkeypatch, current, parent)
+
+    result = hermes.rollback(args)
+
+    assert result["release_id"] == parent["release_id"]
+    assert len(switches) == 1
+    assert switches[0]["release_dir"] == parent_dir
+
+
+def test_rollback_rejects_unexpected_prompt_file_in_legacy_release(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    current, parent = _rollback_manifests(tmp_path, "task403-editorial-worker-v1")
+    args, parent_dir, switches = _prepare_rollback(tmp_path, monkeypatch, current, parent)
+    (parent_dir / "editorial-worker" / "EDITORIAL_STYLE_PROMPT.txt").write_text(
+        "unexpected\n", encoding="utf-8"
+    )
+
+    with pytest.raises(hermes.ColocationError, match="parent release"):
+        hermes.rollback(args)
+    assert switches == []
+
+
+@pytest.mark.parametrize(
+    "relative",
+    [
+        ".",
+        "manifest.json",
+        "config",
+        "editorial-worker",
+        "systemd",
+        "config/worker.env",
+        "hermes_health.py",
+    ],
+)
+def test_rollback_rejects_symlinked_parent_paths_before_switch(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, relative: str
+) -> None:
+    current, parent = _rollback_manifests(tmp_path, "task403-editorial-worker-v1")
+    args, parent_dir, switches = _prepare_rollback(tmp_path, monkeypatch, current, parent)
+    blocked = parent_dir if relative == "." else parent_dir / relative
+    target = blocked.with_name(blocked.name + "-original")
+    blocked.rename(target)
+    try:
+        blocked.symlink_to(target, target_is_directory=target.is_dir())
+    except OSError as error:
+        if os.name == "nt" and getattr(error, "winerror", None) == 1314:
+            pytest.skip("Windows does not grant symlink creation")
+        raise
+
+    with pytest.raises(hermes.ColocationError, match="parent release"):
+        hermes.rollback(args)
+    assert switches == []
+
+
 def test_release_manifest_is_immutable_and_self_validating(tmp_path: Path) -> None:
     root = Path(__file__).parents[1]
     definitions = tmp_path / "source-definitions.json"
@@ -717,6 +1094,9 @@ def test_staged_release_components_must_match_manifest(tmp_path: Path) -> None:
     definitions_target = release / "config" / "source-definitions.json"
     definitions_target.parent.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(definitions, definitions_target)
+    timer_target = release / "systemd" / "hermes-discovery.timer"
+    timer_target.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(root / "deploy/hermes-discovery/systemd/hermes-discovery.timer", timer_target)
 
     hermes._validate_staged_release(release, manifest)
     (release / "hermes_health.py").write_text("tampered\n", encoding="utf-8")
