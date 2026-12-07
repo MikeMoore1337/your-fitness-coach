@@ -5,6 +5,7 @@ import importlib.util
 import json
 import os
 import shutil
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -236,9 +237,9 @@ def test_release_switch_quiesces_timer_before_replacing_systemd_links(
         lambda _root: events.append("disable"),
     )
 
-    def install_links(**_kwargs):
+    def install_links(*, records: list, **_kwargs):
         events.append("links")
-        return records
+        records.append((tmp_path / "unit", "missing", None))
 
     monkeypatch.setattr(hermes, "_install_release_links", install_links)
 
@@ -247,6 +248,8 @@ def test_release_switch_quiesces_timer_before_replacing_systemd_links(
         stdout = ""
 
     def fake_run(args: list[str], *, check: bool = True, capture: bool = False) -> Result:
+        if args[:2] == ["systemctl", "show"]:
+            return subprocess.CompletedProcess(args, 0, stdout="inactive\n")
         assert args == ["systemctl", "daemon-reload"]
         events.append("daemon-reload")
         return Result()
@@ -268,6 +271,99 @@ def test_release_switch_quiesces_timer_before_replacing_systemd_links(
 
     assert result == records
     assert events == ["disable", "links", "daemon-reload", "assert-disabled"]
+
+
+@pytest.mark.parametrize(
+    ("failure", "previously_active"),
+    [("link", True), ("reload", True), ("reload", False), ("restore-reload", True)],
+)
+def test_failed_release_switch_restores_previous_timer(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, failure: str, previously_active: bool
+) -> None:
+    runtime = tmp_path / "runtime"
+    previous = runtime / "releases" / "previous"
+    candidate = runtime / "releases" / "candidate"
+    previous.mkdir(parents=True)
+    candidate.mkdir()
+    current = runtime / "current"
+    current.symlink_to(previous)
+    config = tmp_path / "config"
+    config.mkdir()
+    config_current = config / "current"
+    config_current.symlink_to(current / "config")
+    systemd = tmp_path / "systemd"
+    wants = systemd / "timers.target.wants"
+    wants.mkdir(parents=True)
+    timer_name = "hermes-discovery.timer"
+    timer = systemd / timer_name
+    timer.symlink_to(previous / "systemd" / timer_name)
+    enablement = wants / timer_name
+    previous_enablement = "../" + timer_name
+    if previously_active:
+        enablement.symlink_to(previous_enablement)
+
+    real_symlink = hermes._atomic_symlink
+
+    def install_link(target: str | Path, link: Path) -> None:
+        if failure == "link" and link == timer and target == candidate / "systemd" / timer_name:
+            raise OSError("injected link failure")
+        real_symlink(target, link)
+
+    monkeypatch.setattr(hermes, "_atomic_symlink", install_link)
+    active = previously_active
+    reloads = 0
+    starts = 0
+
+    def fake_run(args: list[str], *, check: bool = True, capture: bool = False):
+        nonlocal active, reloads, starts
+        verb = args[1]
+        if verb == "show":
+            stdout = "active" if active else "inactive"
+        elif verb == "is-enabled":
+            stdout = "enabled" if enablement.is_symlink() else "linked"
+        elif verb == "is-active":
+            return subprocess.CompletedProcess(
+                args, 0 if active else 3, stdout="active" if active else "inactive"
+            )
+        elif verb == "stop":
+            active = False
+            stdout = ""
+        elif verb == "daemon-reload":
+            reloads += 1
+            if reloads == 2 and failure != "link":
+                assert current.resolve() == candidate
+                raise subprocess.CalledProcessError(1, args)
+            if reloads == 3 and failure == "restore-reload":
+                assert current.resolve() == previous
+                raise subprocess.CalledProcessError(1, args)
+            stdout = ""
+        else:
+            assert verb == "start" and args[-1] == timer_name
+            assert current.resolve() == previous
+            assert os.readlink(timer) == str(previous / "systemd" / timer_name)
+            assert os.readlink(enablement) == previous_enablement
+            starts += 1
+            active = True
+            stdout = ""
+        return subprocess.CompletedProcess(args, 0, stdout=stdout)
+
+    monkeypatch.setattr(hermes, "_run", fake_run)
+    with pytest.raises(OSError if failure == "link" else subprocess.CalledProcessError):
+        hermes._switch_release_links(
+            runtime_root=runtime,
+            config_root=config,
+            systemd_root=systemd,
+            release_dir=candidate,
+            backup_dir=tmp_path / "backup",
+        )
+
+    assert current.resolve() == previous
+    assert os.readlink(config_current) == str(current / "config")
+    assert os.readlink(timer) == str(previous / "systemd" / timer_name)
+    assert enablement.is_symlink() == previously_active
+    expected_rearm = previously_active and failure != "restore-reload"
+    assert active == expected_rearm
+    assert starts == int(expected_rearm)
 
 
 def _activate_args(*extra: str):
