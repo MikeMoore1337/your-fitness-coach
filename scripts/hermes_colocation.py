@@ -370,10 +370,18 @@ def _render_units(
         if any(marker in rendered for marker in replacements):
             raise ColocationError(f"unresolved systemd template marker in {name}")
         _atomic_copy_text(rendered, target_root / name.removesuffix(".template"), mode=0o644)
-    for name in ("hermes-discovery.target", "hermes-discovery.timer"):
-        _atomic_copy_text(
-            (source / name).read_text(encoding="utf-8"), target_root / name, mode=0o644
-        )
+    _atomic_copy_text(
+        (source / "hermes-discovery.target").read_text(encoding="utf-8"),
+        target_root / "hermes-discovery.target",
+        mode=0o644,
+    )
+    _atomic_copy(
+        source / "hermes-discovery.timer",
+        target_root / "hermes-discovery.timer",
+        mode=0o644,
+        uid=0,
+        gid=0,
+    )
 
 
 def _atomic_copy_text(value: str, target: Path, *, mode: int) -> None:
@@ -467,6 +475,9 @@ def _validate_staged_release(
         / "editorial-worker"
         / "hermes-provenance.json",
         "source-definitions.json": release_dir / "config" / "source-definitions.json",
+        "deploy/hermes-discovery/systemd/hermes-discovery.timer": release_dir
+        / "systemd"
+        / "hermes-discovery.timer",
     }
     compatibility = manifest.get("compatibility")
     prompt_version = (

@@ -109,6 +109,32 @@ def test_unit_rendering_preserves_repository_digest_separator(tmp_path: Path) ->
     assert "@DISCOVERY_IMAGE@" not in rendered
 
 
+def test_unit_rendering_preserves_timer_bytes(tmp_path: Path) -> None:
+    source = tmp_path / "source" / "deploy" / "hermes-discovery" / "systemd"
+    source.mkdir(parents=True)
+    original = Path(__file__).parents[1] / "deploy" / "hermes-discovery" / "systemd"
+    for unit in original.iterdir():
+        if unit.is_file():
+            shutil.copyfile(unit, source / unit.name)
+    timer = source / "hermes-discovery.timer"
+    timer_bytes = (
+        b"[Timer]\nOnBootSec=5min\n" if os.linesep == "\r\n" else b"[Timer]\r\nOnBootSec=5min\r\n"
+    )
+    timer.write_bytes(timer_bytes)
+    target = tmp_path / "systemd"
+
+    hermes._render_units(
+        tmp_path / "source",
+        target,
+        definitions_digest="e" * 64,
+        discovery_image="registry.invalid/discovery@sha256:" + "d" * 64,
+        mode="separate-vm",
+        deployment_lock="none",
+    )
+
+    assert (target / "hermes-discovery.timer").read_bytes() == timer_bytes
+
+
 def test_separate_vm_unit_rendering_does_not_embed_yfc_deployment_target(tmp_path: Path) -> None:
     root = Path(__file__).parents[1]
     target = tmp_path / "systemd"
@@ -712,7 +738,10 @@ def _prepare_rollback(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, current: 
         "hermes-discovery.target",
         "hermes-discovery.timer",
     ):
-        (systemd / unit).write_text("synthetic unit\n", encoding="utf-8")
+        if unit == "hermes-discovery.timer":
+            shutil.copyfile(source_root / "deploy/hermes-discovery/systemd" / unit, systemd / unit)
+        else:
+            (systemd / unit).write_text("synthetic unit\n", encoding="utf-8")
     monkeypatch.setattr(hermes, "_runtime_release", lambda args: current_dir)
     switches = []
     monkeypatch.setattr(hermes, "_switch_release_links", lambda **kwargs: switches.append(kwargs))
@@ -777,7 +806,9 @@ def test_rollback_rejects_missing_parent_components_before_switch(
     assert switches == []
 
 
-@pytest.mark.parametrize("relative", ["hermes_health.py", "config/worker.env"])
+@pytest.mark.parametrize(
+    "relative", ["hermes_health.py", "config/worker.env", "systemd/hermes-discovery.timer"]
+)
 def test_rollback_rejects_modified_parent_files_before_switch(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, relative: str
 ) -> None:
@@ -967,6 +998,9 @@ def test_staged_release_components_must_match_manifest(tmp_path: Path) -> None:
     definitions_target = release / "config" / "source-definitions.json"
     definitions_target.parent.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(definitions, definitions_target)
+    timer_target = release / "systemd" / "hermes-discovery.timer"
+    timer_target.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(root / "deploy/hermes-discovery/systemd/hermes-discovery.timer", timer_target)
 
     hermes._validate_staged_release(release, manifest)
     (release / "hermes_health.py").write_text("tampered\n", encoding="utf-8")
