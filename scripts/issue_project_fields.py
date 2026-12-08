@@ -52,7 +52,7 @@ query($projectId: ID!, $after: String) {
       title
       url
       owner { ... on User { login } ... on Organization { login } }
-      items(first: 100, after: $after) {
+      items(first: 100, after: $after, archivedStates: [ARCHIVED, NOT_ARCHIVED]) {
         pageInfo { hasNextPage endCursor }
         nodes {
           isArchived
@@ -276,9 +276,16 @@ def inspect_items(
         state = issue.get("state")
         is_pr = issue.get("__typename") == "PullRequest"
         status = fields.get("Status")
+        archived_not_planned_without_status = (
+            not is_pr
+            and state == "CLOSED"
+            and issue.get("stateReason") == "NOT_PLANNED"
+            and item.get("isArchived") is True
+            and status is None
+        )
         if state not in ({"OPEN", "CLOSED", "MERGED"} if is_pr else {"OPEN", "CLOSED"}):
             findings.append(Finding(n, "error", "Отсутствует или неизвестно состояние Issue/PR."))
-        if status not in allowed_status:
+        if status not in allowed_status and not archived_not_planned_without_status:
             findings.append(Finding(n, "error", "Отсутствует или неизвестен Status."))
         if state == "MERGED" and is_pr:
             if status != "Done":
@@ -293,7 +300,7 @@ def inspect_items(
                         "Закрытие без выполнения не доказывает Done; проверить причину.",
                     )
                 )
-            if status != "Done":
+            if status != "Done" and not archived_not_planned_without_status:
                 findings.append(
                     Finding(
                         n, "warning", "Объект закрыт, но статус не Done: проверить DoD вручную."
