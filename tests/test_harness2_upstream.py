@@ -11,7 +11,7 @@ from pathlib import Path
 
 SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "harness2_dev.ps1"
 PIN = "1cfe254e8d25b15f37048c3730134686abe60335"
-TOOLKIT_FIX = "397b5e9241e1266e82c81f5924c8a72b0c47eacf"
+TOOLKIT_FIX = "826f6ea439da30400eae9a21bf9b84ae180352a5"
 
 
 class Harness2YfcContract(unittest.TestCase):
