@@ -137,6 +137,50 @@ class DeliveryProjectTests(unittest.TestCase):
         self.assertIn("без выполнения", findings[0].reason)
         self.assertEqual(findings[0].severity, "error")
 
+    def test_archived_not_planned_with_no_status_is_valid(self) -> None:
+        target = item(number=1291, state="CLOSED", reason="NOT_PLANNED", status=None, archived=True)
+        self.assertEqual(audit.inspect_items([target], number=1291, strict=True), ([], 1))
+        self.assertEqual(target["content"]["stateReason"], "NOT_PLANNED")
+        self.assertTrue(target["isArchived"])
+
+    def test_missing_status_is_not_generally_accepted_for_closed_items(self) -> None:
+        for target in (
+            item(state="CLOSED", reason="NOT_PLANNED", status=None),
+            item(state="CLOSED", reason="COMPLETED", status=None, archived=True),
+            item(kind="PullRequest", state="CLOSED", status=None, archived=True),
+        ):
+            with self.subTest(target=target):
+                findings, _ = audit.inspect_items([target], strict=True)
+                self.assertTrue(
+                    any(f.severity == "error" and "Status" in f.reason for f in findings)
+                )
+
+    def test_archived_not_planned_done_remains_an_error(self) -> None:
+        target = item(state="CLOSED", reason="NOT_PLANNED", status="Done", archived=True)
+        findings, _ = audit.inspect_items([target], strict=True)
+        self.assertTrue(
+            any(f.severity == "error" and "без выполнения" in f.reason for f in findings)
+        )
+
+    def test_live_loader_includes_archived_and_active_items(self) -> None:
+        archived = item(
+            number=1291, state="CLOSED", reason="NOT_PLANNED", status=None, archived=True
+        )
+        active = item(number=1005)
+
+        def simulated_github(*args: str, payload: dict | None = None) -> dict:
+            assert payload is not None
+            query = payload["query"]
+            nodes = [active]
+            if "archivedStates: [ARCHIVED, NOT_ARCHIVED]" in query:
+                nodes.append(archived)
+            return project_page(nodes)
+
+        with patch.object(audit, "_gh_json", side_effect=simulated_github):
+            loaded = audit.load_project_items()
+        self.assertEqual(audit.inspect_items(loaded, number=1291, strict=True), ([], 1))
+        self.assertEqual(audit.inspect_items(loaded, number=1005, strict=True), ([], 1))
+
     def test_closed_unmerged_pr_is_not_successful_done(self) -> None:
         findings, _ = audit.inspect_items([item(kind="PullRequest", state="CLOSED", status="Done")])
         self.assertEqual(len(findings), 1)
