@@ -38,7 +38,7 @@ class Harness2YfcContract(unittest.TestCase):
         self.assertIn("[ValidateSet('lab', 'jb', 'wb')]", source)
         for action in ("Preflight", "SetupPreview", "Check", "RunPreview", "Report", "Artifacts"):
             self.assertIn("'" + action + "'", source)
-        for forbidden in ("'Install'", "'Setup'", "'Remove'"):
+        for forbidden in ("'Install'", "'Setup'", "'Remove'", "'GroqFreeCheck'", "'GroqFreeSmoke'"):
             self.assertNotIn(forbidden, source)
         self.assertIn("[string]$Distribution = 'auto'", source)
         self.assertIn("specify -ToolkitRoot", source)
