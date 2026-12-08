@@ -1341,6 +1341,20 @@ jobs:
             --oci-revision "$oci_revision" \
             --architecture "$architecture" \
             --output "$SBOM_DIR/provenance.json"
+      - name: Bind image evidence to this CI attempt
+        if: matrix.image == 'backend' || matrix.image == 'bot'
+        env:
+          PROVENANCE_PATH: .artifacts/runtime/sbom/${{ matrix.image }}/provenance.json
+        run: |
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          path = Path(os.environ["PROVENANCE_PATH"])
+          data = json.loads(path.read_text())
+          data["ci_run_id"] = os.environ["GITHUB_RUN_ID"]
+          data["ci_run_attempt"] = os.environ["GITHUB_RUN_ATTEMPT"]
+          path.write_text(json.dumps(data, sort_keys=True) + "\n")
+          PY
       - name: Upload image SBOMs
         if: matrix.image == 'backend' || matrix.image == 'bot'
         uses: actions/upload-artifact@v4
