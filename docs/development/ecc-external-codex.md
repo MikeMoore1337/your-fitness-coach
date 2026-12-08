@@ -1,4 +1,6 @@
-# ECC при разработке YFC - внешний оригинальный плагин Codex
+# ECC при разработке YFC — историческая инструкция
+
+> **Исторический материал, не действующая инструкция по установке.** Владелец отменил внешнее подключение ECC: [Toolkit #424](https://github.com/MikeMoore1337/ai-development-toolkit/issues/424), [#446](https://github.com/MikeMoore1337/ai-development-toolkit/issues/446) и [#431](https://github.com/MikeMoore1337/ai-development-toolkit/issues/431). YFC и Toolkit не требуют установки ECC runtime, plugin, CLI или sidecar. Сохранённое ниже описание фиксирует прежний подход и не требует его выполнения. Полный функциональный паритет не подтверждён.
 
 Связано с [#1291](https://github.com/MikeMoore1337/your-fitness-coach/issues/1291) и upstream [affaan-m/ECC](https://github.com/affaan-m/ECC). **Статус 2026-10-27: SOURCE_ONLY / LIVE_CODEX_NOT_VERIFIED.** Это инструкция для разработчика, а не часть веб-приложения, бота, сборки, БД или production.
 
