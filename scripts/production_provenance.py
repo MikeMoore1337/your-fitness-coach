@@ -811,7 +811,7 @@ def verify_deployment_receipt(
     ):
         errors.append("database revisions do not exactly match the running image heads")
     try:
-        processes = _run(["ps", "-eo", "args="])
+        processes = _run(["ps", "-eo", "pid=,args="])
     except (OSError, subprocess.SubprocessError) as exc:
         raise ProvenanceError("cannot inspect running deployment processes") from exc
     if any(
@@ -822,10 +822,127 @@ def verify_deployment_receipt(
             "scripts/zero_downtime_deploy.py",
             "scripts/production_host_cleanup.py",
         )
+        if line.strip().split(maxsplit=1)[:1] != [str(os.getpid())]
     ):
         errors.append("a deployment or rollback process is still running")
     if errors:
         raise ProvenanceError("; ".join(errors))
+
+
+def single_slot_rollback_target(
+    app_root: Path, expected_revision: str, snapshot: dict[str, object]
+) -> str:
+    """Resolve only the uniquely verified predecessor of the live deployment."""
+    if not is_full_sha(expected_revision):
+        raise ProvenanceError("invalid active revision")
+    root = app_root / ".artifacts" / "operations" / "deployments"
+    state = root / "state.json"
+    if state.exists() or state.is_symlink():
+        raise ProvenanceError("single-slot rollback requires an uninitialized slot state")
+    candidates: list[tuple[Path, dict[str, object]]] = []
+    for path in root.glob("*/summary.json"):
+        if path.parent.is_symlink() or path.is_symlink():
+            continue
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except OSError:
+            continue
+        except ValueError:
+            continue
+        receipt = path.parent / "receipt.json"
+        if (
+            isinstance(data, dict)
+            and data.get("target_revision") == expected_revision
+            and (receipt.exists() or receipt.is_symlink())
+        ):
+            candidates.append((path, data))
+    if len(candidates) != 1:
+        raise ProvenanceError("active deployment summary missing or ambiguous")
+    path, summary = candidates[0]
+    receipt_path = path.parent / "receipt.json"
+    if receipt_path.is_symlink():
+        raise ProvenanceError("active deployment receipt is a symlink")
+    try:
+        receipt = json.loads(receipt_path.read_text(encoding="utf-8"))
+        identity = _deployment_identity(
+            expected_revision,
+            receipt["github_run_id"],
+            receipt["github_run_attempt"],
+            receipt["ci_run_id"],
+            receipt["ci_run_attempt"],
+            receipt["backend_digest"],
+            receipt["bot_digest"],
+        )
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        raise ProvenanceError("active deployment receipt unavailable or invalid") from exc
+    verify_deployment_receipt(app_root, identity, snapshot)
+    previous = summary.get("previous_revision")
+    started = summary.get("started_at")
+    if not is_full_sha(previous) or previous == expected_revision:
+        raise ProvenanceError("active deployment has no distinct verified predecessor")
+    if not isinstance(started, (int, float)) or started <= 0:
+        raise ProvenanceError("active deployment start time missing")
+    previous_matches = []
+    required_stages = {"pull_and_verify", "backup", "application_start", "verification"}
+    for previous_path in root.glob("*/summary.json"):
+        if previous_path.parent.is_symlink() or previous_path.is_symlink():
+            continue
+        try:
+            record = json.loads(previous_path.read_text(encoding="utf-8"))
+        except OSError:
+            continue
+        except ValueError:
+            continue
+        if not isinstance(record, dict) or record.get("target_revision") != previous:
+            continue
+        stages = record.get("stages")
+        ended = record.get("ended_at")
+        if (
+            record.get("deployment_id") == previous_path.parent.name
+            and record.get("verdict") == "active"
+            and isinstance(ended, (int, float))
+            and 0 < ended <= started
+            and isinstance(stages, list)
+            and all(isinstance(s, dict) and s.get("status") == "passed" for s in stages)
+            and required_stages.issubset({s.get("name") for s in stages})
+            and bool({"migration", "rollback_preflight"} & {s.get("name") for s in stages})
+        ):
+            previous_matches.append(previous_path)
+    if len(previous_matches) != 1:
+        raise ProvenanceError("previous successful deployment missing or ambiguous")
+    release = app_root / "releases" / previous
+    marker = release / ".deployment-sha"
+    if release.is_symlink() or marker.is_symlink() or _read_revision(marker) != previous:
+        raise ProvenanceError("previous immutable release missing or mismatched")
+
+    def migrations(revision: str) -> dict[str, str]:
+        directory = app_root / "releases" / revision / "backend" / "alembic" / "versions"
+        if not directory.is_dir() or directory.is_symlink():
+            raise ProvenanceError("release migration directory is unavailable")
+        result: dict[str, str] = {}
+        for item in directory.rglob("*.py"):
+            if item.is_symlink() or not item.is_file():
+                raise ProvenanceError("release migration source is not a regular file")
+            result[item.relative_to(directory).as_posix()] = hashlib.sha256(
+                item.read_bytes()
+            ).hexdigest()
+        if not result:
+            raise ProvenanceError("release migration sources are empty")
+        return result
+
+    if migrations(expected_revision) != migrations(previous):
+        raise ProvenanceError("schema compatibility not proven: migration sources differ")
+    active_compose = app_root / "releases" / expected_revision / "docker-compose.yml"
+    prior_compose = release / "docker-compose.yml"
+    if (
+        active_compose.is_symlink()
+        or prior_compose.is_symlink()
+        or not active_compose.is_file()
+        or not prior_compose.is_file()
+        or active_compose.read_bytes() != prior_compose.read_bytes()
+    ):
+        raise ProvenanceError("rollback compose compatibility not proven")
+    return previous
 
 
 def _atomic_symlink(link: Path, target: Path) -> None:
@@ -868,7 +985,7 @@ def reconcile(app_root: Path, expected_revision: str) -> dict[str, object]:
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
     subparsers = parser.add_subparsers(dest="command", required=True)
-    for command in ("snapshot", "verify", "reconcile", "finalize-receipt"):
+    for command in ("snapshot", "verify", "reconcile", "finalize-receipt", "rollback-plan"):
         subparser = subparsers.add_parser(command)
         subparser.add_argument("--app-root", type=Path, required=True)
         if command != "snapshot":
@@ -922,6 +1039,15 @@ def main(argv: Sequence[str] | None = None) -> int:
             )
             finalize_deployment_receipt(args.app_root, identity)
             result = {"status": "RECEIPT_WRITTEN"}
+        elif args.command == "rollback-plan":
+            snapshot = inspect_production(args.app_root)
+            result = {
+                "status": "VERIFIED",
+                "active_revision": args.expected_revision,
+                "previous_revision": single_slot_rollback_target(
+                    args.app_root, args.expected_revision, snapshot
+                ),
+            }
         else:
             result = reconcile(args.app_root, args.expected_revision)
         print(json.dumps(result, ensure_ascii=False, sort_keys=True))

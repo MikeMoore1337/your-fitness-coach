@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import re
 import sys
@@ -63,6 +64,78 @@ def refs(repository: str, kind: str, revision: str) -> dict[str, str]:
         "image_ref": image_ref(repository, kind, revision),
         "local_tag": local_tag(kind, revision),
     }
+
+
+def rollback_ci_images(
+    repository: str, revision: str, run: dict[str, object], evidence_dir: Path
+) -> dict[str, str]:
+    """Bind retained image evidence to one successful exact-revision master CI run."""
+    revision = _validate_revision(revision)
+    slug = _validate_repository(repository)
+    run_id = run.get("id")
+    attempt = run.get("run_attempt")
+    if (
+        not isinstance(run_id, int)
+        or isinstance(run_id, bool)
+        or run_id < 1
+        or not isinstance(attempt, int)
+        or isinstance(attempt, bool)
+        or attempt < 1
+        or run.get("name") != "CI"
+        or run.get("event") != "push"
+        or run.get("head_branch") != "master"
+        or run.get("head_sha") != revision
+        or run.get("status") != "completed"
+        or run.get("conclusion") != "success"
+    ):
+        raise DeploymentContractError("rollback CI run is not successful exact-revision master CI")
+    images: dict[str, str] = {}
+    for kind in ("backend", "bot"):
+        directory = evidence_dir / kind
+        try:
+            payload = json.loads((directory / "provenance.json").read_text(encoding="utf-8"))
+        except (OSError, ValueError) as exc:
+            raise DeploymentContractError(f"{kind} rollback provenance unavailable") from exc
+        if not isinstance(payload, dict) or payload.get("schema_version") != 1:
+            raise DeploymentContractError(f"{kind} rollback provenance schema invalid")
+        ci_identity = (payload.get("ci_run_id"), payload.get("ci_run_attempt"))
+        # Historical artifacts predate run identity fields; GitHub's exact run
+        # artifact binding is unambiguous only for a never-rerun attempt.
+        if ci_identity == (None, None):
+            if attempt != 1:
+                raise DeploymentContractError(
+                    "legacy rollback artifact is ambiguous after CI rerun"
+                )
+        elif ci_identity != (str(run_id), str(attempt)):
+            raise DeploymentContractError(f"{kind} rollback CI identity mismatch")
+        image = payload.get("image")
+        digest = image.get("digest") if isinstance(image, dict) else None
+        expected_repository = f"{REGISTRY}/{slug}-{kind}"
+        if (
+            not isinstance(image, dict)
+            or not isinstance(digest, str)
+            or not re.fullmatch(r"sha256:[0-9a-f]{64}", digest)
+            or image.get("ref") != f"{expected_repository}@{digest}"
+            or image.get("source_revision") != revision
+            or image.get("oci_revision") != revision
+            or image.get("architecture") != "linux/amd64"
+            or not isinstance(image.get("local_image_id"), str)
+            or not re.fullmatch(r"sha256:[0-9a-f]{64}", image["local_image_id"])
+        ):
+            raise DeploymentContractError(f"{kind} rollback image provenance mismatch")
+        sboms = payload.get("sboms")
+        for format_name, filename in (
+            ("cyclonedx", "sbom.cyclonedx.json"),
+            ("spdx_json", "sbom.spdx.json"),
+        ):
+            entry = sboms.get(format_name) if isinstance(sboms, dict) else None
+            if not isinstance(entry, dict) or entry.get("path") != filename:
+                raise DeploymentContractError(f"{kind} rollback SBOM provenance invalid")
+            actual = hashlib.sha256((directory / filename).read_bytes()).hexdigest()
+            if actual != entry.get("sha256"):
+                raise DeploymentContractError(f"{kind} rollback SBOM checksum mismatch")
+        images[kind] = f"{expected_repository}@{digest}"
+    return images
 
 
 def validate_application_base_images(root: Path) -> None:
@@ -148,6 +221,11 @@ def _parser() -> argparse.ArgumentParser:
     ref_parser.add_argument("--repository", required=True)
     ref_parser.add_argument("--revision", required=True)
     ref_parser.add_argument("--kind", choices=IMAGE_KINDS, required=True)
+    rollback = subparsers.add_parser("rollback-ci-images")
+    rollback.add_argument("--repository", required=True)
+    rollback.add_argument("--revision", required=True)
+    rollback.add_argument("--run-json", type=Path, required=True)
+    rollback.add_argument("--evidence-dir", type=Path, required=True)
     check = subparsers.add_parser("check")
     check.add_argument("--ci-workflow", type=Path, required=True)
     check.add_argument("--deploy-workflow", type=Path, required=True)
@@ -163,6 +241,13 @@ def main(argv: Sequence[str] | None = None) -> int:
             for key, value in refs(args.repository, args.kind, args.revision).items():
                 print(f"{key}={value}")
             return 0
+        if args.command == "rollback-ci-images":
+            run = json.loads(args.run_json.read_text(encoding="utf-8"))
+            if not isinstance(run, dict):
+                raise DeploymentContractError("rollback CI metadata is not an object")
+            result = rollback_ci_images(args.repository, args.revision, run, args.evidence_dir)
+            print(json.dumps(result, sort_keys=True))
+            return 0
         if args.command == "check":
             validate_files(
                 ci_workflow=args.ci_workflow,
@@ -173,7 +258,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             print(json.dumps({"ok": True, "image_kinds": IMAGE_KINDS}))
             return 0
         raise AssertionError(f"Unhandled command: {args.command}")
-    except (DeploymentContractError, OSError) as error:
+    except (DeploymentContractError, OSError, ValueError) as error:
         print(f"deployment contract error: {error}", file=sys.stderr)
         return 1
 
