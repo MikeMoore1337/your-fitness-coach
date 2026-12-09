@@ -156,9 +156,11 @@ jobs:
     permissions:
       contents: read
       packages: read
+      actions: read
     environment: production
     env:
       DEPLOY_SHA: ${{ github.event_name == 'workflow_dispatch' && inputs.revision || github.event.workflow_run.head_sha }}
+      CI_RUN_ID: ${{ github.event_name == 'workflow_dispatch' && inputs.ci_run_id || github.event.workflow_run.id }}
       PROD_HOST: 77.91.90.171
       PROD_PORT: "1337"
       PROD_USER: yfc-deploy
@@ -198,6 +200,36 @@ jobs:
           test -n "$backend_ref" -a -n "$bot_ref"
           echo "backend_image_ref=$backend_ref" >> "$GITHUB_OUTPUT"
           echo "bot_image_ref=$bot_ref" >> "$GITHUB_OUTPUT"
+
+      - name: Read immutable digests from the verified CI build
+        id: build-evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          BACKEND_REF: ${{ steps.images.outputs.backend_image_ref }}
+          BOT_REF: ${{ steps.images.outputs.bot_image_ref }}
+        run: |
+          set -Eeuo pipefail
+          [[ "$CI_RUN_ID" =~ ^[1-9][0-9]*$ ]]
+          ci_attempt="$(gh api "repos/$REPOSITORY/actions/runs/$CI_RUN_ID" | jq -er \
+            --arg sha "$DEPLOY_SHA" \
+            'select(.head_sha == $sha and .name == "CI" and .event == "push" and .head_branch == "master" and .status == "completed" and .conclusion == "success") | .run_attempt')"
+          [[ "$ci_attempt" =~ ^[1-9][0-9]*$ ]]
+          echo "ci_attempt=$ci_attempt" >> "$GITHUB_OUTPUT"
+          for kind in backend bot; do
+            directory="$RUNNER_TEMP/verified-image-$kind"
+            gh run download "$CI_RUN_ID" --repo "$REPOSITORY" \
+              --name "image-sbom-$kind-$DEPLOY_SHA" --dir "$directory"
+            if [ "$kind" = backend ]; then ref="$BACKEND_REF"; else ref="$BOT_REF"; fi
+            digest="$(jq -er --arg sha "$DEPLOY_SHA" --arg repository "${ref%:*}" --arg ci_run "$CI_RUN_ID" --arg ci_attempt "$ci_attempt" '
+              select(.schema_version == 1 and .ci_run_id == $ci_run and .ci_run_attempt == $ci_attempt and .image.source_revision == $sha and
+                     .image.oci_revision == $sha and .image.architecture == "linux/amd64" and
+                     (.image.digest | test("^sha256:[0-9a-f]{64}$")) and
+                     (.image.local_image_id | test("^sha256:[0-9a-f]{64}$")) and
+                     .image.ref == ($repository + "@" + .image.digest)) | .image.digest
+            ' "$directory/provenance.json")"
+            echo "${kind}_digest=$digest" >> "$GITHUB_OUTPUT"
+          done
 
       - name: Read the active deployed revision and create migration manifest
         id: migration
@@ -283,12 +315,16 @@ jobs:
           BACKEND_IMAGE: ${{ steps.images.outputs.backend_image_ref }}
           BOT_IMAGE: ${{ steps.images.outputs.bot_image_ref }}
           ACTIVE_REVISION: ${{ steps.migration.outputs.active_revision }}
+          CI_RUN_ATTEMPT: ${{ steps.build-evidence.outputs.ci_attempt }}
+          BACKEND_DIGEST: ${{ steps.build-evidence.outputs.backend_digest }}
+          BOT_DIGEST: ${{ steps.build-evidence.outputs.bot_digest }}
         run: |
           set -Eeuo pipefail
           test -n "$GHCR_TOKEN"
           # The refs came from the authoritative deployment contract step above.
           test -n "$BACKEND_IMAGE" -a -n "$BOT_IMAGE"
           test -n "$ACTIVE_REVISION"
+          set +e
           printf '%s\n' "$GHCR_TOKEN" | ssh \
             -o BatchMode=yes \
             -o IdentitiesOnly=yes \
@@ -321,6 +357,10 @@ jobs:
              export DEPLOY_ARTIFACT_ROOT='$PROD_PATH/.artifacts'
              export DEPLOY_MIGRATION_MANIFEST=deployment-migration-manifest.json
              export DEPLOY_SINGLE_SLOT_CONFIRMED_SHA='$DEPLOY_SHA'
+             export DEPLOY_GITHUB_RUN_ID='$GITHUB_RUN_ID'
+             export DEPLOY_GITHUB_RUN_ATTEMPT='$GITHUB_RUN_ATTEMPT'
+             export DEPLOY_CI_RUN_ID='$CI_RUN_ID'
+             export DEPLOY_CI_RUN_ATTEMPT='$CI_RUN_ATTEMPT'
              active_marker='$PROD_PATH/.artifacts/operations/deployments/last-successful-revision'
              test -f \"\$active_marker\"
              test \"\$(tr -d '\\r\\n' < \"\$active_marker\")\" = '$ACTIVE_REVISION'
@@ -355,7 +395,32 @@ jobs:
                --warning-free-mb 3072 \
                --stale-ttl-hours 24 \
               --docker-prune
-              rm -f '/tmp/$BUNDLE_NAME'"
+              rm -f '/tmp/$BUNDLE_NAME'
+              rm -rf \"\$DOCKER_CONFIG_DIR\"
+              trap - EXIT
+              python3 \"\$RELEASE_PATH/scripts/production_provenance.py\" finalize-receipt \
+                --app-root '$PROD_PATH' --expected-revision '$DEPLOY_SHA' \
+                --run-id '$GITHUB_RUN_ID' --run-attempt '$GITHUB_RUN_ATTEMPT' \
+                --ci-run-id '$CI_RUN_ID' --ci-run-attempt '$CI_RUN_ATTEMPT' --backend-digest '$BACKEND_DIGEST' --bot-digest '$BOT_DIGEST'" \
+            2>"$RUNNER_TEMP/deploy-ssh-error"
+          ssh_status=${PIPESTATUS[1]}
+          set -e
+          cat "$RUNNER_TEMP/deploy-ssh-error" >&2
+          if [ "$ssh_status" -eq 0 ]; then
+            # A successful SSH exit alone does not establish that the running
+            # immutable digests match the CI evidence recorded in the receipt.
+            bash scripts/recover_deployment.sh
+            exit 0
+          fi
+          echo "Deployment SSH returned status $ssh_status" >&2
+          if [ "$ssh_status" -ne 255 ]; then
+            exit "$ssh_status"
+          fi
+          if grep -Eqi 'host key verification failed|remote host identification has changed|no matching host key type' "$RUNNER_TEMP/deploy-ssh-error"; then
+            echo "SSH host-key verification failed; refusing recovery" >&2
+            exit 1
+          fi
+          bash scripts/recover_deployment.sh
 
   repair:
     name: Repair known production release

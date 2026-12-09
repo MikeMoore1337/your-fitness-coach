@@ -1160,7 +1160,7 @@ jobs:
           echo "oci_revision=$oci_revision" >> "$GITHUB_OUTPUT"
           echo "architecture=$architecture" >> "$GITHUB_OUTPUT"
       - name: Prepare image SBOM output
-        if: matrix.image == 'backend' || matrix.image == 'bot'
+        if: matrix.image == 'backend' || matrix.image == 'bot' || startsWith(matrix.image, 'hermes-')
         shell: bash
         run: mkdir -p ".artifacts/runtime/sbom/${{ matrix.image }}"
       - name: Verify bot runtime image contract
@@ -1250,7 +1250,7 @@ jobs:
           trivyignores: .trivyignore.yaml
           exit-code: "1"
       - name: Generate CycloneDX SBOM
-        if: matrix.image == 'backend' || matrix.image == 'bot'
+        if: matrix.image == 'backend' || matrix.image == 'bot' || startsWith(matrix.image, 'hermes-')
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
         with:
           version: v0.73.0
@@ -1259,7 +1259,7 @@ jobs:
           output: .artifacts/runtime/sbom/${{ matrix.image }}/sbom.cyclonedx.json
           exit-code: "0"
       - name: Generate SPDX JSON SBOM
-        if: matrix.image == 'backend' || matrix.image == 'bot'
+        if: matrix.image == 'backend' || matrix.image == 'bot' || startsWith(matrix.image, 'hermes-')
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
         with:
           version: v0.73.0
@@ -1267,6 +1267,19 @@ jobs:
           format: spdx-json
           output: .artifacts/runtime/sbom/${{ matrix.image }}/sbom.spdx.json
           exit-code: "0"
+      - name: Verify Hermes SBOM includes patched sqlite
+        if: startsWith(matrix.image, 'hermes-')
+        env:
+          SBOM_PATH: .artifacts/runtime/sbom/${{ matrix.image }}/sbom.cyclonedx.json
+        run: |
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          document = json.loads(Path(os.environ["SBOM_PATH"]).read_text())
+          matches = [item for item in document.get("components", []) if item.get("name") == "sqlite-libs"]
+          if len(matches) != 1 or matches[0].get("version") != "3.54.1-r0":
+              raise SystemExit("Hermes SBOM does not contain the expected sqlite-libs version")
+          PY
       - name: Validate image SBOM provenance
         if: matrix.image == 'backend' || matrix.image == 'bot'
         env:
@@ -1341,8 +1354,22 @@ jobs:
             --oci-revision "$oci_revision" \
             --architecture "$architecture" \
             --output "$SBOM_DIR/provenance.json"
-      - name: Upload image SBOMs
+      - name: Bind image evidence to this CI attempt
         if: matrix.image == 'backend' || matrix.image == 'bot'
+        env:
+          PROVENANCE_PATH: .artifacts/runtime/sbom/${{ matrix.image }}/provenance.json
+        run: |
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          path = Path(os.environ["PROVENANCE_PATH"])
+          data = json.loads(path.read_text())
+          data["ci_run_id"] = os.environ["GITHUB_RUN_ID"]
+          data["ci_run_attempt"] = os.environ["GITHUB_RUN_ATTEMPT"]
+          path.write_text(json.dumps(data, sort_keys=True) + "\n")
+          PY
+      - name: Upload image SBOMs
+        if: matrix.image == 'backend' || matrix.image == 'bot' || startsWith(matrix.image, 'hermes-')
         uses: actions/upload-artifact@v4
         with:
           name: image-sbom-${{ matrix.image }}-${{ github.sha }}

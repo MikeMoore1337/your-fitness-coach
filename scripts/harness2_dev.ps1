@@ -20,9 +20,9 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
-# Toolkit #479 fixed multiline Bash marshalling on PowerShell 5.1.
-# This commit is the minimum supported Toolkit revision for the YFC bridge.
-$minimumToolkitCommit = '397b5e9241e1266e82c81f5924c8a72b0c47eacf'
+# Toolkit #421 accepted the original Harness2 integration at this revision.
+# The four delegated scripts must still match this reviewed Git tree exactly.
+$minimumToolkitCommit = '826f6ea439da30400eae9a21bf9b84ae180352a5'
 $upstreamPin = '1cfe254e8d25b15f37048c3730134686abe60335'
 
 if ([string]::IsNullOrWhiteSpace($ToolkitRoot)) {

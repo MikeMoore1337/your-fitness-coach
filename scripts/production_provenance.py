@@ -678,6 +678,156 @@ def _atomic_text(path: Path, value: str) -> None:
         raise
 
 
+def _deployment_identity(
+    revision: str,
+    run_id: str,
+    attempt: str,
+    ci_run_id: str,
+    ci_attempt: str,
+    backend: str,
+    bot: str,
+) -> dict[str, object]:
+    if not is_full_sha(revision):
+        raise ProvenanceError("invalid deployment revision")
+    if any(
+        not re.fullmatch(r"[1-9][0-9]*", value)
+        for value in (run_id, attempt, ci_run_id, ci_attempt)
+    ):
+        raise ProvenanceError("invalid deployment or CI run identity")
+    if not DIGEST_RE.fullmatch(backend) or not DIGEST_RE.fullmatch(bot):
+        raise ProvenanceError("invalid expected image digest")
+    return {
+        "target_revision": revision,
+        "github_run_id": run_id,
+        "github_run_attempt": attempt,
+        "ci_run_id": ci_run_id,
+        "ci_run_attempt": ci_attempt,
+        "backend_digest": backend,
+        "bot_digest": bot,
+    }
+
+
+def _deployment_summary(
+    app_root: Path, identity: dict[str, object]
+) -> tuple[Path, dict[str, object]]:
+    root = app_root / ".artifacts" / "operations" / "deployments"
+    matches: list[tuple[Path, dict[str, object]]] = []
+    for path in root.glob("*/summary.json"):
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as _:
+            continue
+        if isinstance(data, dict) and all(
+            data.get(key) == identity[key]
+            for key in (
+                "target_revision",
+                "github_run_id",
+                "github_run_attempt",
+                "ci_run_id",
+                "ci_run_attempt",
+            )
+        ):
+            matches.append((path, data))
+    if len(matches) != 1:
+        raise ProvenanceError("deployment summary missing or ambiguous for this run attempt")
+    path, data = matches[0]
+    stages = data.get("stages")
+    if (
+        data.get("verdict") != "active"
+        or not isinstance(data.get("ended_at"), (float, int))
+        or data["ended_at"] <= 0
+        or not isinstance(stages, list)
+        or any(not isinstance(stage, dict) or stage.get("status") != "passed" for stage in stages)
+        or (not stages and data.get("previous_revision") != identity["target_revision"])
+    ):
+        raise ProvenanceError("deployment summary is incomplete or unsuccessful")
+    return path, data
+
+
+def finalize_deployment_receipt(app_root: Path, identity: dict[str, object]) -> None:
+    """Record completion only after the workflow has completed all server actions."""
+    summary_path, summary = _deployment_summary(app_root, identity)
+    if summary_path.parent.is_symlink() or summary_path.is_symlink():
+        raise ProvenanceError("deployment evidence path is a symlink")
+    receipt = {**identity, "deployment_id": summary.get("deployment_id"), "status": "complete"}
+    receipt_path = summary_path.parent / "receipt.json"
+    if receipt_path.exists() or receipt_path.is_symlink():
+        raise ProvenanceError("deployment receipt already exists")
+    _atomic_text(receipt_path, json.dumps(receipt, sort_keys=True) + "\n")
+
+
+def verify_deployment_receipt(
+    app_root: Path, identity: dict[str, object], snapshot: dict[str, object]
+) -> None:
+    summary_path, summary = _deployment_summary(app_root, identity)
+    receipt_path = summary_path.parent / "receipt.json"
+    if summary_path.parent.is_symlink() or summary_path.is_symlink() or receipt_path.is_symlink():
+        raise ProvenanceError("deployment evidence path is a symlink")
+    try:
+        receipt = json.loads(receipt_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        raise ProvenanceError("final deployment receipt unavailable") from exc
+    expected = {**identity, "deployment_id": summary.get("deployment_id"), "status": "complete"}
+    if receipt != expected or not isinstance(expected["deployment_id"], str):
+        raise ProvenanceError("deployment receipt does not match the current run")
+    expected_revision = str(identity["target_revision"])
+    errors = _verification_errors(snapshot, expected_revision)
+    if snapshot.get("status") != "OK" or snapshot.get("recorded_revision") != expected_revision:
+        errors.append("active deployment marker is not the expected revision")
+    current = snapshot.get("current")
+    if not isinstance(current, dict) or current.get("target") != str(
+        app_root / "releases" / expected_revision
+    ):
+        errors.append("current release does not match the requested revision")
+    services = snapshot.get("services")
+    for service, key in (
+        ("backend", "backend_digest"),
+        ("worker", "backend_digest"),
+        ("bot", "bot_digest"),
+    ):
+        data = services.get(service) if isinstance(services, dict) else None
+        digest = identity[key]
+        if (
+            not isinstance(data, dict)
+            or not isinstance(data.get("image_ref"), str)
+            or not data["image_ref"].endswith("@" + str(digest))
+            or digest not in data.get("repo_digests", [])
+        ):
+            errors.append(f"{service} digest does not match the verified CI build")
+        if isinstance(data, dict):
+            if data.get("status") != "running":
+                errors.append(f"{service} is not running")
+            if service in ("backend", "worker") and data.get("health") != "healthy":
+                errors.append(f"{service} is not healthy")
+            if service == "bot" and data.get("runtime_markers") != dict.fromkeys(
+                BOT_RUNTIME_MARKERS, True
+            ):
+                errors.append("bot current-run polling markers are incomplete")
+    database = snapshot.get("database")
+    if (
+        not isinstance(database, dict)
+        or not database.get("current_revisions")
+        or (set(database.get("current_revisions", [])) != set(database.get("head_revisions", [])))
+    ):
+        errors.append("database revisions do not exactly match the running image heads")
+    try:
+        processes = _run(["ps", "-eo", "args="])
+    except (OSError, subprocess.SubprocessError) as exc:
+        raise ProvenanceError("cannot inspect running deployment processes") from exc
+    if any(
+        name in line
+        for line in processes.splitlines()
+        for name in (
+            "scripts/deploy_production.sh",
+            "scripts/zero_downtime_deploy.py",
+            "scripts/production_host_cleanup.py",
+        )
+    ):
+        errors.append("a deployment or rollback process is still running")
+    if errors:
+        raise ProvenanceError("; ".join(errors))
+
+
 def _atomic_symlink(link: Path, target: Path) -> None:
     temporary = link.with_name(f".{link.name}.reconcile")
     with contextlib.suppress(FileNotFoundError):
@@ -718,11 +868,21 @@ def reconcile(app_root: Path, expected_revision: str) -> dict[str, object]:
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
     subparsers = parser.add_subparsers(dest="command", required=True)
-    for command in ("snapshot", "verify", "reconcile"):
+    for command in ("snapshot", "verify", "reconcile", "finalize-receipt"):
         subparser = subparsers.add_parser(command)
         subparser.add_argument("--app-root", type=Path, required=True)
         if command != "snapshot":
             subparser.add_argument("--expected-revision", required=True)
+        if command in ("verify", "finalize-receipt"):
+            for name in (
+                "run-id",
+                "run-attempt",
+                "ci-run-id",
+                "ci-run-attempt",
+                "backend-digest",
+                "bot-digest",
+            ):
+                subparser.add_argument("--" + name, required=command == "finalize-receipt")
     return parser
 
 
@@ -736,7 +896,32 @@ def main(argv: Sequence[str] | None = None) -> int:
             errors = _verification_errors(result, args.expected_revision)
             if errors:
                 raise ProvenanceError("; ".join(errors))
+            identity_values = (
+                args.run_id,
+                args.run_attempt,
+                args.ci_run_id,
+                args.ci_run_attempt,
+                args.backend_digest,
+                args.bot_digest,
+            )
+            if any(value is not None for value in identity_values):
+                if not all(value is not None for value in identity_values):
+                    raise ProvenanceError("deployment identity must be complete")
+                identity = _deployment_identity(args.expected_revision, *identity_values)
+                verify_deployment_receipt(args.app_root, identity, result)
             result["status"] = "VERIFIED"
+        elif args.command == "finalize-receipt":
+            identity = _deployment_identity(
+                args.expected_revision,
+                args.run_id,
+                args.run_attempt,
+                args.ci_run_id,
+                args.ci_run_attempt,
+                args.backend_digest,
+                args.bot_digest,
+            )
+            finalize_deployment_receipt(args.app_root, identity)
+            result = {"status": "RECEIPT_WRITTEN"}
         else:
             result = reconcile(args.app_root, args.expected_revision)
         print(json.dumps(result, ensure_ascii=False, sort_keys=True))

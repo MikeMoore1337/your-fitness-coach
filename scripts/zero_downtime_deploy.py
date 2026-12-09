@@ -916,7 +916,13 @@ def _public_smoke(
 
 def _write_evidence(path: Path, evidence: Evidence) -> None:
     evidence.ended_at = time.time()
-    _atomic_json(path, asdict(evidence))
+    payload = asdict(evidence)
+    if os.environ.get("DEPLOY_GITHUB_RUN_ID"):
+        payload["github_run_id"] = os.environ["DEPLOY_GITHUB_RUN_ID"]
+        payload["github_run_attempt"] = os.environ.get("DEPLOY_GITHUB_RUN_ATTEMPT", "")
+        payload["ci_run_id"] = os.environ.get("DEPLOY_CI_RUN_ID", "")
+        payload["ci_run_attempt"] = os.environ.get("DEPLOY_CI_RUN_ATTEMPT", "")
+    _atomic_json(path, payload)
 
 
 @contextlib.contextmanager
@@ -1184,8 +1190,8 @@ def deploy(config: DeployConfig) -> Evidence:
         _atomic_text(config.state_root / "last-successful-revision", config.target_revision + "\n")
         _public_smoke(config, require_progress_report_shell=True)
         print(f"Revision {config.target_revision} is already active; verified idempotent no-op")
-        return Evidence(
-            deployment_id=f"noop-{config.target_revision[:12]}",
+        evidence = Evidence(
+            deployment_id=f"noop-{config.target_revision[:12]}-{uuid.uuid4().hex[:8]}",
             target_revision=config.target_revision,
             previous_revision=state.active_revision,
             active_slot=state.active_slot,
@@ -1194,6 +1200,8 @@ def deploy(config: DeployConfig) -> Evidence:
             ended_at=time.time(),
             verdict="active",
         )
+        _write_evidence(config.state_root / evidence.deployment_id / "summary.json", evidence)
+        return evidence
 
     candidate_slot = "blue" if state.active_slot in {"legacy", "green"} else "green"
     deployment_id = f"{int(time.time())}-{config.target_revision[:12]}-{uuid.uuid4().hex[:8]}"
