@@ -19,7 +19,7 @@ def _bin(path, text):
     path.chmod(0o755)
 
 
-@pytest.mark.parametrize("failure", ["", "deploy", "install", "current", "cleanup"])
+@pytest.mark.parametrize("failure", ["", "deploy", "install", "current", "cleanup", "verify"])
 def test_final_receipt_only_after_all_remote_steps(tmp_path, failure):
     workflow = yaml.safe_load((ROOT / ".github" / "workflows" / "deploy.yml").read_text())
     step = next(
@@ -67,6 +67,9 @@ case "$1" in
 esac
 """,
     )
+    scripts = tmp_path / "scripts"
+    scripts.mkdir()
+    (scripts / "recover_deployment.sh").write_text('#!/bin/sh\ntest "$FAIL_ACTION" != verify\n')
     app = tmp_path / "app"
     app.mkdir()
     (app / ".env").write_text("SYNTHETIC=true\n")
@@ -105,4 +108,4 @@ esac
         ["/bin/bash", "-c", step], cwd=tmp_path, env=env, capture_output=True, text=True
     )
     assert (result.returncode == 0) == (failure == ""), result.stderr
-    assert (tmp_path / "receipt").exists() == (failure == "")
+    assert (tmp_path / "receipt").exists() == (failure in ("", "verify"))
