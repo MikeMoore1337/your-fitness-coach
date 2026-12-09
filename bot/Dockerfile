@@ -9,6 +9,8 @@ COPY --from=ghcr.io/astral-sh/uv:0.11.32@sha256:df4cae8f3a96d175e2e5f992e5975500
 # Install the security update until the pinned base image includes it.
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
+        libc-bin=2.41-12+deb13u6 \
+        libc6=2.41-12+deb13u6 \
         libssl3t64=3.5.10-1~deb13u1 \
         libzstd1=1.5.7+dfsg-1+deb13u1 \
         openssl=3.5.10-1~deb13u1 \
