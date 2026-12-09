@@ -1160,7 +1160,7 @@ jobs:
           echo "oci_revision=$oci_revision" >> "$GITHUB_OUTPUT"
           echo "architecture=$architecture" >> "$GITHUB_OUTPUT"
       - name: Prepare image SBOM output
-        if: matrix.image == 'backend' || matrix.image == 'bot'
+        if: matrix.image == 'backend' || matrix.image == 'bot' || startsWith(matrix.image, 'hermes-')
         shell: bash
         run: mkdir -p ".artifacts/runtime/sbom/${{ matrix.image }}"
       - name: Verify bot runtime image contract
