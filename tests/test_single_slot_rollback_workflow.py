@@ -20,6 +20,7 @@ def _stub(directory: Path, name: str, content: str) -> None:
     path.chmod(0o755)
 
 
+@pytest.mark.parametrize("token", ["synthetic_token", "ghs_123_eyJhbGciOi.test-payload.signature"])
 @pytest.mark.parametrize(
     "execute_status,verify_status,diff_status,dry_run,aggregate,expected,calls",
     [
@@ -33,7 +34,7 @@ def _stub(directory: Path, name: str, content: str) -> None:
     ],
 )
 def test_workflow_rolls_back_once_and_requires_final_receipt(
-    tmp_path, execute_status, verify_status, diff_status, dry_run, aggregate, expected, calls
+    tmp_path, execute_status, verify_status, diff_status, dry_run, aggregate, expected, calls, token
 ):
     bins = tmp_path / "bin"
     bins.mkdir()
@@ -116,7 +117,7 @@ esac
         "GITHUB_RUN_ID": "100",
         "GITHUB_RUN_ATTEMPT": "1",
         "GITHUB_ACTOR": "test-owner",
-        "GH_TOKEN": "synthetic_token",
+        "GH_TOKEN": token,
         "REPOSITORY": "owner/repo",
         "PROD_HOST": "host.example",
         "PROD_USER": "user",
@@ -144,10 +145,40 @@ esac
     assert (tmp_path / "calls").read_text().splitlines() == calls
     if "execute" in calls:
         remote = (tmp_path / "remote").read_text()
+        assert f"\n{token}\n" in remote
         assert remote.count('single-slot-rollback "$ACTIVE"') == 1
         assert "finalize-receipt" in remote
         assert 'scripts/production_provenance.py" verify' not in remote
         subprocess.run(["bash", "-n", str(tmp_path / "remote")], check=True, capture_output=True)
+
+
+@pytest.mark.parametrize(
+    "token", ["", "token\nYFC_TOKEN\necho injected", "$(echo injected)", "token;echo injected"]
+)
+def test_workflow_rejects_token_that_could_inject_remote_shell(tmp_path, token):
+    bins = tmp_path / "bin"
+    bins.mkdir()
+    _stub(bins, "git", 'touch "$CALLS"; exit 0\n')
+    env = {
+        **os.environ,
+        "PATH": str(bins) + os.pathsep + os.environ["PATH"],
+        "ACTIVE_REVISION": ACTIVE,
+        "GITHUB_SHA": ACTIVE,
+        "GITHUB_RUN_ID": "100",
+        "GITHUB_RUN_ATTEMPT": "1",
+        "PROD_PORT": "1337",
+        "GH_TOKEN": token,
+        "CALLS": str(tmp_path / "calls"),
+    }
+    result = subprocess.run(
+        ["bash", str(ROOT / "scripts" / "single_slot_rollback.sh")],
+        cwd=ROOT,
+        env=env,
+        text=True,
+        capture_output=True,
+    )
+    assert result.returncode != 0
+    assert not (tmp_path / "calls").exists()
 
 
 def test_existing_workflow_selects_one_rollback_mode():
