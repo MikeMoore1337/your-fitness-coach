@@ -1117,6 +1117,210 @@ def _patch_single_slot_runtime(tmp_path: Path, monkeypatch) -> dict[str, list]:
     return calls
 
 
+@pytest.fixture
+def manual_rollback(tmp_path, monkeypatch):
+    import shutil
+    from dataclasses import replace
+
+    from scripts import production_provenance as provenance
+
+    app = tmp_path / "app"
+    active = app / "releases" / NEW_SHA
+    prior = app / "releases" / OLD_SHA
+    active.mkdir(parents=True)
+    prior.mkdir(parents=True)
+    config = replace(_config(active), state_root=app / ".artifacts" / "operations" / "deployments")
+    config.state_root.mkdir(parents=True)
+    (config.state_root / "last-successful-revision").write_text(NEW_SHA + "\n")
+    shutil.copyfile(active / ".env", app / ".env")
+    shutil.copyfile(active / ".env", prior / ".env")
+    (app / "current").symlink_to(active)
+    monkeypatch.setenv("DEPLOY_SINGLE_SLOT_CONFIRMED_SHA", NEW_SHA)
+    monkeypatch.setattr(provenance, "inspect_production", lambda root: {})
+    monkeypatch.setattr(
+        provenance, "single_slot_rollback_target", lambda root, active_sha, snapshot: OLD_SHA
+    )
+    calls = []
+    guard = SimpleNamespace(
+        configure=lambda images: None,
+        disarm=lambda: None,
+        check=lambda *args: None,
+        released=lambda: None,
+        last_report={},
+    )
+    monkeypatch.setattr(deploy, "_sequential_connection_budget_preflight", lambda c: guard)
+    monkeypatch.setattr(
+        deploy,
+        "_legacy_image_digest",
+        lambda service, revision: (
+            "registry/bot@sha256:" + ("2" if revision == OLD_SHA else "4") * 64
+            if service == "bot"
+            else "registry/backend@sha256:" + ("1" if revision == OLD_SHA else "3") * 64
+        ),
+    )
+    monkeypatch.setattr(deploy, "_legacy_running_image", lambda service: "image-id")
+    monkeypatch.setattr(deploy, "_image_digest", lambda image, revision: image)
+    monkeypatch.setattr(
+        deploy, "_compose", lambda *a, **k: subprocess.CompletedProcess(a, 0, stdout="", stderr="")
+    )
+    monkeypatch.setattr(deploy, "_public_smoke", lambda *a, **k: calls.append(("smoke",)))
+    monkeypatch.setattr(deploy, "_stop_legacy_services", lambda *a, **k: calls.append(("stop",)))
+    monkeypatch.setattr(
+        deploy,
+        "_start_legacy_backend",
+        lambda env, c: calls.append(("backend", env["BACKEND_IMAGE"])),
+    )
+    monkeypatch.setattr(
+        deploy,
+        "_start_legacy_consumers",
+        lambda env, *a, **k: (
+            deploy.ConsumerLease("worker", "id1", "now", ()),
+            deploy.ConsumerLease("bot", "id2", "now", ()),
+        ),
+    )
+    monkeypatch.setattr(deploy, "_lease_is_current_and_healthy", lambda lease: True)
+
+    def run(args, **kwargs):
+        calls.append(tuple(args))
+        if args[0] == "install":
+            shutil.copyfile(args[-2], args[-1])
+        return subprocess.CompletedProcess(args, 0, stdout="", stderr="")
+
+    monkeypatch.setattr(deploy, "_run", run)
+    return config, app, calls
+
+
+def test_manual_single_slot_rollback_preserves_data_and_confirms_services(manual_rollback):
+    config, app, calls = manual_rollback
+    backend = "registry/backend@sha256:" + "1" * 64
+    bot = "registry/bot@sha256:" + "2" * 64
+    evidence = deploy.single_slot_manual_rollback(
+        config, target_backend=backend, target_bot=bot, expected_previous=OLD_SHA
+    )
+    assert evidence.verdict == "active"
+    assert (app / "current").resolve() == app / "releases" / OLD_SHA
+    assert (config.state_root / "last-successful-revision").read_text().strip() == OLD_SHA
+    assert not (config.state_root / "state.json").exists()
+    assert ("backend", backend) in calls and ("stop",) in calls
+    assert any("db_maintenance.py" in str(call) and "backup" in call for call in calls)
+    assert not any(
+        any(word in str(call) for word in ("downgrade", "restore", "volume", "prune"))
+        for call in calls
+    )
+    assert (app / ".env").read_bytes() == (app / "releases" / OLD_SHA / ".env").read_bytes()
+
+
+@pytest.mark.parametrize(
+    "case",
+    ["target_changed", "mutable_image", "digest_mismatch", "active_env_changed", "plan_changed"],
+)
+def test_manual_single_slot_rollback_fails_before_stopping(manual_rollback, monkeypatch, case):
+    from scripts import production_provenance as provenance
+
+    config, app, calls = manual_rollback
+    backend = "registry/backend@sha256:" + "1" * 64
+    bot = "registry/bot@sha256:" + "2" * 64
+    expected = OLD_SHA
+    if case == "target_changed":
+        expected = "c" * 40
+    elif case == "mutable_image":
+        bot = "registry/bot:latest"
+    elif case == "digest_mismatch":
+        monkeypatch.setattr(
+            deploy, "_image_digest", lambda image, revision: "registry/x@sha256:" + "9" * 64
+        )
+    elif case == "active_env_changed":
+        (app / ".env").write_text("different")
+    else:
+        values = iter([OLD_SHA, "c" * 40])
+        monkeypatch.setattr(provenance, "single_slot_rollback_target", lambda *a: next(values))
+    with pytest.raises(deploy.DeploymentError):
+        deploy.single_slot_manual_rollback(
+            config, target_backend=backend, target_bot=bot, expected_previous=expected
+        )
+    assert ("stop",) not in calls
+    assert (app / "current").resolve() == app / "releases" / NEW_SHA
+
+
+def test_manual_single_slot_rollback_restores_active_runtime_on_start_failure(
+    manual_rollback, monkeypatch
+):
+    config, app, calls = manual_rollback
+
+    def backend(env, value):
+        calls.append(("backend", env["BACKEND_IMAGE"]))
+        if env["BACKEND_IMAGE"].endswith("1" * 64):
+            raise deploy.DeploymentError("candidate failed")
+
+    monkeypatch.setattr(deploy, "_start_legacy_backend", backend)
+    with pytest.raises(deploy.DeploymentError, match="candidate failed"):
+        deploy.single_slot_manual_rollback(
+            config,
+            target_backend="registry/backend@sha256:" + "1" * 64,
+            target_bot="registry/bot@sha256:" + "2" * 64,
+            expected_previous=OLD_SHA,
+        )
+    assert ("backend", "registry/backend@sha256:" + "3" * 64) in calls
+    assert (app / "current").resolve() == app / "releases" / NEW_SHA
+    assert (config.state_root / "last-successful-revision").read_text().strip() == NEW_SHA
+
+
+def test_manual_single_slot_rollback_restores_metadata_after_partial_write(
+    manual_rollback, monkeypatch
+):
+    config, app, calls = manual_rollback
+    before = {
+        path: path.read_bytes()
+        for path in (config.root / ".env", app / ".env", app / "releases" / OLD_SHA / ".env")
+    }
+    original_run = deploy._run
+    installs = 0
+
+    def fail_second_install(args, **kwargs):
+        nonlocal installs
+        if args[0] == "install":
+            installs += 1
+            if installs == 2:
+                raise subprocess.CalledProcessError(1, args)
+        return original_run(args, **kwargs)
+
+    monkeypatch.setattr(deploy, "_run", fail_second_install)
+    with pytest.raises(subprocess.CalledProcessError):
+        deploy.single_slot_manual_rollback(
+            config,
+            target_backend="registry/backend@sha256:" + "1" * 64,
+            target_bot="registry/bot@sha256:" + "2" * 64,
+            expected_previous=OLD_SHA,
+        )
+    assert {path: path.read_bytes() for path in before} == before
+    assert (app / "current").resolve() == config.root
+    assert (config.state_root / "last-successful-revision").read_text().strip() == NEW_SHA
+    assert ("backend", "registry/backend@sha256:" + "3" * 64) in calls
+
+
+def test_manual_single_slot_rollback_rejects_runtime_digest_drift(manual_rollback, monkeypatch):
+    config, app, calls = manual_rollback
+    monkeypatch.setattr(
+        deploy,
+        "_legacy_image_digest",
+        lambda service, revision: (
+            "registry/bot@sha256:" + "4" * 64
+            if service == "bot"
+            else "registry/backend@sha256:" + "3" * 64
+        ),
+    )
+    with pytest.raises(deploy.DeploymentError, match="runtime image digest mismatch"):
+        deploy.single_slot_manual_rollback(
+            config,
+            target_backend="registry/backend@sha256:" + "1" * 64,
+            target_bot="registry/bot@sha256:" + "2" * 64,
+            expected_previous=OLD_SHA,
+        )
+    assert (app / "current").resolve() == config.root
+    assert (config.state_root / "last-successful-revision").read_text().strip() == NEW_SHA
+    assert ("backend", "registry/backend@sha256:" + "3" * 64) in calls
+
+
 def test_single_slot_rollout_requires_exact_one_shot_confirmation(
     tmp_path: Path, monkeypatch
 ) -> None:

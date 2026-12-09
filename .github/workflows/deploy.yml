@@ -9,13 +9,13 @@ on:
   workflow_dispatch:
     inputs:
       operation:
-        description: Deploy, repair, verify, reconcile metadata, or roll back production
+        description: Deploy, repair, verify, reconcile, check rollback readiness, or roll back production
         required: true
         default: deploy
         type: choice
-        options: [deploy, repair, verify, reconcile, rollback]
+        options: [deploy, repair, verify, reconcile, rollback, verify-rollback]
       revision:
-        description: Expected production SHA for verify; exact tested SHA for deploy/repair/reconcile; active SHA for rollback
+        description: Expected production SHA for verify; tested SHA for deploy/repair/reconcile; active SHA for rollback or verify-rollback
         required: true
         type: string
       ci_run_id:
@@ -44,7 +44,7 @@ jobs:
       github.event.workflow_run.head_branch == 'master') ||
       (github.event_name == 'workflow_dispatch' &&
       inputs.revision != '' && inputs.reason != '' &&
-      (inputs.operation == 'rollback' || inputs.operation == 'verify' || inputs.ci_run_id != ''))
+      (inputs.operation == 'rollback' || inputs.operation == 'verify-rollback' || inputs.operation == 'verify' || inputs.ci_run_id != ''))
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -99,9 +99,9 @@ jobs:
         run: |
           set -Eeuo pipefail
           echo "operation=$DEPLOY_OPERATION" >> "$GITHUB_OUTPUT"
-          if [ "$DEPLOY_OPERATION" = rollback ]; then
+          if [ "$DEPLOY_OPERATION" = rollback ] || [ "$DEPLOY_OPERATION" = verify-rollback ]; then
             echo "deploy=false" >> "$GITHUB_OUTPUT"
-            echo "reason=owner-authorized rollback of the active production revision" >> "$GITHUB_OUTPUT"
+            echo "reason=owner-authorized rollback or read-only readiness check" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           current_master="$(gh api "repos/$REPOSITORY/git/ref/heads/master" --jq '.object.sha')"
@@ -966,11 +966,13 @@ jobs:
   rollback:
     name: Roll back known production release
     needs: authorize
-    if: needs.authorize.outputs.operation == 'rollback'
+    if: needs.authorize.outputs.operation == 'rollback' || needs.authorize.outputs.operation == 'verify-rollback'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
       contents: read
+      actions: read
+      packages: read
     environment: production
     env:
       ACTIVE_REVISION: ${{ github.event_name == 'workflow_dispatch' && inputs.revision || '' }}
@@ -981,6 +983,13 @@ jobs:
       PROD_URL: https://app.your-fitness-coach.ru
       PROD_PUBLIC_URL: https://your-fitness-coach.ru
     steps:
+      - name: Check out current rollback tooling
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
       - name: Configure production SSH access
         env:
           PROD_SSH_KEY: ${{ secrets.PROD_SSH_KEY }}
@@ -995,7 +1004,34 @@ jobs:
           printf '%s\n' "$PROD_SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
           chmod 600 ~/.ssh/known_hosts
 
+      - name: Determine rollback mode
+        id: rollback-mode
+        run: |
+          set -Eeuo pipefail
+          [[ "$ACTIVE_REVISION" =~ ^[0-9a-f]{40}$ ]]
+          mode="$(ssh -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+            -o ConnectTimeout=10 -o ConnectionAttempts=1 -p "$PROD_PORT" \
+            "$PROD_USER@$PROD_HOST" \
+            "if test -e '$PROD_PATH/.artifacts/operations/deployments/state.json' || test -L '$PROD_PATH/.artifacts/operations/deployments/state.json'; then echo slots; else echo single; fi")"
+          [[ "$mode" == slots || "$mode" == single ]]
+          echo "mode=$mode" >> "$GITHUB_OUTPUT"
+
+      - name: Verify or roll back single-slot release
+        if: steps.rollback-mode.outputs.mode == 'single'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          ROLLBACK_DRY_RUN: ${{ inputs.operation == 'verify-rollback' && 'true' || 'false' }}
+        run: bash scripts/single_slot_rollback.sh
+
+      - name: Reject unsupported slot readiness check
+        if: steps.rollback-mode.outputs.mode == 'slots' && inputs.operation == 'verify-rollback'
+        run: |
+          echo 'Read-only readiness check supports single-slot mode only' >&2
+          exit 1
+
       - name: Roll back and run production smoke
+        if: steps.rollback-mode.outputs.mode == 'slots' && inputs.operation == 'rollback'
         run: |
           set -Eeuo pipefail
           ssh \

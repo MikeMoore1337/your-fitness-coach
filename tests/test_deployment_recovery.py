@@ -201,6 +201,133 @@ def test_running_rollout_blocks_recovery(successful, monkeypatch, process):
         provenance.verify_deployment_receipt(root, IDENTITY, snapshot)
 
 
+def test_receipt_check_excludes_only_its_own_process(successful, monkeypatch):
+    root, _, _, snapshot = successful
+    provenance.finalize_deployment_receipt(root, IDENTITY)
+    monkeypatch.setattr(
+        provenance,
+        "_run",
+        lambda command: f"{provenance.os.getpid()} python scripts/zero_downtime_deploy.py rollback",
+    )
+    provenance.verify_deployment_receipt(root, IDENTITY, snapshot)
+    monkeypatch.setattr(
+        provenance,
+        "_run",
+        lambda command: (
+            f"{provenance.os.getpid() + 1} python scripts/zero_downtime_deploy.py rollback"
+        ),
+    )
+    with pytest.raises(provenance.ProvenanceError, match="still running"):
+        provenance.verify_deployment_receipt(root, IDENTITY, snapshot)
+
+
+@pytest.fixture
+def single_slot_history(successful):
+    root, evidence, summary, snapshot = successful
+    summary["started_at"] = 120.0
+    (evidence / "summary.json").write_text(json.dumps(summary))
+    provenance.finalize_deployment_receipt(root, IDENTITY)
+    previous = root / ".artifacts" / "operations" / "deployments" / "previous"
+    previous.mkdir()
+    old = {
+        "deployment_id": "previous",
+        "target_revision": "d" * 40,
+        "verdict": "active",
+        "ended_at": 100.0,
+        "stages": [
+            {"name": name, "status": "passed"}
+            for name in (
+                "pull_and_verify",
+                "backup",
+                "migration",
+                "application_start",
+                "verification",
+            )
+        ],
+    }
+    (previous / "summary.json").write_text(json.dumps(old))
+    release = root / "releases" / ("d" * 40)
+    release.mkdir(parents=True)
+    (release / ".deployment-sha").write_text("d" * 40)
+    for revision in (SHA, "d" * 40):
+        versions = root / "releases" / revision / "backend" / "alembic" / "versions"
+        versions.mkdir(parents=True)
+        (versions / "001.py").write_text("revision = 'head'\n")
+        (root / "releases" / revision / "docker-compose.yml").write_text("services: {}\n")
+    return root, evidence, previous, old, snapshot
+
+
+def test_single_slot_rollback_selects_verified_previous_success(single_slot_history):
+    root, _, _, _, snapshot = single_slot_history
+    assert provenance.single_slot_rollback_target(root, SHA, snapshot) == "d" * 40
+
+
+def test_single_slot_rollback_ignores_legacy_summary_without_receipt(single_slot_history):
+    root, active, _, _, snapshot = single_slot_history
+    stale = active.parent / "stale"
+    stale.mkdir()
+    (stale / "summary.json").write_text(json.dumps({"target_revision": SHA}))
+    assert provenance.single_slot_rollback_target(root, SHA, snapshot) == "d" * 40
+
+
+@pytest.mark.parametrize(
+    "case",
+    [
+        "receipt_missing",
+        "receipt_stale",
+        "previous_missing",
+        "previous_failed",
+        "previous_incomplete",
+        "previous_after_active",
+        "previous_ambiguous",
+        "marker_mismatch",
+        "runtime_mismatch",
+        "state_present",
+        "schema_changed",
+        "state_symlink",
+        "compose_changed",
+    ],
+)
+def test_single_slot_rollback_rejects_unproven_history(single_slot_history, case):
+    root, active, previous, old, snapshot = single_slot_history
+    if case == "receipt_missing":
+        (active / "receipt.json").unlink()
+    elif case == "receipt_stale":
+        receipt = json.loads((active / "receipt.json").read_text())
+        receipt["backend_digest"] = BOT
+        (active / "receipt.json").write_text(json.dumps(receipt))
+    elif case == "previous_missing":
+        (previous / "summary.json").unlink()
+    elif case == "previous_failed":
+        old["verdict"] = "rolled back"
+    elif case == "previous_incomplete":
+        old["stages"] = old["stages"][:-1]
+    elif case == "previous_after_active":
+        old["ended_at"] = 121.0
+    elif case == "previous_ambiguous":
+        duplicate = previous.parent / "duplicate"
+        duplicate.mkdir()
+        (duplicate / "summary.json").write_text(json.dumps({**old, "deployment_id": "duplicate"}))
+    elif case == "marker_mismatch":
+        (root / "releases" / ("d" * 40) / ".deployment-sha").write_text("e" * 40)
+    elif case == "runtime_mismatch":
+        snapshot["services"]["worker"]["health"] = "unhealthy"
+    elif case == "state_present":
+        (previous.parent / "state.json").write_text("{}")
+    elif case == "schema_changed":
+        (root / "releases" / SHA / "backend" / "alembic" / "versions" / "001.py").write_text(
+            "changed"
+        )
+    elif case == "state_symlink":
+        (previous.parent / "state.json").symlink_to(previous.parent / "missing")
+    elif case == "compose_changed":
+        (root / "releases" / SHA / "docker-compose.yml").write_text("changed")
+    if case in {"previous_failed", "previous_incomplete", "previous_after_active"}:
+        (previous / "summary.json").write_text(json.dumps(old))
+    with pytest.raises(provenance.ProvenanceError):
+        provenance.single_slot_rollback_target(root, SHA, snapshot)
+
+
 def test_summary_gets_run_identity_only_when_supplied(tmp_path, monkeypatch):
     evidence = deploy.Evidence("x", SHA, "d" * 40, "legacy", "legacy", 1.0, verdict="active")
     monkeypatch.setenv("DEPLOY_GITHUB_RUN_ID", "100")

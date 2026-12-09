@@ -186,7 +186,7 @@ def test_manual_rollback_uses_native_actions_and_existing_production_safety() ->
     deploy = _sources()["deploy"]
 
     assert "operation:" in deploy
-    assert "options: [deploy, repair, verify, reconcile, rollback]" in deploy
+    assert "options: [deploy, repair, verify, reconcile, rollback, verify-rollback]" in deploy
     assert "rollback:" in deploy
     assert "owner-authorized rollback" in deploy
     assert (
