@@ -407,6 +407,9 @@ jobs:
           set -e
           cat "$RUNNER_TEMP/deploy-ssh-error" >&2
           if [ "$ssh_status" -eq 0 ]; then
+            # A successful SSH exit alone does not establish that the running
+            # immutable digests match the CI evidence recorded in the receipt.
+            bash scripts/recover_deployment.sh
             exit 0
           fi
           echo "Deployment SSH returned status $ssh_status" >&2

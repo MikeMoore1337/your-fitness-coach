@@ -15,11 +15,18 @@ def _workflow():
 
 
 @pytest.mark.parametrize(
-    "ssh_status,host_error,recovery_calls,expected",
-    [(0, "", 0, 0), (1, "", 0, 1), (255, "", 1, 0), (255, "Host key verification failed", 0, 1)],
+    "ssh_status,host_error,recovery_calls,expected,verify_status",
+    [
+        (0, "", 1, 0, 0),
+        (0, "", 1, 1, 1),
+        (1, "", 0, 1, 0),
+        (255, "", 1, 0, 0),
+        (255, "", 1, 1, 1),
+        (255, "Host key verification failed", 0, 1, 0),
+    ],
 )
 def test_deploy_step_never_retries_mutation(
-    tmp_path, ssh_status, host_error, recovery_calls, expected
+    tmp_path, ssh_status, host_error, recovery_calls, expected, verify_status
 ):
     deploy = _workflow()["jobs"]["deploy"]
     step = next(
@@ -38,11 +45,14 @@ def test_deploy_step_never_retries_mutation(
     ssh.chmod(0o755)
     scripts = tmp_path / "scripts"
     scripts.mkdir()
-    (scripts / "recover_deployment.sh").write_text('#!/bin/sh\necho call >> "$RECOVERY_CALLS"\n')
+    (scripts / "recover_deployment.sh").write_text(
+        '#!/bin/sh\necho call >> "$RECOVERY_CALLS"\nexit "$VERIFY_STATUS"\n'
+    )
     env = {
         **os.environ,
         "PATH": str(bins) + os.pathsep + os.environ["PATH"],
         "SSH_STATUS": str(ssh_status),
+        "VERIFY_STATUS": str(verify_status),
         "HOST_ERROR": host_error,
         "DEPLOY_CALLS": str(tmp_path / "deploy_calls"),
         "RECOVERY_CALLS": str(tmp_path / "recovery_calls"),
