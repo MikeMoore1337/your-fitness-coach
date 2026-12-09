@@ -1900,6 +1900,197 @@ def single_slot_deploy(config: DeployConfig) -> Evidence:
         _write_evidence(evidence_path, evidence)
 
 
+def single_slot_manual_rollback(
+    config: DeployConfig, *, target_backend: str, target_bot: str, expected_previous: str
+) -> Evidence:
+    """Restore the verified predecessor without altering PostgreSQL schema or volumes."""
+    try:
+        from scripts import production_provenance as provenance
+    except ModuleNotFoundError:
+        import production_provenance as provenance
+
+    app_root = config.root.parent.parent
+    if config.state_root != app_root / ".artifacts" / "operations" / "deployments":
+        raise DeploymentError(
+            "single-slot rollback requires the production deployment evidence root"
+        )
+    if config.root != app_root / "releases" / config.target_revision:
+        raise DeploymentError("single-slot rollback requires the active immutable release")
+    if not _IMMUTABLE_IMAGE_REF.fullmatch(target_backend) or not _IMMUTABLE_IMAGE_REF.fullmatch(
+        target_bot
+    ):
+        raise DeploymentError("single-slot rollback requires immutable target images")
+    if os.environ.get("DEPLOY_SINGLE_SLOT_CONFIRMED_SHA") != config.target_revision:
+        raise DeploymentError(
+            "single-slot rollback requires the exact active revision confirmation"
+        )
+    for env_path in (config.root / ".env", app_root / ".env"):
+        if env_path.is_symlink() or not env_path.is_file():
+            raise DeploymentError("rollback requires regular active environment files")
+    if (config.root / ".env").read_bytes() != (app_root / ".env").read_bytes():
+        raise DeploymentError("active environment files differ")
+    try:
+        snapshot = provenance.inspect_production(app_root)
+        target = provenance.single_slot_rollback_target(app_root, config.target_revision, snapshot)
+    except provenance.ProvenanceError as exc:
+        raise DeploymentError(str(exc)) from exc
+    if target != expected_previous:
+        raise DeploymentError("rollback target changed since the CI evidence was verified")
+    target_env_file = app_root / "releases" / target / ".env"
+    if target_env_file.is_symlink() or not target_env_file.is_file():
+        raise DeploymentError("previous release environment is unavailable or unsafe")
+
+    env_paths = (config.root / ".env", app_root / ".env", target_env_file)
+    original_envs = [(path, path.read_bytes(), path.stat().st_mode & 0o777) for path in env_paths]
+
+    def restore_env(path: Path, contents: bytes, mode: int) -> None:
+        temporary_name = None
+        try:
+            with tempfile.NamedTemporaryFile(
+                dir=path.parent, prefix=f".{path.name}.", delete=False
+            ) as temporary:
+                temporary.write(contents)
+                temporary.flush()
+                os.fsync(temporary.fileno())
+                temporary_name = temporary.name
+            os.chmod(temporary_name, mode)
+            os.replace(temporary_name, path)
+        finally:
+            if temporary_name is not None:
+                Path(temporary_name).unlink(missing_ok=True)
+
+    deployment_id = f"single-slot-rollback-{int(time.time())}-{target[:12]}-{uuid.uuid4().hex[:8]}"
+    evidence = Evidence(
+        deployment_id, target, config.target_revision, "legacy", "legacy", time.time()
+    )
+    evidence_path = config.state_root / deployment_id / "summary.json"
+    stopped = False
+    committed = False
+    metadata_touched = False
+    old_backend = old_bot = ""
+    safety: SequentialSafety | None = None
+    try:
+        with _stage(evidence, "connection_budget_preflight"):
+            safety = _sequential_connection_budget_preflight(config)
+        with _stage(evidence, "active_provenance"):
+            old_backend = _legacy_image_digest("backend", config.target_revision)
+            old_bot = _legacy_image_digest("bot", config.target_revision)
+            if _legacy_image_digest("worker", config.target_revision) != old_backend:
+                raise DeploymentError("backend and worker active image digests differ")
+            _legacy_running_image("edge")
+            _public_smoke(config)
+        with _stage(evidence, "pull_and_verify"):
+            _run(["docker", "pull", target_backend])
+            _run(["docker", "pull", target_bot])
+            if _image_digest(target_backend, target) != target_backend:
+                raise DeploymentError("rollback backend digest mismatch")
+            if _image_digest(target_bot, target) != target_bot:
+                raise DeploymentError("rollback bot digest mismatch")
+            checked_env = _legacy_environment(backend_image=target_backend, bot_image=target_bot)
+            _compose("config", "--quiet", env=checked_env)
+        if safety is None:
+            raise DeploymentError("maintenance safety observer missing")
+        safety.configure((old_backend, target_backend))
+        safety.disarm()
+        safety.check(frozenset({"backend", "worker", "bot"}))
+        with _stage(evidence, "backup"):
+            _run([sys.executable, "scripts/db_maintenance.py", "backup"])
+        with _stage(evidence, "rollback_preflight"):
+            try:
+                snapshot = provenance.inspect_production(app_root)
+                latest_target = provenance.single_slot_rollback_target(
+                    app_root, config.target_revision, snapshot
+                )
+            except provenance.ProvenanceError as exc:
+                raise DeploymentError(str(exc)) from exc
+            if latest_target != target:
+                raise DeploymentError("rollback evidence changed before stopping services")
+            if any(
+                path.is_symlink() or path.read_bytes() != contents
+                for path, contents, _ in original_envs
+            ):
+                raise DeploymentError("environment changed before stopping services")
+            safety.check(frozenset({"backend", "worker", "bot"}))
+        target_env = _legacy_environment(backend_image=target_backend, bot_image=target_bot)
+        target_env["YFC_CONSUMER_RESTART_POLICY"] = "no"
+        with _stage(evidence, "maintenance_stop"):
+            stopped = True
+            _stop_legacy_services(config)
+            safety.released()
+        with _stage(evidence, "application_start"):
+            _start_legacy_backend(target_env, config)
+            _public_smoke(config, require_progress_report_shell=True)
+            leases = _start_legacy_consumers(
+                target_env, evidence, config, require_markers=True, safety=safety
+            )
+        with _stage(evidence, "verification"):
+            safety.check(frozenset({"backend", "worker", "bot"}))
+            if any(not _lease_is_current_and_healthy(lease) for lease in leases):
+                raise DeploymentError("rollback consumer ownership was lost")
+            if (
+                _legacy_image_digest("backend", target) != target_backend
+                or _legacy_image_digest("worker", target) != target_backend
+                or _legacy_image_digest("bot", target) != target_bot
+            ):
+                raise DeploymentError("rollback runtime image digest mismatch")
+            _public_smoke(config, require_progress_report_shell=True)
+            metadata_touched = True
+            _persist_application_image_refs(
+                config.root / ".env", backend_image=target_backend, bot_image=target_bot
+            )
+            _run(["install", "-m", "600", str(config.root / ".env"), str(app_root / ".env")])
+            _run(
+                [
+                    "install",
+                    "-m",
+                    "600",
+                    str(config.root / ".env"),
+                    str(app_root / "releases" / target / ".env"),
+                ]
+            )
+            provenance._atomic_symlink(app_root / "current", app_root / "releases" / target)
+            _atomic_text(config.state_root / "last-successful-revision", target + "\n")
+            committed = True
+        evidence.verdict = "active"
+        return evidence
+    except BaseException:
+        if stopped and not committed and safety is not None and old_backend and old_bot:
+            try:
+                if metadata_touched:
+                    for env_path, contents, mode in original_envs:
+                        restore_env(env_path, contents, mode)
+                    provenance._atomic_symlink(app_root / "current", config.root)
+                    _atomic_text(
+                        config.state_root / "last-successful-revision",
+                        config.target_revision + "\n",
+                    )
+                _stop_legacy_services(config, require_running=False)
+                safety.released()
+                old_env = _legacy_environment(backend_image=old_backend, bot_image=old_bot)
+                old_env["YFC_CONSUMER_RESTART_POLICY"] = "no"
+                _start_legacy_backend(old_env, config)
+                _start_legacy_consumers(
+                    old_env, evidence, config, require_markers=True, safety=safety
+                )
+                safety.check(frozenset({"backend", "worker", "bot"}))
+                if (
+                    _legacy_image_digest("backend", config.target_revision) != old_backend
+                    or _legacy_image_digest("worker", config.target_revision) != old_backend
+                    or _legacy_image_digest("bot", config.target_revision) != old_bot
+                ):
+                    raise DeploymentError("active runtime restoration digest mismatch")
+                _public_smoke(config)
+                evidence.verdict = "restored active runtime after failed rollback"
+            except BaseException as restore_error:
+                evidence.verdict = "manual intervention required"
+                raise DeploymentError(
+                    "rollback failed and active runtime restoration was incomplete"
+                ) from restore_error
+        raise
+    finally:
+        _write_evidence(evidence_path, evidence)
+
+
 def _config(args: argparse.Namespace) -> DeployConfig:
     root = Path.cwd().resolve()
     polling_value = _deployment_setting("BOT_POLLING_ENABLED", "true").strip().lower()
@@ -1937,6 +2128,7 @@ def main() -> int:
         "bootstrap",
         "rollback",
         "single-slot",
+        "single-slot-rollback",
         "capacity-check",
         "capacity-check-single-slot",
     ):
@@ -1957,6 +2149,14 @@ def main() -> int:
             bootstrap_state(config)
         elif args.command == "rollback":
             rollback(config)
+        elif args.command == "single-slot-rollback":
+            evidence = single_slot_manual_rollback(
+                config,
+                target_backend=os.environ["ROLLBACK_BACKEND_IMAGE"],
+                target_bot=os.environ["ROLLBACK_BOT_IMAGE"],
+                expected_previous=os.environ["ROLLBACK_PREVIOUS_REVISION"],
+            )
+            print(f"Rollback verdict: {evidence.verdict}; revision={evidence.target_revision}")
         elif args.command == "single-slot":
             evidence = single_slot_deploy(config)
             print(
