@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="650" height="440" viewBox="0 0 650 440">
+<rect width="100%" height="100%" fill="white"/><g fill="#17202a" font-family="Arial" font-size="13">
+<text x="325.0" y="24" text-anchor="middle" font-size="16">Measured vs YFC</text>
+<path d="M 70 45 V 380 H 625" stroke="#34495e" fill="none"/>
+<text x="70.0" y="399" text-anchor="middle">745</text>
+<text x="62" y="384.0" text-anchor="end">702</text>
+<text x="181.0" y="399" text-anchor="middle">1059</text>
+<text x="62" y="317.0" text-anchor="end">1033</text>
+<text x="292.0" y="399" text-anchor="middle">1373</text>
+<text x="62" y="250.0" text-anchor="end">1364</text>
+<text x="403.0" y="399" text-anchor="middle">1687</text>
+<text x="62" y="183.0" text-anchor="end">1696</text>
+<text x="514.0" y="399" text-anchor="middle">2001</text>
+<text x="62" y="116.0" text-anchor="end">2027</text>
+<text x="625.0" y="399" text-anchor="middle">2315</text>
+<text x="62" y="49.0" text-anchor="end">2358</text>
+<path d="M 70.0 371.3 L 625.0 53.7" stroke="#777" stroke-dasharray="5,4"/>
+<circle cx="473.6" cy="194.3" r="3" fill="#2563a6" fill-opacity=".7"/>
+<circle cx="407.9" cy="226.7" r="3" fill="#2563a6" fill-opacity=".7"/>
+<circle cx="269.4" cy="251.5" r="3" fill="#2563a6" fill-opacity=".7"/>
+<circle cx="480.7" cy="164.0" r="3" fill="#2563a6" fill-opacity=".7"/>
+<circle cx="573.6" cy="124.1" r="3" fill="#2563a6" fill-opacity=".7"/>
+<circle cx="453.9" cy="118.3" r="3" fill="#2563a6" fill-opacity=".7"/>
+<circle cx="566.6" cy="177.7" r="3" fill="#2563a6" fill-opacity=".7"/>
+<circle cx="281.1" cy="215.5" r="3" fill="#2563a6" fill-opacity=".7"/>
+<circle cx="345.0" cy="153.2" r="3" fill="#2563a6" fill-opacity=".7"/>
+<circle cx="376.5" cy="137.1" r="3" fill="#2563a6" fill-opacity=".7"/>
+<circle cx="329.8" cy="177.1" r="3" fill="#2563a6" fill-opacity=".7"/>
+<circle cx="310.8" cy="136.5" r="3" fill="#2563a6" fill-opacity=".7"/>
+<circle cx="468.7" cy="190.9" r="3" fill="#2563a6" fill-opacity=".7"/>
+<circle cx="363.4" cy="215.7" r="3" fill="#2563a6" fill-opacity=".7"/>
+<circle cx="405.8" cy="269.1" r="3" fill="#2563a6" fill-opacity=".7"/>
+<circle cx="435.8" cy="120.9" r="3" fill="#2563a6" fill-opacity=".7"/>
+<circle cx="415.0" cy="155.9" r="3" fill="#2563a6" fill-opacity=".7"/>
+<circle cx="346.1" cy="267.9" r="3" fill="#2563a6" fill-opacity=".7"/>
+<circle cx="273.3" cy="285.7" r="3" fill="#2563a6" fill-opacity=".7"/>
+<circle cx="584.9" cy="91.2" r="3" fill="#2563a6" fill-opacity=".7"/>
+<circle cx="488.1" cy="230.7" r="3" fill="#2563a6" fill-opacity=".7"/>
+<circle cx="277.2" cy="269.7" r="3" fill="#2563a6" fill-opacity=".7"/>
+<circle cx="420.3" cy="207.6" r="3" fill="#2563a6" fill-opacity=".7"/>
+<circle cx="332.0" cy="190.3" r="3" fill="#2563a6" fill-opacity=".7"/>
+<circle cx="599.8" cy="159.7" r="3" fill="#2563a6" fill-opacity=".7"/>
+<circle cx="221.4" cy="220.2" r="3" fill="#2563a6" fill-opacity=".7"/>
+<circle cx="515.0" cy="134.4" r="3" fill="#2563a6" fill-opacity=".7"/>
+<circle cx="593.8" cy="193.1" r="3" fill="#2563a6" fill-opacity=".7"/>
+<circle cx="170.5" cy="240.0" r="3" fill="#2563a6" fill-opacity=".7"/>
+<circle cx="493.8" cy="161.3" r="3" fill="#2563a6" fill-opacity=".7"/>
+<circle cx="452.8" cy="181.8" r="3" fill="#2563a6" fill-opacity=".7"/>
+<circle cx="502.6" cy="139.5" r="3" fill="#2563a6" fill-opacity=".7"/>
+<circle cx="465.5" cy="178.1" r="3" fill="#2563a6" fill-opacity=".7"/>
+<circle cx="95.2" cy="287.5" r="3" fill="#2563a6" fill-opacity=".7"/>
+<circle cx="347.1" cy="263.5" r="3" fill="#2563a6" fill-opacity=".7"/>
+<circle cx="568.3" cy="168.8" r="3" fill="#2563a6" fill-opacity=".7"/>
+<circle cx="263.4" cy="279.4" r="3" fill="#2563a6" fill-opacity=".7"/>
+<circle cx="503.3" cy="181.2" r="3" fill="#2563a6" fill-opacity=".7"/>
+<circle cx="362.7" cy="238.0" r="3" fill="#2563a6" fill-opacity=".7"/>
+<circle cx="343.3" cy="284.9" r="3" fill="#2563a6" fill-opacity=".7"/>
+<circle cx="262.0" cy="290.0" r="3" fill="#2563a6" fill-opacity=".7"/>
+<circle cx="345.7" cy="201.8" r="3" fill="#2563a6" fill-opacity=".7"/>
+<circle cx="297.3" cy="276.0" r="3" fill="#2563a6" fill-opacity=".7"/>
+<circle cx="498.4" cy="225.2" r="3" fill="#2563a6" fill-opacity=".7"/>
+<circle cx="431.6" cy="269.3" r="3" fill="#2563a6" fill-opacity=".7"/>
+<circle cx="161.7" cy="277.0" r="3" fill="#2563a6" fill-opacity=".7"/>
+<circle cx="328.8" cy="249.5" r="3" fill="#2563a6" fill-opacity=".7"/>
+<circle cx="190.3" cy="248.1" r="3" fill="#2563a6" fill-opacity=".7"/>
+<text x="325.0" y="431" text-anchor="middle">Measured RMR (kcal/day)</text>
+<text transform="translate(17 220.0) rotate(-90)" text-anchor="middle">YFC (kcal/day)</text></g></svg>
