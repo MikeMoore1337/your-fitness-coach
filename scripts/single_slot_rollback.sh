@@ -8,7 +8,7 @@ set -Eeuo pipefail
 [[ "$GITHUB_RUN_ID" =~ ^[1-9][0-9]*$ ]]
 [[ "$GITHUB_RUN_ATTEMPT" =~ ^[1-9][0-9]*$ ]]
 [[ "$PROD_PORT" =~ ^[1-9][0-9]*$ ]]
-[[ "$GH_TOKEN" =~ ^[A-Za-z0-9_]+$ ]]
+[[ "$GH_TOKEN" =~ ^[A-Za-z0-9_.-]+$ && "$GH_TOKEN" != YFC_TOKEN ]]
 [[ "$GITHUB_ACTOR" =~ ^[A-Za-z0-9-]+$ ]]
 [[ "$REPOSITORY" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]]
 [[ "$PROD_PATH" =~ ^/[A-Za-z0-9_./-]+$ ]]

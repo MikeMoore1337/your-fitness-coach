@@ -21,19 +21,32 @@ def _stub(directory: Path, name: str, content: str) -> None:
 
 
 @pytest.mark.parametrize(
-    "execute_status,verify_status,diff_status,dry_run,aggregate,expected,calls",
+    "execute_status,verify_status,diff_status,dry_run,aggregate,token,expected,calls",
     [
-        (0, 0, 0, False, "success", 0, ["plan", "execute", "verify"]),
-        (255, 0, 0, False, "success", 0, ["plan", "execute", "verify"]),
-        (255, 1, 0, False, "success", 1, ["plan", "execute", "verify"]),
-        (1, 0, 0, False, "success", 1, ["plan", "execute"]),
-        (0, 0, 1, False, "success", 1, ["plan"]),
-        (0, 0, 0, True, "success", 0, ["plan"]),
-        (0, 0, 0, False, "failure", 1, ["plan"]),
+        (0, 0, 0, False, "success", "synthetic_token", 0, ["plan", "execute", "verify"]),
+        (255, 0, 0, False, "success", "synthetic_token", 0, ["plan", "execute", "verify"]),
+        (255, 1, 0, False, "success", "synthetic_token", 1, ["plan", "execute", "verify"]),
+        (1, 0, 0, False, "success", "synthetic_token", 1, ["plan", "execute"]),
+        (0, 0, 1, False, "success", "synthetic_token", 1, ["plan"]),
+        (0, 0, 0, True, "success", "synthetic_token", 0, ["plan"]),
+        (0, 0, 0, False, "failure", "synthetic_token", 1, ["plan"]),
+        (0, 0, 0, True, "success", "ghs_123_header.payload-signature.value", 0, ["plan"]),
+        (
+            0,
+            0,
+            0,
+            False,
+            "success",
+            "ghs_123_header.payload-signature.value",
+            0,
+            ["plan", "execute", "verify"],
+        ),
+        (0, 0, 0, True, "success", "YFC_TOKEN", 1, []),
+        (0, 0, 0, True, "success", "ghs_example\nYFC_TOKEN\n", 1, []),
     ],
 )
 def test_workflow_rolls_back_once_and_requires_final_receipt(
-    tmp_path, execute_status, verify_status, diff_status, dry_run, aggregate, expected, calls
+    tmp_path, execute_status, verify_status, diff_status, dry_run, aggregate, token, expected, calls
 ):
     bins = tmp_path / "bin"
     bins.mkdir()
@@ -116,7 +129,7 @@ esac
         "GITHUB_RUN_ID": "100",
         "GITHUB_RUN_ATTEMPT": "1",
         "GITHUB_ACTOR": "test-owner",
-        "GH_TOKEN": "synthetic_token",
+        "GH_TOKEN": token,
         "REPOSITORY": "owner/repo",
         "PROD_HOST": "host.example",
         "PROD_USER": "user",
@@ -141,7 +154,8 @@ esac
         capture_output=True,
     )
     assert (result.returncode == 0) == (expected == 0), result.stderr
-    assert (tmp_path / "calls").read_text().splitlines() == calls
+    calls_file = tmp_path / "calls"
+    assert (calls_file.read_text().splitlines() if calls_file.exists() else []) == calls
     if "execute" in calls:
         remote = (tmp_path / "remote").read_text()
         assert remote.count('single-slot-rollback "$ACTIVE"') == 1
