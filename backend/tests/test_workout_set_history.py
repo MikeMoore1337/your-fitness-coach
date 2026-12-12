@@ -126,6 +126,18 @@ def _sets(db, workout_id):
     )
 
 
+def _make_plain_strength_plans(db, case):
+    for workout_id in case[3:]:
+        exercise = db.get(UserWorkout, workout_id).exercises[0]
+        exercise.prescription = None
+        for item in _sets(db, workout_id):
+            item.planned_role = None
+            item.planned_position = None
+            item.planned_group_id = None
+            item.planned_group_kind = None
+            item.planned_round = None
+
+
 @pytest.mark.parametrize("count", [1, 4, 17])
 def test_all_sets_have_their_own_facts_without_prefill(client, case, count):
     with get_session_context() as db:
@@ -337,8 +349,11 @@ def test_history_is_owner_scoped_even_for_a_coach_and_lineage(client, case):
     assert all(row["previous_workout"] is None for row in _read(client, case)["sets"])
 
 
-def test_restart_follows_only_explicit_same_owner_lineage(client, case):
+@pytest.mark.parametrize("plain_plan", [False, True])
+def test_restart_follows_only_explicit_same_owner_lineage(client, case, plain_plan):
     with get_session_context() as db:
+        if plain_plan:
+            _make_plain_strength_plans(db, case)
         original = db.get(UserProgram, case[2])
         original.is_active, original.status = False, "completed"
         db.flush()
@@ -388,6 +403,14 @@ def test_repeated_reads_are_one_select_without_materialization_or_side_effects(
     assert all(row["history_status"] == "identity_unproven" for row in first["sets"])
     with get_session_context() as db:
         assert db.get(UserWorkout, case[3]).plan_materialized is materialized
+
+
+def test_unmaterialized_source_is_not_accepted_as_history(client, case):
+    with get_session_context() as db:
+        db.get(UserWorkout, case[4]).plan_materialized = False
+    rows = _read(client, case)["sets"]
+    assert all(row["history_status"] == "identity_unproven" for row in rows)
+    assert all(row["previous_workout"] is None for row in rows)
 
 
 def test_conflict_and_reconnect_reads_observe_facts_without_writing_history(client, case):
@@ -526,6 +549,177 @@ def test_actual_k3_n16_assignment_matches_the_latest_execution_across_cycles(cli
     assert "progression_guidance" not in cross_type.text
 
 
+def test_plain_assigned_strength_plan_returns_corresponding_completed_sets(client, monkeypatch):
+    from fitminiapp_api.services import program_versioning, programs
+
+    day = date(2026, 10, 5)
+    monkeypatch.setattr(programs, "today_for_user", lambda _user: day)
+    monkeypatch.setattr(program_versioning, "today_for_user", lambda _user: day)
+    headers = _auth(client, 164100)
+    exercises = client.get("/api/v1/programs/exercises", headers=headers).json()
+    bench = next(item for item in exercises if item["slug"] == "bench-press")
+    created = client.post(
+        "/api/v1/programs/templates",
+        headers=headers,
+        json={
+            "title": "Обычная силовая программа",
+            "goal": "strength",
+            "level": "beginner",
+            "assign_after_create": False,
+            "days": [
+                {
+                    "title": "День",
+                    "exercises": [
+                        {
+                            "exercise_id": bench["id"],
+                            "prescribed_sets": 4,
+                            "prescribed_reps": "8",
+                            "rest_seconds": 90,
+                        }
+                    ],
+                }
+            ],
+        },
+    )
+    assert created.status_code == 200, created.text
+    assigned = client.post(
+        f"/api/v1/programs/templates/{created.json()['template']['id']}/assign-to-me",
+        headers=headers,
+        json={"duration_weeks": 2},
+    )
+    assert assigned.status_code == 200, assigned.text
+    with get_session_context() as db:
+        workouts = (
+            db.query(UserWorkout)
+            .filter_by(user_program_id=assigned.json()["user_program_id"])
+            .order_by(UserWorkout.week_number)
+            .all()
+        )
+        assert len(workouts) == 2
+        source, current = workouts
+        source.status, current.status = "completed", "in_progress"
+        source.started_at = NOW - timedelta(days=7, hours=1)
+        source.completed_at = NOW - timedelta(days=7)
+        source.completed_at_utc = NOW - timedelta(days=7, hours=3)
+        current.started_at = NOW - timedelta(hours=1)
+        for item, weight in zip(_sets(db, source.id), [160, 180, 200, 190], strict=True):
+            item.actual_weight, item.actual_reps, item.is_completed = weight, 8, True
+        assert source.exercises[0].prescription is None
+        assert current.exercises[0].prescription is None
+        assert all(item.planned_role is None for item in _sets(db, source.id))
+        current_id = current.id
+    response = client.get(f"/api/v1/workouts/{current_id}/set-history", headers=headers)
+    assert response.status_code == 200, response.text
+    rows = response.json()["sets"]
+    assert [row["history_status"] for row in rows] == ["matched"] * 4
+    assert [row["previous_workout"]["actual_weight"] for row in rows] == [160, 180, 200, 190]
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        "source_warmup",
+        "current_drop",
+        "unknown_kind",
+        "planned_role",
+        "planned_position",
+        "group",
+        "per_side",
+        "first_side",
+        "extra_set",
+        "count",
+        "excessive_count",
+        "mixed_plan",
+    ],
+)
+def test_plain_plan_rejects_ambiguous_or_different_topology(client, case, change):
+    with get_session_context() as db:
+        _make_plain_strength_plans(db, case)
+        source = db.get(UserWorkout, case[4]).exercises[0]
+        current = db.get(UserWorkout, case[3]).exercises[0]
+        source_set = _sets(db, case[4])[0]
+        if change == "source_warmup":
+            source_set.set_kind = "warmup"
+        elif change == "current_drop":
+            _sets(db, case[3])[1].set_kind = "drop"
+        elif change == "unknown_kind":
+            source_set.set_kind_known = False
+        elif change == "planned_role":
+            source_set.planned_role = "top"
+        elif change == "planned_position":
+            source_set.planned_position = 1
+        elif change == "group":
+            source.group_id, source.group_kind, source.group_order = 1, "superset", 1
+        elif change == "per_side":
+            source_set.execution_mode = "per_side"
+        elif change == "first_side":
+            source_set.first_side = "left"
+        elif change == "extra_set":
+            db.add(UserWorkoutSet(workout_exercise=current, set_number=5, set_kind="working"))
+        elif change == "count":
+            current.prescribed_sets = 3
+        elif change == "excessive_count":
+            current.prescribed_sets = 1_000_000
+        else:
+            current.prescription = {
+                "version": 1,
+                "metric_type": "strength",
+                "segments": [
+                    {
+                        "position": index,
+                        "role": "working",
+                        "rep_target": {"kind": "exact", "value": 8},
+                    }
+                    for index in range(1, 5)
+                ],
+                "groups": [],
+            }
+    rows = _read(client, case)["sets"]
+    assert all(row["history_status"] == "identity_unproven" for row in rows)
+    assert all(row["previous_workout"] is None for row in rows)
+
+
+def test_plain_plan_preserves_missing_sets_zero_weight_and_today_facts(client, case):
+    with get_session_context() as db:
+        _make_plain_strength_plans(db, case)
+        source = _sets(db, case[4])
+        source[0].actual_weight = 0
+        source[1].is_completed = False
+        db.delete(source[2])
+        today = _sets(db, case[3])[0]
+        today.actual_weight, today.actual_reps, today.is_completed = 15, 5, True
+    rows = _read(client, case)["sets"]
+    assert [row["history_status"] for row in rows] == [
+        "matched",
+        "no_matching_set",
+        "no_matching_set",
+        "matched",
+    ]
+    assert rows[0]["previous_workout"]["actual_weight"] == 0
+    assert rows[0]["previous_today"] is None
+    assert rows[1]["previous_today"]["actual_weight"] == 15
+    with get_session_context() as db:
+        assert [item.actual_weight for item in _sets(db, case[3])] == [15, None, None, None]
+        assert [item.actual_weight for item in _sets(db, case[4])] == [0, 180, 190]
+
+
+def test_plain_plan_keeps_identity_after_reps_rest_and_revision_changes(client, case):
+    with get_session_context() as db:
+        _make_plain_strength_plans(db, case)
+        current = db.get(UserWorkout, case[3])
+        current.exercises[0].prescribed_reps = "5"
+        current.exercises[0].rest_seconds = 180
+        db.get(UserProgram, case[2]).current_revision_number = 2
+    result = _read(client, case)
+    assert result["program_revision_number"] == 2
+    assert [row["previous_workout"]["actual_weight"] for row in result["sets"]] == [
+        160,
+        180,
+        200,
+        190,
+    ]
+
+
 @pytest.mark.parametrize(
     "timezone,completed",
     [
@@ -575,6 +769,32 @@ def test_existing_utc_completion_fact_orders_sources_across_calendar_and_timezon
     facts = [row["previous_workout"] for row in _read(client, case)["sets"]]
     assert all(fact["workout_id"] == case[4] for fact in facts)
     assert all(fact["performed_on"] == "2026-10-23" for fact in facts)
+
+
+def test_started_at_utc_allows_a_proven_earlier_same_day_workout(client, case):
+    with get_session_context() as db:
+        source = db.get(UserWorkout, case[4])
+        source.completed_at = NOW - timedelta(hours=2)
+        source.completed_at_utc = NOW - timedelta(hours=5)
+        current = db.get(UserWorkout, case[3])
+        current.started_at = NOW - timedelta(hours=1)
+        current.started_at_utc = NOW - timedelta(hours=4)
+    rows = _read(client, case)["sets"]
+    assert [row["history_status"] for row in rows] == ["matched"] * 4
+    assert [row["previous_workout"]["actual_weight"] for row in rows] == [160, 180, 200, 190]
+
+
+@pytest.mark.parametrize("offset", [timedelta(0), timedelta(minutes=1)])
+def test_started_at_utc_never_uses_an_equal_or_later_completion(client, case, offset):
+    with get_session_context() as db:
+        current = db.get(UserWorkout, case[3])
+        current.started_at_utc = NOW - timedelta(hours=4)
+        source = db.get(UserWorkout, case[4])
+        source.completed_at = NOW - timedelta(hours=2)
+        source.completed_at_utc = current.started_at_utc + offset
+    rows = _read(client, case)["sets"]
+    assert all(row["history_status"] == "no_previous_workout" for row in rows)
+    assert all(row["previous_workout"] is None for row in rows)
 
 
 def test_planned_workout_can_use_a_recent_proven_utc_fact_without_guessing_local_offset(
