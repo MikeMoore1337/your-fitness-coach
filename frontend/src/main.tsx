@@ -251,13 +251,16 @@ function AnalyticsRuntime() {
     isArticleRoute(path) ||
     isPublicShareRoute(path);
 
+  const shareRoute = isPublicShareRoute(path);
+  const allowPublicContent = publicRoute && !shareRoute;
+
   useLayoutEffect(() => {
-    setYandexPrivateContentMask(!publicRoute);
-  }, [publicRoute]);
+    setYandexPrivateContentMask(!allowPublicContent);
+  }, [allowPublicContent]);
 
   useEffect(() => {
-    trackYandexPageView(path, publicRoute ? document.title : undefined);
-  }, [path, publicRoute]);
+    trackYandexPageView(path, allowPublicContent ? document.title : undefined);
+  }, [path, allowPublicContent]);
 
   return null;
 }

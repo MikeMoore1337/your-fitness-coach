@@ -5310,6 +5310,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/nutrition/targets/public-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Take Public Target Draft */
+        post: operations["take_public_target_draft_api_v1_nutrition_targets_public_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/nutrition/targets/manual": {
         parameters: {
             query?: never;
@@ -8323,6 +8340,11 @@ export interface components {
              * @default false
              */
             replace_active: boolean;
+            /**
+             * Public Handoff
+             * @default false
+             */
+            public_handoff: boolean;
         };
         /** AssignTemplateToClientRequest */
         AssignTemplateToClientRequest: {
@@ -17812,6 +17834,11 @@ export interface components {
              * @default false
              */
             replace_active: boolean;
+            /**
+             * Public Handoff
+             * @default false
+             */
+            public_handoff: boolean;
             /** Expected Active Program Id */
             expected_active_program_id: number | null;
             /** Expected Active Revision Number */
@@ -19273,6 +19300,17 @@ export interface components {
              * @enum {string}
              */
             difficulty_level: "beginner" | "intermediate" | "advanced";
+        };
+        /** PublicNutritionDraft */
+        PublicNutritionDraft: {
+            /** Calories */
+            calories: number;
+            /** Protein G */
+            protein_g: number;
+            /** Fat G */
+            fat_g: number;
+            /** Carbs G */
+            carbs_g: number;
         };
         /** PublicProgramDay */
         PublicProgramDay: {
@@ -34570,6 +34608,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    take_public_target_draft_api_v1_nutrition_targets_public_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicNutritionDraft"] | null;
                 };
             };
         };

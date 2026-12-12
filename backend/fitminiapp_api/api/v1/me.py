@@ -115,6 +115,11 @@ from fitminiapp_api.services.exercise_setup_memory import (
     get_exercise_setup_memory,
     save_exercise_setup_memory,
 )
+from fitminiapp_api.services.growth_handoff import (
+    ATTRIBUTION_COOKIE,
+    delete_handoff_cookie,
+    read_public_attribution,
+)
 from fitminiapp_api.services.nutrition import (
     NutritionError,
     build_nutrition_target_response_for_user,
@@ -338,12 +343,22 @@ def replace_equipment_profiles(
 @router.post("/acquisition", status_code=status.HTTP_204_NO_CONTENT)
 def save_acquisition(
     payload: FirstTouchAttributionRequest,
+    request: Request,
     user=Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> Response:
-    save_first_touch_attribution(db, user, payload)
+    transferred = read_public_attribution(request)
+    first_touch = (
+        transferred
+        if transferred and transferred.first_touch_at < payload.first_touch_at
+        else payload
+    )
+    save_first_touch_attribution(db, user, first_touch)
     db.commit()
-    return Response(status_code=status.HTTP_204_NO_CONTENT)
+    response = Response(status_code=status.HTTP_204_NO_CONTENT)
+    if ATTRIBUTION_COOKIE in request.cookies:
+        delete_handoff_cookie(response, ATTRIBUTION_COOKIE)
+    return response
 
 
 @router.get("/avatar")

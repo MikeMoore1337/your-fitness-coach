@@ -40,6 +40,11 @@ from fitminiapp_api.services.audit import record_audit_event
 from fitminiapp_api.services.auth_email import password_reset_email, verification_email
 from fitminiapp_api.services.auth_identities import ensure_auth_identity, ensure_telegram_identity
 from fitminiapp_api.services.auth_redirects import auth_error_redirect, safe_auth_next_path
+from fitminiapp_api.services.growth_handoff import (
+    ATTRIBUTION_COOKIE,
+    NUTRITION_COOKIE,
+    delete_handoff_cookie,
+)
 from fitminiapp_api.services.jwt import (
     AuthError,
     build_access_token,
@@ -1362,6 +1367,8 @@ def logout(
         else request.cookies.get(settings.refresh_cookie_name, "")
     )
     _clear_refresh_cookie(response)
+    delete_handoff_cookie(response, ATTRIBUTION_COOKIE)
+    delete_handoff_cookie(response, NUTRITION_COOKIE)
     revoked = False
     if raw_refresh_token:
         try:

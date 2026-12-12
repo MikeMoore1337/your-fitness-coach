@@ -187,6 +187,12 @@ from fitminiapp_api.services.grocery_list import (
     get_grocery_list,
     update_grocery_item,
 )
+from fitminiapp_api.services.growth_handoff import (
+    NUTRITION_COOKIE,
+    PublicNutritionDraft,
+    delete_handoff_cookie,
+    read_public_nutrition,
+)
 from fitminiapp_api.services.hydration import (
     HydrationConflictError,
     HydrationError,
@@ -1581,6 +1587,20 @@ def save_target(
         if isinstance(exc, NutritionConflictError):
             raise HTTPException(status_code=409, detail=detail)
         raise HTTPException(status_code=400, detail=detail)
+
+
+@router.post("/targets/public-preview", response_model=PublicNutritionDraft | None)
+def take_public_target_draft(
+    request: Request,
+    response: Response,
+    _current_user: User = Depends(require_user),
+) -> PublicNutritionDraft | None:
+    response.headers["Cache-Control"] = "no-store"
+    if NUTRITION_COOKIE not in request.cookies:
+        return None
+    draft = read_public_nutrition(request)
+    delete_handoff_cookie(response, NUTRITION_COOKIE)
+    return draft
 
 
 @router.post("/targets/manual", response_model=NutritionTargetResponse)

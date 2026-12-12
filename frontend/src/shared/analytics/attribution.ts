@@ -1,4 +1,5 @@
 import { api } from '../api/client';
+import { redactPublicCapabilityPath } from './privacyPaths';
 
 export const FIRST_TOUCH_ATTRIBUTION_STORAGE_KEY = 'yfc:analytics:first-touch:v1';
 
@@ -60,8 +61,7 @@ function safePath(pathname: string): string {
     })
     .join('')
     .slice(0, 256);
-  if (clean.startsWith('/join/')) return '/join';
-  return clean || '/';
+  return redactPublicCapabilityPath(clean || '/');
 }
 
 export function safeAttributionReferrer(value: string | null): string | null {
@@ -247,8 +247,7 @@ let syncPromise: Promise<void> | null = null;
 
 export function syncFirstTouchAttribution(userId: number | null | undefined): Promise<void> {
   if (!userId || syncPromise) return syncPromise ?? Promise.resolve();
-  const stored = readStoredAttribution();
-  if (!stored) return Promise.resolve();
+  const stored = readStoredAttribution() ?? captureFirstTouchAttribution();
 
   syncPromise = (async () => {
     try {

@@ -74,6 +74,17 @@ describe('first-touch attribution', () => {
     expect(JSON.stringify(record)).not.toContain('79001234567');
   });
 
+  it('removes capability identifiers from first touch and referrers', () => {
+    const record = buildFirstTouchAttribution(
+      'https://app.example.test/share/public-capability',
+      'https://app.example.test/join/invite-capability',
+      NOW,
+      false,
+    );
+    expect(record.first_landing_path).toBe('/share');
+    expect(record.first_referrer).toBe('https://app.example.test/join');
+  });
+
   it('captures the first landing context once and never overwrites it', () => {
     window.history.replaceState({}, '', '/landing?utm_source=google&utm_medium=organic');
     const first = captureFirstTouchAttribution();

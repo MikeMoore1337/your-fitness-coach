@@ -4412,7 +4412,8 @@ def test_bench_press_public_page_has_one_canonical_seo_exemplar(client, monkeypa
     assert "/static/exercise-guides/exercises-media/bench-press/poster-" in response.text
     assert "Owner-purchased GymVisual license" in response.text
     assert "<video" not in response.text
-    assert "Открыть тренировки в Your Fitness Coach" in response.text
+    assert "Открыть упражнение в конструкторе" in response.text
+    assert "start=create&amp;exercise_slug=bench-press" in response.text
     assert "exercise_added_from_public_page" not in response.text
 
     sitemap = client.get("/sitemap.xml", headers={"Host": "your-fitness-coach.ru"})

@@ -352,7 +352,13 @@ describe('PublicContentPage', () => {
       expect(
         screen
           .getAllByRole('link', { name: 'Выбрать программу в приложении' })
-          .every((link) => link.getAttribute('href')?.endsWith('/app?section=programs')),
+          .every((link) =>
+            link
+              .getAttribute('href')
+              ?.endsWith(
+                '/app?section=programs&view=manage&start=templates&public_program=full-body-3-days',
+              ),
+          ),
       ).toBe(true);
       expect(events).toEqual([]);
       expect(screen.getAllByText(/не сохраняет программу автоматически/i).length).toBeGreaterThan(
@@ -594,8 +600,12 @@ describe('PublicContentPage', () => {
       screen.getByRole('link', { name: 'Unlicense (общественное достояние)' }),
     ).toHaveAttribute('href', 'https://github.com/yuhonas/free-exercise-db/blob/main/LICENSE.md');
     expect(
-      screen.getByRole('heading', { name: 'Открыть тренировки в Your Fitness Coach' }),
+      screen.getByRole('heading', { name: 'Открыть упражнение в конструкторе' }),
     ).toBeVisible();
+    expect(screen.getByRole('link', { name: 'Открыть упражнение в конструкторе' })).toHaveAttribute(
+      'href',
+      '/app?section=programs&view=manage&start=create&exercise_slug=bench-press',
+    );
     expect(screen.queryByText(/Добавить жим/i)).not.toBeInTheDocument();
     expect(document.querySelector('link[rel="canonical"]')).toHaveAttribute(
       'href',

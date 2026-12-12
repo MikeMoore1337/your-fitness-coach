@@ -10,7 +10,10 @@ from fitminiapp_api.services.program_seed_data import (
 )
 
 PUBLIC_PROGRAM_SLUG = "full-body-3-days"
-_SOURCE_PROGRAM_SLUG = "strength-fullbody-3d"
+PUBLIC_PROGRAM_TEMPLATE_SLUG = "strength-fullbody-3d"
+PUBLIC_PROGRAM_ACCOUNT_PATH = (
+    f"/app?section=programs&view=manage&start=templates&public_program={PUBLIC_PROGRAM_SLUG}"
+)
 _REQUIRED_PROGRAM_TEXT_FIELDS = ("slug", "title", "goal", "level", "split_type")
 _REQUIRED_EXERCISE_TEXT_FIELDS = (
     "slug",
@@ -96,11 +99,15 @@ def public_program(slug: str) -> dict[str, object] | None:
         return None
 
     source_spec = next(
-        (spec for spec in STRENGTH_TEMPLATE_SPECS if spec.get("slug") == _SOURCE_PROGRAM_SLUG),
+        (
+            spec
+            for spec in STRENGTH_TEMPLATE_SPECS
+            if spec.get("slug") == PUBLIC_PROGRAM_TEMPLATE_SLUG
+        ),
         None,
     )
     if not isinstance(source_spec, Mapping):
-        raise RuntimeError(f"Public program source {_SOURCE_PROGRAM_SLUG!r} is missing")
+        raise RuntimeError(f"Public program source {PUBLIC_PROGRAM_TEMPLATE_SLUG!r} is missing")
 
     catalog = {
         slug_value: {
@@ -112,7 +119,7 @@ def public_program(slug: str) -> dict[str, object] | None:
     }
     raw_days = source_spec.get("days")
     if not isinstance(raw_days, list):
-        raise RuntimeError(f"Public program source {_SOURCE_PROGRAM_SLUG!r} has no days")
+        raise RuntimeError(f"Public program source {PUBLIC_PROGRAM_TEMPLATE_SLUG!r} has no days")
 
     days: list[dict[str, object]] = []
     for day_number, raw_day in enumerate(raw_days, start=1):

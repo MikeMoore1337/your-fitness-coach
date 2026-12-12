@@ -97,6 +97,14 @@ describe('public content routing', () => {
     ).toHaveLength(1);
   });
 
+  it('offers the constructor handoff from every public exercise detail page', () => {
+    const exercisePages = publicContent.pages.filter((page) => page.kind === 'exercise');
+    expect(exercisePages).toHaveLength(5);
+    expect(
+      exercisePages.every((page) => page.cta?.label === 'Открыть упражнение в конструкторе'),
+    ).toBe(true);
+  });
+
   it('keeps bench press as one canonical technique exemplar with a truthful handoff', () => {
     const benchPage = getPublicContentPage('/exercises/bench-press');
 
@@ -104,7 +112,7 @@ describe('public content routing', () => {
       title: 'Жим штанги лёжа — техника выполнения, ошибки и безопасность | Your Fitness Coach',
       heading: 'Жим штанги лёжа: техника выполнения',
       cta: {
-        label: 'Открыть тренировки в Your Fitness Coach',
+        label: 'Открыть упражнение в конструкторе',
       },
     });
     expect(
