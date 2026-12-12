@@ -7,6 +7,7 @@ import type {
   ProgramTemplateCreate,
   PublicExerciseDetail,
 } from '../../shared/api/types';
+import type { components } from '../../shared/api/schema';
 import { useFeedback } from '../../shared/ui/FeedbackProvider';
 import { DisclosureIcon, Card, LoadingState } from '../../shared/ui/common';
 import { orderExercisesForLevel } from './exerciseOrdering';
@@ -302,48 +303,52 @@ export function ProgramBuilder({
 
   const mutation = useMutation({
     mutationFn: ({ replaceActive }: { replaceActive: boolean }) =>
-      api<ProgramTemplate>(updateTemplatePath ?? '/api/v1/programs/templates', {
-        method: updateTemplatePath ? 'PATCH' : 'POST',
-        body: {
-          title,
-          goal,
-          level,
-          mode: targetTelegramId ? 'coach' : 'self',
-          target_telegram_user_id: targetTelegramId || null,
-          target_full_name: targetName || null,
-          assign_after_create: !editingTemplate,
-          start_date: startDate,
-          duration_weeks: durationWeeks,
-          week_cycle: weekCycle,
-          schedule_weekdays: scheduleWeekdaysForSave(days.length, effectiveScheduleWeekdays),
-          expected_revision_number: activeProgramEdit
-            ? editingTemplate?.current_revision_number
-            : undefined,
-          replace_active: replaceActive,
-          days: days.map((day) => ({
-            ...day,
-            exercises: day.exercises
-              .filter((item) => item.exercise_id > 0)
-              .map((item) => ({
-                ...item,
-                weekly_prescriptions:
-                  weekCycle &&
-                  days.some((draftDay) =>
-                    draftDay.exercises.some((row) => (row.weekly_prescriptions?.length ?? 0) > 0),
-                  )
-                    ? Array.from({ length: weekCycle.length_weeks }, (_, index) =>
-                        weekPrescription(item, index + 1),
-                      )
-                    : item.weekly_prescriptions,
-              })),
-          })),
-        } satisfies ProgramTemplateAssignmentCreate,
-      }),
-    onSuccess: async (result) => {
+      api<ProgramTemplate | components['schemas']['ProgramTemplateCreateResponse']>(
+        updateTemplatePath ?? '/api/v1/programs/templates',
+        {
+          method: updateTemplatePath ? 'PATCH' : 'POST',
+          body: {
+            title,
+            goal,
+            level,
+            mode: targetTelegramId ? 'coach' : 'self',
+            target_telegram_user_id: targetTelegramId || null,
+            target_full_name: targetName || null,
+            assign_after_create: !editingTemplate,
+            start_date: startDate,
+            duration_weeks: durationWeeks,
+            week_cycle: weekCycle,
+            schedule_weekdays: scheduleWeekdaysForSave(days.length, effectiveScheduleWeekdays),
+            expected_revision_number: activeProgramEdit
+              ? editingTemplate?.current_revision_number
+              : undefined,
+            replace_active: replaceActive,
+            days: days.map((day) => ({
+              ...day,
+              exercises: day.exercises
+                .filter((item) => item.exercise_id > 0)
+                .map((item) => ({
+                  ...item,
+                  weekly_prescriptions:
+                    weekCycle &&
+                    days.some((draftDay) =>
+                      draftDay.exercises.some((row) => (row.weekly_prescriptions?.length ?? 0) > 0),
+                    )
+                      ? Array.from({ length: weekCycle.length_weeks }, (_, index) =>
+                          weekPrescription(item, index + 1),
+                        )
+                      : item.weekly_prescriptions,
+                })),
+            })),
+          } satisfies ProgramTemplateAssignmentCreate,
+        },
+      ),
+    onSuccess: async (response) => {
+      const result = response && 'template' in response ? response.template : response;
       setReviewOpen(false);
       if (
         publicExerciseAdded !== null &&
-        result?.days.some((day) =>
+        result?.days?.some((day) =>
           day.exercises.some((exercise) => exercise.exercise_id === publicExerciseAdded),
         )
       ) {
