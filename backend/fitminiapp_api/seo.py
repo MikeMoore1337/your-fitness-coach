@@ -833,7 +833,7 @@ def render_public_fallback(path: str) -> str:
         '<nav aria-label="Публичные разделы"><a href="/">Главная</a> '
         '<a href="/training">Тренировки</a> <a href="/nutrition">Питание</a> '
         '<a href="/progress">Прогресс</a> <a href="/knowledge">База знаний</a> '
-        '<a href="/exercises">Упражнения</a> '
+        '<a href="/articles">Статьи</a> <a href="/exercises">Упражнения</a> '
         '<a href="/for-trainers">Для тренеров</a></nav>',
     ]
     breadcrumbs = page.get("breadcrumbs")
