@@ -672,7 +672,6 @@ export default function PublicContentPage() {
         : exerciseSlug
           ? publicAppHref(publicExercisePath(exerciseSlug))
           : appUrlForHostname(window.location.hostname);
-  const primaryCtaLabel = exerciseSlug ? 'Открыть упражнение в конструкторе' : page.cta?.label;
   const onPrimaryCtaClick: MouseEventHandler<HTMLAnchorElement> = (event) => {
     if (page.path === '/for-trainers') {
       trackProductEvent({
@@ -727,7 +726,7 @@ export default function PublicContentPage() {
                     href={primaryCtaUrl}
                     onClick={onPrimaryCtaClick}
                   >
-                    {primaryCtaLabel}
+                    {page.cta.label}
                     <span className="landing-action__arrow" aria-hidden="true">
                       <Icon name="external-link" size={16} />
                     </span>
@@ -812,7 +811,7 @@ export default function PublicContentPage() {
             <section className="public-cta" aria-labelledby="public-cta-title">
               <div>
                 <p className="landing-kicker">Следующий шаг</p>
-                <h2 id="public-cta-title">{primaryCtaLabel}</h2>
+                <h2 id="public-cta-title">{page.cta.label}</h2>
                 <p>{page.cta.description}</p>
               </div>
               <a
@@ -820,7 +819,7 @@ export default function PublicContentPage() {
                 href={primaryCtaUrl}
                 onClick={onPrimaryCtaClick}
               >
-                {primaryCtaLabel}
+                {page.cta.label}
                 <span className="landing-action__arrow" aria-hidden="true">
                   <Icon name="external-link" size={16} />
                 </span>

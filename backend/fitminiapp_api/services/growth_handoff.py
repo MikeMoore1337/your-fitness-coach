@@ -3,7 +3,7 @@ from __future__ import annotations
 import base64
 import hashlib
 from typing import Literal
-from urllib.parse import urlencode, urlsplit
+from urllib.parse import urlsplit
 
 from cryptography.fernet import Fernet, InvalidToken
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
@@ -14,7 +14,7 @@ from fitminiapp_api.core.config import settings
 from fitminiapp_api.schemas.acquisition import FirstTouchAttributionRequest
 from fitminiapp_api.schemas.nutrition import NutritionManualTargetSave
 from fitminiapp_api.seo import public_origin, public_page_paths
-from fitminiapp_api.services.public_exercises import public_exercise
+from fitminiapp_api.services.public_exercises import public_exercise, public_exercise_account_path
 from fitminiapp_api.services.public_programs import PUBLIC_PROGRAM_ACCOUNT_PATH
 
 HANDOFF_MAX_AGE = 30 * 60
@@ -62,15 +62,7 @@ class PublicAppHandoff(BaseModel):
             and self.exercise_slug
             and public_exercise(self.exercise_slug)
         ):
-            query = urlencode(
-                {
-                    "section": "programs",
-                    "view": "manage",
-                    "start": "create",
-                    "exercise_slug": self.exercise_slug,
-                }
-            )
-            return f"/app?{query}"
+            return public_exercise_account_path(self.exercise_slug)
         return None
 
 

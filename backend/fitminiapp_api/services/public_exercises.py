@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from functools import lru_cache
+from urllib.parse import urlencode
 
 from fitminiapp_api.services.exercise_guide_media import get_guide_media, resolve_guide_source
 from fitminiapp_api.services.exercise_guides import (
@@ -124,6 +125,13 @@ def public_exercises() -> tuple[dict[str, object], ...]:
         validate_public_exercise_quality(record)
         records.append(record)
     return tuple(records)
+
+
+def public_exercise_account_path(slug: str) -> str:
+    query = urlencode(
+        {"section": "programs", "view": "manage", "start": "create", "exercise_slug": slug}
+    )
+    return f"/app?{query}"
 
 
 def public_exercise(slug: str) -> dict[str, object] | None:
