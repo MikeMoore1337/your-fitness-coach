@@ -17,6 +17,8 @@ from fitminiapp_api.models.program import (
 from fitminiapp_api.models.user import User
 from fitminiapp_api.schemas.program import ExercisePrescriptionPlan
 from fitminiapp_api.services.exercise_catalog_metadata import exercise_catalog_metadata
+from fitminiapp_api.services.prescription_semantics import legacy_prescription_plan
+from fitminiapp_api.services.program_common import ProgramError
 from fitminiapp_api.services.workout_metrics import exercise_slot_identity
 from fitminiapp_api.services.workout_sides import SIDE_MODES, serialize_sides, side_facts_present
 
@@ -45,8 +47,29 @@ def _set_identity(item: UserWorkoutSet) -> tuple:
     )
 
 
+def _plain_set_matches(exercise: UserWorkoutExercise, item: UserWorkoutSet) -> bool:
+    return (
+        exercise.prescribed_sets is not None
+        and 1 <= item.set_number <= exercise.prescribed_sets
+        and item.set_kind == "working"
+        and item.set_kind_known is not False
+        and item.planned_role is None
+        and item.planned_position is None
+        and item.planned_group_id is None
+        and item.planned_group_kind is None
+        and item.planned_round is None
+        and item.execution_mode in {None, "bilateral"}
+        and item.first_side is None
+        and not item.side_results
+    )
+
+
 def _topology(
-    exercise: UserWorkoutExercise, catalog: Exercise, *, explicit_sides: bool = False
+    exercise: UserWorkoutExercise,
+    catalog: Exercise,
+    sets: list[UserWorkoutSet],
+    *,
+    explicit_sides: bool = False,
 ) -> tuple | None:
     metadata = exercise_catalog_metadata(catalog.slug)
     if not metadata or (
@@ -54,8 +77,46 @@ def _topology(
         and {"unilateral", "alternating"}.intersection(metadata["execution_variant_tags"])
     ):
         return None
-    if exercise_slot_identity(exercise) is None or exercise.prescription is None:
+    if exercise_slot_identity(exercise) is None:
         return None
+    if exercise.prescription is None:
+        # Flat strength plans are created as working sets by legacy_prescription_plan.
+        # Do not infer this topology when grouping, sides or set metadata contradict it.
+        if (
+            exercise.history_imported is True
+            or exercise.metric_type not in {None, "strength"}
+            or exercise.prescribed_sets is None
+            or exercise.prescribed_sets < 1
+            # ExercisePrescriptionPlan permits at most 100 positions.
+            or exercise.prescribed_sets > 100
+            or not exercise.prescribed_reps
+            or exercise.prescribed_duration_minutes is not None
+            or exercise.rest_seconds is None
+            or explicit_sides
+            or any(
+                value is not None
+                for value in (
+                    exercise.superset_group,
+                    exercise.superset_order,
+                    exercise.group_id,
+                    exercise.group_kind,
+                    exercise.group_order,
+                )
+            )
+            or not all(_plain_set_matches(exercise, item) for item in sets)
+        ):
+            return None
+        try:
+            plan = legacy_prescription_plan(
+                metric_type="strength",
+                prescribed_sets=exercise.prescribed_sets,
+                prescribed_reps=exercise.prescribed_reps,
+                prescribed_duration_minutes=None,
+                rest_seconds=exercise.rest_seconds,
+            )
+        except ProgramError, ValueError:
+            return None
+        return ("flat-strength", tuple((part.position, part.role) for part in plan.segments))
     try:
         plan = ExercisePrescriptionPlan.model_validate(exercise.prescription)
     except ValidationError:
@@ -93,7 +154,9 @@ def _result(item: UserWorkoutSet) -> dict:
 
 
 def _matches_plan(exercise: UserWorkoutExercise, item: UserWorkoutSet) -> bool:
-    if exercise.prescription is None or item.set_number != item.planned_position:
+    if exercise.prescription is None:
+        return _plain_set_matches(exercise, item)
+    if item.set_number != item.planned_position:
         return False
     segment = next(
         (
@@ -191,7 +254,9 @@ def build_workout_set_history(db: Session, user: User, workout_id: int) -> dict:
             )
             if item is not None and all(row.id != item.id for row in entry[2]):
                 entry[2].append(item)
-    if current.started_at is not None:
+    if current.started_at_utc is not None:
+        cutoff_min = cutoff_max = current.started_at_utc
+    elif current.started_at is not None:
         cutoff_min = current.started_at - timedelta(days=1)
         cutoff_max = current.started_at + timedelta(days=1)
     elif current.completed_at is not None or current.completed_at_utc is not None:
@@ -242,7 +307,7 @@ def build_workout_set_history(db: Session, user: User, workout_id: int) -> dict:
         explicit_sides = any(item.execution_mode in SIDE_MODES for item in sets) or any(
             item.execution_mode in SIDE_MODES for _, _, rows in source_entries for item in rows
         )
-        topology = _topology(exercise, catalog, explicit_sides=explicit_sides)
+        topology = _topology(exercise, catalog, sets, explicit_sides=explicit_sides)
         proven = (
             topology is not None
             and len(current_slots) == 1
@@ -251,7 +316,12 @@ def build_workout_set_history(db: Session, user: User, workout_id: int) -> dict:
         )
         if source is not None:
             source_min, source_max = _completion_bounds(source)
-            proven = proven and source.completed_at is not None and source_max < cutoff_min
+            proven = (
+                proven
+                and source.plan_materialized is not False
+                and source.completed_at is not None
+                and source_max < cutoff_min
+            )
             proven = proven and all(
                 other.id == source.id or _completion_bounds(other)[1] < source_min
                 for other in candidates
@@ -263,7 +333,7 @@ def build_workout_set_history(db: Session, user: User, workout_id: int) -> dict:
             if proven:
                 source_exercise, source_catalog, source_sets = source_entries[0]
                 proven = topology == _topology(
-                    source_exercise, source_catalog, explicit_sides=explicit_sides
+                    source_exercise, source_catalog, source_sets, explicit_sides=explicit_sides
                 )
 
                 proven = proven and _group_peers(exercises[workout_id], exercise) == _group_peers(
@@ -287,8 +357,6 @@ def build_workout_set_history(db: Session, user: User, workout_id: int) -> dict:
                 )
                 if (
                     item.set_kind is not None
-                    and item.planned_role is not None
-                    and item.planned_position is not None
                     and match is not None
                     and _matches_plan(exercise, item)
                     and _matches_plan(source_entries[0][0], match)

@@ -78,6 +78,45 @@ function pending(
 }
 
 describe('per-set history bindings', () => {
+  it('binds distinct historical facts to every set of a flat strength plan', () => {
+    const flatExercise = {
+      ...exercise,
+      prescription: null,
+      sets: [1, 2, 3, 4].map((set_number) => ({
+        id: 200 + set_number,
+        set_number,
+        version: 1,
+        is_completed: false,
+        actual_weight: null,
+        actual_reps: null,
+        set_kind: 'working' as const,
+        planned_role: null,
+        planned_position: null,
+      })),
+    };
+    const result = history();
+    const template = result.sets[0]!;
+    result.sets = flatExercise.sets.map((set, index) => ({
+      ...template,
+      set_id: set.id,
+      set_number: set.set_number,
+      set_version: set.version,
+      previous_workout: {
+        ...template.previous_workout!,
+        set_id: 300 + set.set_number,
+        set_number: set.set_number,
+        actual_weight: [0, 180, 200, 190][index]!,
+        actual_reps: [12, 8, 7, 6][index]!,
+      },
+    }));
+    const facts = flatExercise.sets.map(
+      (set) => boundSetHistory(result, 42, flatExercise, set)?.previous_workout,
+    );
+    expect(facts.map((fact) => fact?.actual_weight)).toEqual([0, 180, 200, 190]);
+    expect(facts.map((fact) => fact?.actual_reps)).toEqual([12, 8, 7, 6]);
+    expect(facts.every((fact) => fact?.performed_on === '2030-01-03')).toBe(true);
+  });
+
   it('matches assignment slots only when the stable identity agrees', () => {
     const slot = 'b714c414-58ee-4aad-a214-fd21d5ef2f30';
     const added = {

@@ -8938,6 +8938,52 @@ for (const theme of ['light', 'dark'] as const) {
   });
 }
 
+test('Issue #1641 keeps entered weight when reusing the first historical set after reload', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 393, height: 844 });
+  const server = await mockActiveWorkout(page);
+  server.addFourthSet();
+  await mockSetHistory(page, server);
+  await page.goto('/app');
+  await page.getByRole('button', { name: 'Клиент' }).click();
+  await page.getByRole('button', { name: 'Продолжить тренировку' }).click();
+
+  for (const [id, value] of [
+    [201, 160],
+    [202, 180],
+    [203, 200],
+    [301, 190],
+  ]) {
+    await expect(
+      page.locator(`[data-workout-set-id="${id}"] .active-workout-set__history`),
+    ).toContainText(`${value} кг × 8`);
+  }
+  const first = page.locator('[data-workout-set-id="201"]');
+  const history = first.getByRole('group', { name: 'История подхода 1' });
+  await expect(history).toContainText('23.10.2026');
+  await expect(history).toContainText('Нет завершённого подхода');
+  const weight = first.getByLabel('Вес, Жим штанги лёжа, подход 1');
+  const reps = first.getByLabel('Повторы, Жим штанги лёжа, подход 1');
+  const reuse = first.getByRole('button', { name: 'Подставить из прошлой тренировки' });
+  await expect(weight).toHaveValue('');
+  await expect(reps).toHaveValue('');
+  await weight.fill('35');
+  await expect.poll(() => server.readSet(201).actual_weight).toBe(35);
+  await expect(reuse).toBeEnabled();
+  await reuse.click();
+  await expect(weight).toHaveValue('35');
+  await expect(reps).toHaveValue('8');
+  await expect.poll(() => server.readSet(201).actual_reps).toBe(8);
+  expect(server.readSet(201).is_completed).toBe(false);
+
+  await page.reload();
+  await page.getByRole('button', { name: 'Продолжить тренировку' }).click();
+  await expect(first.getByRole('group', { name: 'История подхода 1' })).toContainText('160 кг × 8');
+  await expect(weight).toHaveValue('35');
+  await expect(reps).toHaveValue('8');
+});
+
 test('Issue #1132 preserves history and explicit prefill in mocked Telegram Mini App', async ({
   page,
 }, info) => {
