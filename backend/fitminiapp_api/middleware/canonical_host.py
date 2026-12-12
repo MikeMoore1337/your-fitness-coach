@@ -13,6 +13,7 @@ from fitminiapp_api.seo import (
     public_origin,
     public_page_paths,
 )
+from fitminiapp_api.services.web_articles import SLUG_PATTERN
 
 APPLICATION_PATHS = frozenset(
     {
@@ -54,7 +55,13 @@ async def redirect_landing_application_requests(
         return await call_next(request)
 
     normalized_path = request.url.path.rstrip("/") or "/"
-    if normalized_path in PUBLIC_PATHS and request.url.path != normalized_path:
+    article_parent, _, article_slug = normalized_path.rpartition("/")
+    is_public_path = (
+        normalized_path in PUBLIC_PATHS
+        or normalized_path == "/articles"
+        or (article_parent == "/articles" and SLUG_PATTERN.fullmatch(article_slug) is not None)
+    )
+    if is_public_path and request.url.path != normalized_path:
         return RedirectResponse(
             _redirect_url(public_origin(), request, path=normalized_path),
             status_code=308,
@@ -68,7 +75,7 @@ async def redirect_landing_application_requests(
             status_code=308,
         )
 
-    public_or_discovery_path = normalized_path in PUBLIC_PATHS or request.url.path in {
+    public_or_discovery_path = is_public_path or request.url.path in {
         "/robots.txt",
         "/sitemap.xml",
     }

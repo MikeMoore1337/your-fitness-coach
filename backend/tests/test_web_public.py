@@ -115,6 +115,9 @@ def test_articles_routes_render_published_content_and_metadata(client, monkeypat
             )
         )
 
+    landing = client.get("/", headers={"Host": "your-fitness-coach.ru"})
+    assert '<a href="/articles">Статьи</a>' in landing.text
+
     index = client.get("/articles", headers={"Host": "your-fitness-coach.ru"})
     detail = client.get("/articles/strength-basics", headers={"Host": "your-fitness-coach.ru"})
     assert index.status_code == 200
@@ -140,6 +143,28 @@ def test_articles_routes_render_published_content_and_metadata(client, monkeypat
         )
     ]
     assert "https://your-fitness-coach.ru/articles/strength-basics" in locs
+
+
+@pytest.mark.parametrize(
+    ("host", "path", "canonical_path"),
+    [
+        ("your-fitness-coach.ru", "/articles/", "/articles"),
+        ("your-fitness-coach.ru", "/articles/strength-basics/", "/articles/strength-basics"),
+        ("www.your-fitness-coach.ru", "/articles", "/articles"),
+        ("app.your-fitness-coach.ru", "/articles/strength-basics", "/articles/strength-basics"),
+    ],
+)
+def test_articles_redirect_to_https_canonical_url(client, monkeypatch, host, path, canonical_path):
+    monkeypatch.setattr(settings, "landing_domain", "your-fitness-coach.ru")
+    monkeypatch.setattr(settings, "frontend_base_url", "https://app.your-fitness-coach.ru")
+
+    response = client.get(f"{path}?utm_source=test", headers={"Host": host}, follow_redirects=False)
+
+    assert response.status_code == 308
+    assert (
+        response.headers["location"]
+        == f"https://your-fitness-coach.ru{canonical_path}?utm_source=test"
+    )
 
 
 def test_draft_article_is_not_public_or_in_sitemap(client, monkeypatch) -> None:
