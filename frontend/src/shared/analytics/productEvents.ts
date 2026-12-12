@@ -112,17 +112,16 @@ export const IMPLEMENTED_GROWTH_EVENT_NAMES = [
   'trainer_application_started',
   'trainer_application_completed',
   'client_invited',
+  'client_invite_accepted',
   'share_created',
   'calculator_started',
   'calculator_result',
-] as const;
-
-export const FUTURE_GROWTH_EVENT_NAMES = [
   'calculator_saved',
-  'public_program_opened',
   'public_program_saved',
   'exercise_added_from_public_page',
 ] as const;
+
+export const FUTURE_GROWTH_EVENT_NAMES = ['public_program_opened'] as const;
 
 export type ImplementedGrowthEventName = (typeof IMPLEMENTED_GROWTH_EVENT_NAMES)[number];
 export type GrowthEventName =
@@ -139,13 +138,14 @@ export const GROWTH_GOAL_IDS: Readonly<Record<GrowthEventName, GrowthEventName>>
   trainer_application_started: 'trainer_application_started',
   trainer_application_completed: 'trainer_application_completed',
   client_invited: 'client_invited',
+  client_invite_accepted: 'client_invite_accepted',
   share_created: 'share_created',
   calculator_started: 'calculator_started',
   calculator_result: 'calculator_result',
   calculator_saved: 'calculator_saved',
-  public_program_opened: 'public_program_opened',
   public_program_saved: 'public_program_saved',
   exercise_added_from_public_page: 'exercise_added_from_public_page',
+  public_program_opened: 'public_program_opened',
 };
 
 type ContextFreeProductEventName =

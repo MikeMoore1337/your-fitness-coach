@@ -63,6 +63,7 @@ from fitminiapp_api.services.program_versioning import (
     apply_imported_template_revision,
     record_program_revision,
 )
+from fitminiapp_api.services.public_programs import PUBLIC_PROGRAM_TEMPLATE_SLUG
 from fitminiapp_api.services.root_admin import has_verified_root_identity
 from fitminiapp_api.services.workout_metrics import (
     ExercisePrescription,
@@ -1959,6 +1960,7 @@ def assign_template_to_self(
     replace_active: bool = False,
     *,
     commit: bool = True,
+    public_handoff: bool = False,
 ) -> tuple[UserProgram, int]:
     template = (
         db.query(ProgramTemplate)
@@ -1996,6 +1998,24 @@ def assign_template_to_self(
     )
     if not can_use:
         raise ProgramError("No permission to use template")
+
+    if public_handoff:
+        if template.slug != PUBLIC_PROGRAM_TEMPLATE_SLUG or not template.is_public:
+            raise ProgramError("Template not found")
+        db.query(User.id).filter(User.id == current_user.id).with_for_update().one()
+        active = (
+            db.query(UserProgram)
+            .filter(
+                UserProgram.user_id == current_user.id,
+                UserProgram.template_id == template.id,
+                UserProgram.is_active.is_(True),
+            )
+            .one_or_none()
+        )
+        if active is not None:
+            if commit:
+                db.commit()
+            return active, 0
 
     program, created = assign_template_to_user(
         db,

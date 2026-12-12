@@ -18,6 +18,7 @@ from fitminiapp_api.services.public_exercises import (
     validate_public_exercise_quality,
 )
 from fitminiapp_api.services.public_programs import (
+    PUBLIC_PROGRAM_ACCOUNT_PATH,
     public_program,
     validate_public_program,
 )
@@ -853,7 +854,7 @@ def render_public_fallback(path: str) -> str:
     cta = page.get("cta")
     app_url = f"{settings.frontend_base_url.rstrip('/')}/app"
     if page.get("kind") == "program":
-        app_url += "?section=programs"
+        app_url = f"{settings.frontend_base_url.rstrip('/')}{PUBLIC_PROGRAM_ACCOUNT_PATH}"
     if isinstance(cta, dict) and cta.get("placement") == "hero-and-footer":
         typed_cta = cast(dict[str, object], cta)
         cta_label = _required_string(typed_cta.get("label"), field="cta.label")

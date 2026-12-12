@@ -1,3 +1,8 @@
+import {
+  PUBLIC_NUTRITION_PATH,
+  preparePublicAppHandoff,
+  publicAppHref,
+} from '../../shared/navigation/publicAppHandoff';
 import { DisclosureIcon } from '../../shared/ui/common';
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import {
@@ -112,6 +117,25 @@ export default function PublicNutritionCalculator() {
   }));
   const [submitted, setSubmitted] = useState(false);
   const [result, setResult] = useState<NutritionEstimate | null>(null);
+  const [transferState, setTransferState] = useState<'idle' | 'pending' | 'error'>('idle');
+
+  const openInDiary = async (estimate: NutritionEstimate) => {
+    setTransferState('pending');
+    try {
+      await preparePublicAppHandoff({
+        destination: 'nutrition',
+        nutrition: {
+          calories: estimate.calories,
+          protein_g: estimate.protein,
+          fat_g: estimate.fat,
+          carbs_g: estimate.carbs,
+        },
+      });
+      window.location.assign(publicAppHref(PUBLIC_NUTRITION_PATH));
+    } catch {
+      setTransferState('error');
+    }
+  };
   const startedTrackedRef = useRef(false);
   const resultTrackedRef = useRef(false);
 
@@ -535,7 +559,22 @@ export default function PublicNutritionCalculator() {
         </div>
       )}
 
-      {result && <ResultSummary estimate={result} />}
+      {result && (
+        <>
+          <ResultSummary estimate={result} />
+          <button
+            className="landing-button public-calculator__submit"
+            type="button"
+            disabled={transferState === 'pending'}
+            onClick={() => void openInDiary(result)}
+          >
+            {transferState === 'pending' ? 'Переносим расчёт…' : 'Перенести расчёт в дневник'}
+          </button>
+          {transferState === 'error' && (
+            <p role="alert">Расчёт не перенесён. Попробуйте ещё раз.</p>
+          )}
+        </>
+      )}
     </section>
   );
 }

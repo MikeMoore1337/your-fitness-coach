@@ -24,6 +24,14 @@ def _validate_token(value: str | None, *, max_length: int) -> str | None:
     return normalized
 
 
+def _redact_capability_path(path: str) -> str:
+    if path.startswith("/share/"):
+        return "/share"
+    if path.startswith("/join/"):
+        return "/join"
+    return path
+
+
 def _validate_path(value: str) -> str:
     if not value.startswith("/") or "?" in value or "#" in value:
         raise ValueError("first_landing_path must be a clean absolute path")
@@ -32,7 +40,7 @@ def _validate_path(value: str) -> str:
     parsed = urlsplit(value)
     if parsed.scheme or parsed.netloc:
         raise ValueError("first_landing_path must not contain an origin")
-    return value
+    return _redact_capability_path(value)
 
 
 def _validate_referrer(value: str | None) -> str | None:
@@ -55,7 +63,7 @@ def _validate_referrer(value: str | None) -> str | None:
         raise ValueError("first_referrer must contain only an HTTP(S) origin and safe path")
     if len(normalized) > 512:
         raise ValueError("first_referrer is too long")
-    return normalized
+    return parsed._replace(path=_redact_capability_path(parsed.path)).geturl()
 
 
 class FirstTouchAttributionRequest(BaseModel):

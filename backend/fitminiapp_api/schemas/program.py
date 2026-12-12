@@ -1090,7 +1090,7 @@ class SessionRotationSettingsResponse(BaseModel):
 
 
 class AssignTemplateSelfRequest(AssignmentScheduleRequest):
-    pass
+    public_handoff: bool = False
 
 
 class AssignTemplateToClientRequest(AssignmentScheduleRequest):

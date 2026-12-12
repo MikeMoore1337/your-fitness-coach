@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type MouseEventHandler } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { ExerciseGuideMedia } from '../../features/exercises/ExerciseGuideMedia';
 import {
@@ -16,6 +16,12 @@ import type {
   PublicProgram,
 } from '../../shared/api/types';
 import { appUrlForHostname, demoCabinetUrlForHostname } from '../../shared/navigation/appUrl';
+import {
+  PUBLIC_PROGRAM_PATH,
+  preparePublicAppHandoff,
+  publicAppHref,
+  publicExercisePath,
+} from '../../shared/navigation/publicAppHandoff';
 import { trainerIntentLoginUrl } from '../../shared/auth/trainerIntent';
 import { AppLink, Redirect, useNavigation } from '../../shared/navigation/router';
 import { BrandLockup } from '../../shared/ui/BrandLogo';
@@ -649,10 +655,47 @@ export default function PublicContentPage() {
   if (!page || page.kind === 'landing') return <NotFoundPage />;
   if (window.Telegram?.WebApp?.initData) return <Redirect to="/app" />;
 
-  const appUrlBase = appUrlForHostname(window.location.hostname);
-  const appUrl = page.kind === 'program' ? `${appUrlBase}?section=programs` : appUrlBase;
-  const trainerAppUrl = trainerIntentLoginUrl(window.location.hostname);
-  const primaryCtaUrl = page.path === '/for-trainers' ? trainerAppUrl : appUrl;
+  const exerciseSlug = page.kind === 'exercise' ? page.slug : undefined;
+  const handoff =
+    page.path === '/for-trainers'
+      ? { destination: 'trainer' as const }
+      : page.kind === 'program'
+        ? { destination: 'program' as const }
+        : exerciseSlug
+          ? { destination: 'exercise' as const, exercise_slug: exerciseSlug }
+          : null;
+  const primaryCtaUrl =
+    page.path === '/for-trainers'
+      ? trainerIntentLoginUrl(window.location.hostname)
+      : page.kind === 'program'
+        ? publicAppHref(PUBLIC_PROGRAM_PATH)
+        : exerciseSlug
+          ? publicAppHref(publicExercisePath(exerciseSlug))
+          : appUrlForHostname(window.location.hostname);
+  const primaryCtaLabel = exerciseSlug ? 'Открыть упражнение в конструкторе' : page.cta?.label;
+  const onPrimaryCtaClick: MouseEventHandler<HTMLAnchorElement> = (event) => {
+    if (page.path === '/for-trainers') {
+      trackProductEvent({
+        name: 'trainer_landing_cta_clicked',
+        surface: productEventSurface(),
+        destination: 'onboarding',
+      });
+    }
+    if (
+      !handoff ||
+      event.button !== 0 ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.shiftKey ||
+      event.altKey
+    )
+      return;
+    event.preventDefault();
+    // The destination still works when attribution cannot be transferred.
+    void preparePublicAppHandoff(handoff)
+      .catch(() => undefined)
+      .then(() => window.location.assign(primaryCtaUrl));
+  };
   const articleClassName = `public-article public-article--${page.kind}${
     page.path === '/training' ? ' public-article--training' : ''
   }`;
@@ -682,18 +725,9 @@ export default function PublicContentPage() {
                   <a
                     className="landing-button landing-action"
                     href={primaryCtaUrl}
-                    onClick={
-                      page.path === '/for-trainers'
-                        ? () =>
-                            trackProductEvent({
-                              name: 'trainer_landing_cta_clicked',
-                              surface: productEventSurface(),
-                              destination: 'onboarding',
-                            })
-                        : undefined
-                    }
+                    onClick={onPrimaryCtaClick}
                   >
-                    {page.cta.label}
+                    {primaryCtaLabel}
                     <span className="landing-action__arrow" aria-hidden="true">
                       <Icon name="external-link" size={16} />
                     </span>
@@ -778,24 +812,15 @@ export default function PublicContentPage() {
             <section className="public-cta" aria-labelledby="public-cta-title">
               <div>
                 <p className="landing-kicker">Следующий шаг</p>
-                <h2 id="public-cta-title">{page.cta.label}</h2>
+                <h2 id="public-cta-title">{primaryCtaLabel}</h2>
                 <p>{page.cta.description}</p>
               </div>
               <a
                 className="landing-button landing-action"
                 href={primaryCtaUrl}
-                onClick={
-                  page.path === '/for-trainers'
-                    ? () =>
-                        trackProductEvent({
-                          name: 'trainer_landing_cta_clicked',
-                          surface: productEventSurface(),
-                          destination: 'onboarding',
-                        })
-                    : undefined
-                }
+                onClick={onPrimaryCtaClick}
               >
-                {page.cta.label}
+                {primaryCtaLabel}
                 <span className="landing-action__arrow" aria-hidden="true">
                   <Icon name="external-link" size={16} />
                 </span>

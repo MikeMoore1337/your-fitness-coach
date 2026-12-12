@@ -4,6 +4,7 @@ import { api } from '../../shared/api/client';
 import type { components } from '../../shared/api/schema';
 import type { CoachInvitePreview } from '../../shared/api/types';
 import { useAuth } from '../../app/AuthProvider';
+import { trackGrowthEvent } from '../../shared/analytics/productEvents';
 import { useFeedback } from '../../shared/ui/FeedbackProvider';
 import { Badge, Card } from '../../shared/ui/common';
 
@@ -87,6 +88,7 @@ export function CoachInvites({
         body: { token },
       }),
     onSuccess: async () => {
+      trackGrowthEvent('client_invite_accepted');
       setPreview(null);
       setInviteInput('');
       await reloadUser();

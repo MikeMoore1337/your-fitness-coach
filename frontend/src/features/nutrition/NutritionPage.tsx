@@ -9,6 +9,7 @@ import { useSemanticMotion } from '../../shared/ui/useSemanticMotion';
 import { useTelegramOverlayBackButton } from '../../shared/telegram/useTelegramOverlayBackButton';
 import { ClientNutritionProposals } from './CoachNutritionProposals';
 import { NutritionDiary } from './NutritionDiary';
+import { PublicNutritionTargetDraft } from './PublicNutritionTargetDraft';
 import { NutritionTargets, type NutritionTargetsDraft } from './NutritionTargets';
 import type { MealType } from './FoodPickerDialog';
 import { AiCoachContextualEntry } from '../ai/AiCoachContextualEntry';
@@ -29,6 +30,7 @@ export function NutritionPage({
   onMealExpansionChange,
   onSaved,
   demoSafeMode = false,
+  publicCalculatorHandoff = false,
   readOnlyEntries = false,
   readOnlyTargets = false,
   returnPath,
@@ -50,6 +52,7 @@ export function NutritionPage({
   ) => void;
   onSaved?: () => void | Promise<void>;
   demoSafeMode?: boolean;
+  publicCalculatorHandoff?: boolean;
   readOnlyEntries?: boolean;
   readOnlyTargets?: boolean;
   returnPath?: string;
@@ -126,6 +129,9 @@ export function NutritionPage({
       data-motion-revision={viewMotion.motionRevision}
       onAnimationEnd={viewMotion.onMotionAnimationEnd}
     >
+      {publicCalculatorHandoff && !demoSafeMode && !readOnlyTargets && view === 'day' && (
+        <PublicNutritionTargetDraft initial={initial} onSaved={onSaved} />
+      )}
       {returnPath && (
         <nav aria-label="Возврат к отчёту по питанию" className="nutrition-report-return">
           <AppLink className="button-link secondary-link" to={returnPath}>
