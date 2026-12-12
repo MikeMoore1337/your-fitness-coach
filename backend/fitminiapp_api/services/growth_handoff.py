@@ -67,11 +67,15 @@ class PublicAppHandoff(BaseModel):
 
 
 def app_handoff_origin_allowed(request: Request) -> bool:
-    app = urlsplit(settings.frontend_base_url)
+    host = request.url.netloc
     source = request.headers.get("origin")
-    if source not in {public_origin(), f"{app.scheme}://{app.netloc}"}:
+    if source not in {f"http://{host}", f"https://{host}"}:
         return False
-    return source is not None and urlsplit(source).netloc == request.url.netloc
+    # The isolated Windows DEV stack is also opened from a phone via its private host.
+    if settings.app_env in {"dev", "test"}:
+        return True
+    app = urlsplit(settings.frontend_base_url)
+    return source in {public_origin(), f"{app.scheme}://{app.netloc}"}
 
 
 def _cookie_domain() -> str | None:

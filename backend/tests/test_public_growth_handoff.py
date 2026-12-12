@@ -133,6 +133,16 @@ def test_public_handoff_rejects_bad_origin_and_non_target_data(client, monkeypat
     assert started.json() == {"path": PUBLIC_PROGRAM_ACCOUNT_PATH}
 
 
+def test_same_origin_private_dev_alias_is_allowed_only_in_dev(client, monkeypatch) -> None:
+    monkeypatch.setattr(settings, "frontend_base_url", "http://127.0.0.1:18080")
+    dev_phone_origin = "http://isolated-dev.example:18080"
+    kwargs = {"headers": {"Origin": dev_phone_origin}, "json": {"destination": "program"}}
+    path = f"{dev_phone_origin}/api/v1/public/app-handoff"
+    assert client.post(path, **kwargs).status_code == 200
+    monkeypatch.setattr(settings, "app_env", "prod")
+    assert client.post(path, **kwargs).status_code == 403
+
+
 def test_public_nutrition_preview_rejects_expired_or_invalid_drafts(client) -> None:
     authenticated = _login(client, 9_825_002)
     expired = _fernet(NUTRITION_COOKIE).encrypt_at_time(
