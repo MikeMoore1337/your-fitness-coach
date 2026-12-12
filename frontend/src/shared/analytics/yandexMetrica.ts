@@ -8,6 +8,8 @@ import {
   type ProductEventEnvelope,
 } from './productEvents';
 
+import { redactPublicCapabilityPath } from './privacyPaths';
+
 export const YANDEX_METRICA_COUNTER_ID = 112530718 as const;
 const YANDEX_METRICA_SCRIPT_SRC =
   `https://mc.yandex.ru/metrika/tag.js?id=${YANDEX_METRICA_COUNTER_ID}` as const;
@@ -62,7 +64,7 @@ function safePath(path: string): string {
 }
 
 export function safeYandexUrl(path: string): string {
-  const pathname = safePath(path);
+  const pathname = redactPublicCapabilityPath(safePath(path));
   return new URL(pathname, window.location.origin).toString();
 }
 
@@ -73,7 +75,7 @@ export function safeYandexReferrer(value: string): string | undefined {
     if (!['http:', 'https:'].includes(parsed.protocol) || parsed.username || parsed.password) {
       return undefined;
     }
-    return `${parsed.origin}${parsed.pathname || '/'}`;
+    return `${parsed.origin}${redactPublicCapabilityPath(parsed.pathname || '/')}`;
   } catch {
     return undefined;
   }

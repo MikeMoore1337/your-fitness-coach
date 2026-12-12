@@ -663,6 +663,7 @@ def assign_template_me(
             duration_weeks=payload.duration_weeks if payload else 1,
             schedule_weekdays=payload.schedule_weekdays if payload else None,
             replace_active=payload.replace_active if payload else False,
+            public_handoff=payload.public_handoff if payload else False,
         )
     except ProgramError as exc:
         detail = str(exc)

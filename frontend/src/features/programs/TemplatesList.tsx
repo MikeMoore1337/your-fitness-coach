@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError, apiErrorDetailIncludes } from '../../shared/api/client';
 import type { ProgramTemplate } from '../../shared/api/types';
+import type { components } from '../../shared/api/schema';
 import { useFeedback } from '../../shared/ui/FeedbackProvider';
 import {
   Badge,
@@ -20,7 +21,15 @@ import { ProgramBuilder } from './ProgramBuilder';
 import { shouldSaveTemplateAsCopy } from './templateEditing';
 import { ProgramRecommendation } from './ProgramRecommendation';
 import { LegacyProgramRecommendation } from './LegacyProgramRecommendation';
-import { productEventSurface, trackCoreProductEvent } from '../../shared/analytics/productEvents';
+import {
+  productEventSurface,
+  trackCoreProductEvent,
+  trackGrowthEvent,
+} from '../../shared/analytics/productEvents';
+import {
+  PUBLIC_PROGRAM_SLUG,
+  PUBLIC_PROGRAM_TEMPLATE_SLUG,
+} from '../../shared/navigation/publicAppHandoff';
 import { AssignedProgramDetails } from './AssignedProgramDetails';
 import { ProgramImportPanel } from './ProgramImportPanel';
 import {
@@ -164,6 +173,7 @@ export function TemplatesList({
     params.set('section', 'programs');
     params.set('view', 'manage');
     params.delete('start');
+    params.delete('public_program');
     params.delete('assigned_program_id');
     if (next === 'overview') params.delete('panel');
     else params.set('panel', next);
@@ -186,7 +196,7 @@ export function TemplatesList({
   const { toast, confirm } = useFeedback();
   const { user, reloadUser } = useAuth();
   const queryClient = useQueryClient();
-  const [selectedExample, setSelectedExample] = useState<ProgramTemplate | null>(null);
+  const [exampleSelection, setSelectedExample] = useState<ProgramTemplate | null>(null);
   const [previewSelectionId, setPreviewSelectionId] = useState<number | null>(null);
   const [previewStale, setPreviewStale] = useState(false);
   const [previewChecking, setPreviewChecking] = useState(false);
@@ -212,6 +222,7 @@ export function TemplatesList({
   });
   const [saveAsCopy, setSaveAsCopy] = useState(false);
   const [assignmentTemplate, setAssignmentTemplate] = useState<ProgramTemplate | null>(null);
+  const [assignmentFromPublic, setAssignmentFromPublic] = useState(false);
   const [recommendationOpen, setRecommendationOpen] = useState(false);
   const [generatorOpen, setGeneratorOpen] = useState(
     () => mode === 'full' && new URLSearchParams(search).get('start') === 'generator',
@@ -220,17 +231,33 @@ export function TemplatesList({
     new Date(),
     user?.profile?.timezone || detectedTimeZone(),
   );
-  const examplePanelRef = useModalA11y<HTMLDivElement>(Boolean(selectedExample), () =>
-    setSelectedExample(null),
-  );
-  const selectedExampleIsTrainerReadonly =
-    selectedExample?.is_active_for_current_user === true &&
-    selectedExample.assigned_by_user_id != null &&
-    selectedExample.assigned_by_user_id !== user?.id;
   const templates = useQuery({
     queryKey: ['templates', 'mine'],
     queryFn: () => api<ProgramTemplate[]>('/api/v1/programs/templates/mine'),
   });
+  const publicProgramParams = new URLSearchParams(search).getAll('public_program');
+  const publicProgramRequested =
+    mode === 'full' &&
+    panel === 'library' &&
+    !readOnly &&
+    publicProgramParams.length === 1 &&
+    publicProgramParams[0] === PUBLIC_PROGRAM_SLUG;
+  const publicProgram = publicProgramRequested
+    ? templates.data?.find((item) => item.is_public && item.slug === PUBLIC_PROGRAM_TEMPLATE_SLUG)
+    : undefined;
+  const selectedExample = exampleSelection ?? publicProgram ?? null;
+  const closeExample = () => {
+    setSelectedExample(null);
+    if (!publicProgramRequested) return;
+    const params = new URLSearchParams(search);
+    params.delete('public_program');
+    navigate('/app?' + params.toString(), true);
+  };
+  const examplePanelRef = useModalA11y<HTMLDivElement>(Boolean(selectedExample), closeExample);
+  const selectedExampleIsTrainerReadonly =
+    selectedExample?.is_active_for_current_user === true &&
+    selectedExample.assigned_by_user_id != null &&
+    selectedExample.assigned_by_user_id !== user?.id;
   const hidden = useQuery({
     queryKey: ['templates', 'hidden'],
     queryFn: () => api<ProgramTemplate[]>('/api/v1/programs/templates/hidden'),
@@ -289,19 +316,32 @@ export function TemplatesList({
       templateId,
       replaceActive,
       schedule,
+      fromPublic,
     }: {
       templateId: number;
       replaceActive: boolean;
       schedule: AssignmentSchedule;
+      fromPublic: boolean;
     }) =>
-      api(`/api/v1/programs/templates/${templateId}/assign-to-me`, {
-        method: 'POST',
-        body: {
-          ...schedule,
-          replace_active: replaceActive,
+      api<components['schemas']['ProgramAssignmentResponse']>(
+        `/api/v1/programs/templates/${templateId}/assign-to-me`,
+        {
+          method: 'POST',
+          body: {
+            ...schedule,
+            replace_active: replaceActive,
+            ...(fromPublic ? { public_handoff: true } : {}),
+          },
         },
-      }),
-    onSuccess: async () => {
+      ),
+    onSuccess: async (result, { fromPublic }) => {
+      if (fromPublic && result.workouts_created === 0) {
+        setAssignmentTemplate(null);
+        await refreshProgramState();
+        toast('Эта программа уже запущена');
+        return;
+      }
+      if (fromPublic) trackGrowthEvent('public_program_saved');
       trackCoreProductEvent(
         { name: 'program_activated', surface: productEventSurface() },
         'program_activated',
@@ -367,7 +407,8 @@ export function TemplatesList({
     },
   });
 
-  const openAssignment = (template: ProgramTemplate) => {
+  const openAssignment = (template: ProgramTemplate, fromPublic = false) => {
+    setAssignmentFromPublic(fromPublic);
     setAssignmentTemplate(template);
   };
 
@@ -384,8 +425,8 @@ export function TemplatesList({
         return;
       }
       setPreviewStale(false);
-      setSelectedExample(null);
-      openAssignment(latest);
+      closeExample();
+      openAssignment(latest, publicProgram?.id === latest.id);
     } catch (reason) {
       toast(
         reason instanceof Error ? reason.message : 'Не удалось проверить актуальность программы',
@@ -923,7 +964,7 @@ export function TemplatesList({
             type="button"
             className="modal__backdrop"
             aria-label="Закрыть состав программы"
-            onClick={() => setSelectedExample(null)}
+            onClick={closeExample}
           />
           <div
             className="modal__panel card program-example-modal__panel"
@@ -941,7 +982,7 @@ export function TemplatesList({
                   type="button"
                   className="secondary program-example-modal__close"
                   aria-label="Закрыть состав программы"
-                  onClick={() => setSelectedExample(null)}
+                  onClick={closeExample}
                 >
                   <CloseIcon />
                 </button>
@@ -1073,7 +1114,7 @@ export function TemplatesList({
                       onClick={() => {
                         setSaveAsCopy(true);
                         setEditingTemplate(selectedExample);
-                        setSelectedExample(null);
+                        closeExample();
                       }}
                     >
                       Создать копию
@@ -1085,7 +1126,7 @@ export function TemplatesList({
                         onClick={() => {
                           setSaveAsCopy(false);
                           setEditingTemplate(selectedExample);
-                          setSelectedExample(null);
+                          closeExample();
                         }}
                       >
                         Редактировать
@@ -1140,6 +1181,7 @@ export function TemplatesList({
               templateId: assignmentTemplate.id,
               replaceActive: Boolean(active),
               schedule,
+              fromPublic: assignmentFromPublic,
             });
           }}
         />

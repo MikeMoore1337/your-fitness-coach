@@ -571,7 +571,10 @@ pwaTest(programTestTitle, async ({ page, baseURL }) => {
     );
     await expect(
       page.getByRole('link', { name: 'Выбрать программу в приложении' }).first(),
-    ).toHaveAttribute('href', /\/app\?section=programs$/);
+    ).toHaveAttribute(
+      'href',
+      /\/app\?section=programs&view=manage&start=templates&public_program=full-body-3-days$/,
+    );
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'index, follow');
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
       'href',
@@ -1089,7 +1092,7 @@ test('bench exemplar stays readable across the public visual matrix', async ({ p
     await expect(page.getByRole('heading', { name: 'Положения в движении' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Что важно для безопасности' })).toBeVisible();
     await expect(
-      page.getByRole('heading', { name: 'Открыть тренировки в Your Fitness Coach' }),
+      page.getByRole('heading', { name: 'Открыть упражнение в конструкторе' }),
     ).toBeVisible();
     expect(
       await page.evaluate(() => ({

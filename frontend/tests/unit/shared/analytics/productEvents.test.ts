@@ -59,7 +59,10 @@ describe('product event contract', () => {
     ]);
     expect(IMPLEMENTED_GROWTH_EVENT_NAMES).toContain('calculator_started');
     expect(IMPLEMENTED_GROWTH_EVENT_NAMES).toContain('calculator_result');
-    expect(FUTURE_GROWTH_EVENT_NAMES).toContain('calculator_saved');
+    expect(IMPLEMENTED_GROWTH_EVENT_NAMES).toContain('calculator_saved');
+    expect(IMPLEMENTED_GROWTH_EVENT_NAMES).toContain('public_program_saved');
+    expect(IMPLEMENTED_GROWTH_EVENT_NAMES).toContain('exercise_added_from_public_page');
+    expect(FUTURE_GROWTH_EVENT_NAMES).toEqual(['public_program_opened']);
     expect(isProductEvent({ name: 'registration_completed', surface: 'desktop_web' })).toBe(true);
     expect(trackGrowthEvent('registration_completed')).toBe(true);
     expect(isProductEvent({ name: 'calculator_result', surface: 'desktop_web' })).toBe(true);

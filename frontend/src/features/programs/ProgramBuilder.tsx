@@ -1,7 +1,13 @@
 import { useEffect, useId, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError, apiErrorDetailIncludes } from '../../shared/api/client';
-import type { Exercise, ProgramTemplate, ProgramTemplateCreate } from '../../shared/api/types';
+import type {
+  Exercise,
+  ProgramTemplate,
+  ProgramTemplateCreate,
+  PublicExerciseDetail,
+} from '../../shared/api/types';
+import type { components } from '../../shared/api/schema';
 import { useFeedback } from '../../shared/ui/FeedbackProvider';
 import { DisclosureIcon, Card, LoadingState } from '../../shared/ui/common';
 import { orderExercisesForLevel } from './exerciseOrdering';
@@ -118,6 +124,7 @@ export function ProgramBuilder({
   editingTemplate,
   saveAsCopy = false,
   defaultOpen = false,
+  publicExerciseSlug,
   onSaved,
   onDirtyChange,
 }: {
@@ -126,6 +133,7 @@ export function ProgramBuilder({
   editingTemplate?: ProgramTemplate | null;
   saveAsCopy?: boolean;
   defaultOpen?: boolean;
+  publicExerciseSlug?: string | null;
   onSaved?: () => void;
   onDirtyChange?: (dirty: boolean) => void;
 }) {
@@ -242,6 +250,34 @@ export function ProgramBuilder({
     queryKey: ['exercises'],
     queryFn: () => api<Exercise[]>('/api/v1/programs/exercises'),
   });
+  const publicExerciseDetails = useQuery({
+    queryKey: ['public', 'exercises', publicExerciseSlug],
+    queryFn: () =>
+      api<PublicExerciseDetail>(
+        `/api/v1/public/exercises/${encodeURIComponent(publicExerciseSlug ?? '')}`,
+      ),
+    enabled: Boolean(publicExerciseSlug && !editingTemplate && !targetTelegramId),
+    retry: false,
+  });
+  const publishedExerciseSlug = publicExerciseDetails.data?.slug;
+  const publicExercise = publishedExerciseSlug
+    ? exercises.data?.find(
+        (exercise) => (exercise.canonical_slug ?? exercise.slug) === publishedExerciseSlug,
+      )
+    : undefined;
+  const [publicExerciseAdded, setPublicExerciseAdded] = useState<number | null>(null);
+  const addPublicExercise = (exercise: Exercise) => {
+    const first = days[0];
+    if (!first || first.exercises.some((item) => item.exercise_id === exercise.id)) return;
+    const row = { ...blankExercise(defaultRestSeconds), exercise_id: exercise.id };
+    const vacant = first.exercises.findIndex((item) => item.exercise_id === 0);
+    const exercisesForDay =
+      vacant < 0
+        ? [...first.exercises, row]
+        : first.exercises.map((item, index) => (index === vacant ? row : item));
+    setDays([{ ...first, exercises: exercisesForDay }, ...days.slice(1)]);
+    setPublicExerciseAdded(exercise.id);
+  };
   const orderedExercises = useMemo(
     () => orderExercisesForLevel(exercises.data ?? [], level),
     [exercises.data, level],
@@ -267,45 +303,58 @@ export function ProgramBuilder({
 
   const mutation = useMutation({
     mutationFn: ({ replaceActive }: { replaceActive: boolean }) =>
-      api<ProgramTemplate>(updateTemplatePath ?? '/api/v1/programs/templates', {
-        method: updateTemplatePath ? 'PATCH' : 'POST',
-        body: {
-          title,
-          goal,
-          level,
-          mode: targetTelegramId ? 'coach' : 'self',
-          target_telegram_user_id: targetTelegramId || null,
-          target_full_name: targetName || null,
-          assign_after_create: !editingTemplate,
-          start_date: startDate,
-          duration_weeks: durationWeeks,
-          week_cycle: weekCycle,
-          schedule_weekdays: scheduleWeekdaysForSave(days.length, effectiveScheduleWeekdays),
-          expected_revision_number: activeProgramEdit
-            ? editingTemplate?.current_revision_number
-            : undefined,
-          replace_active: replaceActive,
-          days: days.map((day) => ({
-            ...day,
-            exercises: day.exercises
-              .filter((item) => item.exercise_id > 0)
-              .map((item) => ({
-                ...item,
-                weekly_prescriptions:
-                  weekCycle &&
-                  days.some((draftDay) =>
-                    draftDay.exercises.some((row) => (row.weekly_prescriptions?.length ?? 0) > 0),
-                  )
-                    ? Array.from({ length: weekCycle.length_weeks }, (_, index) =>
-                        weekPrescription(item, index + 1),
-                      )
-                    : item.weekly_prescriptions,
-              })),
-          })),
-        } satisfies ProgramTemplateAssignmentCreate,
-      }),
-    onSuccess: async (result) => {
+      api<ProgramTemplate | components['schemas']['ProgramTemplateCreateResponse']>(
+        updateTemplatePath ?? '/api/v1/programs/templates',
+        {
+          method: updateTemplatePath ? 'PATCH' : 'POST',
+          body: {
+            title,
+            goal,
+            level,
+            mode: targetTelegramId ? 'coach' : 'self',
+            target_telegram_user_id: targetTelegramId || null,
+            target_full_name: targetName || null,
+            assign_after_create: !editingTemplate,
+            start_date: startDate,
+            duration_weeks: durationWeeks,
+            week_cycle: weekCycle,
+            schedule_weekdays: scheduleWeekdaysForSave(days.length, effectiveScheduleWeekdays),
+            expected_revision_number: activeProgramEdit
+              ? editingTemplate?.current_revision_number
+              : undefined,
+            replace_active: replaceActive,
+            days: days.map((day) => ({
+              ...day,
+              exercises: day.exercises
+                .filter((item) => item.exercise_id > 0)
+                .map((item) => ({
+                  ...item,
+                  weekly_prescriptions:
+                    weekCycle &&
+                    days.some((draftDay) =>
+                      draftDay.exercises.some((row) => (row.weekly_prescriptions?.length ?? 0) > 0),
+                    )
+                      ? Array.from({ length: weekCycle.length_weeks }, (_, index) =>
+                          weekPrescription(item, index + 1),
+                        )
+                      : item.weekly_prescriptions,
+                })),
+            })),
+          } satisfies ProgramTemplateAssignmentCreate,
+        },
+      ),
+    onSuccess: async (response) => {
+      const result = response && 'template' in response ? response.template : response;
       setReviewOpen(false);
+      if (
+        publicExerciseAdded !== null &&
+        result?.days?.some((day) =>
+          day.exercises.some((exercise) => exercise.exercise_id === publicExerciseAdded),
+        )
+      ) {
+        trackGrowthEvent('exercise_added_from_public_page');
+        setPublicExerciseAdded(null);
+      }
       if (!editingTemplate) {
         trackGrowthEvent('program_added');
         if (targetTelegramId) {
@@ -635,6 +684,16 @@ export function ProgramBuilder({
           }}
         >
           <div className="program-builder-primary stack" hidden={settingsOpen}>
+            {publicExercise && (
+              <button
+                type="button"
+                className="secondary"
+                disabled={days[0]?.exercises.some((item) => item.exercise_id === publicExercise.id)}
+                onClick={() => addPublicExercise(publicExercise)}
+              >
+                Добавить «{publicExercise.title}» в первый день
+              </button>
+            )}
             {saveAsCopy && (
               <p className="program-builder-copy-note">
                 Исходный шаблон не изменится. Изменения сохранятся в отдельной личной копии.

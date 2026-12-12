@@ -154,8 +154,9 @@ function requestedSection(search: string): AppSection | null {
 }
 
 function requestedExerciseSlug(search: string): string | null {
-  const value = new URLSearchParams(search).get('exercise_slug');
-  return value && /^[a-z0-9]+(?:-[a-z0-9]+)+$/.test(value) ? value : null;
+  const values = new URLSearchParams(search).getAll('exercise_slug');
+  const value = values.length === 1 ? values[0] : undefined;
+  return value && value.length <= 100 && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value) ? value : null;
 }
 
 function requestedNutritionDate(search: string): string | undefined {
@@ -706,7 +707,14 @@ export default function MiniAppPage({
                       mode="full"
                       readOnly={!capabilities.canMutatePrograms}
                     >
-                      <ProgramBuilder defaultOpen={programStart === 'create'} />
+                      <ProgramBuilder
+                        defaultOpen={programStart === 'create'}
+                        publicExerciseSlug={
+                          programStart === 'create' && capabilities.canMutatePrograms
+                            ? requestedExerciseSlug(search)
+                            : null
+                        }
+                      />
                     </TemplatesList>
                   ) : (
                     <>
@@ -757,6 +765,7 @@ export default function MiniAppPage({
               initialMealType={nutritionMeal}
               initialHydrationOpen={nutritionHydrationOpen}
               demoSafeMode={runtime.kind === 'demo'}
+              publicCalculatorHandoff={new URLSearchParams(search).get('public_kbju') === '1'}
               readOnlyEntries={!capabilities.canMutateNutritionEntries}
               readOnlyTargets={!capabilities.canMutateProfile}
               returnPath={requestedProgressReturn(search)}

@@ -1,5 +1,7 @@
-from fastapi import APIRouter, Depends, HTTPException, Response
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from pydantic import ValidationError
 from sqlalchemy.orm import Session
+from starlette.responses import JSONResponse
 
 from fitminiapp_api.core.config import settings
 from fitminiapp_api.db.session import get_db
@@ -12,6 +14,11 @@ from fitminiapp_api.schemas.public import (
 )
 from fitminiapp_api.schemas.public_share import PublicShareResponse
 from fitminiapp_api.seo import NOINDEX_ROBOTS
+from fitminiapp_api.services.growth_handoff import (
+    PublicAppHandoff,
+    app_handoff_origin_allowed,
+    set_public_handoff_cookies,
+)
 from fitminiapp_api.services.public_exercises import public_exercise, public_exercises
 from fitminiapp_api.services.public_programs import public_program
 from fitminiapp_api.services.public_shares import get_active_public_share, serialize_public_share
@@ -22,6 +29,35 @@ from fitminiapp_api.services.web_articles import (
 )
 
 router = APIRouter()
+
+
+@router.post("/public/app-handoff", include_in_schema=False)
+async def prepare_public_app_handoff(request: Request) -> JSONResponse:
+    if not app_handoff_origin_allowed(request):
+        raise HTTPException(status_code=403, detail="Переход недоступен")
+    if request.headers.get("content-type", "").split(";", 1)[0] != "application/json":
+        raise HTTPException(status_code=415, detail="Формат перехода не поддерживается")
+    body = await request.body()
+    if len(body) > 8192:
+        raise HTTPException(status_code=413, detail="Данные перехода слишком большие")
+    try:
+        handoff = PublicAppHandoff.model_validate_json(body)
+    except ValidationError as exc:
+        raise HTTPException(status_code=422, detail="Не удалось перенести данные") from exc
+
+    path = handoff.application_path()
+    if path is None:
+        raise HTTPException(status_code=422, detail="Неизвестный переход")
+    response = JSONResponse(
+        {"path": path},
+        headers={
+            "Cache-Control": "no-store",
+            "X-Robots-Tag": NOINDEX_ROBOTS,
+            "Referrer-Policy": "no-referrer",
+        },
+    )
+    set_public_handoff_cookies(response, handoff)
+    return response
 
 
 @router.get("/public/config")
