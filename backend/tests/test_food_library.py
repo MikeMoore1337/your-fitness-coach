@@ -156,6 +156,47 @@ def test_personal_food_api_crud_is_private_and_can_feed_diary_without_external_s
     )
 
 
+def test_food_database_rows_do_not_create_public_seo_pages(client, monkeypatch) -> None:
+    from fitminiapp_api.core.config import settings
+
+    monkeypatch.setattr(settings, "landing_domain", "your-fitness-coach.ru")
+    owner_headers = _auth(client, 17_003)
+    private_name = "Личный продукт SEO-тест"
+    private_barcode = "4006381333931"
+    created = client.post(
+        "/api/v1/nutrition/foods",
+        headers=owner_headers,
+        json=_food_payload(name=private_name, barcode=private_barcode),
+    )
+    assert created.status_code == 201
+    private_id = created.json()["id"]
+
+    catalog_name = "Общий продукт SEO-тест"
+    with get_session_context() as session:
+        catalog = _catalog_food(catalog_name, "system")
+        session.add(catalog)
+        session.flush()
+        catalog_id = catalog.id
+
+    public_host = {"Host": "your-fitness-coach.ru"}
+    for path in (
+        "/foods",
+        f"/foods/{private_id}",
+        f"/foods/{catalog_id}",
+        f"/foods/{private_barcode}",
+    ):
+        response = client.get(path, headers=public_host, follow_redirects=False)
+        assert response.status_code == 404
+        assert private_name not in response.text
+        assert catalog_name not in response.text
+
+    sitemap = client.get("/sitemap.xml", headers=public_host)
+    assert sitemap.status_code == 200
+    assert "https://your-fitness-coach.ru/foods" not in sitemap.text
+    assert client.get("/api/v1/public/foods", headers=public_host).status_code == 404
+    assert client.get(f"/api/v1/nutrition/foods/{private_id}").status_code == 401
+
+
 def test_favorites_recent_order_and_cross_user_isolation(client) -> None:
     owner_headers = _auth(client, 17_010)
     other_headers = _auth(client, 17_011)
