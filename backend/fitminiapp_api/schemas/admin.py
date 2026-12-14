@@ -158,6 +158,14 @@ class AdminWeeklyActivity(BaseModel):
     nutrition_logging_days_per_user: float | None = Field(default=None, ge=0, le=7)
 
 
+class AdminProgramImportMetrics(BaseModel):
+    scope: Literal["client_valid_program_previews"]
+    mature_previews: int = Field(ge=0)
+    confirmed_previews: int = Field(ge=0)
+    confirmation_rate_percent: float | None = Field(default=None, ge=0, le=100)
+    rejected_uploads_included: Literal[False]
+
+
 class AdminFunnelResponse(BaseModel):
     period_days: int
     cohort_since: datetime
@@ -175,6 +183,7 @@ class AdminFunnelResponse(BaseModel):
     recovery_eligible_real_account_count: int
     nutrition_repeat_metrics: AdminNutritionRepeatMetrics
     weekly_activity: AdminWeeklyActivity
+    program_import_metrics: AdminProgramImportMetrics
     analytics_provider_status: Literal["not_connected"]
     coverage_note: str
     effect_status: Literal["NOT_YET_PROVEN", "BASELINE_ONLY"]
@@ -198,6 +207,10 @@ class AdminTrainerCapacityResponse(BaseModel):
     eligible_account_count: int = Field(ge=0)
     activated_trainer_count: int = Field(ge=0)
     trainer_activation_rate_percent: float | None = Field(default=None, ge=0, le=100)
+    coach_activation_cohort_since: datetime
+    coach_activation_eligible_trainers: int = Field(ge=0)
+    coach_activated_with_action: int = Field(ge=0)
+    coach_activation_rate_percent: float | None = Field(default=None, ge=0, le=100)
     trainers_with_first_client_action: int = Field(ge=0)
     time_to_first_client_action_median_seconds: float | None = Field(default=None, ge=0)
     active_trainer_count: int = Field(ge=0)

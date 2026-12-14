@@ -6,6 +6,7 @@ from statistics import median
 from typing import TypedDict
 from zoneinfo import ZoneInfo
 
+from sqlalchemy import case, func
 from sqlalchemy.orm import Session, joinedload
 
 from fitminiapp_api.core.config import settings
@@ -23,6 +24,7 @@ from fitminiapp_api.models.lifecycle_milestone import (
     LifecycleMilestone,
 )
 from fitminiapp_api.models.program import UserProgram, UserWorkout
+from fitminiapp_api.models.program_import import ProgramImport
 from fitminiapp_api.models.user import User
 from fitminiapp_api.services.lifecycle_milestones import (
     MEANINGFUL_MILESTONE_TYPES,
@@ -234,6 +236,40 @@ def _weekly_activity(
         "nutrition_logging_days_per_user": (
             round(logging_day_count / nutrition_user_count, 2) if nutrition_user_count else None
         ),
+    }
+
+
+def _program_import_metrics(
+    db: Session, *, period_start: datetime, as_of: datetime
+) -> dict[str, object]:
+    """Count confirmed, mature valid previews, not rejected upload attempts."""
+    if settings.app_env == "prod":
+        mature_previews, confirmed_previews = (
+            db.query(
+                func.count(ProgramImport.id),
+                func.coalesce(func.sum(case((ProgramImport.status == "confirmed", 1), else_=0)), 0),
+            )
+            .join(User, User.id == ProgramImport.owner_user_id)
+            .filter(
+                User.is_coach.is_(False),
+                User.is_admin.is_(False),
+                User.measurement_eligibility == "real_client",
+                ProgramImport.created_at >= period_start,
+                ProgramImport.created_at <= as_of,
+                ProgramImport.expires_at <= as_of,
+            )
+            .one()
+        )
+    else:
+        mature_previews = confirmed_previews = 0
+    return {
+        "scope": "client_valid_program_previews",
+        "mature_previews": mature_previews,
+        "confirmed_previews": confirmed_previews,
+        "confirmation_rate_percent": (
+            round(confirmed_previews * 100 / mature_previews, 1) if mature_previews else None
+        ),
+        "rejected_uploads_included": False,
     }
 
 
@@ -1060,6 +1096,9 @@ def lifecycle_funnel_report(db: Session, *, period_days: int) -> dict[str, objec
         "recovery_eligible_real_account_count": len(recovery_accounts),
         "nutrition_repeat_metrics": repeat_metrics,
         "weekly_activity": weekly_activity,
+        "program_import_metrics": _program_import_metrics(
+            db, period_start=cohort_since_msk, as_of=cohort_until_msk
+        ),
         "analytics_provider_status": "not_connected",
         "effect_status": effect_status,
         "effect_note": effect_note,

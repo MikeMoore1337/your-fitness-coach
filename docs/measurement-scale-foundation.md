@@ -141,3 +141,22 @@ Daily milestones retain a normalized timestamp rather than the historical timezo
 Reports use the current profile timezone, so a later timezone change can shift a historical
 marker to a neighbouring date. The exact action time and former timezone cannot be recovered
 from that marker; comparisons across such changes require this limitation to be stated.
+
+`program_import_metrics` is a narrower conversion measure, not a complete import success rate.
+For valid program previews created by real client accounts in the requested report period,
+it divides confirmed previews by previews whose original expiry time has passed. Cancelled and
+expired previews remain in the denominator; a zero denominator gives null. Unexpired previews
+are excluded from both counts. Rejected uploads or parse failures before a valid preview,
+nutrition and history imports, trainer accounts, and attempts deleted with their account are
+outside this measure. No file names, hashes, parsed content or account identifiers are returned.
+
+The trainer report also exposes a separate seven-day coach activation cohort. Its denominator
+is the number of eligible real accounts with a trainer-capability activation in the report
+period whose full seven-day window has elapsed. The numerator is those accounts with at least
+one allowlisted, server-audited trainer action after that activation and within seven days;
+repeated actions count once. The cohort start is limited to the configured audit retention
+period. The report returns both counts, the actual cohort start and null when the denominator
+is zero. Current inactive trainers remain in this historical cohort; test, demo, technical,
+admin and root accounts are excluded. This cohort is separate from the older period-based
+trainer-capability share, whose denominator includes new accounts and accounts activating during
+the period. Neither measure treats login as a useful action.

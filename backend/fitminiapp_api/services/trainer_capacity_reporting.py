@@ -6,6 +6,7 @@ from statistics import median
 from sqlalchemy import and_, func
 from sqlalchemy.orm import Session
 
+from fitminiapp_api.core.config import settings
 from fitminiapp_api.core.timezone import now_msk_naive
 from fitminiapp_api.models.audit import AuditEvent
 from fitminiapp_api.models.coach_crm import CoachTask
@@ -32,7 +33,13 @@ _CAPACITY_BANDS = ("0_9", "10_29", "30_99", "100_plus")
 
 
 def _real_user_ids(users: list[User]) -> set[int]:
-    return {int(user.id) for user in users if not user.is_admin and not is_root_user(user)}
+    return {
+        int(user.id)
+        for user in users
+        if not user.is_admin
+        and not is_root_user(user)
+        and user.measurement_eligibility == "real_client"
+    }
 
 
 def build_trainer_capacity_report(db: Session, *, period_days: int) -> dict:
@@ -56,10 +63,13 @@ def build_trainer_capacity_report(db: Session, *, period_days: int) -> dict:
     }
     activation_users = db.query(User).filter(User.id.in_(activation_candidate_ids or [-1])).all()
     activation_user_ids = _real_user_ids(activation_users)
+    activation_users_by_id = {user.id: user for user in activation_users}
     first_activation_events: dict[int, AuditEvent] = {}
     for event in activation_events:
         trainer_id = event.target_user_id or event.actor_user_id
         if trainer_id is None or int(trainer_id) not in activation_user_ids:
+            continue
+        if event.created_at < activation_users_by_id[int(trainer_id)].created_at:
             continue
         first_activation_events.setdefault(int(trainer_id), event)
 
@@ -99,6 +109,8 @@ def build_trainer_capacity_report(db: Session, *, period_days: int) -> dict:
             CoachClient.status == "active",
             CoachClient.coach_user_id.in_(active_trainer_ids or [-1]),
             User.is_active.is_(True),
+            User.is_admin.is_(False),
+            User.measurement_eligibility == "real_client",
         )
         .all()
     )
@@ -139,6 +151,8 @@ def build_trainer_capacity_report(db: Session, *, period_days: int) -> dict:
             CoachTask.coach_user_id.in_(active_trainer_ids or [-1]),
             CoachTask.state == "open",
             User.is_active.is_(True),
+            User.is_admin.is_(False),
+            User.measurement_eligibility == "real_client",
         )
         .scalar()
         or 0
@@ -146,8 +160,10 @@ def build_trainer_capacity_report(db: Session, *, period_days: int) -> dict:
 
     action_events = (
         db.query(AuditEvent)
+        .outerjoin(User, User.id == AuditEvent.target_user_id)
         .filter(
             AuditEvent.actor_user_id.in_(active_trainer_ids or [-1]),
+            (AuditEvent.target_user_id.is_(None) | (User.measurement_eligibility == "real_client")),
             AuditEvent.action.in_(TRAINER_CLIENT_ACTIONS),
             AuditEvent.created_at >= cohort_since,
             AuditEvent.created_at <= as_of,
@@ -159,6 +175,40 @@ def build_trainer_capacity_report(db: Session, *, period_days: int) -> dict:
     for event in action_events:
         if event.actor_user_id is not None:
             action_events_by_trainer.setdefault(int(event.actor_user_id), []).append(event)
+
+    # A separate cohort metric uses complete seven-day windows and includes
+    # eligible trainers even if they later became inactive.
+    activation_cohort_since = max(
+        cohort_since, as_of - timedelta(days=settings.audit_event_retention_days)
+    )
+    cohort_activations = {
+        trainer_id: event
+        for trainer_id, event in first_activation_events.items()
+        if activation_cohort_since <= event.created_at
+        and event.created_at + timedelta(days=7) <= as_of
+    }
+    cohort_actions = (
+        db.query(AuditEvent.actor_user_id, AuditEvent.created_at)
+        .outerjoin(User, User.id == AuditEvent.target_user_id)
+        .filter(
+            AuditEvent.actor_user_id.in_(cohort_activations),
+            AuditEvent.action.in_(TRAINER_CLIENT_ACTIONS),
+            AuditEvent.created_at >= activation_cohort_since,
+            AuditEvent.created_at <= as_of,
+            (AuditEvent.target_user_id.is_(None) | (User.measurement_eligibility == "real_client")),
+        )
+        .all()
+        if cohort_activations
+        else []
+    )
+    cohort_activated = {
+        trainer_id
+        for trainer_id, occurred_at in cohort_actions
+        if trainer_id in cohort_activations
+        and cohort_activations[trainer_id].created_at
+        <= occurred_at
+        <= cohort_activations[trainer_id].created_at + timedelta(days=7)
+    }
 
     time_to_first_action_seconds: list[float] = []
     for trainer_id, event in first_activation_events.items():
@@ -184,6 +234,14 @@ def build_trainer_capacity_report(db: Session, *, period_days: int) -> dict:
         "eligible_account_count": len(eligible_user_ids),
         "activated_trainer_count": activated_trainer_count,
         "trainer_activation_rate_percent": trainer_activation_rate_percent,
+        "coach_activation_cohort_since": activation_cohort_since,
+        "coach_activation_eligible_trainers": len(cohort_activations),
+        "coach_activated_with_action": len(cohort_activated),
+        "coach_activation_rate_percent": (
+            round(len(cohort_activated) * 100 / len(cohort_activations), 1)
+            if cohort_activations
+            else None
+        ),
         "trainers_with_first_client_action": len(time_to_first_action_seconds),
         "time_to_first_client_action_median_seconds": (
             float(median(time_to_first_action_seconds)) if time_to_first_action_seconds else None

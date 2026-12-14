@@ -7295,6 +7295,7 @@ export interface components {
             recovery_eligible_real_account_count: number;
             nutrition_repeat_metrics: components["schemas"]["AdminNutritionRepeatMetrics"];
             weekly_activity: components["schemas"]["AdminWeeklyActivity"];
+            program_import_metrics: components["schemas"]["AdminProgramImportMetrics"];
             /**
              * Analytics Provider Status
              * @constant
@@ -7447,6 +7448,25 @@ export interface components {
              */
             reason: "security_incident" | "abuse" | "account_recovery" | "support_request" | "relationship_safety";
         };
+        /** AdminProgramImportMetrics */
+        AdminProgramImportMetrics: {
+            /**
+             * Scope
+             * @constant
+             */
+            scope: "client_valid_program_previews";
+            /** Mature Previews */
+            mature_previews: number;
+            /** Confirmed Previews */
+            confirmed_previews: number;
+            /** Confirmation Rate Percent */
+            confirmation_rate_percent?: number | null;
+            /**
+             * Rejected Uploads Included
+             * @constant
+             */
+            rejected_uploads_included: false;
+        };
         /** AdminRelationshipRow */
         AdminRelationshipRow: {
             /** Id */
@@ -7523,6 +7543,17 @@ export interface components {
             activated_trainer_count: number;
             /** Trainer Activation Rate Percent */
             trainer_activation_rate_percent?: number | null;
+            /**
+             * Coach Activation Cohort Since
+             * Format: date-time
+             */
+            coach_activation_cohort_since: string;
+            /** Coach Activation Eligible Trainers */
+            coach_activation_eligible_trainers: number;
+            /** Coach Activated With Action */
+            coach_activated_with_action: number;
+            /** Coach Activation Rate Percent */
+            coach_activation_rate_percent?: number | null;
             /** Trainers With First Client Action */
             trainers_with_first_client_action: number;
             /** Time To First Client Action Median Seconds */

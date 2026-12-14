@@ -458,3 +458,40 @@ def test_first_week_value_includes_daily_nutrition_marker_on_registration_date(m
         after["first_week_value_rate"]["numerator"] - before["first_week_value_rate"]["numerator"]
         == 1
     )
+
+
+def test_program_import_completion_rate_uses_only_mature_valid_previews(monkeypatch):
+    from fitminiapp_api.models.program_import import ProgramImport
+
+    now = datetime(2026, 3, 30, 12, tzinfo=UTC)
+    _clock(monkeypatch, now)
+    local_now = now.astimezone(ZoneInfo("Europe/Moscow")).replace(tzinfo=None)
+    with get_session_context() as db:
+        before = lifecycle_reporting.lifecycle_funnel_report(db, period_days=60)[
+            "program_import_metrics"
+        ]
+        account = _user(db, now - timedelta(days=40))
+        for index, (status, expiry_delta) in enumerate(
+            (("confirmed", -1), ("cancelled", -1), ("pending", -1), ("confirmed", 1))
+        ):
+            db.add(
+                ProgramImport(
+                    id=f"synthetic-import-{index}",
+                    owner_user_id=account.id,
+                    source_format="csv",
+                    source_sha256=f"{index:064x}",
+                    schema_version=1,
+                    parser_version="test",
+                    status=status,
+                    draft_json={},
+                    created_at=local_now - timedelta(days=3),
+                    updated_at=local_now - timedelta(days=2),
+                    expires_at=local_now + timedelta(days=expiry_delta),
+                )
+            )
+        db.flush()
+        report = lifecycle_reporting.lifecycle_funnel_report(db, period_days=60)
+        after = report["program_import_metrics"]
+    assert after["mature_previews"] - before["mature_previews"] == 3
+    assert after["confirmed_previews"] - before["confirmed_previews"] == 1
+    assert "synthetic-import" not in str(report)
