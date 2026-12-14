@@ -146,6 +146,18 @@ class AdminNutritionRepeatMetrics(BaseModel):
     duplicate_prevention_count: int
 
 
+class AdminWeeklyActivity(BaseModel):
+    window: Literal["seven_completed_account_local_days"]
+    meaningful_active_users: int = Field(ge=0)
+    workout_starts_evaluable: int = Field(ge=0)
+    workout_starts_without_identity: int = Field(ge=0)
+    workouts_completed_within_72h: int = Field(ge=0)
+    workout_completion_rate_percent: float | None = Field(default=None, ge=0, le=100)
+    nutrition_logging_users: int = Field(ge=0)
+    nutrition_logging_days: int = Field(ge=0)
+    nutrition_logging_days_per_user: float | None = Field(default=None, ge=0, le=7)
+
+
 class AdminFunnelResponse(BaseModel):
     period_days: int
     cohort_since: datetime
@@ -154,12 +166,15 @@ class AdminFunnelResponse(BaseModel):
     milestone_retention_days: int = Field(ge=180, le=3650)
     aggregate_retention_days: int = Field(ge=180, le=730)
     cohort_size: int
+    legacy_first_workout_unattributed: int = Field(ge=0)
+    cohort_accounts_outside_milestone_retention: int = Field(ge=0)
     complete_weekly_cohorts: int
     sample_status: Literal["INSUFFICIENT_SAMPLE", "READY_FOR_EFFECT_REVIEW"]
     sample_note: str
     eligible_real_account_count: int
     recovery_eligible_real_account_count: int
     nutrition_repeat_metrics: AdminNutritionRepeatMetrics
+    weekly_activity: AdminWeeklyActivity
     analytics_provider_status: Literal["not_connected"]
     coverage_note: str
     effect_status: Literal["NOT_YET_PROVEN", "BASELINE_ONLY"]

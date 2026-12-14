@@ -176,7 +176,6 @@ from fitminiapp_api.services.workout_recovery import (
     recovery_now_for_user_naive,
     recovery_state,
     recovery_today_for_user,
-    recovery_user_local_naive_to_utc_naive,
     recovery_utc_naive_to_user_local,
     serialize_schedule_item,
 )
@@ -1479,7 +1478,9 @@ def start_workout(
             db,
             current_user,
             "workout_started",
-            occurred_at=recovery_user_local_naive_to_utc_naive(workout.started_at, current_user),
+            occurred_at=workout.started_at_utc,
+            workout_id=workout.id,
+            program_id=program.id,
         )
     cancel_workout_reminder(db, workout.id)
     if program.status == "scheduled":
@@ -1579,7 +1580,9 @@ def finish_workout(
             db,
             current_user,
             "workout_completed",
-            occurred_at=recovery_user_local_naive_to_utc_naive(workout.completed_at, current_user),
+            occurred_at=workout.completed_at_utc,
+            workout_id=workout.id,
+            program_id=program.id,
         )
         record_progress_weekly_action_completion(db, current_user, "workout")
     cancel_workout_reminder(db, workout.id)

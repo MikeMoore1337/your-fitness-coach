@@ -85,6 +85,26 @@ def test_lifecycle_report_tracks_complete_windows_and_excludes_raw_identity(monk
         db.add(user)
         db.flush()
         registration = local_naive_to_utc_naive(registration_msk, "Europe/Moscow")
+        program = UserProgram(
+            user_id=user.id,
+            start_date=registration_msk.date(),
+            duration_weeks=1,
+            schedule_weekdays=[0],
+            status="active",
+            is_active=True,
+        )
+        db.add(program)
+        db.flush()
+        workout = UserWorkout(
+            user_program_id=program.id,
+            scheduled_date=registration_msk.date(),
+            day_number=1,
+            week_number=1,
+            title="Test workout",
+            status="completed",
+        )
+        db.add(workout)
+        db.flush()
 
         events = (
             ("onboarding_completed", timedelta(hours=1)),
@@ -106,6 +126,12 @@ def test_lifecycle_report_tracks_complete_windows_and_excludes_raw_identity(monk
                     user,
                     milestone_type,
                     occurred_at=registration + offset,
+                    workout_id=(
+                        workout.id if offset in (timedelta(hours=3), timedelta(hours=4)) else None
+                    ),
+                    program_id=(
+                        program.id if offset in (timedelta(hours=3), timedelta(hours=4)) else None
+                    ),
                 )
                 is True
             )

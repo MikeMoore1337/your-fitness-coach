@@ -7276,6 +7276,10 @@ export interface components {
             aggregate_retention_days: number;
             /** Cohort Size */
             cohort_size: number;
+            /** Legacy First Workout Unattributed */
+            legacy_first_workout_unattributed: number;
+            /** Cohort Accounts Outside Milestone Retention */
+            cohort_accounts_outside_milestone_retention: number;
             /** Complete Weekly Cohorts */
             complete_weekly_cohorts: number;
             /**
@@ -7290,6 +7294,7 @@ export interface components {
             /** Recovery Eligible Real Account Count */
             recovery_eligible_real_account_count: number;
             nutrition_repeat_metrics: components["schemas"]["AdminNutritionRepeatMetrics"];
+            weekly_activity: components["schemas"]["AdminWeeklyActivity"];
             /**
              * Analytics Provider Status
              * @constant
@@ -7620,6 +7625,30 @@ export interface components {
             reason: "security_incident" | "abuse" | "account_recovery" | "support_request" | "relationship_safety";
             /** Is Active */
             is_active: boolean;
+        };
+        /** AdminWeeklyActivity */
+        AdminWeeklyActivity: {
+            /**
+             * Window
+             * @constant
+             */
+            window: "seven_completed_account_local_days";
+            /** Meaningful Active Users */
+            meaningful_active_users: number;
+            /** Workout Starts Evaluable */
+            workout_starts_evaluable: number;
+            /** Workout Starts Without Identity */
+            workout_starts_without_identity: number;
+            /** Workouts Completed Within 72H */
+            workouts_completed_within_72h: number;
+            /** Workout Completion Rate Percent */
+            workout_completion_rate_percent?: number | null;
+            /** Nutrition Logging Users */
+            nutrition_logging_users: number;
+            /** Nutrition Logging Days */
+            nutrition_logging_days: number;
+            /** Nutrition Logging Days Per User */
+            nutrition_logging_days_per_user?: number | null;
         };
         /**
          * AiCoachAdaptationGenerateRequest

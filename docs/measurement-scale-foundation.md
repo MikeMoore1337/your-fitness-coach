@@ -90,3 +90,54 @@ benchmark.
 
 For this foundation, `env change required: no`: defaults are safe and no new
 provider, secret, credential, DNS record or production integration is added.
+
+## V15: complete windows and weekly activity
+
+The existing funnel report uses server-confirmed milestones, not client page views. Its
+registration cohort contains real client accounts created during the requested period. For
+first-use KPIs, accounts registered before the milestone retention cutoff are excluded because
+their early events may have been deleted. `cohort_accounts_outside_milestone_retention` reports
+that count; the full registration cohort remains visible as `cohort_size`.
+
+- Activation: accounts completing onboarding, activating a program and starting a
+  program-backed workout within 24 hours, divided by accounts whose complete 24-hour window
+  has elapsed. Both numerator and denominator use mature windows.
+- Time to first useful action: median time from registration to the first program-backed
+  workout start observed as of the report; the numerator is the number of observed starts.
+- First workout completion: first starts with a server-confirmed matching workout completion
+  within 72 hours, divided by first starts with an identified workout and a complete 72-hour
+  window. `legacy_first_workout_unattributed` counts mature first starts without a workout ID;
+  those starts are excluded rather than classified as failures. Old unlinked starts are not
+  reconstructed from unrelated completions.
+- D1/D7/D30: real client registrations whose target local calendar day has ended and contains
+  at least one confirmed meaningful action, divided by registrations with that completed target
+  day. The profile timezone is used, with UTC fallback; calendar boundaries handle DST. Login
+  and opening a page do not count.
+- Nutrition repeat: users logging nutrition on at least two of their first seven local calendar
+  dates, divided by users with at least one logging date in that period. Include only accounts
+  whose full seven-day interval since registration has elapsed. Daily markers are normalized to
+  local midnight, so a first-day marker can precede the registration timestamp.
+- `weekly_activity` covers the seven completed local calendar days immediately before each
+  account's current local day. WAU is the number of distinct real client accounts with at least
+  one meaningful server-confirmed milestone. Nutrition frequency is distinct logging days
+  divided by distinct accounts with a confirmed nutrition entry in that period. It reports both
+  counts and returns null for the average when the denominator is zero. Daily retries are
+  deduplicated; no meal contents or individual identifiers are returned.
+
+These periods are evaluated per account, so their UTC endpoints differ between timezones.
+Future-dated milestones do not become KPI outcomes. The report's sample status and data-quality
+counters remain separate from the observed counts; neither indicates a proven product effect.
+Historical first-workout identity coverage and production baseline must be checked before using
+these metrics for comparison.
+
+For the same seven completed local dates, workout completion uses server-confirmed starts
+with a workout ID and a fully elapsed 72-hour observation window. The numerator is those
+workouts with a server-confirmed completion of the same workout within 72 hours; the
+rate is the numerator divided by evaluable starts. Starts without an ID are counted separately
+and excluded. A zero denominator returns null, not zero percent. This is a client metric and
+is not a count of workouts that were scheduled but never started.
+
+Daily milestones retain a normalized timestamp rather than the historical timezone setting.
+Reports use the current profile timezone, so a later timezone change can shift a historical
+marker to a neighbouring date. The exact action time and former timezone cannot be recovered
+from that marker; comparisons across such changes require this limitation to be stated.
