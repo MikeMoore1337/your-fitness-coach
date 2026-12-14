@@ -199,6 +199,41 @@ Use `scripts/artifact_manager.py` for bounded path-safe cleanup when needed. Cle
 housekeeping are best effort and warnings; they are never completion, merge or deployment gates.
 Operational backups and deployment evidence are not ordinary garbage.
 
+### Mandatory local artifact closeout
+
+- Before starting, check disk free space and `git worktree list`. Reuse the correct
+  clean worktree and existing compatible dependencies rather than cloning or
+  installing again. Keep one task-specific temporary location separate from
+  evidence, deliverables, logs, backups and recovery data.
+- At task closeout (including interrupted work), review the exact paths created
+  or owned by the task. After consumers exit, remove proven reproducible temporary
+  builds, dependency copies and caches that are no longer needed. Preserve
+  acceptance evidence, review logs, owner deliverables, backups, recovery,
+  unique commits, local changes and active/unresolved work. Never use age or size
+  alone as proof that historical data is disposable.
+- For a whole worktree, verify the Issue is complete, HEAD is reachable from a
+  freshly verified remote `dev` or `master` branch, tracked/untracked/ignored
+  status is clean and no consumer is using it. Use `git worktree remove`
+  without force; do not delete branches, use broad `git clean`, or prune
+  unverified worktrees. If access, ownership, links or dependencies are uncertain,
+  keep the data and report why.
+- Measure free space before and after cleanup and report removed items and any
+  retained blockers. If a single task is expected to retain more than 5 GiB
+  or free space is below 50 GiB, minimize/reuse temporary data and report
+  the exception before further bulk generation. These are local advisory
+  thresholds, not a new delivery gate.
+- The closeout review and safe cleanup are required when applicable. A blocked
+  cleanup is a warning, not a reason to block delivery. No new controller,
+  unattended destructive hook, blanket delete authorization or production
+  permission is introduced. Existing approval rules remain authoritative.
+
+Use the existing `scripts/artifact_manager.py` for current-task temporary
+cleanup: inspect `cleanup-task <ID> --dry-run --include <path>` first, then
+apply only verified exact temporary paths. Do not blanket-delete runtime
+tests, task evidence or operational areas. Do not revive the historical
+controller or add a new cleanup service. For dependencies, preserve the
+lockfile and any locally modified packages; do not remove an active install.
+
 ## Optional analysis tools
 
 For non-trivial architecture impact analysis, `python scripts/graphify_yfc.py bootstrap` may build
