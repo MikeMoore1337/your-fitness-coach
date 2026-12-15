@@ -444,3 +444,126 @@ def test_telegram_oauth_completion_preserves_verified_root_boundary(
     assert me.json()["is_root"] is expected_root
     admin = client.get("/api/v1/admin/funnel", headers={"Authorization": f"Bearer {access}"})
     assert admin.status_code == (200 if expected_root else 403)
+
+
+def test_new_failed_oauth_attempt_cannot_restore_previous_unredeemed_login(client, monkeypatch):
+    fake = FakeOAuthClient()
+    _configure_fake_google(monkeypatch, fake)
+    first_state = _start(client)
+    assert _callback(client, first_state).status_code == 303
+    prior_proof = client.cookies.get(settings.oauth_session_cookie_name)
+    prior_refresh = client.cookies.get(settings.refresh_cookie_name)
+    second_state = _start(client)
+    assert _callback(client, second_state, error="access_denied").status_code == 303
+    assert client.post("/api/v1/auth/oauth/complete").status_code == 401
+    # Replaying the formerly signed browser proof must not undo the newer attempt.
+    client.cookies.set(settings.oauth_session_cookie_name, prior_proof, path="/")
+    client.cookies.set(settings.refresh_cookie_name, prior_refresh, path="/api/v1/auth")
+    assert client.post("/api/v1/auth/oauth/complete").status_code == 401
+
+
+def test_oauth_completion_rejects_expired_refresh_session(client, monkeypatch):
+    from fitminiapp_api.models.token import RefreshToken
+    from fitminiapp_api.services.jwt import decode_token
+
+    fake = FakeOAuthClient()
+    _configure_fake_google(monkeypatch, fake)
+    state = _start(client)
+    assert _callback(client, state).status_code == 303
+    refresh = client.cookies.get(settings.refresh_cookie_name)
+    jti = decode_token(refresh, expected_type="refresh")["jti"]
+    with get_session_context() as db:
+        db.query(RefreshToken).filter_by(jti=jti).one().expires_at = datetime.now(UTC).replace(
+            tzinfo=None
+        ) - timedelta(seconds=1)
+    assert client.post("/api/v1/auth/oauth/complete").status_code == 401
+
+
+def test_oauth_completion_concurrent_redemption_is_single_use(client, monkeypatch):
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Barrier
+
+    from fastapi.testclient import TestClient
+
+    from fitminiapp_api.db.session import engine
+    from fitminiapp_api.main import app
+
+    if engine.dialect.name != "postgresql":
+        pytest.skip("requires PostgreSQL row locking")
+    fake = FakeOAuthClient()
+    _configure_fake_google(monkeypatch, fake)
+    state = _start(client)
+    assert _callback(client, state).status_code == 303
+    proof = client.cookies.get(settings.oauth_session_cookie_name)
+    refresh = client.cookies.get(settings.refresh_cookie_name)
+    barrier = Barrier(2)
+
+    def redeem():
+        with TestClient(app) as worker:
+            worker.cookies.set(settings.oauth_session_cookie_name, proof, path="/")
+            worker.cookies.set(settings.refresh_cookie_name, refresh, path="/api/v1/auth")
+            barrier.wait(timeout=10)
+            result = worker.post("/api/v1/auth/oauth/complete")
+            return result.status_code, result.json()
+
+    with ThreadPoolExecutor(max_workers=2) as executor:
+        outcomes = list(executor.map(lambda _: redeem(), range(2)))
+    assert sorted(status for status, _ in outcomes) == [200, 401]
+    access = next(body["access_token"] for status, body in outcomes if status == 200)
+    assert (
+        client.get("/api/v1/me", headers={"Authorization": f"Bearer {access}"}).status_code == 200
+    )
+
+
+def test_oauth_completion_switches_telegram_identity_without_inheriting_root(client, monkeypatch):
+    from fitminiapp_api.api.v1 import auth as auth_api
+
+    class TelegramClient:
+        name = "telegram"
+        telegram_id = 98124001
+        counter = 0
+
+        async def create_authorization_url(self, redirect_uri):
+            self.counter += 1
+            state = f"telegram-switch-state-{self.counter:03d}"
+            return {
+                "url": f"https://telegram.example/authorize?state={state}",
+                "state": state,
+                "code_verifier": "test-verifier",
+                "redirect_uri": redirect_uri,
+            }
+
+        async def authorize_access_token(self, request):
+            return {"userinfo": {"id": self.telegram_id, "sub": str(self.telegram_id)}}
+
+    fake = TelegramClient()
+    monkeypatch.setattr(settings, "enable_web_auth", True)
+    monkeypatch.setattr(settings, "admin_telegram_user_ids", "98124001")
+    monkeypatch.setattr(
+        auth_api,
+        "configured_oauth_client",
+        lambda provider: fake if provider == "telegram" else None,
+    )
+
+    def login():
+        started = client.get("/api/v1/auth/oauth/telegram/start", follow_redirects=False)
+        state = parse_qs(urlparse(started.headers["location"]).query)["state"][0]
+        assert (
+            client.get(
+                "/api/v1/auth/oauth/telegram/callback",
+                params={"code": "provider-code", "state": state},
+                follow_redirects=False,
+            ).status_code
+            == 303
+        )
+        response = client.post("/api/v1/auth/oauth/complete")
+        assert response.status_code == 200
+        access = response.json()["access_token"]
+        return client.get("/api/v1/me", headers={"Authorization": f"Bearer {access}"}).json()
+
+    first = login()
+    fake.telegram_id = 98124002
+    second = login()
+    assert first["is_root"] is True
+    assert second["is_root"] is False
+    assert first["id"] != second["id"]

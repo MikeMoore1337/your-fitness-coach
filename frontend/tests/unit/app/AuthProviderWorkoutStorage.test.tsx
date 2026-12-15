@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AuthProvider, useAuth } from '../../../src/app/AuthProvider';
 import {
   AUTH_TOKEN_RECEIVED_EVENT,
+  AUTH_SESSION_EXPIRED_EVENT,
   clearAccessToken,
   expireAccessToken,
   setAccessToken,
@@ -539,6 +540,18 @@ describe('AuthProvider active workout cleanup', () => {
     expect(screen.getByTestId('user-id')).toHaveTextContent('none');
     expect(calls.some((path) => path.endsWith('/auth/refresh'))).toBe(false);
     expect(sessionStorage.getItem('fit_access_token')).toBeNull();
+  });
+
+  it('не рассылает повторное истечение сессии при открытии вкладки после выхода', async () => {
+    clearAccessToken();
+    const expired = vi.fn();
+    window.addEventListener(AUTH_SESSION_EXPIRED_EVENT, expired);
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('{}', { status: 200 }));
+    renderProvider();
+    await waitFor(() => expect(screen.getByTestId('auth-loading')).toHaveTextContent('ready'));
+    expect(expired).not.toHaveBeenCalled();
+    expect(sessionStorage.getItem('fit_access_token')).toBeNull();
+    window.removeEventListener(AUTH_SESSION_EXPIRED_EVENT, expired);
   });
 
   it('после неоднозначного выхода не восстанавливает сессию по cookie без повторного входа', async () => {
