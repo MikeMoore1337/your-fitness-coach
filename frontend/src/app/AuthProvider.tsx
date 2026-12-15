@@ -45,17 +45,17 @@ import { YFC_PLATFORM_ACTIVATED_EVENT } from '../shared/telegram/layout';
 import { crossContextCoordinator } from '../shared/browser/crossContextLock';
 import { revokeWebPushSubscription } from '../shared/notifications/webPush';
 
-let oauthCompletionPromise: Promise<{ access_token: string } | null> | null = null;
+let oauthCompletionPromise: Promise<{ access_token: string } | null | undefined> | null = null;
 
 function hasOAuthCompletionHint(): boolean {
   return document.cookie.split(';').some((part) => part.trim() === 'fit_oauth_completion=1');
 }
 
-function completeOAuthSession(): Promise<{ access_token: string } | null> {
+function completeOAuthSession(): Promise<{ access_token: string } | null | undefined> {
   if (oauthCompletionPromise) return oauthCompletionPromise;
   oauthCompletionPromise = crossContextCoordinator
     .run('fit-auth-refresh', async () => {
-      if (!hasOAuthCompletionHint()) return null;
+      if (!hasOAuthCompletionHint()) return undefined;
       try {
         return await api<{ access_token: string }>('/api/v1/auth/oauth/complete', {
           method: 'POST',
@@ -539,6 +539,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         if (hasOAuthCompletionHint()) {
           const token = await completeOAuthSession();
           if (cancelled || authDiscardChanged(discard)) return;
+          // Another tab consumed the proof and will broadcast its verified login.
+          if (token === undefined) return;
           if (token) {
             await acceptToken(token);
             return;
