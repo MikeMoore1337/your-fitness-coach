@@ -176,6 +176,7 @@ class AdminFunnelResponse(BaseModel):
     cohort_size: int
     legacy_first_workout_unattributed: int = Field(ge=0)
     cohort_accounts_outside_milestone_retention: int = Field(ge=0)
+    unattributed_weekly_reviews: int = Field(ge=0)
     complete_weekly_cohorts: int
     sample_status: Literal["INSUFFICIENT_SAMPLE", "READY_FOR_EFFECT_REVIEW"]
     sample_note: str

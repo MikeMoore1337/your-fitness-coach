@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from collections import Counter, defaultdict
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 from statistics import median
 from typing import TypedDict
 from zoneinfo import ZoneInfo
@@ -17,6 +17,7 @@ from fitminiapp_api.core.timezone import (
     local_naive_to_utc_naive,
     now_msk_naive,
 )
+from fitminiapp_api.models.check_in import WeeklyCheckIn
 from fitminiapp_api.models.food_diary import FoodDiaryCopyOperation, FoodDiaryRepeatPreview
 from fitminiapp_api.models.lifecycle_milestone import (
     LIFECYCLE_MILESTONE_SCHEMA_VERSIONS,
@@ -85,6 +86,20 @@ def _empty_events() -> _UserEvents:
 
 def _as_utc_naive(value: datetime) -> datetime:
     return value.astimezone(UTC).replace(tzinfo=None) if value.tzinfo else value
+
+
+def _unambiguous_local_to_utc(value: datetime, timezone_name: str) -> datetime | None:
+    """Reject wall times that cannot be mapped to exactly one UTC instant."""
+    if not is_valid_timezone(timezone_name):
+        return None
+    zone = ZoneInfo(timezone_name)
+    candidates = set()
+    for fold in (0, 1):
+        local = value.replace(tzinfo=zone, fold=fold)
+        instant = local.astimezone(UTC)
+        if instant.astimezone(zone).replace(tzinfo=None) == value:
+            candidates.add(instant.replace(tzinfo=None))
+    return next(iter(candidates)) if len(candidates) == 1 else None
 
 
 def _report_timezone(user: User) -> tuple[ZoneInfo, bool]:
@@ -458,11 +473,21 @@ def _recovery_metrics(
             _recovery_timezone_name(account),
         )
 
-    recovered_missed_instances = set(confirmed_recoveries).intersection(missed_instances)
-    completion_denominator = len(confirmed_recoveries)
+    mature_missed_instances = {
+        workout_id
+        for workout_id, (_, missed_at) in missed_instances.items()
+        if missed_at + timedelta(days=7) <= now
+    }
+    mature_recoveries = {
+        workout_id: recovery
+        for workout_id, recovery in confirmed_recoveries.items()
+        if recovery.occurred_at + timedelta(days=7) <= now
+    }
+    recovered_missed_instances = set(confirmed_recoveries).intersection(mature_missed_instances)
+    completion_denominator = len(mature_recoveries)
     completion_numerator = sum(
         1
-        for workout_id, recovery in confirmed_recoveries.items()
+        for workout_id, recovery in mature_recoveries.items()
         if workout_id in completed_by_id
         and recovery.occurred_at
         <= completed_by_id[workout_id]
@@ -474,7 +499,7 @@ def _recovery_metrics(
         if recovery.missed_at is not None
     ]
     return {
-        "missed_denominator": len(missed_instances),
+        "missed_denominator": len(mature_missed_instances),
         "missed_numerator": len(recovered_missed_instances),
         "completion_denominator": completion_denominator,
         "completion_numerator": completion_numerator,
@@ -778,6 +803,28 @@ def lifecycle_funnel_report(db: Session, *, period_days: int) -> dict[str, objec
         if row.milestone_type == "workout_completed" and row.workout_id is not None:
             workout_completion_times[(row.user_id, row.workout_id)].append(row.occurred_at)
 
+    # Read only timing metadata, not check-in summaries, notes or health fields.
+    check_ins: dict[int, list[tuple[datetime, str, datetime | None]]] = defaultdict(list)
+    if user_ids:
+        timing_rows = (
+            db.query(
+                WeeklyCheckIn.user_id,
+                WeeklyCheckIn.created_at,
+                WeeklyCheckIn.timezone,
+                WeeklyCheckIn.progress_action_completed_at,
+            )
+            .filter(
+                WeeklyCheckIn.user_id.in_(user_ids),
+                WeeklyCheckIn.status == "completed",
+                WeeklyCheckIn.created_at >= cohort_since_msk - timedelta(days=2),
+                WeeklyCheckIn.created_at <= cohort_until_msk + timedelta(days=2),
+            )
+            .all()
+        )
+        for user_id, created_at, timezone_name, completed_at in timing_rows:
+            check_ins[user_id].append((created_at, timezone_name, completed_at))
+
+    unattributed_weekly_reviews = 0
     cohort_accounts_outside_milestone_retention = 0
     activation_count = 0
     activation_denominator = 0
@@ -803,11 +850,16 @@ def lifecycle_funnel_report(db: Session, *, period_days: int) -> dict[str, objec
             for kind, values in events[user.id].items()
         }
         registration_at = _registration_at_utc(user)
-        if registration_at < retention_cutoff:
-            cohort_accounts_outside_milestone_retention += 1
-            continue
         zone, _timezone_fallback = _report_timezone(user)
         registration_day = _local_date(registration_at, zone)
+        # Daily milestones are stored at the beginning of the local day.
+        # The account is observable only if that whole day is still retained.
+        registration_day_start = local_naive_to_utc_naive(
+            datetime.combine(registration_day, time.min), zone.key
+        )
+        if registration_day_start < retention_cutoff:
+            cohort_accounts_outside_milestone_retention += 1
+            continue
         now_local_day = now_aware.astimezone(zone).date()
 
         onboarding_at = _first_after(user_events["onboarding_completed"], registration_at)
@@ -898,16 +950,51 @@ def lifecycle_funnel_report(db: Session, *, period_days: int) -> dict[str, objec
             nutrition_repeat += int(len(nutrition_dates) >= 2)
 
         if first_week_matured:
-            weekly_denominator += 1
             week_end = registration_at + timedelta(days=7)
-            review_at = _first_after(user_events["weekly_review_completed"], registration_at)
-            if review_at is not None and _in_window(review_at, registration_at, week_end):
+            actual_reviews: list[tuple[datetime, str, datetime | None]] = []
+            ambiguous_review = False
+            for created_at, review_timezone, completed_at in check_ins[user.id]:
+                review_at = _unambiguous_local_to_utc(created_at, review_timezone)
+                if review_at is None:
+                    # Consider only wall times that could overlap this UTC window.
+                    if (
+                        registration_at - timedelta(days=1)
+                        <= created_at
+                        <= week_end + timedelta(days=1)
+                    ):
+                        ambiguous_review = True
+                elif _in_window(review_at, registration_at, week_end):
+                    actual_reviews.append((review_at, review_timezone, completed_at))
+            has_daily_review = any(
+                _in_first_use_window("weekly_review_completed", value, registration_at, zone, 7)
+                for value in user_events["weekly_review_completed"]
+            )
+            if ambiguous_review or (has_daily_review and not actual_reviews):
+                unattributed_weekly_reviews += 1
+                continue
+            if actual_reviews:
+                review_at, review_timezone, completed_at = min(
+                    actual_reviews, key=lambda row: row[0]
+                )
+                action_at = (
+                    _unambiguous_local_to_utc(completed_at, review_timezone)
+                    if completed_at is not None
+                    else None
+                )
+                if completed_at is not None and (
+                    action_at is None
+                    or action_at < review_at
+                    or action_at not in user_events["progress_next_action_completed"]
+                ):
+                    # The action may have been recorded after a timezone change.
+                    unattributed_weekly_reviews += 1
+                    continue
                 progress_action_denominator += 1
-                action_at = _first_after(user_events["progress_next_action_completed"], review_at)
                 if action_at is not None and _in_window(action_at, review_at, week_end):
                     progress_action_completed += 1
                     progress_action_times.append((action_at - review_at).total_seconds())
                     weekly_loop += 1
+            weekly_denominator += 1
 
     cohort_size = len(users)
     recovery_metrics = _recovery_metrics(
@@ -1012,14 +1099,14 @@ def lifecycle_funnel_report(db: Session, *, period_days: int) -> dict[str, objec
             numerator=recovery_metrics["missed_numerator"],
             denominator=recovery_metrics["missed_denominator"],
             cohort_size=len(recovery_accounts),
-            window="тот же пропущенный экземпляр, подтверждение в течение 7 дней после missed_at",
+            window="тот же пропущенный экземпляр, полное окно 7 дней после missed_at",
         ),
         _kpi(
             key="recovery_to_completion_rate",
             numerator=recovery_metrics["completion_numerator"],
             denominator=recovery_metrics["completion_denominator"],
             cohort_size=len(recovery_accounts),
-            window="тот же восстановленный экземпляр, завершение в течение 7 дней",
+            window="тот же восстановленный экземпляр, полное окно 7 дней",
         ),
         _kpi(
             key="time_to_recovery",
@@ -1089,6 +1176,7 @@ def lifecycle_funnel_report(db: Session, *, period_days: int) -> dict[str, objec
         "cohort_size": cohort_size,
         "legacy_first_workout_unattributed": legacy_first_workout_unattributed,
         "cohort_accounts_outside_milestone_retention": cohort_accounts_outside_milestone_retention,
+        "unattributed_weekly_reviews": unattributed_weekly_reviews,
         "complete_weekly_cohorts": complete_weekly_cohorts,
         "sample_status": sample_status,
         "sample_note": sample_note,

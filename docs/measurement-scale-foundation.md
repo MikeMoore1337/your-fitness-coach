@@ -95,11 +95,12 @@ provider, secret, credential, DNS record or production integration is added.
 
 The existing funnel report uses server-confirmed milestones, not client page views. Its
 registration cohort contains real client accounts created during the requested period. For
-first-use KPIs, accounts registered before the milestone retention cutoff are excluded because
-their early events may have been deleted. `cohort_accounts_outside_milestone_retention` reports
+first-use KPIs, accounts whose registration local day begins before the milestone retention
+cutoff are excluded: daily markers from that day may already have been deleted.
+`cohort_accounts_outside_milestone_retention` reports
 that count; the full registration cohort remains visible as `cohort_size`.
 
-- Activation: accounts completing onboarding, activating a program and starting a
+- Activation: accounts completing onboarding, receiving a program assignment and starting a
   program-backed workout within 24 hours, divided by accounts whose complete 24-hour window
   has elapsed. Both numerator and denominator use mature windows.
 - Time to first useful action: median time from registration to the first program-backed
@@ -117,6 +118,17 @@ that count; the full registration cohort remains visible as `cohort_size`.
   dates, divided by users with at least one logging date in that period. Include only accounts
   whose full seven-day interval since registration has elapsed. Daily markers are normalized to
   local midnight, so a first-day marker can precede the registration timestamp.
+- Weekly review and selected-action completion: use the actual creation time from the
+  existing completed check-in and its recorded timezone, rather than the daily midnight
+  marker. Match a recorded completion to a server-confirmed action event before measuring
+  elapsed time. First-week accounts with missing, ambiguous or unmatched review evidence
+  are excluded from both weekly denominators and counted in `unattributed_weekly_reviews`.
+  No notes, summaries or health details are read for this timing calculation.
+- Recovery conversions: a missed workout enters the recovery denominator only after its
+  complete seven-day recovery window; a confirmed recovery enters the completion denominator
+  only after its own complete seven-day completion window. Outcomes must refer to the same
+  workout instance and fall within the respective window. Median time to recovery describes
+  observed confirmations, including those whose later completion window is still open.
 - `weekly_activity` covers the seven completed local calendar days immediately before each
   account's current local day. WAU is the number of distinct real client accounts with at least
   one meaningful server-confirmed milestone. Nutrition frequency is distinct logging days
@@ -160,3 +172,22 @@ is zero. Current inactive trainers remain in this historical cohort; test, demo,
 admin and root accounts are excluded. This cohort is separate from the older period-based
 trainer-capability share, whose denominator includes new accounts and accounts activating during
 the period. Neither measure treats login as a useful action.
+
+## Event dictionary used by V15 aggregates
+
+| Evidence | Server boundary and deduplication | Reporting role |
+| --- | --- | --- |
+| `onboarding_completed` | The first saved profile goal; account-scoped milestone. | One input to the 24-hour activation definition; never a meaningful return by itself. |
+| `program_activated` | Assignment of a program, including a scheduled assignment; a timestamp-scoped milestone. | Combined with a later workout start for the existing first-use definition. Assignment alone is not a workout. |
+| `workout_started`, `workout_completed` | Confirmed workout transition; new milestones are deduplicated by workout ID and type. Earlier rows may lack that ID. | Meaningful activity and instance-matched workout completion. |
+| `nutrition_entry_confirmed` | Confirmed diary mutation; normalized and deduplicated per account-local date. | Meaningful activity, logging frequency and first-week nutrition repeat. |
+| `weekly_review_completed` | Confirmed weekly check-in; normalized per account-local date. | Meaningful activity and first-week value. |
+| `recovery_action_confirmed` | Server-confirmed workout recovery action, scoped to the workout. | Meaningful activity and existing recovery metrics. |
+| `progress_next_action_completed` | Server-confirmed completion of the selected weekly action. | Meaningful activity and the existing weekly loop. |
+| `trainer_capability.activated` and `TRAINER_CLIENT_ACTIONS` | Existing server audit events. The coach cohort deduplicates by eligible account and uses only actions after activation. | Separate seven-day coach activation; see `trainer_capacity_reporting.py` for the allowlist. |
+| Program-import draft status | Existing client-owned program import draft; one mature valid preview is one denominator item. | Narrow program preview confirmation only; rejected uploads and other import types are not covered. |
+
+`workout_missed` supports recovery reconciliation and is not included in the meaningful-action
+set. Client `yfc:product-event` events are typed and privacy-restricted, but a client intent alone
+is not proof of a server-confirmed outcome. First-touch attribution is a separate, existing
+account contract described in `docs/seo/growth-analytics-foundation.md`.

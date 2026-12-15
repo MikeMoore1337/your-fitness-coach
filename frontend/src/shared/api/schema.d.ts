@@ -7280,6 +7280,8 @@ export interface components {
             legacy_first_workout_unattributed: number;
             /** Cohort Accounts Outside Milestone Retention */
             cohort_accounts_outside_milestone_retention: number;
+            /** Unattributed Weekly Reviews */
+            unattributed_weekly_reviews: number;
             /** Complete Weekly Cohorts */
             complete_weekly_cohorts: number;
             /**

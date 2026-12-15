@@ -5,6 +5,7 @@ import pytest
 
 from fitminiapp_api.core.config import settings
 from fitminiapp_api.db.session import get_session_context
+from fitminiapp_api.models.check_in import WeeklyCheckIn
 from fitminiapp_api.models.program import UserProgram, UserWorkout
 from fitminiapp_api.models.user import User, UserProfile
 from fitminiapp_api.services import lifecycle_reporting
@@ -295,17 +296,19 @@ def test_legacy_first_workout_without_identity_is_not_counted_as_failure(monkeyp
     )
 
 
+@pytest.mark.parametrize("zone", ["UTC", "Europe/Berlin", "America/Los_Angeles"])
 @pytest.mark.parametrize(
-    "age,expected", [(timedelta(days=180), 1), (timedelta(days=180, seconds=1), 0)]
+    "age,expected",
+    [(timedelta(days=179), 1), (timedelta(days=180), 0), (timedelta(days=180, seconds=1), 0)],
 )
 def test_first_use_cohort_excludes_accounts_with_expired_registration_evidence(
-    monkeypatch, age, expected
+    monkeypatch, age, expected, zone
 ):
     now = datetime(2026, 3, 29, 10, tzinfo=UTC)
     _clock(monkeypatch, now)
     with get_session_context() as db:
         before = lifecycle_reporting.lifecycle_funnel_report(db, period_days=365)
-        _user(db, now - age)
+        _user(db, now - age, zone)
         after = lifecycle_reporting.lifecycle_funnel_report(db, period_days=365)
     assert (
         _rows(after)["activation_rate"]["denominator"]
@@ -495,3 +498,162 @@ def test_program_import_completion_rate_uses_only_mature_valid_previews(monkeypa
     assert after["mature_previews"] - before["mature_previews"] == 3
     assert after["confirmed_previews"] - before["confirmed_previews"] == 1
     assert "synthetic-import" not in str(report)
+
+
+def test_retention_cutoff_includes_registration_day_start_exactly_on_cutoff(monkeypatch):
+    now = datetime(2026, 3, 29, 0, tzinfo=UTC)
+    _clock(monkeypatch, now)
+    with get_session_context() as db:
+        before = lifecycle_reporting.lifecycle_funnel_report(db, period_days=365)
+        registered = now - timedelta(days=180)
+        account = _user(db, registered)
+        assert record_lifecycle_milestone(
+            db,
+            account,
+            "nutrition_entry_confirmed",
+            occurred_at=registered + timedelta(hours=1),
+            day_scope=True,
+        )
+        after = lifecycle_reporting.lifecycle_funnel_report(db, period_days=365)
+    assert (
+        _rows(after)["nutrition_repeat_rate"]["denominator"]
+        == _rows(before)["nutrition_repeat_rate"]["denominator"] + 1
+    )
+    assert (
+        _rows(after)["activation_rate"]["denominator"]
+        == _rows(before)["activation_rate"]["denominator"] + 1
+    )
+    assert (
+        after["cohort_accounts_outside_milestone_retention"]
+        == before["cohort_accounts_outside_milestone_retention"]
+    )
+
+
+@pytest.mark.parametrize(
+    "age,missed_eligible,recovery_eligible",
+    [
+        (timedelta(days=7) - timedelta(seconds=1), 0, 0),
+        (timedelta(days=7), 1, 0),
+        (timedelta(days=7, hours=1), 1, 1),
+    ],
+)
+def test_recovery_rates_require_completed_seven_day_windows(
+    monkeypatch, age, missed_eligible, recovery_eligible
+):
+    now = datetime(2026, 3, 29, 10, tzinfo=UTC)
+    _clock(monkeypatch, now)
+    with get_session_context() as db:
+        before = _rows(lifecycle_reporting.lifecycle_funnel_report(db, period_days=60))
+        account = _user(db, now - timedelta(days=20))
+        program, workouts = _workouts(db, account)
+        missed_at = (now - age).replace(tzinfo=None)
+        recovery_at = missed_at + timedelta(hours=1)
+        workouts[0].status = "completed"
+        workouts[0].completed_at = recovery_at + timedelta(hours=1)
+        workouts[1].status = "cancelled"
+        assert record_lifecycle_milestone(
+            db,
+            account,
+            "workout_missed",
+            occurred_at=missed_at,
+            workout_id=workouts[0].id,
+            program_id=program.id,
+            missed_at=missed_at,
+        )
+        assert record_lifecycle_milestone(
+            db,
+            account,
+            "recovery_action_confirmed",
+            occurred_at=recovery_at,
+            workout_id=workouts[0].id,
+            program_id=program.id,
+            missed_at=missed_at,
+        )
+        after = _rows(lifecycle_reporting.lifecycle_funnel_report(db, period_days=60))
+    for key, eligible in (
+        ("missed_workout_recovery_conversion", missed_eligible),
+        ("recovery_to_completion_rate", recovery_eligible),
+    ):
+        assert after[key]["denominator"] - before[key]["denominator"] == eligible
+        assert after[key]["numerator"] - before[key]["numerator"] == eligible
+
+
+@pytest.mark.parametrize("zone", ["UTC", "Europe/Berlin", "America/Los_Angeles"])
+def test_weekly_action_uses_actual_review_time_on_registration_day(monkeypatch, zone):
+    now = datetime(2026, 4, 5, 10, tzinfo=UTC)
+    registration = now - timedelta(days=10)
+    reviewed = registration + timedelta(hours=2)
+    completed = reviewed + timedelta(hours=1)
+    _clock(monkeypatch, now)
+    local_review = reviewed.astimezone(ZoneInfo(zone)).replace(tzinfo=None)
+    local_completion = completed.astimezone(ZoneInfo(zone)).replace(tzinfo=None)
+    with get_session_context() as db:
+        before = _rows(lifecycle_reporting.lifecycle_funnel_report(db, period_days=60))
+        account = _user(db, registration, zone)
+        db.add(
+            WeeklyCheckIn(
+                user_id=account.id,
+                week_start=local_review.date(),
+                week_end=local_review.date(),
+                submitted_on=local_review.date(),
+                timezone=zone,
+                status="completed",
+                summary_version="test",
+                summary={},
+                progress_action_kind="workout",
+                created_at=local_review,
+                progress_action_completed_at=local_completion,
+            )
+        )
+        assert record_lifecycle_milestone(
+            db, account, "weekly_review_completed", occurred_at=reviewed, day_scope=True
+        )
+        assert record_lifecycle_milestone(
+            db, account, "progress_next_action_completed", occurred_at=completed
+        )
+        after = _rows(lifecycle_reporting.lifecycle_funnel_report(db, period_days=60))
+    metric = after["progress_next_action_completion_rate"]
+    assert (
+        metric["denominator"] - before["progress_next_action_completion_rate"]["denominator"] == 1
+    )
+    assert metric["numerator"] - before["progress_next_action_completion_rate"]["numerator"] == 1
+    assert metric["median_seconds"] == 3600.0
+
+
+@pytest.mark.parametrize("case", ["missing_review", "ambiguous_review", "unmatched_action"])
+def test_weekly_action_excludes_unattributable_evidence(monkeypatch, case):
+    now = datetime(2026, 11, 6, 10, tzinfo=UTC)
+    registration = datetime(2026, 10, 24, 10, tzinfo=UTC)
+    _clock(monkeypatch, now)
+    zone = "Europe/Berlin" if case == "ambiguous_review" else "UTC"
+    reviewed = datetime(2026, 10, 25, 0, 30, tzinfo=UTC)
+    local_review = reviewed.astimezone(ZoneInfo(zone)).replace(tzinfo=None)
+    with get_session_context() as db:
+        before = lifecycle_reporting.lifecycle_funnel_report(db, period_days=60)
+        account = _user(db, registration, zone)
+        if case != "missing_review":
+            db.add(
+                WeeklyCheckIn(
+                    user_id=account.id,
+                    week_start=local_review.date(),
+                    week_end=local_review.date(),
+                    submitted_on=local_review.date(),
+                    timezone=zone,
+                    status="completed",
+                    summary_version="test",
+                    summary={},
+                    progress_action_kind="workout",
+                    created_at=local_review,
+                    progress_action_completed_at=(
+                        local_review + timedelta(hours=1) if case == "unmatched_action" else None
+                    ),
+                )
+            )
+        assert record_lifecycle_milestone(
+            db, account, "weekly_review_completed", occurred_at=reviewed, day_scope=True
+        )
+        after = lifecycle_reporting.lifecycle_funnel_report(db, period_days=60)
+    assert after["unattributed_weekly_reviews"] == before["unattributed_weekly_reviews"] + 1
+    for key in ("progress_next_action_completion_rate", "weekly_loop_completion"):
+        assert _rows(after)[key]["denominator"] == _rows(before)[key]["denominator"]
+        assert _rows(after)[key]["numerator"] == _rows(before)[key]["numerator"]
