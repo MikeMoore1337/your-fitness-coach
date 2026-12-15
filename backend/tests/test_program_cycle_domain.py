@@ -15,7 +15,7 @@ from fitminiapp_api.models.program import (
     UserWorkout,
     UserWorkoutSet,
 )
-from fitminiapp_api.services import program_versioning, programs
+from fitminiapp_api.services import program_versioning, programs, workout_recovery
 
 TODAY = date(2026, 10, 5)
 
@@ -25,6 +25,7 @@ def fixed_calendar(monkeypatch):
     monkeypatch.setattr(programs, "today_for_user", lambda _user: TODAY)
     monkeypatch.setattr(program_versioning, "today_for_user", lambda _user: TODAY)
     monkeypatch.setattr(routes, "recovery_today_for_user", lambda _user: TODAY)
+    monkeypatch.setattr(workout_recovery, "_recovery_today", lambda _user: TODAY)
 
 
 def assigned_cycle(client, *, k=3, n=16, days=1, with_second=False):

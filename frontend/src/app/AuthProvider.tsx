@@ -21,6 +21,7 @@ import {
   authDiscardChanged,
   authDiscardSnapshot,
   clearAccessToken,
+  discardBlockedAccessToken,
   establishLegacyAuthGuard,
   expireAccessToken,
   getAccessToken,
@@ -42,7 +43,42 @@ import {
 } from '../shared/userScopedStorage';
 import { syncFirstTouchAttribution } from '../shared/analytics/attribution';
 import { YFC_PLATFORM_ACTIVATED_EVENT } from '../shared/telegram/layout';
+import { crossContextCoordinator } from '../shared/browser/crossContextLock';
 import { revokeWebPushSubscription } from '../shared/notifications/webPush';
+
+let oauthCompletionPromise: Promise<boolean | undefined> | null = null;
+
+function hasOAuthCompletionHint(): boolean {
+  return document.cookie.split(';').some((part) => part.trim() === 'fit_oauth_completion=1');
+}
+
+function completeOAuthSession(
+  accept: (token: { access_token: string }) => Promise<void>,
+  discard: ReturnType<typeof authDiscardSnapshot>,
+): Promise<boolean | undefined> {
+  if (oauthCompletionPromise) return oauthCompletionPromise;
+  oauthCompletionPromise = crossContextCoordinator
+    .run('fit-auth-refresh', async () => {
+      if (!hasOAuthCompletionHint()) return undefined;
+      try {
+        const token = await api<{ access_token: string }>('/api/v1/auth/oauth/complete', {
+          method: 'POST',
+          retryAuth: false,
+        });
+        if (authDiscardChanged(discard)) return false;
+        // Keep the lock until the new identity is verified and broadcast.
+        await accept(token);
+        return true;
+      } catch (reason) {
+        if (!(reason instanceof ApiError && reason.status === 401)) throw reason;
+        return false;
+      }
+    })
+    .finally(() => {
+      oauthCompletionPromise = null;
+    });
+  return oauthCompletionPromise;
+}
 
 async function revokePreviousAccountPush(): Promise<void> {
   const boundary = authBoundarySnapshot();
@@ -505,8 +541,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           return;
         }
 
+        // The hint is not a credential; the server validates the signed callback
+        // proof against the newly issued HttpOnly refresh cookie.
+        if (hasOAuthCompletionHint()) {
+          const completed = await completeOAuthSession(acceptToken, discard);
+          if (cancelled || authDiscardChanged(discard)) return;
+          if (completed) return;
+          // If another tab completed the exchange, continue through normal
+          // verified-token or cookie restoration after its login broadcast.
+        }
         if (requiresLegacyReauthentication()) {
-          expireAccessToken();
+          // The logout boundary already propagated. Do not broadcast a new
+          // expiry that could cancel a verified login in a different tab.
+          discardBlockedAccessToken();
           return;
         }
 
@@ -586,7 +633,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       cancelled = true;
       window.removeEventListener(AUTH_SESSION_EXPIRED_EVENT, markSessionExpired);
     };
-  }, [clearCurrentUserData, previousAuthenticatedUserId, queryClient, reloadUser, telegramLogin]);
+  }, [
+    acceptToken,
+    clearCurrentUserData,
+    previousAuthenticatedUserId,
+    queryClient,
+    reloadUser,
+    telegramLogin,
+  ]);
 
   const value = useMemo(
     () => ({
