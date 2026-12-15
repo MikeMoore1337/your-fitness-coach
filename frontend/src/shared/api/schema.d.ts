@@ -424,7 +424,7 @@ export interface paths {
         put?: never;
         /**
          * Complete Oauth Session
-         * @description Redeem the fresh callback proof only with the matching unused refresh cookie.
+         * @description Redeem a callback proof and remove the hint on a definitive rejection.
          */
         post: operations["complete_oauth_session_api_v1_auth_oauth_complete_post"];
         delete?: never;
