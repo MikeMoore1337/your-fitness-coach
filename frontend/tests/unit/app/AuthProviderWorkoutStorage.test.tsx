@@ -1,3 +1,4 @@
+/** @vitest-environment-options {"url":"https://localhost:3000/"} */
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -5,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AuthProvider, useAuth } from '../../../src/app/AuthProvider';
 import {
   AUTH_TOKEN_RECEIVED_EVENT,
+  AUTH_SESSION_EXPIRED_EVENT,
   clearAccessToken,
   expireAccessToken,
   setAccessToken,
@@ -130,6 +132,7 @@ describe('AuthProvider active workout cleanup', () => {
 
   afterEach(() => {
     cleanup();
+    document.cookie = 'fit_oauth_completion=; Max-Age=0; Path=/; SameSite=Lax; Secure';
     clearAccessToken();
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
@@ -499,6 +502,60 @@ describe('AuthProvider active workout cleanup', () => {
       expect(localStorage.getItem(activeWorkoutQueueKey(7, 42))).toBeNull();
     },
   );
+
+  it('после выхода принимает только подтверждённое сервером завершение нового OAuth-входа', async () => {
+    clearAccessToken();
+    document.cookie = 'fit_oauth_completion=1; Path=/; SameSite=Lax; Secure';
+    expect(document.cookie).toContain('fit_oauth_completion=1');
+    const calls: string[] = [];
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const path = String(input);
+      calls.push(path);
+      if (path.endsWith('/public/config')) return new Response('{}', { status: 200 });
+      if (path.endsWith('/auth/oauth/complete'))
+        return new Response('{"access_token":"new-oauth-token"}', { status: 200 });
+      if (path.endsWith('/me')) return new Response('{"id":8}', { status: 200 });
+      return new Response('{}', { status: 200 });
+    });
+    renderProvider();
+    await waitFor(() => expect(screen.getByTestId('user-id')).toHaveTextContent('8'));
+    expect(calls.filter((path) => path.endsWith('/auth/oauth/complete'))).toHaveLength(1);
+    expect(calls.some((path) => path.endsWith('/auth/refresh'))).toBe(false);
+    document.cookie = 'fit_oauth_completion=; Max-Age=0; Path=/; SameSite=Lax; Secure';
+  });
+
+  it('после выхода не принимает неподтверждённый признак OAuth и старый cookie', async () => {
+    clearAccessToken();
+    document.cookie = 'fit_oauth_completion=1; Path=/; SameSite=Lax; Secure';
+    expect(document.cookie).toContain('fit_oauth_completion=1');
+    const calls: string[] = [];
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const path = String(input);
+      calls.push(path);
+      if (path.endsWith('/public/config')) return new Response('{}', { status: 200 });
+      if (path.endsWith('/auth/oauth/complete')) return new Response('{}', { status: 401 });
+      if (path.endsWith('/auth/refresh'))
+        return new Response('{"access_token":"old"}', { status: 200 });
+      return new Response('{}', { status: 200 });
+    });
+    renderProvider();
+    await waitFor(() => expect(screen.getByTestId('auth-loading')).toHaveTextContent('ready'));
+    expect(screen.getByTestId('user-id')).toHaveTextContent('none');
+    expect(calls.some((path) => path.endsWith('/auth/refresh'))).toBe(false);
+    expect(sessionStorage.getItem('fit_access_token')).toBeNull();
+  });
+
+  it('не рассылает повторное истечение сессии при открытии вкладки после выхода', async () => {
+    clearAccessToken();
+    const expired = vi.fn();
+    window.addEventListener(AUTH_SESSION_EXPIRED_EVENT, expired);
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('{}', { status: 200 }));
+    renderProvider();
+    await waitFor(() => expect(screen.getByTestId('auth-loading')).toHaveTextContent('ready'));
+    expect(expired).not.toHaveBeenCalled();
+    expect(sessionStorage.getItem('fit_access_token')).toBeNull();
+    window.removeEventListener(AUTH_SESSION_EXPIRED_EVENT, expired);
+  });
 
   it('после неоднозначного выхода не восстанавливает сессию по cookie без повторного входа', async () => {
     let refreshCalls = 0;
