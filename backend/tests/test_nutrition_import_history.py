@@ -12,6 +12,7 @@ from test_nutrition_reports import _entry
 from test_training_analytics import _auth, _user_id
 
 from fitminiapp_api.db.session import engine, get_session_context
+from fitminiapp_api.models.audit import AuditEvent
 from fitminiapp_api.models.food_diary import FoodDiaryDayStatus, FoodDiaryEntry
 from fitminiapp_api.models.user import User
 from fitminiapp_api.schemas.nutrition_import_engine import HistoryConfirmRequest
@@ -287,10 +288,30 @@ def test_confirm_history_keeps_source_snapshot_and_replays(client, rows):
         ).status_code
         == 422
     )
+    with get_session_context() as db:
+        assert (
+            db.query(AuditEvent)
+            .filter_by(action="import_measurement.confirmed", resource_id=draft_id)
+            .count()
+            == 0
+        )
     result = client.post(f"{root}/confirm", headers=owner, json=payload)
     assert result.status_code == 200, result.text
     assert (result.json()["added"], result.json()["skipped"]) == (1, 0)
     assert client.post(f"{root}/confirm", headers=owner, json=payload).json() == result.json()
+    with get_session_context() as db:
+        events = (
+            db.query(AuditEvent)
+            .filter_by(
+                action="import_measurement.confirmed",
+                resource_type="nutrition_history",
+                resource_id=draft_id,
+                actor_user_id=owner_id,
+            )
+            .all()
+        )
+        assert events and all(event.details == {} for event in events)
+        assert len({event.resource_id for event in events}) == 1
     diary = client.get(
         "/api/v1/nutrition/diary", headers=owner, params={"diary_date": "2024-02-29"}
     )

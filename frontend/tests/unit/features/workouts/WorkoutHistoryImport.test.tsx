@@ -102,9 +102,31 @@ function renderImport() {
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
 
 describe('WorkoutHistoryImport', () => {
+  it('сохраняет загрузку истории, когда randomUUID недоступен', async () => {
+    vi.stubGlobal('crypto', {});
+    let headers: Headers | undefined;
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+      const path = String(input);
+      if (path === '/api/v1/workout-history-imports' && (init?.method ?? 'GET') === 'GET')
+        return Response.json([]);
+      if (path === '/api/v1/workout-history-imports' && init?.method === 'POST') {
+        headers = new Headers(init.headers);
+        return Response.json(resolved, { status: 201 });
+      }
+      throw new Error(`unexpected request ${path}`);
+    });
+    renderImport();
+    fireEvent.change(await screen.findByLabelText('Выбрать CSV-файл'), {
+      target: { files: [new File(['fixture'], 'history.csv')] },
+    });
+    await screen.findByRole('button', { name: 'Продолжить' });
+    expect(headers?.has('X-Import-Attempt')).toBe(false);
+  });
+
   it('lets the user exclude and restore one matched FitNotes set', async () => {
     const first = resolved.rows[0]!;
     let current = {

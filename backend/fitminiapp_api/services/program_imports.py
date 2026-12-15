@@ -44,7 +44,7 @@ from fitminiapp_api.schemas.program_import import (
     ProgramImportBlock,
     ProgramImportProvenance,
 )
-from fitminiapp_api.services.audit import record_audit_event
+from fitminiapp_api.services.audit import record_audit_event, record_import_confirmation
 from fitminiapp_api.services.exercise_catalog import (
     _effective_exercise_id,
     _load_visible_exercise_rows,
@@ -5234,6 +5234,9 @@ def confirm_program_import(
                 "revision_number": revision_number,
                 "workouts_updated": workouts_updated,
             },
+        )
+        record_import_confirmation(
+            db, actor_user_id=current_user.id, kind="program", draft_id=import_row.id
         )
         db.commit()
     except ProgramImportError:

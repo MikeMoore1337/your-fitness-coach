@@ -166,6 +166,19 @@ class AdminProgramImportMetrics(BaseModel):
     rejected_uploads_included: Literal[False]
 
 
+class AdminObservedImportMetrics(BaseModel):
+    scope: Literal["observed_keyed_uploads_24h"]
+    sample_status: Literal["NOT_ENOUGH_DATA"]
+    mature_attempts: int = Field(ge=0)
+    completed_attempts: int = Field(ge=0)
+    censored_attempts: int = Field(ge=0)
+    unkeyed_attempts: int = Field(ge=0)
+    ambiguous_attempts: int = Field(ge=0)
+    malformed_events: int = Field(ge=0)
+    observed_completion_percent: float | None = Field(default=None, ge=0, le=100)
+    coverage_complete: Literal[False]
+
+
 class AdminFunnelResponse(BaseModel):
     period_days: int
     cohort_since: datetime
@@ -185,6 +198,7 @@ class AdminFunnelResponse(BaseModel):
     nutrition_repeat_metrics: AdminNutritionRepeatMetrics
     weekly_activity: AdminWeeklyActivity
     program_import_metrics: AdminProgramImportMetrics
+    observed_import_metrics: AdminObservedImportMetrics
     analytics_provider_status: Literal["not_connected"]
     coverage_note: str
     effect_status: Literal["NOT_YET_PROVEN", "BASELINE_ONLY"]

@@ -162,6 +162,22 @@ are excluded from both counts. Rejected uploads or parse failures before a valid
 nutrition and history imports, trainer accounts, and attempts deleted with their account are
 outside this measure. No file names, hashes, parsed content or account identifiers are returned.
 
+`observed_import_metrics` is an incomplete, forward-looking measure of keyed upload attempts,
+not a complete Import Success Rate. It uses server audit events for program, nutrition and
+workout-history uploads. A random UUID identifies a logical request; repeated events with the
+same user, type and UUID count once. Missing or invalid keys are counted separately and excluded
+from the rate. The 24-hour window starts when the server records the first observed upload result;
+an attempt is evaluable only after the entire window elapses. A confirmed import of the linked
+draft within that window is a success. Rejected uploads are included in evaluable attempts.
+Ambiguous attempts with more than one linked draft are excluded and counted separately.
+
+Only aggregate counts are returned; no UUIDs, names, file contents or nutrition facts are
+returned. Audit retention and account/role eligibility still apply. Validation failures before
+the upload handler, client-side rejections, storage failures and historical attempts before this
+instrumentation are not completely covered. Therefore `coverage_complete` remains false and
+`sample_status` remains `NOT_ENOUGH_DATA`, even when the observed counters are nonzero.
+This measure must not be presented as the full import-success baseline or product effect.
+
 The trainer report also exposes a separate seven-day coach activation cohort. Its denominator
 is the number of eligible real accounts with a trainer-capability activation in the report
 period whose full seven-day window has elapsed. The numerator is those accounts with at least

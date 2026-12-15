@@ -17,6 +17,7 @@ from fitminiapp_api.core.timezone import (
     local_naive_to_utc_naive,
     now_msk_naive,
 )
+from fitminiapp_api.models.audit import AuditEvent
 from fitminiapp_api.models.check_in import WeeklyCheckIn
 from fitminiapp_api.models.food_diary import FoodDiaryCopyOperation, FoodDiaryRepeatPreview
 from fitminiapp_api.models.lifecycle_milestone import (
@@ -285,6 +286,115 @@ def _program_import_metrics(
             round(confirmed_previews * 100 / mature_previews, 1) if mature_previews else None
         ),
         "rejected_uploads_included": False,
+    }
+
+
+def _observed_import_metrics(
+    db: Session, *, period_start: datetime, as_of: datetime
+) -> dict[str, object]:
+    """Aggregate observed keyed uploads without exposing identities or source data.
+
+    This is deliberately marked incomplete: validation before endpoint entry,
+    telemetry failures and older clients are not fully observable.
+    """
+    groups: dict[tuple[int, str, str], list[AuditEvent]] = defaultdict(list)
+    confirmations: dict[tuple[int, str, str], list[datetime]] = defaultdict(list)
+    unkeyed: set[tuple[int, str]] = set()
+    malformed = 0
+    if settings.app_env == "prod":
+        rows = (
+            db.query(AuditEvent)
+            .join(User, User.id == AuditEvent.actor_user_id)
+            .filter(
+                User.is_coach.is_(False),
+                User.is_admin.is_(False),
+                User.measurement_eligibility == "real_client",
+                AuditEvent.action.in_(
+                    (
+                        "import_measurement.upload",
+                        "import_measurement.confirmed",
+                    )
+                ),
+                AuditEvent.created_at
+                >= as_of - timedelta(days=settings.audit_event_retention_days),
+                AuditEvent.created_at <= as_of,
+            )
+            .all()
+        )
+        confirmation_kinds = {
+            "program": "program",
+            "nutrition_diary": "nutrition",
+            "nutrition_history": "nutrition",
+            "nutrition_catalog": "nutrition",
+            "workout_history": "workout_history",
+        }
+        for row in rows:
+            if row.actor_user_id is None or not row.resource_id:
+                malformed += 1
+                continue
+            if row.action != "import_measurement.upload":
+                kind = confirmation_kinds.get(row.resource_type)
+                if kind:
+                    confirmations[(row.actor_user_id, kind, row.resource_id)].append(row.created_at)
+                continue
+            details = row.details if isinstance(row.details, dict) else {}
+            kind = details.get("kind")
+            outcome = details.get("outcome")
+            keyed = details.get("keyed")
+            if (
+                kind not in {"program", "nutrition", "workout_history"}
+                or outcome not in {"preview", "rejected"}
+                or not isinstance(keyed, bool)
+            ):
+                malformed += 1
+                continue
+            if not keyed:
+                if row.created_at >= period_start:
+                    unkeyed.add((row.actor_user_id, row.resource_id))
+                continue
+            groups[(row.actor_user_id, row.resource_id, kind)].append(row)
+
+    mature = completed = censored = ambiguous = 0
+    for (actor, _attempt, kind), events in groups.items():
+        start = min(event.created_at for event in events)
+        if start < period_start:
+            continue
+        deadline = start + timedelta(hours=24)
+        if deadline > as_of:
+            censored += 1
+            continue
+        drafts: set[str] = set()
+        invalid_draft = False
+        for event in events:
+            if event.details.get("outcome") != "preview" or event.created_at >= deadline:
+                continue
+            draft_id = event.details.get("draft_id")
+            if not isinstance(draft_id, str) or not draft_id:
+                invalid_draft = True
+                break
+            drafts.add(draft_id)
+        if invalid_draft or len(drafts) > 1:
+            ambiguous += 1
+            continue
+        mature += 1
+        if drafts:
+            draft_id = next(iter(drafts))
+            if any(
+                start <= occurred < deadline
+                for occurred in confirmations.get((actor, kind, draft_id), [])
+            ):
+                completed += 1
+    return {
+        "scope": "observed_keyed_uploads_24h",
+        "sample_status": "NOT_ENOUGH_DATA",
+        "mature_attempts": mature,
+        "completed_attempts": completed,
+        "censored_attempts": censored,
+        "unkeyed_attempts": len(unkeyed),
+        "ambiguous_attempts": ambiguous,
+        "malformed_events": malformed,
+        "observed_completion_percent": round(completed * 100 / mature, 1) if mature else None,
+        "coverage_complete": False,
     }
 
 
@@ -1186,6 +1296,11 @@ def lifecycle_funnel_report(db: Session, *, period_days: int) -> dict[str, objec
         "weekly_activity": weekly_activity,
         "program_import_metrics": _program_import_metrics(
             db, period_start=cohort_since_msk, as_of=cohort_until_msk
+        ),
+        "observed_import_metrics": _observed_import_metrics(
+            db,
+            period_start=_as_utc_naive(now_aware - timedelta(days=period_days)),
+            as_of=_as_utc_naive(now_aware),
         ),
         "analytics_provider_status": "not_connected",
         "effect_status": effect_status,

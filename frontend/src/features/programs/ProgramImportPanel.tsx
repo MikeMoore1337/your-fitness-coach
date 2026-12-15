@@ -521,6 +521,9 @@ export function ProgramImportPanel({
       const next = await api<MatrixImport>('/api/v1/programs/imports', {
         method: 'POST',
         body,
+        ...(typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+          ? { headers: { 'X-Import-Attempt': crypto.randomUUID() } }
+          : {}),
         timeoutMs: 30_000,
       });
       applyPreview(next);

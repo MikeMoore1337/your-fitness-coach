@@ -7318,6 +7318,7 @@ export interface components {
             nutrition_repeat_metrics: components["schemas"]["AdminNutritionRepeatMetrics"];
             weekly_activity: components["schemas"]["AdminWeeklyActivity"];
             program_import_metrics: components["schemas"]["AdminProgramImportMetrics"];
+            observed_import_metrics: components["schemas"]["AdminObservedImportMetrics"];
             /**
              * Analytics Provider Status
              * @constant
@@ -7461,6 +7462,38 @@ export interface components {
             persistence_failure_rate_percent?: number | null;
             /** Duplicate Prevention Count */
             duplicate_prevention_count: number;
+        };
+        /** AdminObservedImportMetrics */
+        AdminObservedImportMetrics: {
+            /**
+             * Scope
+             * @constant
+             */
+            scope: "observed_keyed_uploads_24h";
+            /**
+             * Sample Status
+             * @constant
+             */
+            sample_status: "NOT_ENOUGH_DATA";
+            /** Mature Attempts */
+            mature_attempts: number;
+            /** Completed Attempts */
+            completed_attempts: number;
+            /** Censored Attempts */
+            censored_attempts: number;
+            /** Unkeyed Attempts */
+            unkeyed_attempts: number;
+            /** Ambiguous Attempts */
+            ambiguous_attempts: number;
+            /** Malformed Events */
+            malformed_events: number;
+            /** Observed Completion Percent */
+            observed_completion_percent?: number | null;
+            /**
+             * Coverage Complete
+             * @constant
+             */
+            coverage_complete: false;
         };
         /** AdminOperationRequest */
         AdminOperationRequest: {
