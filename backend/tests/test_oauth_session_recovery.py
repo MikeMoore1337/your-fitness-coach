@@ -567,3 +567,17 @@ def test_oauth_completion_switches_telegram_identity_without_inheriting_root(cli
     assert first["is_root"] is True
     assert second["is_root"] is False
     assert first["id"] != second["id"]
+
+
+def test_logout_invalidates_unredeemed_oauth_completion(client, monkeypatch):
+    fake = FakeOAuthClient()
+    _configure_fake_google(monkeypatch, fake)
+    state = _start(client)
+    assert _callback(client, state).status_code == 303
+    proof = client.cookies.get(settings.oauth_session_cookie_name)
+    refresh = client.cookies.get(settings.refresh_cookie_name)
+    assert client.post("/api/v1/auth/logout").status_code == 200
+    client.cookies.set(settings.oauth_session_cookie_name, proof, path="/")
+    client.cookies.set(settings.refresh_cookie_name, refresh, path="/api/v1/auth")
+    assert client.post("/api/v1/auth/oauth/complete").status_code == 401
+    assert client.post("/api/v1/auth/refresh").status_code == 401
