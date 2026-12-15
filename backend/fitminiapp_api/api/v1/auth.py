@@ -100,6 +100,8 @@ from fitminiapp_api.services.token_service import (
 
 router = APIRouter()
 logger = logging.getLogger(__name__)
+OAUTH_COMPLETION_SESSION_KEY = "oauth_completion"
+OAUTH_COMPLETION_HINT_COOKIE = "fit_oauth_completion"
 
 
 def _require_web_auth() -> None:
@@ -242,6 +244,7 @@ def issue_token_pair(
     *,
     commit: bool = True,
     session_family_id: str | None = None,
+    oauth_session: dict[str, Any] | None = None,
 ) -> TokenPairResponse:
     if not user.is_active:
         raise HTTPException(status_code=403, detail="Пользователь заблокирован")
@@ -263,6 +266,20 @@ def issue_token_pair(
         commit=commit,
     )
     _set_refresh_cookie(response, refresh_token)
+    if oauth_session is not None:
+        oauth_session[OAUTH_COMPLETION_SESSION_KEY] = {
+            "jti": refresh_jti,
+            "expires_at": (utcnow().replace(tzinfo=UTC) + timedelta(minutes=10)).timestamp(),
+        }
+        response.set_cookie(
+            key=OAUTH_COMPLETION_HINT_COOKIE,
+            value="1",
+            max_age=600,
+            path="/",
+            secure=settings.app_env == "prod",
+            httponly=False,
+            samesite="lax",
+        )
 
     return TokenPairResponse(
         access_token=access_token,
@@ -751,7 +768,7 @@ async def _oauth_callback_impl(
             url=row.next_path or "/app",
             status_code=303,
         )
-        issue_token_pair(db, user, response, commit=False)
+        issue_token_pair(db, user, response, commit=False, oauth_session=request.session)
         finish_oauth_transaction(db, row, commit=False)
         db.commit()
         _cleanup_oauth_artifact(
@@ -1354,6 +1371,39 @@ def refresh_tokens(
     return token_pair
 
 
+@router.post("/oauth/complete", response_model=TokenPairResponse)
+@limiter.limit("10/minute")
+def complete_oauth_session(
+    request: Request, response: Response, db: Session = Depends(get_db)
+) -> TokenPairResponse:
+    """Redeem the fresh callback proof only with the matching unused refresh cookie."""
+    proof = request.session.get(OAUTH_COMPLETION_SESSION_KEY)
+    raw_token = request.cookies.get(settings.refresh_cookie_name, "")
+    if not isinstance(proof, dict) or not raw_token:
+        raise HTTPException(status_code=401, detail="Подтверждение входа отсутствует")
+    expires_at = proof.get("expires_at")
+    proof_jti = proof.get("jti")
+    if (
+        not isinstance(expires_at, (int, float))
+        or expires_at <= utcnow().replace(tzinfo=UTC).timestamp()
+        or not isinstance(proof_jti, str)
+    ):
+        raise HTTPException(status_code=401, detail="Подтверждение входа истекло")
+    try:
+        payload = decode_token(raw_token, expected_type="refresh")
+    except AuthError:
+        raise HTTPException(status_code=401, detail="Сессия недействительна") from None
+    if payload.get("jti") != proof_jti:
+        raise HTTPException(status_code=401, detail="Сессия не соответствует входу")
+    _active_refresh_session(request, db)
+    token_pair = refresh_tokens(request=request, response=response, payload=None, db=db)
+    request.session.pop(OAUTH_COMPLETION_SESSION_KEY, None)
+    response.delete_cookie(
+        OAUTH_COMPLETION_HINT_COOKIE, path="/", secure=settings.app_env == "prod", samesite="lax"
+    )
+    return token_pair
+
+
 @router.post("/logout")
 def logout(
     request: Request,
@@ -1367,6 +1417,10 @@ def logout(
         else request.cookies.get(settings.refresh_cookie_name, "")
     )
     _clear_refresh_cookie(response)
+    request.session.pop(OAUTH_COMPLETION_SESSION_KEY, None)
+    response.delete_cookie(
+        OAUTH_COMPLETION_HINT_COOKIE, path="/", secure=settings.app_env == "prod", samesite="lax"
+    )
     delete_handoff_cookie(response, ATTRIBUTION_COOKIE)
     delete_handoff_cookie(response, NUTRITION_COOKIE)
     revoked = False

@@ -42,7 +42,36 @@ import {
 } from '../shared/userScopedStorage';
 import { syncFirstTouchAttribution } from '../shared/analytics/attribution';
 import { YFC_PLATFORM_ACTIVATED_EVENT } from '../shared/telegram/layout';
+import { crossContextCoordinator } from '../shared/browser/crossContextLock';
 import { revokeWebPushSubscription } from '../shared/notifications/webPush';
+
+let oauthCompletionPromise: Promise<{ access_token: string } | null> | null = null;
+
+function hasOAuthCompletionHint(): boolean {
+  return document.cookie.split(';').some((part) => part.trim() === 'fit_oauth_completion=1');
+}
+
+function completeOAuthSession(): Promise<{ access_token: string } | null> {
+  if (oauthCompletionPromise) return oauthCompletionPromise;
+  oauthCompletionPromise = crossContextCoordinator
+    .run('fit-auth-refresh', async () => {
+      if (!hasOAuthCompletionHint()) return null;
+      try {
+        return await api<{ access_token: string }>('/api/v1/auth/oauth/complete', {
+          method: 'POST',
+          retryAuth: false,
+        });
+      } catch (reason) {
+        if (!(reason instanceof ApiError && reason.status === 401)) throw reason;
+        document.cookie = 'fit_oauth_completion=; Max-Age=0; Path=/; SameSite=Lax';
+        return null;
+      }
+    })
+    .finally(() => {
+      oauthCompletionPromise = null;
+    });
+  return oauthCompletionPromise;
+}
 
 async function revokePreviousAccountPush(): Promise<void> {
   const boundary = authBoundarySnapshot();
@@ -505,6 +534,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           return;
         }
 
+        // The hint is not a credential; the server validates the signed callback
+        // proof against the newly issued HttpOnly refresh cookie.
+        if (hasOAuthCompletionHint()) {
+          const token = await completeOAuthSession();
+          if (cancelled || authDiscardChanged(discard)) return;
+          if (token) {
+            await acceptToken(token);
+            return;
+          }
+        }
         if (requiresLegacyReauthentication()) {
           expireAccessToken();
           return;
@@ -586,7 +625,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       cancelled = true;
       window.removeEventListener(AUTH_SESSION_EXPIRED_EVENT, markSessionExpired);
     };
-  }, [clearCurrentUserData, previousAuthenticatedUserId, queryClient, reloadUser, telegramLogin]);
+  }, [
+    acceptToken,
+    clearCurrentUserData,
+    previousAuthenticatedUserId,
+    queryClient,
+    reloadUser,
+    telegramLogin,
+  ]);
 
   const value = useMemo(
     () => ({

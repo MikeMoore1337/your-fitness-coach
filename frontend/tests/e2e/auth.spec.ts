@@ -167,6 +167,32 @@ async function mockAuthApi(
   return calls;
 }
 
+test('новый OAuth-вход после выхода восстанавливается без старого cookie', async ({
+  page,
+  baseURL,
+}) => {
+  const calls = await mockAuthApi(page, { authenticated: true });
+  await page.addInitScript(() => {
+    localStorage.setItem('fit_auth_legacy_reauth_required_v1', 'blocked:old-login');
+  });
+  await page.context().addCookies([{ name: 'fit_oauth_completion', value: '1', url: baseURL! }]);
+  let completions = 0;
+  await page.route('**/api/v1/auth/oauth/complete', async (route) => {
+    completions += 1;
+    return route.fulfill({
+      json: { access_token: 'new-oauth-token' },
+      headers: { 'Set-Cookie': 'fit_oauth_completion=; Max-Age=0; Path=/; SameSite=Lax' },
+    });
+  });
+  await page.goto('/app');
+  await expect.poll(() => calls.meAuthorization.includes('Bearer new-oauth-token')).toBe(true);
+  expect(completions).toBe(1);
+  expect(calls.refresh).toBe(0);
+  await expect
+    .poll(() => page.evaluate(() => localStorage.getItem('fit_auth_legacy_reauth_required_v1')))
+    .toBeNull();
+});
+
 test('Landing ведёт на canonical Login, а protected route сохраняет safe next', async ({
   page,
 }) => {
