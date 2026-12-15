@@ -5,7 +5,7 @@ from uuid import uuid4
 
 from authlib.integrations.base_client.errors import MismatchingStateError, OAuthError
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
-from fastapi.responses import RedirectResponse
+from fastapi.responses import JSONResponse, RedirectResponse
 from httpx import HTTPError
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -1421,8 +1421,21 @@ def refresh_tokens(
 @limiter.limit("10/minute")
 def complete_oauth_session(
     request: Request, response: Response, db: Session = Depends(get_db)
-) -> TokenPairResponse:
-    """Redeem the fresh callback proof only with the matching unused refresh cookie."""
+) -> TokenPairResponse | Response:
+    """Redeem a callback proof and remove the hint on a definitive rejection."""
+    try:
+        return _redeem_oauth_session(request, response, db)
+    except HTTPException as exc:
+        if exc.status_code != 401:
+            raise
+        rejected = JSONResponse(
+            status_code=exc.status_code, content={"detail": exc.detail}, headers=exc.headers
+        )
+        _clear_oauth_completion_hint(rejected)
+        return rejected
+
+
+def _redeem_oauth_session(request: Request, response: Response, db: Session) -> TokenPairResponse:
     proof = request.session.get(OAUTH_COMPLETION_SESSION_KEY)
     raw_token = request.cookies.get(settings.refresh_cookie_name, "")
     if not isinstance(proof, dict) or not raw_token:

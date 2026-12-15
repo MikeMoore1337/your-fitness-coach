@@ -193,6 +193,36 @@ test('новый OAuth-вход после выхода восстанавлив
     .toBeNull();
 });
 
+test('отклонённое подтверждение удаляется сервером и не восстанавливает старую сессию', async ({
+  page,
+  baseURL,
+}) => {
+  const calls = await mockAuthApi(page, { authenticated: true });
+  await page.addInitScript(() => {
+    localStorage.setItem('fit_auth_legacy_reauth_required_v1', 'blocked:old-login');
+  });
+  await page.context().addCookies([{ name: 'fit_oauth_completion', value: '1', url: baseURL! }]);
+  let completions = 0;
+  await page.route('**/api/v1/auth/oauth/complete', async (route) => {
+    completions += 1;
+    return route.fulfill({
+      status: 401,
+      json: { detail: 'Rejected' },
+      headers: { 'Set-Cookie': 'fit_oauth_completion=; Max-Age=0; Path=/; SameSite=Lax' },
+    });
+  });
+  await page.goto('/app');
+  await expect(page).toHaveURL(/\/login/);
+  expect(
+    (await page.context().cookies()).some((cookie) => cookie.name === 'fit_oauth_completion'),
+  ).toBe(false);
+  await page.goto('/app');
+  await expect(page).toHaveURL(/\/login/);
+  expect(completions).toBe(1);
+  expect(calls.refresh).toBe(0);
+  expect(calls.meAuthorization).not.toContain('Bearer old-token');
+});
+
 test('две вкладки обменивают подтверждение OAuth один раз', async ({ page, baseURL }) => {
   const firstCalls = await mockAuthApi(page, { authenticated: true });
   await page.goto('/login');

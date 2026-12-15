@@ -1,3 +1,4 @@
+/** @vitest-environment-options {"url":"https://localhost:3000/"} */
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -131,7 +132,7 @@ describe('AuthProvider active workout cleanup', () => {
 
   afterEach(() => {
     cleanup();
-    document.cookie = 'fit_oauth_completion=; Max-Age=0; Path=/';
+    document.cookie = 'fit_oauth_completion=; Max-Age=0; Path=/; SameSite=Lax; Secure';
     clearAccessToken();
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
@@ -504,7 +505,8 @@ describe('AuthProvider active workout cleanup', () => {
 
   it('после выхода принимает только подтверждённое сервером завершение нового OAuth-входа', async () => {
     clearAccessToken();
-    document.cookie = 'fit_oauth_completion=1; Path=/';
+    document.cookie = 'fit_oauth_completion=1; Path=/; SameSite=Lax; Secure';
+    expect(document.cookie).toContain('fit_oauth_completion=1');
     const calls: string[] = [];
     vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
       const path = String(input);
@@ -519,12 +521,13 @@ describe('AuthProvider active workout cleanup', () => {
     await waitFor(() => expect(screen.getByTestId('user-id')).toHaveTextContent('8'));
     expect(calls.filter((path) => path.endsWith('/auth/oauth/complete'))).toHaveLength(1);
     expect(calls.some((path) => path.endsWith('/auth/refresh'))).toBe(false);
-    document.cookie = 'fit_oauth_completion=; Max-Age=0; Path=/';
+    document.cookie = 'fit_oauth_completion=; Max-Age=0; Path=/; SameSite=Lax; Secure';
   });
 
   it('после выхода не принимает неподтверждённый признак OAuth и старый cookie', async () => {
     clearAccessToken();
-    document.cookie = 'fit_oauth_completion=1; Path=/';
+    document.cookie = 'fit_oauth_completion=1; Path=/; SameSite=Lax; Secure';
+    expect(document.cookie).toContain('fit_oauth_completion=1');
     const calls: string[] = [];
     vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
       const path = String(input);

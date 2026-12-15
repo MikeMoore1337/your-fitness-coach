@@ -71,7 +71,6 @@ function completeOAuthSession(
         return true;
       } catch (reason) {
         if (!(reason instanceof ApiError && reason.status === 401)) throw reason;
-        document.cookie = 'fit_oauth_completion=; Max-Age=0; Path=/; SameSite=Lax';
         return false;
       }
     })

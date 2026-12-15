@@ -323,6 +323,45 @@ def test_link_transaction_keeps_refresh_family_and_stores_only_hash(client, monk
     assert client.cookies.get(settings.refresh_cookie_name) == before_cookie
 
 
+@pytest.mark.parametrize(
+    "app_env,origin,secure",
+    [("dev", "http://testserver", False), ("prod", "https://testserver", True)],
+)
+def test_oauth_completion_cookie_attributes_on_success_and_rejection(
+    client, monkeypatch, app_env, origin, secure
+):
+    import httpx
+
+    _configure_fake_google(monkeypatch, FakeOAuthClient())
+    monkeypatch.setattr(settings, "app_env", app_env)
+    monkeypatch.setattr(client, "base_url", httpx.URL(origin))
+    state = _start(client)
+    callback = _callback(client, state)
+    assert callback.status_code == 303
+    issued = next(
+        value
+        for value in callback.headers.get_list("set-cookie")
+        if value.startswith("fit_oauth_completion=")
+    )
+    assert "fit_oauth_completion=1" in issued
+    assert "Path=/" in issued and "SameSite=lax" in issued
+    assert ("; Secure" in issued) is secure
+
+    # The browser removes the hint after a definitive server rejection.
+    client.cookies.clear()
+    client.cookies.set("fit_oauth_completion", "1", domain="testserver.local", path="/")
+    rejected = client.post("/api/v1/auth/oauth/complete")
+    assert rejected.status_code == 401
+    deleted = next(
+        value
+        for value in rejected.headers.get_list("set-cookie")
+        if value.startswith("fit_oauth_completion=")
+    )
+    assert "Max-Age=0" in deleted and "Path=/" in deleted and "SameSite=lax" in deleted
+    assert ("; Secure" in deleted) is secure
+    assert client.cookies.get("fit_oauth_completion") is None
+
+
 def test_oauth_completion_accepts_only_new_callback_session_once(client, monkeypatch):
     fake = FakeOAuthClient()
     _configure_fake_google(monkeypatch, fake)
