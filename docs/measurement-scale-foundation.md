@@ -175,9 +175,10 @@ A shared program already imported by the recipient is counted separately as a pr
 a newly imported share is a confirmed outcome.
 
 Only aggregate counts are returned; no UUIDs, names, file contents or nutrition facts are
-returned. Audit retention and account/role eligibility still apply. Validation failures before
-the upload handler, undelivered client-side rejection reports, storage failures and historical
-attempts before this instrumentation are not completely covered. Client-side file-validation
+returned. Audit retention and account/role eligibility still apply. Validation errors on authenticated upload requests are recorded even when request validation
+rejects them before the upload handler. Rejections before authentication, including body limits,
+undelivered client-side reports, storage failures and historical attempts before this
+instrumentation are not completely covered. Client-side file-validation
 rejections are reported separately when delivery succeeds; they are client assertions, and the
 request contains neither filename nor file contents. Therefore `coverage_complete` remains false.
 The observed-sample status is `NOT_ENOUGH_DATA` until at least 100 distinct eligible accounts

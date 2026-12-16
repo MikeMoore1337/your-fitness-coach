@@ -54,6 +54,52 @@ def test_rejected_uploads_keep_only_random_attempt_identity(client, url, field, 
         assert len({event.resource_id for event in events}) == 1
 
 
+@pytest.mark.parametrize(
+    "url,field,kind",
+    [
+        ("/api/v1/programs/imports", "X-Import-Attempt", "program"),
+        ("/api/v1/workout-history-imports", "X-Import-Attempt", "workout_history"),
+        ("/api/v1/nutrition/imports", "Idempotency-Key", "nutrition"),
+    ],
+)
+def test_authenticated_pre_handler_validation_rejections_are_counted(client, url, field, kind):
+    headers = _auth(client, 990_115)
+    attempt = str(uuid4())
+    response = client.post(url, headers={**headers, field: attempt})
+    assert response.status_code == 422
+    unauthorized = client.post(url, headers={field: str(uuid4())})
+    assert unauthorized.status_code == 401
+    with get_session_context() as db:
+        events = (
+            db.query(AuditEvent)
+            .filter_by(
+                action="import_measurement.attempt",
+                actor_user_id=_user_id(990_115),
+                resource_id=attempt,
+            )
+            .all()
+        )
+        assert len(events) == 1
+        assert events[0].details == {"kind": kind, "keyed": True, "outcome": "rejected"}
+
+
+def test_validation_response_survives_telemetry_failure(client, monkeypatch):
+    import fitminiapp_api.main as main
+
+    headers = _auth(client, 990_116)
+
+    def fail(*args, **kwargs):
+        raise RuntimeError("synthetic telemetry failure")
+
+    monkeypatch.setattr(main, "record_rejected_import", fail)
+    response = client.post(
+        "/api/v1/programs/imports",
+        headers={**headers, "X-Import-Attempt": str(uuid4())},
+    )
+    assert response.status_code == 422
+    assert response.json()["detail"][0]["type"] == "missing"
+
+
 def test_invalid_attempt_key_is_never_retained():
     generated, keyed = import_attempt_id("personal-data-in-header")
     assert keyed is False
