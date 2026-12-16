@@ -31,6 +31,8 @@ RUN apt-get update \
         libkrb5support0=1.21.3-5+deb13u2 \
         libc-bin=2.41-12+deb13u6 \
         libc6=2.41-12+deb13u6 \
+        login.defs=1:4.17.5-0+deb13u1 \
+        passwd=1:4.17.5-0+deb13u1 \
         libssl3t64=3.5.10-1~deb13u1 \
         libzstd1=1.5.7+dfsg-1+deb13u1 \
         openssl=3.5.10-1~deb13u1 \
