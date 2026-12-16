@@ -141,7 +141,9 @@ async def import_validation_exception_handler(
         "/api/v1/nutrition/imports": ("nutrition", "Idempotency-Key"),
         "/api/v1/shares/{share_id}/import": ("shared_program", "X-Import-Attempt"),
     }
-    route_path = getattr(request.scope.get("route"), "path", request.url.path)
+    route_path = request.url.path
+    if re.fullmatch(r"/api/v1/shares/[^/]+/import", route_path):
+        route_path = "/api/v1/shares/{share_id}/import"
     route = routes.get(route_path) if request.method == "POST" else None
     user = getattr(request.state, "user", None)
     if route is not None and user is not None:
