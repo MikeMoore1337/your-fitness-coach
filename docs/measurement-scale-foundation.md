@@ -175,8 +175,8 @@ A shared program already imported by the recipient is counted separately as a pr
 a newly imported share is a confirmed outcome.
 
 Only aggregate counts are returned; no UUIDs, names, file contents or nutrition facts are
-returned. Audit retention and account/role eligibility still apply. Validation errors on authenticated upload requests are recorded even when request validation
-rejects them before the upload handler. Rejections before authentication, including body limits,
+returned. Audit retention and account/role eligibility still apply. Validation errors on authenticated upload and shared-program import requests are recorded
+even when request validation rejects them before the handler. Rejections before authentication, including body limits,
 undelivered client-side reports, storage failures and historical attempts before this
 instrumentation are not completely covered. Client-side file-validation
 rejections are reported separately when delivery succeeds; they are client assertions, and the

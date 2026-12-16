@@ -139,8 +139,10 @@ async def import_validation_exception_handler(
         "/api/v1/programs/imports": ("program", "X-Import-Attempt"),
         "/api/v1/workout-history-imports": ("workout_history", "X-Import-Attempt"),
         "/api/v1/nutrition/imports": ("nutrition", "Idempotency-Key"),
+        "/api/v1/shares/{share_id}/import": ("shared_program", "X-Import-Attempt"),
     }
-    route = routes.get(request.url.path) if request.method == "POST" else None
+    route_path = getattr(request.scope.get("route"), "path", request.url.path)
+    route = routes.get(route_path) if request.method == "POST" else None
     user = getattr(request.state, "user", None)
     if route is not None and user is not None:
         try:

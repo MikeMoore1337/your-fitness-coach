@@ -60,6 +60,7 @@ def test_rejected_uploads_keep_only_random_attempt_identity(client, url, field, 
         ("/api/v1/programs/imports", "X-Import-Attempt", "program"),
         ("/api/v1/workout-history-imports", "X-Import-Attempt", "workout_history"),
         ("/api/v1/nutrition/imports", "Idempotency-Key", "nutrition"),
+        ("/api/v1/shares/invalid-share/import", "X-Import-Attempt", "shared_program"),
     ],
 )
 def test_authenticated_pre_handler_validation_rejections_are_counted(client, url, field, kind):
