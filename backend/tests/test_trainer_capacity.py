@@ -188,6 +188,7 @@ def test_trainer_report_excludes_nonreal_accounts_from_activation_and_roster(mon
     from fitminiapp_api.services.trainer_capacity_reporting import build_trainer_capacity_report
 
     monkeypatch.setattr(settings, "app_env", "prod")
+    monkeypatch.setattr(settings, "admin_telegram_user_ids", "987654403")
     with get_session_context() as db:
         before = build_trainer_capacity_report(db, period_days=30)
         real_trainer = User(
@@ -208,9 +209,27 @@ def test_trainer_report_excludes_nonreal_accounts_from_activation_and_roster(mon
             is_admin=False,
             measurement_eligibility="test",
         )
-        db.add_all([real_trainer, test_trainer, test_client])
+        root_client = User(
+            telegram_user_id=987654403,
+            is_coach=False,
+            is_admin=False,
+            measurement_eligibility="real_client",
+        )
+        db.add_all([real_trainer, test_trainer, test_client, root_client])
         db.flush()
         db.add(CoachClient(coach_user_id=real_trainer.id, client_user_id=test_client.id))
+        db.add(CoachClient(coach_user_id=real_trainer.id, client_user_id=root_client.id))
+        db.add(
+            AuditEvent(
+                actor_user_id=real_trainer.id,
+                target_user_id=root_client.id,
+                action="coach.task_created",
+                resource_type="coach_task",
+                resource_id="root-target",
+                details={},
+                created_at=now_msk_naive(),
+            )
+        )
         db.add(
             AuditEvent(
                 actor_user_id=test_trainer.id,

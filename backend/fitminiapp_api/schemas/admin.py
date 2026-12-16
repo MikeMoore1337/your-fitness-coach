@@ -167,13 +167,17 @@ class AdminProgramImportMetrics(BaseModel):
 
 
 class AdminObservedImportMetrics(BaseModel):
-    scope: Literal["observed_keyed_uploads_24h"]
-    sample_status: Literal["NOT_ENOUGH_DATA"]
+    scope: Literal["observed_keyed_imports_24h"]
+    sample_status: Literal["NOT_ENOUGH_DATA", "ENOUGH_OBSERVED_DATA"]
     mature_attempts: int = Field(ge=0)
+    mature_accounts: int = Field(ge=0)
+    completed_weekly_cohorts: int = Field(ge=0)
     completed_attempts: int = Field(ge=0)
     censored_attempts: int = Field(ge=0)
     unkeyed_attempts: int = Field(ge=0)
     ambiguous_attempts: int = Field(ge=0)
+    duplicate_attempts: int = Field(ge=0)
+    client_rejected_attempts: int = Field(ge=0)
     malformed_events: int = Field(ge=0)
     observed_completion_percent: float | None = Field(default=None, ge=0, le=100)
     coverage_complete: Literal[False]

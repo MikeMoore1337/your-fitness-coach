@@ -242,6 +242,29 @@ async def upload(
         await file.close()
 
 
+@router.post("/validation-rejection", status_code=204)
+@limiter.limit("30/hour")
+def record_client_validation_rejection(
+    request: Request,
+    upload_key: str = Header(
+        ..., alias="Idempotency-Key", min_length=8, max_length=128, pattern=r"^[A-Za-z0-9._:-]+$"
+    ),
+    current_user: User = Depends(require_user),
+    db: Session = Depends(get_db),
+) -> Response:
+    del request
+    attempt_id, keyed = import_attempt_id(upload_key)
+    record_rejected_import(
+        db,
+        actor_user_id=current_user.id,
+        kind="nutrition",
+        attempt_id=attempt_id,
+        keyed=keyed,
+        source="client_validation",
+    )
+    return Response(status_code=204, headers={"Cache-Control": "no-store, private"})
+
+
 @router.get("/{draft_id}", response_model=ImportPreview)
 def preview(
     draft_id: str, current_user: User = Depends(require_user), db: Session = Depends(get_db)

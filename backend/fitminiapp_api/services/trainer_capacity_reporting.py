@@ -110,6 +110,10 @@ def build_trainer_capacity_report(db: Session, *, period_days: int) -> dict:
             CoachClient.coach_user_id.in_(active_trainer_ids or [-1]),
             User.is_active.is_(True),
             User.is_admin.is_(False),
+            (
+                User.telegram_user_id.is_(None)
+                | User.telegram_user_id.notin_(settings.admin_telegram_id_set)
+            ),
             User.measurement_eligibility == "real_client",
         )
         .all()
@@ -152,6 +156,10 @@ def build_trainer_capacity_report(db: Session, *, period_days: int) -> dict:
             CoachTask.state == "open",
             User.is_active.is_(True),
             User.is_admin.is_(False),
+            (
+                User.telegram_user_id.is_(None)
+                | User.telegram_user_id.notin_(settings.admin_telegram_id_set)
+            ),
             User.measurement_eligibility == "real_client",
         )
         .scalar()
@@ -163,7 +171,17 @@ def build_trainer_capacity_report(db: Session, *, period_days: int) -> dict:
         .outerjoin(User, User.id == AuditEvent.target_user_id)
         .filter(
             AuditEvent.actor_user_id.in_(active_trainer_ids or [-1]),
-            (AuditEvent.target_user_id.is_(None) | (User.measurement_eligibility == "real_client")),
+            (
+                AuditEvent.target_user_id.is_(None)
+                | (
+                    (User.measurement_eligibility == "real_client")
+                    & User.is_admin.is_(False)
+                    & (
+                        User.telegram_user_id.is_(None)
+                        | User.telegram_user_id.notin_(settings.admin_telegram_id_set)
+                    )
+                )
+            ),
             AuditEvent.action.in_(TRAINER_CLIENT_ACTIONS),
             AuditEvent.created_at >= cohort_since,
             AuditEvent.created_at <= as_of,
@@ -195,7 +213,17 @@ def build_trainer_capacity_report(db: Session, *, period_days: int) -> dict:
             AuditEvent.action.in_(TRAINER_CLIENT_ACTIONS),
             AuditEvent.created_at >= activation_cohort_since,
             AuditEvent.created_at <= as_of,
-            (AuditEvent.target_user_id.is_(None) | (User.measurement_eligibility == "real_client")),
+            (
+                AuditEvent.target_user_id.is_(None)
+                | (
+                    (User.measurement_eligibility == "real_client")
+                    & User.is_admin.is_(False)
+                    & (
+                        User.telegram_user_id.is_(None)
+                        | User.telegram_user_id.notin_(settings.admin_telegram_id_set)
+                    )
+                )
+            ),
         )
         .all()
         if cohort_activations

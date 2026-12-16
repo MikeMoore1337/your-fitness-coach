@@ -246,6 +246,13 @@ export function NutritionImport({
       file.size > (pdf ? 2 * 1024 * 1024 : 512 * 1024)
     ) {
       setError('Выберите непустой CSV до 512 КБ или PDF до 2 МБ.');
+      void api<void>(`${root}/validation-rejection`, {
+        method: 'POST',
+        headers: { 'Idempotency-Key': uploadKey.current },
+        retryAuth: false,
+      }).catch(() => {
+        // Validation feedback remains available if telemetry cannot be sent.
+      });
       return;
     }
     setBusy(true);

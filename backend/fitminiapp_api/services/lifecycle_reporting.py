@@ -269,6 +269,10 @@ def _program_import_metrics(
             .filter(
                 User.is_coach.is_(False),
                 User.is_admin.is_(False),
+                (
+                    User.telegram_user_id.is_(None)
+                    | User.telegram_user_id.notin_(settings.admin_telegram_id_set)
+                ),
                 User.measurement_eligibility == "real_client",
                 ProgramImport.created_at >= period_start,
                 ProgramImport.created_at <= as_of,
@@ -292,7 +296,7 @@ def _program_import_metrics(
 def _observed_import_metrics(
     db: Session, *, period_start: datetime, as_of: datetime
 ) -> dict[str, object]:
-    """Aggregate observed keyed uploads without exposing identities or source data.
+    """Aggregate observed keyed imports without exposing identities or source data.
 
     This is deliberately marked incomplete: validation before endpoint entry,
     telemetry failures and older clients are not fully observable.
@@ -308,10 +312,14 @@ def _observed_import_metrics(
             .filter(
                 User.is_coach.is_(False),
                 User.is_admin.is_(False),
+                (
+                    User.telegram_user_id.is_(None)
+                    | User.telegram_user_id.notin_(settings.admin_telegram_id_set)
+                ),
                 User.measurement_eligibility == "real_client",
                 AuditEvent.action.in_(
                     (
-                        "import_measurement.upload",
+                        "import_measurement.attempt",
                         "import_measurement.confirmed",
                     )
                 ),
@@ -332,7 +340,7 @@ def _observed_import_metrics(
             if row.actor_user_id is None or not row.resource_id:
                 malformed += 1
                 continue
-            if row.action != "import_measurement.upload":
+            if row.action != "import_measurement.attempt":
                 kind = confirmation_kinds.get(row.resource_type)
                 if kind:
                     confirmations[(row.actor_user_id, kind, row.resource_id)].append(row.created_at)
@@ -342,8 +350,11 @@ def _observed_import_metrics(
             outcome = details.get("outcome")
             keyed = details.get("keyed")
             if (
-                kind not in {"program", "nutrition", "workout_history"}
-                or outcome not in {"preview", "rejected"}
+                row.resource_type != "import_attempt"
+                or kind not in {"program", "nutrition", "workout_history", "shared_program"}
+                or outcome not in {"preview", "rejected", "completed", "duplicate"}
+                or (kind == "shared_program" and outcome == "preview")
+                or (kind != "shared_program" and outcome in {"completed", "duplicate"})
                 or not isinstance(keyed, bool)
             ):
                 malformed += 1
@@ -354,7 +365,9 @@ def _observed_import_metrics(
                 continue
             groups[(row.actor_user_id, row.resource_id, kind)].append(row)
 
-    mature = completed = censored = ambiguous = 0
+    mature = completed = censored = ambiguous = duplicate = client_rejections = 0
+    mature_accounts: set[int] = set()
+    completed_weeks: set[date] = set()
     for (actor, _attempt, kind), events in groups.items():
         start = min(event.created_at for event in events)
         if start < period_start:
@@ -376,8 +389,39 @@ def _observed_import_metrics(
         if invalid_draft or len(drafts) > 1:
             ambiguous += 1
             continue
+        direct_completed = kind == "shared_program" and any(
+            event.details.get("outcome") == "completed" and event.created_at < deadline
+            for event in events
+        )
+        direct_duplicate = kind == "shared_program" and any(
+            event.details.get("outcome") == "duplicate" and event.created_at < deadline
+            for event in events
+        )
+        if direct_duplicate and not direct_completed:
+            duplicate += 1
+            continue
         mature += 1
-        if drafts:
+        mature_accounts.add(actor)
+        week_start = start.date() - timedelta(days=start.weekday())
+        if (
+            datetime.combine(week_start, time.min) >= period_start
+            and datetime.combine(week_start + timedelta(days=7), time.min) <= as_of
+        ):
+            completed_weeks.add(week_start)
+        if (
+            not drafts
+            and not direct_completed
+            and any(
+                event.details.get("source") == "client_validation"
+                and event.details.get("outcome") == "rejected"
+                and event.created_at < deadline
+                for event in events
+            )
+        ):
+            client_rejections += 1
+        if direct_completed:
+            completed += 1
+        elif drafts:
             draft_id = next(iter(drafts))
             if any(
                 start <= occurred < deadline
@@ -385,13 +429,22 @@ def _observed_import_metrics(
             ):
                 completed += 1
     return {
-        "scope": "observed_keyed_uploads_24h",
-        "sample_status": "NOT_ENOUGH_DATA",
+        "scope": "observed_keyed_imports_24h",
+        "sample_status": (
+            "ENOUGH_OBSERVED_DATA"
+            if len(mature_accounts) >= PREFERRED_REAL_ACCOUNT_COUNT
+            and len(completed_weeks) >= MINIMUM_COMPLETED_WEEKLY_COHORTS
+            else "NOT_ENOUGH_DATA"
+        ),
         "mature_attempts": mature,
+        "mature_accounts": len(mature_accounts),
+        "completed_weekly_cohorts": len(completed_weeks),
         "completed_attempts": completed,
         "censored_attempts": censored,
         "unkeyed_attempts": len(unkeyed),
         "ambiguous_attempts": ambiguous,
+        "duplicate_attempts": duplicate,
+        "client_rejected_attempts": client_rejections,
         "malformed_events": malformed,
         "observed_completion_percent": round(completed * 100 / mature, 1) if mature else None,
         "coverage_complete": False,
@@ -634,15 +687,25 @@ def _reconcile_rows(
     fresh_rows = [row for row in rows if row.occurred_at >= retention_cutoff]
     row_user_ids = {int(row.user_id) for row in rows}
     known_users = (
-        db.query(User.id, User.is_coach, User.is_admin, User.measurement_eligibility)
+        db.query(
+            User.id,
+            User.is_coach,
+            User.is_admin,
+            User.measurement_eligibility,
+            User.telegram_user_id,
+        )
         .filter(User.id.in_(row_user_ids))
         .all()
         if row_user_ids
         else []
     )
     user_roles = {
-        int(user_id): (bool(is_coach), bool(is_admin), str(measurement_eligibility))
-        for user_id, is_coach, is_admin, measurement_eligibility in known_users
+        int(user_id): (
+            bool(is_coach),
+            bool(is_admin) or telegram_id in settings.admin_telegram_id_set,
+            str(measurement_eligibility),
+        )
+        for user_id, is_coach, is_admin, measurement_eligibility, telegram_id in known_users
     }
 
     program_ids = {int(row.program_id) for row in fresh_rows if row.program_id is not None}
@@ -806,7 +869,11 @@ def _quality_report(
         .filter(
             User.created_at >= cohort_since_msk,
             User.created_at <= now_msk_naive(),
-            (User.is_coach.is_(True) | User.is_admin.is_(True)),
+            (
+                User.is_coach.is_(True)
+                | User.is_admin.is_(True)
+                | User.telegram_user_id.in_(settings.admin_telegram_id_set)
+            ),
         )
         .count()
     )
@@ -856,6 +923,10 @@ def lifecycle_funnel_report(db: Session, *, period_days: int) -> dict[str, objec
             User.created_at <= cohort_until_msk,
             User.is_coach.is_(False),
             User.is_admin.is_(False),
+            (
+                User.telegram_user_id.is_(None)
+                | User.telegram_user_id.notin_(settings.admin_telegram_id_set)
+            ),
             User.measurement_eligibility == "real_client",
         )
         .order_by(User.created_at.asc(), User.id.asc())
@@ -871,6 +942,10 @@ def lifecycle_funnel_report(db: Session, *, period_days: int) -> dict[str, objec
             User.created_at <= cohort_until_msk,
             User.is_coach.is_(False),
             User.is_admin.is_(False),
+            (
+                User.telegram_user_id.is_(None)
+                | User.telegram_user_id.notin_(settings.admin_telegram_id_set)
+            ),
             User.measurement_eligibility == "real_client",
         )
         .order_by(User.id.asc())

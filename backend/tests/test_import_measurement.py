@@ -40,7 +40,7 @@ def test_rejected_uploads_keep_only_random_attempt_identity(client, url, field, 
         events = (
             db.query(AuditEvent)
             .filter_by(
-                action="import_measurement.upload",
+                action="import_measurement.attempt",
                 actor_user_id=_user_id(990_111),
                 resource_id=attempt,
             )
@@ -62,6 +62,7 @@ def test_invalid_attempt_key_is_never_retained():
 
 def test_observed_import_report_deduplicates_and_censors(monkeypatch):
     monkeypatch.setattr(settings, "app_env", "prod")
+    monkeypatch.setattr(settings, "admin_telegram_user_ids", "990224")
     as_of = datetime(2026, 12, 16, 12, 0)
     with get_session_context() as db:
         user = User(
@@ -76,7 +77,13 @@ def test_observed_import_report_deduplicates_and_censors(monkeypatch):
             is_admin=True,
             measurement_eligibility="real_client",
         )
-        db.add_all([user, admin])
+        root = User(
+            telegram_user_id=990_224,
+            is_coach=False,
+            is_admin=False,
+            measurement_eligibility="real_client",
+        )
+        db.add_all([user, admin, root])
         db.flush()
 
         def event(actor, action, resource_type, resource_id, at, details):
@@ -100,10 +107,10 @@ def test_observed_import_report_deduplicates_and_censors(monkeypatch):
             "outcome": "preview",
             "draft_id": draft,
         }
-        event(user, "import_measurement.upload", "import_attempt", attempt, old, preview)
+        event(user, "import_measurement.attempt", "import_attempt", attempt, old, preview)
         event(
             user,
-            "import_measurement.upload",
+            "import_measurement.attempt",
             "import_attempt",
             attempt,
             old + timedelta(minutes=1),
@@ -119,7 +126,7 @@ def test_observed_import_report_deduplicates_and_censors(monkeypatch):
         )
         event(
             user,
-            "import_measurement.upload",
+            "import_measurement.attempt",
             "import_attempt",
             str(uuid4()),
             old,
@@ -127,7 +134,7 @@ def test_observed_import_report_deduplicates_and_censors(monkeypatch):
         )
         event(
             user,
-            "import_measurement.upload",
+            "import_measurement.attempt",
             "import_attempt",
             str(uuid4()),
             as_of - timedelta(hours=1),
@@ -135,7 +142,7 @@ def test_observed_import_report_deduplicates_and_censors(monkeypatch):
         )
         event(
             user,
-            "import_measurement.upload",
+            "import_measurement.attempt",
             "import_attempt",
             str(uuid4()),
             old,
@@ -143,7 +150,15 @@ def test_observed_import_report_deduplicates_and_censors(monkeypatch):
         )
         event(
             admin,
-            "import_measurement.upload",
+            "import_measurement.attempt",
+            "import_attempt",
+            str(uuid4()),
+            old,
+            {"kind": "program", "keyed": True, "outcome": "rejected"},
+        )
+        event(
+            root,
+            "import_measurement.attempt",
             "import_attempt",
             str(uuid4()),
             old,
@@ -152,7 +167,7 @@ def test_observed_import_report_deduplicates_and_censors(monkeypatch):
         program_draft = str(uuid4())
         event(
             user,
-            "import_measurement.upload",
+            "import_measurement.attempt",
             "import_attempt",
             str(uuid4()),
             old,
@@ -169,7 +184,7 @@ def test_observed_import_report_deduplicates_and_censors(monkeypatch):
         nutrition_draft = str(uuid4())
         event(
             user,
-            "import_measurement.upload",
+            "import_measurement.attempt",
             "import_attempt",
             str(uuid4()),
             old,
@@ -183,11 +198,49 @@ def test_observed_import_report_deduplicates_and_censors(monkeypatch):
             old + timedelta(hours=3),
             {},
         )
+        shared_attempt = str(uuid4())
+        event(
+            user,
+            "import_measurement.attempt",
+            "import_attempt",
+            shared_attempt,
+            old,
+            {"kind": "shared_program", "keyed": True, "outcome": "completed"},
+        )
+        event(
+            user,
+            "import_measurement.attempt",
+            "import_attempt",
+            shared_attempt,
+            old + timedelta(minutes=1),
+            {"kind": "shared_program", "keyed": True, "outcome": "duplicate"},
+        )
+        event(
+            user,
+            "import_measurement.attempt",
+            "import_attempt",
+            str(uuid4()),
+            old,
+            {"kind": "shared_program", "keyed": True, "outcome": "duplicate"},
+        )
+        event(
+            user,
+            "import_measurement.attempt",
+            "import_attempt",
+            str(uuid4()),
+            old,
+            {
+                "kind": "nutrition",
+                "keyed": True,
+                "outcome": "rejected",
+                "source": "client_validation",
+            },
+        )
         previous_attempt = str(uuid4())
         previous_details = {"kind": "program", "keyed": True, "outcome": "rejected"}
         event(
             user,
-            "import_measurement.upload",
+            "import_measurement.attempt",
             "import_attempt",
             previous_attempt,
             as_of - timedelta(days=7, minutes=1),
@@ -195,7 +248,7 @@ def test_observed_import_report_deduplicates_and_censors(monkeypatch):
         )
         event(
             user,
-            "import_measurement.upload",
+            "import_measurement.attempt",
             "import_attempt",
             previous_attempt,
             as_of - timedelta(days=7) + timedelta(minutes=1),
@@ -203,11 +256,13 @@ def test_observed_import_report_deduplicates_and_censors(monkeypatch):
         )
         db.flush()
         report = _observed_import_metrics(db, period_start=as_of - timedelta(days=7), as_of=as_of)
-    assert report["mature_attempts"] == 4
-    assert report["completed_attempts"] == 3
+    assert report["mature_attempts"] == 6
+    assert report["completed_attempts"] == 4
+    assert report["duplicate_attempts"] == 1
+    assert report["client_rejected_attempts"] == 1
     assert report["censored_attempts"] == 1
     assert report["unkeyed_attempts"] == 1
-    assert report["observed_completion_percent"] == 75.0
+    assert report["observed_completion_percent"] == 66.7
     assert report["sample_status"] == "NOT_ENOUGH_DATA"
     assert report["coverage_complete"] is False
     assert attempt not in str(report) and draft not in str(report)
@@ -232,7 +287,7 @@ def test_program_preview_and_retry_share_attempt_without_file_content(client):
         events = (
             db.query(AuditEvent)
             .filter_by(
-                action="import_measurement.upload",
+                action="import_measurement.attempt",
                 actor_user_id=_user_id(990_333),
                 resource_id=attempt,
             )
@@ -269,7 +324,7 @@ def test_import_window_requires_full_24_hours_and_excludes_deadline_confirmation
         db.add(
             AuditEvent(
                 actor_user_id=user.id,
-                action="import_measurement.upload",
+                action="import_measurement.attempt",
                 resource_type="import_attempt",
                 resource_id=attempt,
                 created_at=start,
@@ -294,7 +349,7 @@ def test_import_window_requires_full_24_hours_and_excludes_deadline_confirmation
         db.add(
             AuditEvent(
                 actor_user_id=user.id,
-                action="import_measurement.upload",
+                action="import_measurement.attempt",
                 resource_type="import_attempt",
                 resource_id=str(uuid4()),
                 created_at=start + timedelta(microseconds=1),
@@ -362,3 +417,70 @@ def test_import_event_timestamps_ignore_postgresql_session_timezone():
         after = datetime.now(UTC).replace(tzinfo=None)
         assert before <= upload.created_at <= after
         assert before <= confirmation.created_at <= after
+
+
+def test_client_validation_report_is_authenticated_content_free_and_deduplicable(client):
+    path = "/api/v1/nutrition/imports/validation-rejection"
+    attempt = str(uuid4())
+    assert client.post(path, headers={"Idempotency-Key": attempt}).status_code in {401, 403}
+    headers = _auth(client, 990_777)
+    for _ in range(2):
+        response = client.post(path, headers={**headers, "Idempotency-Key": attempt})
+        assert response.status_code == 204
+    with get_session_context() as db:
+        events = (
+            db.query(AuditEvent)
+            .filter_by(
+                action="import_measurement.attempt",
+                actor_user_id=_user_id(990_777),
+                resource_id=attempt,
+            )
+            .all()
+        )
+        assert len(events) == 2
+        assert all(
+            event.details
+            == {
+                "kind": "nutrition",
+                "keyed": True,
+                "outcome": "rejected",
+                "source": "client_validation",
+            }
+            for event in events
+        )
+        assert len({event.resource_id for event in events}) == 1
+
+
+def test_import_sample_status_uses_accounts_and_complete_weeks(monkeypatch):
+    monkeypatch.setattr(settings, "app_env", "prod")
+    as_of = datetime(2026, 12, 16, 12, 0)
+    with get_session_context() as db:
+        for index in range(100):
+            user = User(
+                telegram_user_id=991_000 + index,
+                is_coach=False,
+                is_admin=False,
+                measurement_eligibility="real_client",
+            )
+            db.add(user)
+            db.flush()
+            start = as_of - timedelta(days=8 + 7 * (index % 4))
+            db.add(
+                AuditEvent(
+                    actor_user_id=user.id,
+                    action="import_measurement.attempt",
+                    resource_type="import_attempt",
+                    resource_id=str(uuid4()),
+                    created_at=start,
+                    details={"kind": "program", "keyed": True, "outcome": "rejected"},
+                )
+            )
+        db.flush()
+        enough = _observed_import_metrics(db, period_start=as_of - timedelta(days=60), as_of=as_of)
+        partial = _observed_import_metrics(db, period_start=as_of - timedelta(days=22), as_of=as_of)
+    assert enough["mature_accounts"] == 100
+    assert enough["completed_weekly_cohorts"] == 4
+    assert enough["sample_status"] == "ENOUGH_OBSERVED_DATA"
+    assert enough["coverage_complete"] is False
+    assert partial["completed_weekly_cohorts"] < 4
+    assert partial["sample_status"] == "NOT_ENOUGH_DATA"

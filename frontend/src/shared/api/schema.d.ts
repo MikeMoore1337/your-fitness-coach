@@ -5639,6 +5639,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/nutrition/imports/validation-rejection": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record Client Validation Rejection */
+        post: operations["record_client_validation_rejection_api_v1_nutrition_imports_validation_rejection_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/nutrition/imports/{draft_id}": {
         parameters: {
             query?: never;
@@ -7469,14 +7486,18 @@ export interface components {
              * Scope
              * @constant
              */
-            scope: "observed_keyed_uploads_24h";
+            scope: "observed_keyed_imports_24h";
             /**
              * Sample Status
-             * @constant
+             * @enum {string}
              */
-            sample_status: "NOT_ENOUGH_DATA";
+            sample_status: "NOT_ENOUGH_DATA" | "ENOUGH_OBSERVED_DATA";
             /** Mature Attempts */
             mature_attempts: number;
+            /** Mature Accounts */
+            mature_accounts: number;
+            /** Completed Weekly Cohorts */
+            completed_weekly_cohorts: number;
             /** Completed Attempts */
             completed_attempts: number;
             /** Censored Attempts */
@@ -7485,6 +7506,10 @@ export interface components {
             unkeyed_attempts: number;
             /** Ambiguous Attempts */
             ambiguous_attempts: number;
+            /** Duplicate Attempts */
+            duplicate_attempts: number;
+            /** Client Rejected Attempts */
+            client_rejected_attempts: number;
             /** Malformed Events */
             malformed_events: number;
             /** Observed Completion Percent */
@@ -35384,6 +35409,35 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ImportPreview"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    record_client_validation_rejection_api_v1_nutrition_imports_validation_rejection_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

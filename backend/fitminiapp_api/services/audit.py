@@ -58,18 +58,23 @@ def record_import_attempt(
     keyed: bool,
     outcome: str,
     draft_id: str | None = None,
+    source: str = "server",
 ) -> AuditEvent:
-    """Stage a content-free observed upload result in the existing audit ledger."""
-    if kind not in {"program", "nutrition", "workout_history"}:
+    """Stage a content-free observed import result in the existing audit ledger."""
+    if kind not in {"program", "nutrition", "workout_history", "shared_program"}:
         raise ValueError("unsupported import kind")
-    if outcome not in {"preview", "rejected"}:
+    if outcome not in {"preview", "rejected", "completed", "duplicate"}:
         raise ValueError("unsupported import outcome")
+    if source not in {"server", "client_validation"}:
+        raise ValueError("unsupported import event source")
     details: dict[str, object] = {"kind": kind, "keyed": keyed, "outcome": outcome}
+    if source != "server":
+        details["source"] = source
     if draft_id is not None:
         details["draft_id"] = str(UUID(draft_id))
     event = record_audit_event(
         db,
-        action="import_measurement.upload",
+        action="import_measurement.attempt",
         resource_type="import_attempt",
         actor_user_id=actor_user_id,
         resource_id=attempt_id,
@@ -109,6 +114,7 @@ def record_rejected_import(
     kind: str,
     attempt_id: str,
     keyed: bool,
+    source: str = "server",
 ) -> None:
     """Record rejection after rollback without changing the user-facing failure."""
     try:
@@ -119,11 +125,36 @@ def record_rejected_import(
             attempt_id=attempt_id,
             keyed=keyed,
             outcome="rejected",
+            source=source,
         )
         db.commit()
     except SQLAlchemyError:
         db.rollback()
         logger.warning("import_measurement_rejection_unavailable")
+
+
+def record_duplicate_import(
+    db: Session,
+    *,
+    actor_user_id: int,
+    kind: str,
+    attempt_id: str,
+    keyed: bool,
+) -> None:
+    """Record an already-existing result without making telemetry a user-facing gate."""
+    try:
+        record_import_attempt(
+            db,
+            actor_user_id=actor_user_id,
+            kind=kind,
+            attempt_id=attempt_id,
+            keyed=keyed,
+            outcome="duplicate",
+        )
+        db.commit()
+    except SQLAlchemyError:
+        db.rollback()
+        logger.warning("import_measurement_duplicate_unavailable")
 
 
 def prune_audit_events(

@@ -162,21 +162,28 @@ are excluded from both counts. Rejected uploads or parse failures before a valid
 nutrition and history imports, trainer accounts, and attempts deleted with their account are
 outside this measure. No file names, hashes, parsed content or account identifiers are returned.
 
-`observed_import_metrics` is an incomplete, forward-looking measure of keyed upload attempts,
+`observed_import_metrics` is an incomplete, forward-looking measure of keyed import attempts,
 not a complete Import Success Rate. It uses server audit events for program, nutrition and
-workout-history uploads. A random UUID identifies a logical request; repeated events with the
-same user, type and UUID count once. Missing or invalid keys are counted separately and excluded
-from the rate. The 24-hour window starts when the server records the first observed upload result;
-an attempt is evaluable only after the entire window elapses. A confirmed import of the linked
-draft within that window is a success. Rejected uploads are included in evaluable attempts.
+workout-history uploads and importing a shared program. A random UUID identifies a logical
+request; repeated events with the same user, type and UUID count once. Missing or invalid keys are counted separately and excluded
+from the rate. The 24-hour window starts when the server records the first observed result or
+client validation report; an attempt is evaluable only after the entire window elapses. A
+server-confirmed import of the linked draft, or a completed shared-program import, within that
+window is a success. Rejected attempts are included in evaluable attempts.
 Ambiguous attempts with more than one linked draft are excluded and counted separately.
+A shared program already imported by the recipient is counted separately as a prevented duplicate;
+a newly imported share is a confirmed outcome.
 
 Only aggregate counts are returned; no UUIDs, names, file contents or nutrition facts are
 returned. Audit retention and account/role eligibility still apply. Validation failures before
-the upload handler, client-side rejections, storage failures and historical attempts before this
-instrumentation are not completely covered. Therefore `coverage_complete` remains false and
-`sample_status` remains `NOT_ENOUGH_DATA`, even when the observed counters are nonzero.
-This measure must not be presented as the full import-success baseline or product effect.
+the upload handler, undelivered client-side rejection reports, storage failures and historical
+attempts before this instrumentation are not completely covered. Client-side file-validation
+rejections are reported separately when delivery succeeds; they are client assertions, and the
+request contains neither filename nor file contents. Therefore `coverage_complete` remains false.
+The observed-sample status is `NOT_ENOUGH_DATA` until at least 100 distinct eligible accounts
+and four completed UTC weeks have evaluable attempts. Passing that heuristic does not establish
+complete coverage, statistical power or product effect. This measure must not be presented as
+the full import-success baseline.
 
 The trainer report also exposes a separate seven-day coach activation cohort. Its denominator
 is the number of eligible real accounts with a trainer-capability activation in the report

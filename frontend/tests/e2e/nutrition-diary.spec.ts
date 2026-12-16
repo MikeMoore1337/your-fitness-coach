@@ -674,6 +674,7 @@ for (const importTheme of ['light', 'dark'] as const) {
     await mockNutritionApi(page);
     let confirmations = 0;
     let uploads = 0;
+    const validationReports: Array<{ key: string | undefined; body: string | null }> = [];
     const pageErrors: string[] = [];
     page.on('pageerror', (error) => pageErrors.push(error.message));
     const confirmationRequests: unknown[] = [];
@@ -711,6 +712,13 @@ for (const importTheme of ['light', 'dark'] as const) {
     });
     await page.route('**/api/v1/nutrition/imports**', async (route) => {
       const path = new URL(route.request().url()).pathname;
+      if (path.endsWith('/validation-rejection')) {
+        validationReports.push({
+          key: route.request().headers()['idempotency-key'],
+          body: route.request().postData(),
+        });
+        return route.fulfill({ status: 204, body: '' });
+      }
       if (path.endsWith('/catalog/confirm')) {
         confirmations += 1;
         confirmationRequests.push(route.request().postDataJSON());
@@ -769,6 +777,10 @@ for (const importTheme of ['light', 'dark'] as const) {
     await page.getByRole('button', { name: 'Проверить файл' }).click();
     await expect(page.getByRole('alert')).toContainText('Выберите непустой CSV');
     expect(uploads).toBe(0);
+    await expect.poll(() => validationReports.length).toBe(3);
+    expect(validationReports.every((entry) => entry.body === null)).toBe(true);
+    expect(new Set(validationReports.map((entry) => entry.key)).size).toBe(3);
+    expect(validationReports.every((entry) => /^[0-9a-f-]{36}$/.test(entry.key ?? ''))).toBe(true);
     await page
       .locator('#nutrition-import-file')
       .setInputFiles({ name: 'example.csv', mimeType: 'text/csv', buffer: Buffer.from('test') });

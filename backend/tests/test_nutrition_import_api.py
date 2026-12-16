@@ -80,7 +80,7 @@ def test_upload_measurement_uses_existing_random_idempotency_key(
         events = (
             db.query(AuditEvent)
             .filter_by(
-                action="import_measurement.upload",
+                action="import_measurement.attempt",
                 actor_user_id=_user_id(983_103),
                 resource_id=attempt,
             )
