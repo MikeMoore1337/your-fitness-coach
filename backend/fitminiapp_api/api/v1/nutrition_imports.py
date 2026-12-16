@@ -48,6 +48,12 @@ from fitminiapp_api.schemas.nutrition_import_engine import (
     RecurringMealReview,
     RecurringMealReviewRequest,
 )
+from fitminiapp_api.services.audit import (
+    import_attempt_id,
+    record_import_attempt,
+    record_import_confirmation,
+    record_rejected_import,
+)
 from fitminiapp_api.services.nutrition_catalog_import import (
     catalog_import_preview,
     confirm_catalog_alias,
@@ -150,6 +156,8 @@ def _process_upload(
     content_type: str | None,
     adapter_id: str,
     upload_key: str,
+    attempt_id: str,
+    keyed: bool,
 ) -> dict:
     reserve_upload_attempt(db, user)
     acquire_parser_slot(db, user)
@@ -172,6 +180,15 @@ def _process_upload(
     if draft.status == "confirmed":
         raise NutritionDraftError("already_confirmed", 409)
     preview = ImportPreview.model_validate(nutrition_import_preview(db, user, draft.id))
+    record_import_attempt(
+        db,
+        actor_user_id=user.id,
+        kind="nutrition",
+        attempt_id=attempt_id,
+        keyed=keyed,
+        outcome="preview",
+        draft_id=draft.id,
+    )
     db.commit()
     return preview.model_dump(mode="json")
 
@@ -189,6 +206,7 @@ async def upload(
     db: Session = Depends(get_db),
 ):
     del request
+    attempt_id, keyed = import_attempt_id(upload_key)
     try:
         adapter = ADAPTERS.get(adapter_id)
         limit = (
@@ -204,15 +222,47 @@ async def upload(
             file.content_type,
             adapter_id,
             upload_key,
+            attempt_id,
+            keyed,
         )
     except (NutritionDraftError, NutritionImportValidationError) as exc:
         db.rollback()
+        record_rejected_import(
+            db,
+            actor_user_id=current_user.id,
+            kind="nutrition",
+            attempt_id=attempt_id,
+            keyed=keyed,
+        )
         raise _error(exc) from exc
     except SQLAlchemyError, ValidationError, KeyError:
         db.rollback()
         raise _storage_error() from None
     finally:
         await file.close()
+
+
+@router.post("/validation-rejection", status_code=204)
+@limiter.limit("30/hour")
+def record_client_validation_rejection(
+    request: Request,
+    upload_key: str = Header(
+        ..., alias="Idempotency-Key", min_length=8, max_length=128, pattern=r"^[A-Za-z0-9._:-]+$"
+    ),
+    current_user: User = Depends(require_user),
+    db: Session = Depends(get_db),
+) -> Response:
+    del request
+    attempt_id, keyed = import_attempt_id(upload_key)
+    record_rejected_import(
+        db,
+        actor_user_id=current_user.id,
+        kind="nutrition",
+        attempt_id=attempt_id,
+        keyed=keyed,
+        source="client_validation",
+    )
+    return Response(status_code=204, headers={"Cache-Control": "no-store, private"})
 
 
 @router.get("/{draft_id}", response_model=ImportPreview)
@@ -275,6 +325,9 @@ def confirm_history_import(
     try:
         _lock_active_session(db, current_user, getattr(request.state, "session_family_id", None))
         result = HistoryReceipt.model_validate(confirm_history(db, current_user, draft_id, payload))
+        record_import_confirmation(
+            db, actor_user_id=current_user.id, kind="nutrition_history", draft_id=draft_id
+        )
         db.commit()
         response.headers["Cache-Control"] = "no-store, private"
         return result
@@ -537,6 +590,9 @@ def confirm_catalog(
                 choices=payload.choices,
             )
         )
+        record_import_confirmation(
+            db, actor_user_id=current_user.id, kind="nutrition_catalog", draft_id=draft_id
+        )
         db.commit()
         response.headers["Cache-Control"] = "no-store, private"
         return result
@@ -575,6 +631,9 @@ def confirm(
                 confirm_key=payload.confirm_key,
                 confirmed=payload.confirmed,
             )
+        )
+        record_import_confirmation(
+            db, actor_user_id=current_user.id, kind="nutrition_diary", draft_id=draft_id
         )
         db.commit()
         return result

@@ -1,11 +1,12 @@
 from __future__ import annotations
 
 from collections import Counter, defaultdict
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 from statistics import median
 from typing import TypedDict
 from zoneinfo import ZoneInfo
 
+from sqlalchemy import case, func
 from sqlalchemy.orm import Session, joinedload
 
 from fitminiapp_api.core.config import settings
@@ -16,6 +17,8 @@ from fitminiapp_api.core.timezone import (
     local_naive_to_utc_naive,
     now_msk_naive,
 )
+from fitminiapp_api.models.audit import AuditEvent
+from fitminiapp_api.models.check_in import WeeklyCheckIn
 from fitminiapp_api.models.food_diary import FoodDiaryCopyOperation, FoodDiaryRepeatPreview
 from fitminiapp_api.models.lifecycle_milestone import (
     LIFECYCLE_MILESTONE_SCHEMA_VERSIONS,
@@ -23,6 +26,7 @@ from fitminiapp_api.models.lifecycle_milestone import (
     LifecycleMilestone,
 )
 from fitminiapp_api.models.program import UserProgram, UserWorkout
+from fitminiapp_api.models.program_import import ProgramImport
 from fitminiapp_api.models.user import User
 from fitminiapp_api.services.lifecycle_milestones import (
     MEANINGFUL_MILESTONE_TYPES,
@@ -85,6 +89,20 @@ def _as_utc_naive(value: datetime) -> datetime:
     return value.astimezone(UTC).replace(tzinfo=None) if value.tzinfo else value
 
 
+def _unambiguous_local_to_utc(value: datetime, timezone_name: str) -> datetime | None:
+    """Reject wall times that cannot be mapped to exactly one UTC instant."""
+    if not is_valid_timezone(timezone_name):
+        return None
+    zone = ZoneInfo(timezone_name)
+    candidates = set()
+    for fold in (0, 1):
+        local = value.replace(tzinfo=zone, fold=fold)
+        instant = local.astimezone(UTC)
+        if instant.astimezone(zone).replace(tzinfo=None) == value:
+            candidates.add(instant.replace(tzinfo=None))
+    return next(iter(candidates)) if len(candidates) == 1 else None
+
+
 def _report_timezone(user: User) -> tuple[ZoneInfo, bool]:
     raw_timezone = getattr(getattr(user, "profile", None), "timezone", None)
     if raw_timezone and is_valid_timezone(raw_timezone):
@@ -124,6 +142,16 @@ def _first_program_backed_start(
     return None
 
 
+def _in_first_use_window(
+    kind: str, value: datetime, registration_at: datetime, zone: ZoneInfo, duration_days: int
+) -> bool:
+    # These milestones retain only a local date, not the actual time of the action.
+    if kind in {"nutrition_entry_confirmed", "weekly_review_completed"}:
+        first_day = _local_date(registration_at, zone)
+        return first_day <= _local_date(value, zone) < first_day + timedelta(days=duration_days)
+    return _in_window(value, registration_at, registration_at + timedelta(days=duration_days))
+
+
 def _window_dates(
     events: _UserEvents,
     *,
@@ -131,12 +159,11 @@ def _window_dates(
     zone: ZoneInfo,
     duration_days: int,
 ) -> set[date]:
-    end = registration_at + timedelta(days=duration_days)
     return {
         _local_date(value, zone)
         for milestone_type in MEANINGFUL_MILESTONE_TYPES
         for value in events[milestone_type]
-        if _in_window(value, registration_at, end)
+        if _in_first_use_window(milestone_type, value, registration_at, zone, duration_days)
     }
 
 
@@ -160,6 +187,267 @@ def _kpi(
         ),
         "median_seconds": round(median_seconds, 1) if median_seconds is not None else None,
         "window": window,
+    }
+
+
+def _weekly_activity(
+    users: list[User], rows: list[LifecycleMilestone], *, now: datetime
+) -> dict[str, object]:
+    """Aggregate seven completed account-local days without exposing identities."""
+    user_by_id = {user.id: user for user in users}
+    bounds = {}
+    for user in users:
+        zone, _ = _report_timezone(user)
+        today = now.astimezone(zone).date()
+        registration_day = _local_date(_registration_at_utc(user), zone)
+        bounds[user.id] = (zone, today - timedelta(days=7), today, registration_day)
+    active: set[int] = set()
+    nutrition_days: dict[int, set[date]] = defaultdict(set)
+    completions: dict[tuple[int, int], list[datetime]] = defaultdict(list)
+    for row in rows:
+        if row.milestone_type == "workout_completed" and row.workout_id is not None:
+            completions[(row.user_id, row.workout_id)].append(row.occurred_at)
+    starts: list[tuple[int, int, datetime]] = []
+    starts_without_identity = 0
+    now_utc = now.astimezone(UTC).replace(tzinfo=None)
+    for row in rows:
+        if row.user_id not in user_by_id or row.milestone_type not in MEANINGFUL_MILESTONE_TYPES:
+            continue
+        zone, start, end, registration_day = bounds[row.user_id]
+        day = _local_date(row.occurred_at, zone)
+        if not (start <= day < end and day >= registration_day):
+            continue
+        active.add(row.user_id)
+        if row.milestone_type == "nutrition_entry_confirmed":
+            nutrition_days[row.user_id].add(day)
+        if (
+            row.milestone_type == "workout_started"
+            and row.occurred_at + timedelta(hours=72) <= now_utc
+        ):
+            if row.workout_id is None:
+                starts_without_identity += 1
+            else:
+                starts.append((row.user_id, row.workout_id, row.occurred_at))
+    completed_workouts = sum(
+        1
+        for user_id, workout_id, started in starts
+        if any(
+            started <= finished <= started + timedelta(hours=72)
+            for finished in completions[(user_id, workout_id)]
+        )
+    )
+    nutrition_user_count = len(nutrition_days)
+    logging_day_count = sum(len(days) for days in nutrition_days.values())
+    return {
+        "window": "seven_completed_account_local_days",
+        "meaningful_active_users": len(active),
+        "workout_starts_evaluable": len(starts),
+        "workout_starts_without_identity": starts_without_identity,
+        "workouts_completed_within_72h": completed_workouts,
+        "workout_completion_rate_percent": (
+            round(completed_workouts * 100 / len(starts), 1) if starts else None
+        ),
+        "nutrition_logging_users": nutrition_user_count,
+        "nutrition_logging_days": logging_day_count,
+        "nutrition_logging_days_per_user": (
+            round(logging_day_count / nutrition_user_count, 2) if nutrition_user_count else None
+        ),
+    }
+
+
+def _program_import_metrics(
+    db: Session, *, period_start: datetime, as_of: datetime
+) -> dict[str, object]:
+    """Count confirmed, mature valid previews, not rejected upload attempts."""
+    if settings.app_env == "prod":
+        mature_previews, confirmed_previews = (
+            db.query(
+                func.count(ProgramImport.id),
+                func.coalesce(func.sum(case((ProgramImport.status == "confirmed", 1), else_=0)), 0),
+            )
+            .join(User, User.id == ProgramImport.owner_user_id)
+            .filter(
+                User.is_coach.is_(False),
+                User.is_admin.is_(False),
+                (
+                    User.telegram_user_id.is_(None)
+                    | User.telegram_user_id.notin_(settings.admin_telegram_id_set)
+                ),
+                User.measurement_eligibility == "real_client",
+                ProgramImport.created_at >= period_start,
+                ProgramImport.created_at <= as_of,
+                ProgramImport.expires_at <= as_of,
+            )
+            .one()
+        )
+    else:
+        mature_previews = confirmed_previews = 0
+    return {
+        "scope": "client_valid_program_previews",
+        "mature_previews": mature_previews,
+        "confirmed_previews": confirmed_previews,
+        "confirmation_rate_percent": (
+            round(confirmed_previews * 100 / mature_previews, 1) if mature_previews else None
+        ),
+        "rejected_uploads_included": False,
+    }
+
+
+def _observed_import_metrics(
+    db: Session, *, period_start: datetime, as_of: datetime
+) -> dict[str, object]:
+    """Aggregate observed keyed imports without exposing identities or source data.
+
+    This is deliberately marked incomplete: validation before endpoint entry,
+    telemetry failures and older clients are not fully observable.
+    """
+    groups: dict[tuple[int, str, str], list[AuditEvent]] = defaultdict(list)
+    confirmations: dict[tuple[int, str, str], list[datetime]] = defaultdict(list)
+    unkeyed: set[tuple[int, str]] = set()
+    malformed = 0
+    if settings.app_env == "prod":
+        rows = (
+            db.query(AuditEvent)
+            .join(User, User.id == AuditEvent.actor_user_id)
+            .filter(
+                User.is_coach.is_(False),
+                User.is_admin.is_(False),
+                (
+                    User.telegram_user_id.is_(None)
+                    | User.telegram_user_id.notin_(settings.admin_telegram_id_set)
+                ),
+                User.measurement_eligibility == "real_client",
+                AuditEvent.action.in_(
+                    (
+                        "import_measurement.attempt",
+                        "import_measurement.confirmed",
+                    )
+                ),
+                AuditEvent.created_at
+                >= as_of - timedelta(days=settings.audit_event_retention_days),
+                AuditEvent.created_at <= as_of,
+            )
+            .all()
+        )
+        confirmation_kinds = {
+            "program": "program",
+            "nutrition_diary": "nutrition",
+            "nutrition_history": "nutrition",
+            "nutrition_catalog": "nutrition",
+            "workout_history": "workout_history",
+        }
+        for row in rows:
+            if row.actor_user_id is None or not row.resource_id:
+                malformed += 1
+                continue
+            if row.action != "import_measurement.attempt":
+                kind = confirmation_kinds.get(row.resource_type)
+                if kind:
+                    confirmations[(row.actor_user_id, kind, row.resource_id)].append(row.created_at)
+                continue
+            details = row.details if isinstance(row.details, dict) else {}
+            kind = details.get("kind")
+            outcome = details.get("outcome")
+            keyed = details.get("keyed")
+            if (
+                row.resource_type != "import_attempt"
+                or kind not in {"program", "nutrition", "workout_history", "shared_program"}
+                or outcome not in {"preview", "rejected", "completed", "duplicate"}
+                or (kind == "shared_program" and outcome == "preview")
+                or (kind != "shared_program" and outcome in {"completed", "duplicate"})
+                or not isinstance(keyed, bool)
+            ):
+                malformed += 1
+                continue
+            if not keyed:
+                if row.created_at >= period_start:
+                    unkeyed.add((row.actor_user_id, row.resource_id))
+                continue
+            groups[(row.actor_user_id, row.resource_id, kind)].append(row)
+
+    mature = completed = censored = ambiguous = duplicate = client_rejections = 0
+    mature_accounts: set[int] = set()
+    completed_weeks: set[date] = set()
+    for (actor, _attempt, kind), events in groups.items():
+        start = min(event.created_at for event in events)
+        if start < period_start:
+            continue
+        deadline = start + timedelta(hours=24)
+        if deadline > as_of:
+            censored += 1
+            continue
+        drafts: set[str] = set()
+        invalid_draft = False
+        for event in events:
+            if event.details.get("outcome") != "preview" or event.created_at >= deadline:
+                continue
+            draft_id = event.details.get("draft_id")
+            if not isinstance(draft_id, str) or not draft_id:
+                invalid_draft = True
+                break
+            drafts.add(draft_id)
+        if invalid_draft or len(drafts) > 1:
+            ambiguous += 1
+            continue
+        direct_completed = kind == "shared_program" and any(
+            event.details.get("outcome") == "completed" and event.created_at < deadline
+            for event in events
+        )
+        direct_duplicate = kind == "shared_program" and any(
+            event.details.get("outcome") == "duplicate" and event.created_at < deadline
+            for event in events
+        )
+        if direct_duplicate and not direct_completed:
+            duplicate += 1
+            continue
+        mature += 1
+        mature_accounts.add(actor)
+        week_start = start.date() - timedelta(days=start.weekday())
+        if (
+            datetime.combine(week_start, time.min) >= period_start
+            and datetime.combine(week_start + timedelta(days=7), time.min) <= as_of
+        ):
+            completed_weeks.add(week_start)
+        if (
+            not drafts
+            and not direct_completed
+            and any(
+                event.details.get("source") == "client_validation"
+                and event.details.get("outcome") == "rejected"
+                and event.created_at < deadline
+                for event in events
+            )
+        ):
+            client_rejections += 1
+        if direct_completed:
+            completed += 1
+        elif drafts:
+            draft_id = next(iter(drafts))
+            if any(
+                start <= occurred < deadline
+                for occurred in confirmations.get((actor, kind, draft_id), [])
+            ):
+                completed += 1
+    return {
+        "scope": "observed_keyed_imports_24h",
+        "sample_status": (
+            "ENOUGH_OBSERVED_DATA"
+            if len(mature_accounts) >= PREFERRED_REAL_ACCOUNT_COUNT
+            and len(completed_weeks) >= MINIMUM_COMPLETED_WEEKLY_COHORTS
+            else "NOT_ENOUGH_DATA"
+        ),
+        "mature_attempts": mature,
+        "mature_accounts": len(mature_accounts),
+        "completed_weekly_cohorts": len(completed_weeks),
+        "completed_attempts": completed,
+        "censored_attempts": censored,
+        "unkeyed_attempts": len(unkeyed),
+        "ambiguous_attempts": ambiguous,
+        "duplicate_attempts": duplicate,
+        "client_rejected_attempts": client_rejections,
+        "malformed_events": malformed,
+        "observed_completion_percent": round(completed * 100 / mature, 1) if mature else None,
+        "coverage_complete": False,
     }
 
 
@@ -348,11 +636,21 @@ def _recovery_metrics(
             _recovery_timezone_name(account),
         )
 
-    recovered_missed_instances = set(confirmed_recoveries).intersection(missed_instances)
-    completion_denominator = len(confirmed_recoveries)
+    mature_missed_instances = {
+        workout_id
+        for workout_id, (_, missed_at) in missed_instances.items()
+        if missed_at + timedelta(days=7) <= now
+    }
+    mature_recoveries = {
+        workout_id: recovery
+        for workout_id, recovery in confirmed_recoveries.items()
+        if recovery.occurred_at + timedelta(days=7) <= now
+    }
+    recovered_missed_instances = set(confirmed_recoveries).intersection(mature_missed_instances)
+    completion_denominator = len(mature_recoveries)
     completion_numerator = sum(
         1
-        for workout_id, recovery in confirmed_recoveries.items()
+        for workout_id, recovery in mature_recoveries.items()
         if workout_id in completed_by_id
         and recovery.occurred_at
         <= completed_by_id[workout_id]
@@ -364,7 +662,7 @@ def _recovery_metrics(
         if recovery.missed_at is not None
     ]
     return {
-        "missed_denominator": len(missed_instances),
+        "missed_denominator": len(mature_missed_instances),
         "missed_numerator": len(recovered_missed_instances),
         "completion_denominator": completion_denominator,
         "completion_numerator": completion_numerator,
@@ -389,15 +687,25 @@ def _reconcile_rows(
     fresh_rows = [row for row in rows if row.occurred_at >= retention_cutoff]
     row_user_ids = {int(row.user_id) for row in rows}
     known_users = (
-        db.query(User.id, User.is_coach, User.is_admin, User.measurement_eligibility)
+        db.query(
+            User.id,
+            User.is_coach,
+            User.is_admin,
+            User.measurement_eligibility,
+            User.telegram_user_id,
+        )
         .filter(User.id.in_(row_user_ids))
         .all()
         if row_user_ids
         else []
     )
     user_roles = {
-        int(user_id): (bool(is_coach), bool(is_admin), str(measurement_eligibility))
-        for user_id, is_coach, is_admin, measurement_eligibility in known_users
+        int(user_id): (
+            bool(is_coach),
+            bool(is_admin) or telegram_id in settings.admin_telegram_id_set,
+            str(measurement_eligibility),
+        )
+        for user_id, is_coach, is_admin, measurement_eligibility, telegram_id in known_users
     }
 
     program_ids = {int(row.program_id) for row in fresh_rows if row.program_id is not None}
@@ -526,11 +834,22 @@ def _quality_report(
         first_complete = (
             user_events["workout_completed"][0] if user_events["workout_completed"] else None
         )
+        zone, _ = _report_timezone(user)
+        registration_day = _local_date(registration_at, zone)
         impossible_order += sum(
             1
-            for values in user_events.values()
+            for kind, values in user_events.items()
             for value in values
-            if value < registration_at or value > now + timedelta(minutes=5)
+            if (
+                value > now + timedelta(minutes=5)
+                or (
+                    value < registration_at
+                    and not (
+                        kind in {"nutrition_entry_confirmed", "weekly_review_completed"}
+                        and _local_date(value, zone) == registration_day
+                    )
+                )
+            )
         )
         if first_program is not None and first_program < registration_at:
             impossible_order += 1
@@ -550,7 +869,11 @@ def _quality_report(
         .filter(
             User.created_at >= cohort_since_msk,
             User.created_at <= now_msk_naive(),
-            (User.is_coach.is_(True) | User.is_admin.is_(True)),
+            (
+                User.is_coach.is_(True)
+                | User.is_admin.is_(True)
+                | User.telegram_user_id.in_(settings.admin_telegram_id_set)
+            ),
         )
         .count()
     )
@@ -600,6 +923,10 @@ def lifecycle_funnel_report(db: Session, *, period_days: int) -> dict[str, objec
             User.created_at <= cohort_until_msk,
             User.is_coach.is_(False),
             User.is_admin.is_(False),
+            (
+                User.telegram_user_id.is_(None)
+                | User.telegram_user_id.notin_(settings.admin_telegram_id_set)
+            ),
             User.measurement_eligibility == "real_client",
         )
         .order_by(User.created_at.asc(), User.id.asc())
@@ -615,6 +942,10 @@ def lifecycle_funnel_report(db: Session, *, period_days: int) -> dict[str, objec
             User.created_at <= cohort_until_msk,
             User.is_coach.is_(False),
             User.is_admin.is_(False),
+            (
+                User.telegram_user_id.is_(None)
+                | User.telegram_user_id.notin_(settings.admin_telegram_id_set)
+            ),
             User.measurement_eligibility == "real_client",
         )
         .order_by(User.id.asc())
@@ -647,10 +978,45 @@ def lifecycle_funnel_report(db: Session, *, period_days: int) -> dict[str, objec
         if row.user_id in user_ids and row.milestone_type in LIFECYCLE_MILESTONE_TYPES:
             events[row.user_id][row.milestone_type].append(row.occurred_at)
 
+    workout_start_ids = {
+        (row.user_id, row.occurred_at): row.workout_id
+        for row in rows
+        if row.milestone_type == "workout_started"
+    }
+    workout_completion_times: dict[tuple[int, int], list[datetime]] = defaultdict(list)
+    for row in rows:
+        if row.milestone_type == "workout_completed" and row.workout_id is not None:
+            workout_completion_times[(row.user_id, row.workout_id)].append(row.occurred_at)
+
+    # Read only timing metadata, not check-in summaries, notes or health fields.
+    check_ins: dict[int, list[tuple[datetime, str, datetime | None]]] = defaultdict(list)
+    if user_ids:
+        timing_rows = (
+            db.query(
+                WeeklyCheckIn.user_id,
+                WeeklyCheckIn.created_at,
+                WeeklyCheckIn.timezone,
+                WeeklyCheckIn.progress_action_completed_at,
+            )
+            .filter(
+                WeeklyCheckIn.user_id.in_(user_ids),
+                WeeklyCheckIn.status == "completed",
+                WeeklyCheckIn.created_at >= cohort_since_msk - timedelta(days=2),
+                WeeklyCheckIn.created_at <= cohort_until_msk + timedelta(days=2),
+            )
+            .all()
+        )
+        for user_id, created_at, timezone_name, completed_at in timing_rows:
+            check_ins[user_id].append((created_at, timezone_name, completed_at))
+
+    unattributed_weekly_reviews = 0
+    cohort_accounts_outside_milestone_retention = 0
     activation_count = 0
+    activation_denominator = 0
     first_useful_times: list[float] = []
     first_useful_users: set[int] = set()
     first_workout_completed = 0
+    legacy_first_workout_unattributed = 0
     first_week_users: list[int] = []
     first_week_value = 0
     d1_denominator = d1_return = 0
@@ -663,10 +1029,22 @@ def lifecycle_funnel_report(db: Session, *, period_days: int) -> dict[str, objec
     complete_week_starts: set[date] = set()
 
     for user in users:
-        user_events = events[user.id]
+        # Keep future-dated facts in data-quality checks, but never count them as outcomes.
+        user_events = {
+            kind: [value for value in values if value <= now]
+            for kind, values in events[user.id].items()
+        }
         registration_at = _registration_at_utc(user)
         zone, _timezone_fallback = _report_timezone(user)
         registration_day = _local_date(registration_at, zone)
+        # Daily milestones are stored at the beginning of the local day.
+        # The account is observable only if that whole day is still retained.
+        registration_day_start = local_naive_to_utc_naive(
+            datetime.combine(registration_day, time.min), zone.key
+        )
+        if registration_day_start < retention_cutoff:
+            cohort_accounts_outside_milestone_retention += 1
+            continue
         now_local_day = now_aware.astimezone(zone).date()
 
         onboarding_at = _first_after(user_events["onboarding_completed"], registration_at)
@@ -680,15 +1058,25 @@ def lifecycle_funnel_report(db: Session, *, period_days: int) -> dict[str, objec
             and program_at <= registration_at + timedelta(hours=24)
             and useful_at <= registration_at + timedelta(hours=24)
         )
-        if activation_ready:
-            activation_count += 1
+        if registration_at + timedelta(hours=24) <= now:
+            activation_denominator += 1
+            if activation_ready:
+                activation_count += 1
 
         if useful_at is not None:
-            first_useful_users.add(user.id)
             first_useful_times.append((useful_at - registration_at).total_seconds())
-            completed_at = _first_after(user_events["workout_completed"], useful_at)
-            if completed_at is not None and completed_at <= useful_at + timedelta(hours=72):
-                first_workout_completed += 1
+            if useful_at + timedelta(hours=72) <= now:
+                first_workout_id = workout_start_ids.get((user.id, useful_at))
+                if first_workout_id is None:
+                    legacy_first_workout_unattributed += 1
+                else:
+                    first_useful_users.add(user.id)
+                    completions = workout_completion_times[(user.id, first_workout_id)]
+                    if any(
+                        useful_at <= value <= useful_at + timedelta(hours=72)
+                        for value in completions
+                    ):
+                        first_workout_completed += 1
 
         first_week_matured = registration_at + timedelta(days=7) <= now
         if first_week_matured:
@@ -700,7 +1088,7 @@ def lifecycle_funnel_report(db: Session, *, period_days: int) -> dict[str, objec
                 for value in user_events["workout_completed"]
             )
             additional_action = any(
-                _in_window(value, registration_at, week_end)
+                _in_first_use_window(milestone_type, value, registration_at, zone, 7)
                 for milestone_type in (
                     "nutrition_entry_confirmed",
                     "weekly_review_completed",
@@ -719,7 +1107,7 @@ def lifecycle_funnel_report(db: Session, *, period_days: int) -> dict[str, objec
                 first_week_value += 1
 
         for offset, target in ((1, "d1"), (7, "d7"), (30, "d30")):
-            if registration_day + timedelta(days=offset) > now_local_day:
+            if registration_day + timedelta(days=offset) >= now_local_day:
                 continue
             target_day = registration_day + timedelta(days=offset)
             returned = any(
@@ -740,23 +1128,58 @@ def lifecycle_funnel_report(db: Session, *, period_days: int) -> dict[str, objec
         nutrition_dates = {
             _local_date(value, zone)
             for value in user_events["nutrition_entry_confirmed"]
-            if _in_window(value, registration_at, registration_at + timedelta(days=7))
+            if _in_first_use_window("nutrition_entry_confirmed", value, registration_at, zone, 7)
         }
-        if nutrition_dates:
+        if first_week_matured and nutrition_dates:
             nutrition_denominator += 1
             nutrition_repeat += int(len(nutrition_dates) >= 2)
 
         if first_week_matured:
-            weekly_denominator += 1
             week_end = registration_at + timedelta(days=7)
-            review_at = _first_after(user_events["weekly_review_completed"], registration_at)
-            if review_at is not None and _in_window(review_at, registration_at, week_end):
+            actual_reviews: list[tuple[datetime, str, datetime | None]] = []
+            ambiguous_review = False
+            for created_at, review_timezone, completed_at in check_ins[user.id]:
+                review_at = _unambiguous_local_to_utc(created_at, review_timezone)
+                if review_at is None:
+                    # Consider only wall times that could overlap this UTC window.
+                    if (
+                        registration_at - timedelta(days=1)
+                        <= created_at
+                        <= week_end + timedelta(days=1)
+                    ):
+                        ambiguous_review = True
+                elif _in_window(review_at, registration_at, week_end):
+                    actual_reviews.append((review_at, review_timezone, completed_at))
+            has_daily_review = any(
+                _in_first_use_window("weekly_review_completed", value, registration_at, zone, 7)
+                for value in user_events["weekly_review_completed"]
+            )
+            if ambiguous_review or (has_daily_review and not actual_reviews):
+                unattributed_weekly_reviews += 1
+                continue
+            if actual_reviews:
+                review_at, review_timezone, completed_at = min(
+                    actual_reviews, key=lambda row: row[0]
+                )
+                action_at = (
+                    _unambiguous_local_to_utc(completed_at, review_timezone)
+                    if completed_at is not None
+                    else None
+                )
+                if completed_at is not None and (
+                    action_at is None
+                    or action_at < review_at
+                    or action_at not in user_events["progress_next_action_completed"]
+                ):
+                    # The action may have been recorded after a timezone change.
+                    unattributed_weekly_reviews += 1
+                    continue
                 progress_action_denominator += 1
-                action_at = _first_after(user_events["progress_next_action_completed"], review_at)
                 if action_at is not None and _in_window(action_at, review_at, week_end):
                     progress_action_completed += 1
                     progress_action_times.append((action_at - review_at).total_seconds())
                     weekly_loop += 1
+            weekly_denominator += 1
 
     cohort_size = len(users)
     recovery_metrics = _recovery_metrics(
@@ -772,6 +1195,11 @@ def lifecycle_funnel_report(db: Session, *, period_days: int) -> dict[str, objec
         period_start=cohort_since_msk,
         period_end=now_msk_naive(),
     )
+    weekly_activity = _weekly_activity(
+        recovery_accounts,
+        [row for row in all_rows if row.id in authoritative_row_ids],
+        now=now_aware,
+    )
     quality = _quality_report(
         db,
         eligible_users=users,
@@ -783,7 +1211,8 @@ def lifecycle_funnel_report(db: Session, *, period_days: int) -> dict[str, objec
     complete_weekly_cohorts = len(complete_week_starts)
     sample_ready = (
         complete_weekly_cohorts >= MINIMUM_COMPLETED_WEEKLY_COHORTS
-        and cohort_size >= PREFERRED_REAL_ACCOUNT_COUNT
+        and cohort_size - cohort_accounts_outside_milestone_retention
+        >= PREFERRED_REAL_ACCOUNT_COUNT
     )
     sample_status = "READY_FOR_EFFECT_REVIEW" if sample_ready else "INSUFFICIENT_SAMPLE"
     sample_note = (
@@ -803,9 +1232,9 @@ def lifecycle_funnel_report(db: Session, *, period_days: int) -> dict[str, objec
         _kpi(
             key="activation_rate",
             numerator=activation_count,
-            denominator=cohort_size,
+            denominator=activation_denominator,
             cohort_size=cohort_size,
-            window="после регистрации, первые 24 часа",
+            window="после регистрации, полные первые 24 часа",
         ),
         _kpi(
             key="time_to_first_useful_action",
@@ -820,7 +1249,7 @@ def lifecycle_funnel_report(db: Session, *, period_days: int) -> dict[str, objec
             numerator=first_workout_completed,
             denominator=len(first_useful_users),
             cohort_size=cohort_size,
-            window="первая начатая тренировка, завершение до 72 часов",
+            window="первая начатая тренировка, полное окно 72 часа",
         ),
         _kpi(
             key="first_week_value_rate",
@@ -855,14 +1284,14 @@ def lifecycle_funnel_report(db: Session, *, period_days: int) -> dict[str, objec
             numerator=recovery_metrics["missed_numerator"],
             denominator=recovery_metrics["missed_denominator"],
             cohort_size=len(recovery_accounts),
-            window="тот же пропущенный экземпляр, подтверждение в течение 7 дней после missed_at",
+            window="тот же пропущенный экземпляр, полное окно 7 дней после missed_at",
         ),
         _kpi(
             key="recovery_to_completion_rate",
             numerator=recovery_metrics["completion_numerator"],
             denominator=recovery_metrics["completion_denominator"],
             cohort_size=len(recovery_accounts),
-            window="тот же восстановленный экземпляр, завершение в течение 7 дней",
+            window="тот же восстановленный экземпляр, полное окно 7 дней",
         ),
         _kpi(
             key="time_to_recovery",
@@ -930,12 +1359,24 @@ def lifecycle_funnel_report(db: Session, *, period_days: int) -> dict[str, objec
         "milestone_retention_days": settings.lifecycle_milestone_retention_days,
         "aggregate_retention_days": settings.lifecycle_aggregate_retention_days,
         "cohort_size": cohort_size,
+        "legacy_first_workout_unattributed": legacy_first_workout_unattributed,
+        "cohort_accounts_outside_milestone_retention": cohort_accounts_outside_milestone_retention,
+        "unattributed_weekly_reviews": unattributed_weekly_reviews,
         "complete_weekly_cohorts": complete_weekly_cohorts,
         "sample_status": sample_status,
         "sample_note": sample_note,
         "eligible_real_account_count": cohort_size,
         "recovery_eligible_real_account_count": len(recovery_accounts),
         "nutrition_repeat_metrics": repeat_metrics,
+        "weekly_activity": weekly_activity,
+        "program_import_metrics": _program_import_metrics(
+            db, period_start=cohort_since_msk, as_of=cohort_until_msk
+        ),
+        "observed_import_metrics": _observed_import_metrics(
+            db,
+            period_start=_as_utc_naive(now_aware - timedelta(days=period_days)),
+            as_of=_as_utc_naive(now_aware),
+        ),
         "analytics_provider_status": "not_connected",
         "effect_status": effect_status,
         "effect_note": effect_note,

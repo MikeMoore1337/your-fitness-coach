@@ -19,6 +19,11 @@ from fitminiapp_api.schemas.program_import import (
     ProgramImportResponse,
     ProgramImportTarget,
 )
+from fitminiapp_api.services.audit import (
+    import_attempt_id,
+    record_import_attempt,
+    record_rejected_import,
+)
 from fitminiapp_api.services.program_imports import (
     PROGRAM_IMPORT_SUPPORTED_FORMATS,
     ProgramImportError,
@@ -86,14 +91,13 @@ async def upload_program_import(
     current_user: User = Depends(require_user),
     db: Session = Depends(get_db),
 ) -> dict[str, object]:
-    del request
+    attempt_id, keyed = import_attempt_id(request.headers.get("X-Import-Attempt"))
     source_format = _format_from_filename(file.filename)
-    if source_format not in PROGRAM_IMPORT_SUPPORTED_FORMATS:
-        raise HTTPException(
-            status_code=415,
-            detail="Поддерживаются только файлы .xlsx, .csv, .txt и .docx",
-        )
     try:
+        if source_format not in PROGRAM_IMPORT_SUPPORTED_FORMATS:
+            raise ProgramImportError(
+                "format_unsupported", "Поддерживаются только файлы .xlsx, .csv, .txt и .docx", 415
+            )
         source = await file.read(settings.program_import_max_file_bytes + 1)
         if len(source) > settings.program_import_max_file_bytes:
             raise ProgramImportError("file_too_large", "Файл превышает допустимый размер", 413)
@@ -103,10 +107,26 @@ async def upload_program_import(
             source=source,
             source_format=source_format,
         )
+        record_import_attempt(
+            db,
+            actor_user_id=current_user.id,
+            kind="program",
+            attempt_id=attempt_id,
+            keyed=keyed,
+            outcome="preview",
+            draft_id=import_row.id,
+        )
         db.commit()
         return serialize_import(import_row)
     except ProgramImportError as exc:
         db.rollback()
+        record_rejected_import(
+            db,
+            actor_user_id=current_user.id,
+            kind="program",
+            attempt_id=attempt_id,
+            keyed=keyed,
+        )
         raise _http_error(exc) from exc
     finally:
         await file.close()

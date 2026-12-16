@@ -467,3 +467,42 @@ def test_completion_feedback_migration_enforces_values_and_rolls_back(tmp_path: 
         assert "completion_note" not in downgraded
 
     engine.dispose()
+
+
+def test_calendar_workout_lifecycle_evidence_tracks_workout_identity_once(client):
+    from fitminiapp_api.models.lifecycle_milestone import LifecycleMilestone
+
+    headers = _auth(client, 190001)
+    workout = _assigned_workout(client, headers, sets=1)
+    start = client.post(f"/api/v1/workouts/{workout['id']}/start", headers=headers)
+    assert start.status_code == 200, start.text
+    replay = client.post(f"/api/v1/workouts/{workout['id']}/start", headers=headers)
+    assert replay.status_code == 200, replay.text
+    first_set = start.json()["exercises"][0]["sets"][0]
+    recorded = client.patch(
+        f"/api/v1/workouts/sets/{first_set['id']}",
+        headers=headers,
+        json={"actual_reps": 8, "actual_weight": 20, "is_completed": True},
+    )
+    assert recorded.status_code == 200, recorded.text
+    finish = client.post(
+        f"/api/v1/workouts/{workout['id']}/finish",
+        headers=headers,
+        json={"confirm_incomplete": True},
+    )
+    assert finish.status_code == 200, finish.text
+    repeated_finish = client.post(
+        f"/api/v1/workouts/{workout['id']}/finish",
+        headers=headers,
+        json={"confirm_incomplete": True},
+    )
+    assert repeated_finish.status_code == 200
+    with get_session_context() as db:
+        events = db.query(LifecycleMilestone).filter_by(workout_id=workout["id"]).all()
+        assert sorted(row.milestone_type for row in events) == [
+            "workout_completed",
+            "workout_started",
+        ]
+        assert all(
+            row.program_id == events[0].program_id and row.program_id is not None for row in events
+        )

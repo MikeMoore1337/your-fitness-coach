@@ -3,6 +3,7 @@ from datetime import UTC, date, datetime, time, timedelta
 from fitminiapp_api.core.config import settings
 from fitminiapp_api.core.timezone import local_naive_to_utc_naive, now_msk_naive
 from fitminiapp_api.db.session import get_session_context
+from fitminiapp_api.models.check_in import WeeklyCheckIn
 from fitminiapp_api.models.food_diary import FoodDiaryCopyOperation, FoodDiaryRepeatPreview
 from fitminiapp_api.models.lifecycle_milestone import LifecycleMilestone
 from fitminiapp_api.models.program import UserProgram, UserWorkout
@@ -85,6 +86,43 @@ def test_lifecycle_report_tracks_complete_windows_and_excludes_raw_identity(monk
         db.add(user)
         db.flush()
         registration = local_naive_to_utc_naive(registration_msk, "Europe/Moscow")
+        program = UserProgram(
+            user_id=user.id,
+            start_date=registration_msk.date(),
+            duration_weeks=1,
+            schedule_weekdays=[0],
+            status="active",
+            is_active=True,
+        )
+        db.add(program)
+        db.flush()
+        workout = UserWorkout(
+            user_program_id=program.id,
+            scheduled_date=registration_msk.date(),
+            day_number=1,
+            week_number=1,
+            title="Test workout",
+            status="completed",
+        )
+        db.add(workout)
+        db.flush()
+
+        review_at = registration + timedelta(days=6)
+        db.add(
+            WeeklyCheckIn(
+                user_id=user.id,
+                week_start=review_at.date(),
+                week_end=review_at.date(),
+                submitted_on=review_at.date(),
+                timezone="UTC",
+                status="completed",
+                summary_version="test",
+                summary={},
+                progress_action_kind="workout",
+                created_at=review_at,
+                progress_action_completed_at=review_at + timedelta(hours=1),
+            )
+        )
 
         events = (
             ("onboarding_completed", timedelta(hours=1)),
@@ -106,6 +144,12 @@ def test_lifecycle_report_tracks_complete_windows_and_excludes_raw_identity(monk
                     user,
                     milestone_type,
                     occurred_at=registration + offset,
+                    workout_id=(
+                        workout.id if offset in (timedelta(hours=3), timedelta(hours=4)) else None
+                    ),
+                    program_id=(
+                        program.id if offset in (timedelta(hours=3), timedelta(hours=4)) else None
+                    ),
                 )
                 is True
             )
@@ -236,7 +280,7 @@ def test_lifecycle_report_uses_instance_recovery_facts_for_all_client_accounts(m
     monkeypatch.setattr(settings, "app_env", "prod")
     with get_session_context() as db:
         before = lifecycle_funnel_report(db, period_days=30)
-        missed_date = now_msk_naive().date() - timedelta(days=3)
+        missed_date = now_msk_naive().date() - timedelta(days=10)
         missed_at = local_naive_to_utc_naive(
             datetime.combine(missed_date + timedelta(days=1), time.min),
             "UTC",
@@ -247,14 +291,14 @@ def test_lifecycle_report_uses_instance_recovery_facts_for_all_client_accounts(m
             telegram_user_id=991004,
             is_coach=False,
             is_admin=False,
-            created_at=now_msk_naive() - timedelta(days=10),
+            created_at=now_msk_naive() - timedelta(days=15),
         )
         outstanding_user.profile = UserProfile(timezone="UTC")
         recovered_user = User(
             telegram_user_id=991005,
             is_coach=False,
             is_admin=False,
-            created_at=now_msk_naive() - timedelta(days=10),
+            created_at=now_msk_naive() - timedelta(days=15),
         )
         recovered_user.profile = UserProfile(timezone="UTC")
         db.add_all([outstanding_user, recovered_user])

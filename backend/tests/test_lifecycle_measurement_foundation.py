@@ -280,3 +280,30 @@ def test_product_v7_scale_evidence_is_bounded_to_client_and_trainer_reports(
         f" trainer_p50_ms={median(trainer_samples):.3f}"
         f" trainer_p95_ms={p95(trainer_samples):.3f}"
     )
+
+
+def test_configured_root_without_admin_flag_is_excluded_from_client_cohort(monkeypatch):
+    monkeypatch.setattr(settings, "app_env", "prod")
+    monkeypatch.setattr(settings, "admin_telegram_user_ids", "987654499")
+    with get_session_context() as db:
+        before = lifecycle_funnel_report(db, period_days=30)
+        db.add(
+            User(
+                telegram_user_id=987654499,
+                is_coach=False,
+                is_admin=False,
+                measurement_eligibility="real_client",
+                created_at=now_msk_naive(),
+            )
+        )
+        db.flush()
+        after = lifecycle_funnel_report(db, period_days=30)
+    assert after["cohort_size"] == before["cohort_size"]
+    assert (
+        after["recovery_eligible_real_account_count"]
+        == before["recovery_eligible_real_account_count"]
+    )
+    assert (
+        after["data_quality"]["excluded_role_accounts"]
+        == before["data_quality"]["excluded_role_accounts"] + 1
+    )

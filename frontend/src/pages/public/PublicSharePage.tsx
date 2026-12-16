@@ -222,14 +222,19 @@ function PublicShareContent({ share }: { share: PublicShare }) {
   const auth = useOptionalAuth();
   const { confirm, toast } = useFeedback();
   const [importResult, setImportResult] = useState<PublicShareImportResponse | null>(null);
+  const importAttemptId = useRef<string | null>(null);
   const sharePath = `${window.location.pathname}${window.location.search}`;
   const importMutation = useMutation({
     mutationFn: (replaceActive: boolean) =>
       api<PublicShareImportResponse>(`/api/v1/shares/${share.share_id}/import`, {
         method: 'POST',
+        ...(importAttemptId.current
+          ? { headers: { 'X-Import-Attempt': importAttemptId.current } }
+          : {}),
         body: { preview_hash: share.preview_hash, replace_active: replaceActive },
       }),
     onSuccess: (result) => {
+      importAttemptId.current = null;
       setImportResult(result);
       if (result.status === 'imported') {
         trackProductEvent({ name: 'program_imported', surface: productEventSurface() });
@@ -263,10 +268,12 @@ function PublicShareContent({ share }: { share: PublicShare }) {
         if (accepted) {
           importMutation.mutate(true);
         } else {
+          importAttemptId.current = null;
           trackProductEvent({ name: 'program_import_cancelled', surface: productEventSurface() });
         }
         return;
       }
+      importAttemptId.current = null;
       trackProductEvent({ name: 'program_import_failed', surface: productEventSurface() });
       toast(reason instanceof Error ? reason.message : 'Не удалось добавить программу', 'error');
     },
@@ -284,6 +291,10 @@ function PublicShareContent({ share }: { share: PublicShare }) {
     }).then((accepted) => {
       if (accepted) {
         trackProductEvent({ name: 'program_import_confirmed', surface: productEventSurface() });
+        importAttemptId.current =
+          typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+            ? crypto.randomUUID()
+            : null;
         importMutation.mutate(false);
       } else {
         trackProductEvent({ name: 'program_import_cancelled', surface: productEventSurface() });

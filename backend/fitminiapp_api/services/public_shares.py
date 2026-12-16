@@ -20,7 +20,11 @@ from fitminiapp_api.schemas.public_share import (
     PublicShareProgressSnapshot,
     PublicShareResponse,
 )
-from fitminiapp_api.services.audit import record_audit_event
+from fitminiapp_api.services.audit import (
+    record_audit_event,
+    record_duplicate_import,
+    record_import_attempt,
+)
 from fitminiapp_api.services.nutrition_reports import NutritionReportError
 from fitminiapp_api.services.program_common import ProgramError, assignment_error_status
 from fitminiapp_api.services.programs import (
@@ -452,6 +456,8 @@ def import_program_share(
     share_id: str,
     preview_hash: str,
     replace_active: bool = False,
+    attempt_id: str | None = None,
+    attempt_keyed: bool = False,
 ) -> tuple[str, int, int, int]:
     # Lock the immutable share before reading recipient provenance.  The lock
     # serializes retries for one snapshot on PostgreSQL, so two concurrent
@@ -472,7 +478,17 @@ def import_program_share(
         .one_or_none()
     )
     if existing and existing.template_id and existing.user_program_id:
-        return "already_imported", existing.template_id, existing.user_program_id, 0
+        existing_template_id = existing.template_id
+        existing_program_id = existing.user_program_id
+        if attempt_id is not None:
+            record_duplicate_import(
+                db,
+                actor_user_id=current_user.id,
+                kind="shared_program",
+                attempt_id=attempt_id,
+                keyed=attempt_keyed,
+            )
+        return "already_imported", existing_template_id, existing_program_id, 0
 
     private_payload = row.private_payload
     create_payload = ProgramTemplateCreate.model_validate(private_payload["create_payload"])
@@ -554,6 +570,15 @@ def import_program_share(
             resource_id=row.id,
             details={"template_id": template.id, "user_program_id": program.id},
         )
+        if attempt_id is not None:
+            record_import_attempt(
+                db,
+                actor_user_id=current_user.id,
+                kind="shared_program",
+                attempt_id=attempt_id,
+                keyed=attempt_keyed,
+                outcome="completed",
+            )
         db.commit()
         return "imported", template.id, program.id, workouts_created
     except ProgramError as exc:

@@ -301,6 +301,9 @@ export function WorkoutHistoryImport({ onClose }: { onClose: () => void }) {
         await api<WorkoutHistoryImportPreview>(IMPORT_URL, {
           method: 'POST',
           body,
+          ...(typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+            ? { headers: { 'X-Import-Attempt': crypto.randomUUID() } }
+            : {}),
           timeoutMs: 30_000,
         }),
       );

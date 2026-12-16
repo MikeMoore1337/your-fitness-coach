@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy.orm import Session
 
 from fitminiapp_api.api.dependencies.auth import require_user
@@ -17,6 +17,7 @@ from fitminiapp_api.schemas.public_share import (
     PublicShareProgressCreateRequest,
     PublicShareResponse,
 )
+from fitminiapp_api.services.audit import import_attempt_id, record_rejected_import
 from fitminiapp_api.services.public_shares import (
     PublicShareError,
     build_program_share_preview,
@@ -122,9 +123,11 @@ def create_program_public_share(
 def import_shared_program(
     share_id: str,
     payload: PublicShareImportRequest,
+    request: Request,
     current_user: User = Depends(require_user),
     db: Session = Depends(get_db),
 ) -> dict:
+    attempt_id, keyed = import_attempt_id(request.headers.get("X-Import-Attempt"))
     try:
         import_status, template_id, program_id, workouts_created = import_program_share(
             db,
@@ -132,6 +135,8 @@ def import_shared_program(
             share_id=share_id,
             preview_hash=payload.preview_hash,
             replace_active=payload.replace_active,
+            attempt_id=attempt_id,
+            attempt_keyed=keyed,
         )
         return {
             "share_id": share_id,
@@ -142,6 +147,13 @@ def import_shared_program(
         }
     except PublicShareError as exc:
         db.rollback()
+        record_rejected_import(
+            db,
+            actor_user_id=current_user.id,
+            kind="shared_program",
+            attempt_id=attempt_id,
+            keyed=keyed,
+        )
         raise _http_error(exc) from exc
 
 
