@@ -454,6 +454,10 @@ export function clearAccessToken(): void {
   broadcastAuthMessage({ type: 'logout', cause: 'explicit-logout' });
 }
 
+export function discardBlockedAccessToken(): void {
+  if (requiresLegacyReauthentication()) sessionStorage.removeItem(ACCESS_TOKEN_KEY);
+}
+
 export function expireAccessToken(): void {
   pendingVerifiedLogins.clear();
   sessionStorage.removeItem(ACCESS_TOKEN_KEY);

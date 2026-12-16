@@ -4,6 +4,7 @@ from datetime import UTC, datetime, timedelta
 from time import time
 from urllib.parse import parse_qs, quote, urlparse
 
+import pytest
 from itsdangerous import TimestampSigner
 from starlette.responses import Response
 
@@ -320,3 +321,302 @@ def test_link_transaction_keeps_refresh_family_and_stores_only_hash(client, monk
     assert linked.headers["location"] == "/app?auth_linked=google"
     assert "fit_refresh_token=" not in linked.headers.get("set-cookie", "")
     assert client.cookies.get(settings.refresh_cookie_name) == before_cookie
+
+
+@pytest.mark.parametrize(
+    "app_env,origin,secure",
+    [("dev", "http://testserver", False), ("prod", "https://testserver", True)],
+)
+def test_oauth_completion_cookie_attributes_on_success_and_rejection(
+    client, monkeypatch, app_env, origin, secure
+):
+    import httpx
+
+    _configure_fake_google(monkeypatch, FakeOAuthClient())
+    monkeypatch.setattr(settings, "app_env", app_env)
+    monkeypatch.setattr(client, "base_url", httpx.URL(origin))
+    state = _start(client)
+    callback = _callback(client, state)
+    assert callback.status_code == 303
+    issued = next(
+        value
+        for value in callback.headers.get_list("set-cookie")
+        if value.startswith("fit_oauth_completion=")
+    )
+    assert "fit_oauth_completion=1" in issued
+    assert "Path=/" in issued and "SameSite=lax" in issued
+    assert ("; Secure" in issued) is secure
+
+    # The browser removes the hint after a definitive server rejection.
+    client.cookies.clear()
+    client.cookies.set("fit_oauth_completion", "1", domain="testserver.local", path="/")
+    rejected = client.post("/api/v1/auth/oauth/complete")
+    assert rejected.status_code == 401
+    deleted = next(
+        value
+        for value in rejected.headers.get_list("set-cookie")
+        if value.startswith("fit_oauth_completion=")
+    )
+    assert "Max-Age=0" in deleted and "Path=/" in deleted and "SameSite=lax" in deleted
+    assert ("; Secure" in deleted) is secure
+    assert client.cookies.get("fit_oauth_completion") is None
+
+
+def test_oauth_completion_accepts_only_new_callback_session_once(client, monkeypatch):
+    fake = FakeOAuthClient()
+    _configure_fake_google(monkeypatch, fake)
+    state = _start(client)
+    assert _callback(client, state).status_code == 303
+    completed = client.post("/api/v1/auth/oauth/complete")
+    assert completed.status_code == 200
+    token = completed.json()["access_token"]
+    assert client.get("/api/v1/me", headers={"Authorization": f"Bearer {token}"}).status_code == 200
+    assert client.post("/api/v1/auth/oauth/complete").status_code == 401
+
+
+def test_oauth_completion_rejects_old_cookie_after_logout_and_invalid_callback(client, monkeypatch):
+    fake = FakeOAuthClient()
+    _configure_fake_google(monkeypatch, fake)
+    state = _start(client)
+    assert _callback(client, state).status_code == 303
+    old_refresh = client.cookies.get(settings.refresh_cookie_name)
+    assert client.post("/api/v1/auth/oauth/complete").status_code == 200
+    assert client.post("/api/v1/auth/logout").status_code == 200
+    client.cookies.set(settings.refresh_cookie_name, old_refresh, path="/api/v1/auth")
+    assert client.post("/api/v1/auth/oauth/complete").status_code == 401
+    assert _callback(client, state).status_code == 303
+    assert client.post("/api/v1/auth/oauth/complete").status_code == 401
+
+
+def test_oauth_completion_rejects_mismatched_refresh_cookie(client, monkeypatch):
+    fake = FakeOAuthClient()
+    _configure_fake_google(monkeypatch, fake)
+    first_state = _start(client)
+    assert _callback(client, first_state).status_code == 303
+    first_refresh = client.cookies.get(settings.refresh_cookie_name)
+    second_state = _start(client)
+    assert _callback(client, second_state).status_code == 303
+    client.cookies.set(settings.refresh_cookie_name, first_refresh, path="/api/v1/auth")
+    assert client.post("/api/v1/auth/oauth/complete").status_code == 401
+
+
+def test_oauth_completion_replayed_proof_cannot_redeem_old_refresh(client, monkeypatch):
+    fake = FakeOAuthClient()
+    _configure_fake_google(monkeypatch, fake)
+    state = _start(client)
+    assert _callback(client, state).status_code == 303
+    proof_cookie = client.cookies.get(settings.oauth_session_cookie_name)
+    old_refresh = client.cookies.get(settings.refresh_cookie_name)
+    assert client.post("/api/v1/auth/oauth/complete").status_code == 200
+    client.cookies.set(settings.oauth_session_cookie_name, proof_cookie, path="/")
+    client.cookies.set(settings.refresh_cookie_name, old_refresh, path="/api/v1/auth")
+    assert client.post("/api/v1/auth/oauth/complete").status_code == 401
+
+
+def test_oauth_completion_rejects_expired_proof(client, monkeypatch):
+    from fitminiapp_api.api.v1 import auth as auth_api
+
+    fake = FakeOAuthClient()
+    _configure_fake_google(monkeypatch, fake)
+    state = _start(client)
+    assert _callback(client, state).status_code == 303
+    later = auth_api.utcnow() + timedelta(minutes=11)
+    monkeypatch.setattr(auth_api, "utcnow", lambda: later)
+    assert client.post("/api/v1/auth/oauth/complete").status_code == 401
+
+
+def test_oauth_completion_rejects_revoked_refresh_session(client, monkeypatch):
+    from fitminiapp_api.models.token import RefreshToken
+    from fitminiapp_api.services.jwt import decode_token
+
+    fake = FakeOAuthClient()
+    _configure_fake_google(monkeypatch, fake)
+    state = _start(client)
+    assert _callback(client, state).status_code == 303
+    refresh = client.cookies.get(settings.refresh_cookie_name)
+    jti = decode_token(refresh, expected_type="refresh")["jti"]
+    with get_session_context() as db:
+        db.query(RefreshToken).filter_by(jti=jti).one().is_revoked = True
+    assert client.post("/api/v1/auth/oauth/complete").status_code == 401
+
+
+@pytest.mark.parametrize("telegram_id,expected_root", [(98123001, True), (98123002, False)])
+def test_telegram_oauth_completion_preserves_verified_root_boundary(
+    client, monkeypatch, telegram_id, expected_root
+):
+    from fitminiapp_api.api.v1 import auth as auth_api
+
+    class TelegramClient:
+        name = "telegram"
+
+        async def create_authorization_url(self, redirect_uri):
+            return {
+                "url": "https://telegram.example/authorize?state=telegram-test-state",
+                "state": "telegram-test-state",
+                "code_verifier": "test-verifier",
+                "redirect_uri": redirect_uri,
+            }
+
+        async def authorize_access_token(self, request):
+            return {"userinfo": {"id": telegram_id, "sub": str(telegram_id)}}
+
+    monkeypatch.setattr(settings, "enable_web_auth", True)
+    monkeypatch.setattr(settings, "admin_telegram_user_ids", "98123001")
+    monkeypatch.setattr(
+        auth_api,
+        "configured_oauth_client",
+        lambda provider: TelegramClient() if provider == "telegram" else None,
+    )
+    started = client.get("/api/v1/auth/oauth/telegram/start", follow_redirects=False)
+    state = parse_qs(urlparse(started.headers["location"]).query)["state"][0]
+    callback = client.get(
+        "/api/v1/auth/oauth/telegram/callback",
+        params={"code": "provider-code", "state": state},
+        follow_redirects=False,
+    )
+    assert callback.status_code == 303
+    complete = client.post("/api/v1/auth/oauth/complete")
+    assert complete.status_code == 200
+    access = complete.json()["access_token"]
+    me = client.get("/api/v1/me", headers={"Authorization": f"Bearer {access}"})
+    assert me.status_code == 200
+    assert me.json()["is_root"] is expected_root
+    admin = client.get("/api/v1/admin/funnel", headers={"Authorization": f"Bearer {access}"})
+    assert admin.status_code == (200 if expected_root else 403)
+
+
+def test_new_failed_oauth_attempt_cannot_restore_previous_unredeemed_login(client, monkeypatch):
+    fake = FakeOAuthClient()
+    _configure_fake_google(monkeypatch, fake)
+    first_state = _start(client)
+    assert _callback(client, first_state).status_code == 303
+    prior_proof = client.cookies.get(settings.oauth_session_cookie_name)
+    prior_refresh = client.cookies.get(settings.refresh_cookie_name)
+    second_state = _start(client)
+    assert _callback(client, second_state, error="access_denied").status_code == 303
+    assert client.post("/api/v1/auth/oauth/complete").status_code == 401
+    # Replaying the formerly signed browser proof must not undo the newer attempt.
+    client.cookies.set(settings.oauth_session_cookie_name, prior_proof, path="/")
+    client.cookies.set(settings.refresh_cookie_name, prior_refresh, path="/api/v1/auth")
+    assert client.post("/api/v1/auth/oauth/complete").status_code == 401
+
+
+def test_oauth_completion_rejects_expired_refresh_session(client, monkeypatch):
+    from fitminiapp_api.models.token import RefreshToken
+    from fitminiapp_api.services.jwt import decode_token
+
+    fake = FakeOAuthClient()
+    _configure_fake_google(monkeypatch, fake)
+    state = _start(client)
+    assert _callback(client, state).status_code == 303
+    refresh = client.cookies.get(settings.refresh_cookie_name)
+    jti = decode_token(refresh, expected_type="refresh")["jti"]
+    with get_session_context() as db:
+        db.query(RefreshToken).filter_by(jti=jti).one().expires_at = datetime.now(UTC).replace(
+            tzinfo=None
+        ) - timedelta(seconds=1)
+    assert client.post("/api/v1/auth/oauth/complete").status_code == 401
+
+
+def test_oauth_completion_concurrent_redemption_is_single_use(client, monkeypatch):
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Barrier
+
+    from fastapi.testclient import TestClient
+
+    from fitminiapp_api.db.session import engine
+    from fitminiapp_api.main import app
+
+    if engine.dialect.name != "postgresql":
+        pytest.skip("requires PostgreSQL row locking")
+    fake = FakeOAuthClient()
+    _configure_fake_google(monkeypatch, fake)
+    state = _start(client)
+    assert _callback(client, state).status_code == 303
+    proof = client.cookies.get(settings.oauth_session_cookie_name)
+    refresh = client.cookies.get(settings.refresh_cookie_name)
+    barrier = Barrier(2)
+
+    def redeem():
+        with TestClient(app) as worker:
+            worker.cookies.set(settings.oauth_session_cookie_name, proof, path="/")
+            worker.cookies.set(settings.refresh_cookie_name, refresh, path="/api/v1/auth")
+            barrier.wait(timeout=10)
+            result = worker.post("/api/v1/auth/oauth/complete")
+            return result.status_code, result.json()
+
+    with ThreadPoolExecutor(max_workers=2) as executor:
+        outcomes = list(executor.map(lambda _: redeem(), range(2)))
+    assert sorted(status for status, _ in outcomes) == [200, 401]
+    access = next(body["access_token"] for status, body in outcomes if status == 200)
+    assert (
+        client.get("/api/v1/me", headers={"Authorization": f"Bearer {access}"}).status_code == 200
+    )
+
+
+def test_oauth_completion_switches_telegram_identity_without_inheriting_root(client, monkeypatch):
+    from fitminiapp_api.api.v1 import auth as auth_api
+
+    class TelegramClient:
+        name = "telegram"
+        telegram_id = 98124001
+        counter = 0
+
+        async def create_authorization_url(self, redirect_uri):
+            self.counter += 1
+            state = f"telegram-switch-state-{self.counter:03d}"
+            return {
+                "url": f"https://telegram.example/authorize?state={state}",
+                "state": state,
+                "code_verifier": "test-verifier",
+                "redirect_uri": redirect_uri,
+            }
+
+        async def authorize_access_token(self, request):
+            return {"userinfo": {"id": self.telegram_id, "sub": str(self.telegram_id)}}
+
+    fake = TelegramClient()
+    monkeypatch.setattr(settings, "enable_web_auth", True)
+    monkeypatch.setattr(settings, "admin_telegram_user_ids", "98124001")
+    monkeypatch.setattr(
+        auth_api,
+        "configured_oauth_client",
+        lambda provider: fake if provider == "telegram" else None,
+    )
+
+    def login():
+        started = client.get("/api/v1/auth/oauth/telegram/start", follow_redirects=False)
+        state = parse_qs(urlparse(started.headers["location"]).query)["state"][0]
+        assert (
+            client.get(
+                "/api/v1/auth/oauth/telegram/callback",
+                params={"code": "provider-code", "state": state},
+                follow_redirects=False,
+            ).status_code
+            == 303
+        )
+        response = client.post("/api/v1/auth/oauth/complete")
+        assert response.status_code == 200
+        access = response.json()["access_token"]
+        return client.get("/api/v1/me", headers={"Authorization": f"Bearer {access}"}).json()
+
+    first = login()
+    fake.telegram_id = 98124002
+    second = login()
+    assert first["is_root"] is True
+    assert second["is_root"] is False
+    assert first["id"] != second["id"]
+
+
+def test_logout_invalidates_unredeemed_oauth_completion(client, monkeypatch):
+    fake = FakeOAuthClient()
+    _configure_fake_google(monkeypatch, fake)
+    state = _start(client)
+    assert _callback(client, state).status_code == 303
+    proof = client.cookies.get(settings.oauth_session_cookie_name)
+    refresh = client.cookies.get(settings.refresh_cookie_name)
+    assert client.post("/api/v1/auth/logout").status_code == 200
+    client.cookies.set(settings.oauth_session_cookie_name, proof, path="/")
+    client.cookies.set(settings.refresh_cookie_name, refresh, path="/api/v1/auth")
+    assert client.post("/api/v1/auth/oauth/complete").status_code == 401
+    assert client.post("/api/v1/auth/refresh").status_code == 401
