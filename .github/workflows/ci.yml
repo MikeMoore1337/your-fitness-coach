@@ -1277,7 +1277,7 @@ jobs:
           from pathlib import Path
           document = json.loads(Path(os.environ["SBOM_PATH"]).read_text())
           matches = [item for item in document.get("components", []) if item.get("name") == "sqlite-libs"]
-          if len(matches) != 1 or matches[0].get("version") != "3.54.1-r0":
+          if len(matches) != 1 or matches[0].get("version") != "3.54.1-r1":
               raise SystemExit("Hermes SBOM does not contain the expected sqlite-libs version")
           PY
       - name: Validate image SBOM provenance
