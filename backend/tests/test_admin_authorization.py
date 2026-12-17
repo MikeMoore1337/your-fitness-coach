@@ -409,7 +409,8 @@ def test_funnel_returns_only_server_confirmed_kpis_without_raw_events(client, mo
         "progress_next_action_completion_rate",
         "weekly_loop_completion",
     ]
-    assert payload["kpis"][0]["denominator"] >= 2
+    assert payload["cohort_size"] >= 2
+    assert payload["kpis"][0]["denominator"] <= payload["cohort_size"]
     assert "Демо-сессии" in payload["coverage_note"]
     assert "user_id" not in response.text
 
@@ -424,7 +425,9 @@ def test_funnel_excludes_trainer_and_admin_accounts_from_user_cohort(client, mon
     _auth(client, 71_064, is_admin=True)
 
     after = client.get("/api/v1/admin/funnel?period_days=30", headers=root).json()
-    assert after["kpis"][0]["denominator"] == before["kpis"][0]["denominator"] + 1
+    assert after["cohort_size"] == before["cohort_size"] + 1
+    # The newly created client has not completed the 24-hour activation window.
+    assert after["kpis"][0]["denominator"] == before["kpis"][0]["denominator"]
 
 
 def test_invalid_reason_is_rejected_before_operation(client, monkeypatch):

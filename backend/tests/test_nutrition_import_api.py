@@ -1,5 +1,6 @@
 import logging
 from pathlib import Path
+from uuid import uuid4
 
 import pytest
 from test_food_diary import _active_food
@@ -7,6 +8,7 @@ from test_training_analytics import _auth, _user_id
 
 from fitminiapp_api.api.v1 import nutrition_imports
 from fitminiapp_api.db.session import engine, get_session_context
+from fitminiapp_api.models.audit import AuditEvent
 from fitminiapp_api.models.food_diary import FoodDiaryEntry
 from fitminiapp_api.models.nutrition_import import NutritionImportUploadAttempt
 from fitminiapp_api.models.user import User
@@ -61,6 +63,39 @@ def test_unknown_adapter_fails_closed_and_per_user_rate_limit(client, postgres):
             .filter_by(owner_user_id=_user_id(983_001))
             .count()
             == 10
+        )
+
+
+def test_upload_measurement_uses_existing_random_idempotency_key(
+    client, postgres, synthetic_adapter
+):
+    headers = _auth(client, 983_103)
+    attempt = str(uuid4())
+    first = _upload(client, headers, key=attempt)
+    assert first.status_code == 201, first.text
+    repeated = _upload(client, headers, key=attempt)
+    assert repeated.status_code == 201, repeated.text
+    assert repeated.json()["id"] == first.json()["id"]
+    with get_session_context() as db:
+        events = (
+            db.query(AuditEvent)
+            .filter_by(
+                action="import_measurement.attempt",
+                actor_user_id=_user_id(983_103),
+                resource_id=attempt,
+            )
+            .all()
+        )
+        assert len(events) == 2
+        assert all(
+            event.details
+            == {
+                "kind": "nutrition",
+                "keyed": True,
+                "outcome": "preview",
+                "draft_id": first.json()["id"],
+            }
+            for event in events
         )
 
 

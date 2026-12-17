@@ -5639,6 +5639,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/nutrition/imports/validation-rejection": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record Client Validation Rejection */
+        post: operations["record_client_validation_rejection_api_v1_nutrition_imports_validation_rejection_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/nutrition/imports/{draft_id}": {
         parameters: {
             query?: never;
@@ -7296,6 +7313,12 @@ export interface components {
             aggregate_retention_days: number;
             /** Cohort Size */
             cohort_size: number;
+            /** Legacy First Workout Unattributed */
+            legacy_first_workout_unattributed: number;
+            /** Cohort Accounts Outside Milestone Retention */
+            cohort_accounts_outside_milestone_retention: number;
+            /** Unattributed Weekly Reviews */
+            unattributed_weekly_reviews: number;
             /** Complete Weekly Cohorts */
             complete_weekly_cohorts: number;
             /**
@@ -7310,6 +7333,9 @@ export interface components {
             /** Recovery Eligible Real Account Count */
             recovery_eligible_real_account_count: number;
             nutrition_repeat_metrics: components["schemas"]["AdminNutritionRepeatMetrics"];
+            weekly_activity: components["schemas"]["AdminWeeklyActivity"];
+            program_import_metrics: components["schemas"]["AdminProgramImportMetrics"];
+            observed_import_metrics: components["schemas"]["AdminObservedImportMetrics"];
             /**
              * Analytics Provider Status
              * @constant
@@ -7454,6 +7480,46 @@ export interface components {
             /** Duplicate Prevention Count */
             duplicate_prevention_count: number;
         };
+        /** AdminObservedImportMetrics */
+        AdminObservedImportMetrics: {
+            /**
+             * Scope
+             * @constant
+             */
+            scope: "observed_keyed_imports_24h";
+            /**
+             * Sample Status
+             * @enum {string}
+             */
+            sample_status: "NOT_ENOUGH_DATA" | "ENOUGH_OBSERVED_DATA";
+            /** Mature Attempts */
+            mature_attempts: number;
+            /** Mature Accounts */
+            mature_accounts: number;
+            /** Completed Weekly Cohorts */
+            completed_weekly_cohorts: number;
+            /** Completed Attempts */
+            completed_attempts: number;
+            /** Censored Attempts */
+            censored_attempts: number;
+            /** Unkeyed Attempts */
+            unkeyed_attempts: number;
+            /** Ambiguous Attempts */
+            ambiguous_attempts: number;
+            /** Duplicate Attempts */
+            duplicate_attempts: number;
+            /** Client Rejected Attempts */
+            client_rejected_attempts: number;
+            /** Malformed Events */
+            malformed_events: number;
+            /** Observed Completion Percent */
+            observed_completion_percent?: number | null;
+            /**
+             * Coverage Complete
+             * @constant
+             */
+            coverage_complete: false;
+        };
         /** AdminOperationRequest */
         AdminOperationRequest: {
             /**
@@ -7461,6 +7527,25 @@ export interface components {
              * @enum {string}
              */
             reason: "security_incident" | "abuse" | "account_recovery" | "support_request" | "relationship_safety";
+        };
+        /** AdminProgramImportMetrics */
+        AdminProgramImportMetrics: {
+            /**
+             * Scope
+             * @constant
+             */
+            scope: "client_valid_program_previews";
+            /** Mature Previews */
+            mature_previews: number;
+            /** Confirmed Previews */
+            confirmed_previews: number;
+            /** Confirmation Rate Percent */
+            confirmation_rate_percent?: number | null;
+            /**
+             * Rejected Uploads Included
+             * @constant
+             */
+            rejected_uploads_included: false;
         };
         /** AdminRelationshipRow */
         AdminRelationshipRow: {
@@ -7538,6 +7623,17 @@ export interface components {
             activated_trainer_count: number;
             /** Trainer Activation Rate Percent */
             trainer_activation_rate_percent?: number | null;
+            /**
+             * Coach Activation Cohort Since
+             * Format: date-time
+             */
+            coach_activation_cohort_since: string;
+            /** Coach Activation Eligible Trainers */
+            coach_activation_eligible_trainers: number;
+            /** Coach Activated With Action */
+            coach_activated_with_action: number;
+            /** Coach Activation Rate Percent */
+            coach_activation_rate_percent?: number | null;
             /** Trainers With First Client Action */
             trainers_with_first_client_action: number;
             /** Time To First Client Action Median Seconds */
@@ -7640,6 +7736,30 @@ export interface components {
             reason: "security_incident" | "abuse" | "account_recovery" | "support_request" | "relationship_safety";
             /** Is Active */
             is_active: boolean;
+        };
+        /** AdminWeeklyActivity */
+        AdminWeeklyActivity: {
+            /**
+             * Window
+             * @constant
+             */
+            window: "seven_completed_account_local_days";
+            /** Meaningful Active Users */
+            meaningful_active_users: number;
+            /** Workout Starts Evaluable */
+            workout_starts_evaluable: number;
+            /** Workout Starts Without Identity */
+            workout_starts_without_identity: number;
+            /** Workouts Completed Within 72H */
+            workouts_completed_within_72h: number;
+            /** Workout Completion Rate Percent */
+            workout_completion_rate_percent?: number | null;
+            /** Nutrition Logging Users */
+            nutrition_logging_users: number;
+            /** Nutrition Logging Days */
+            nutrition_logging_days: number;
+            /** Nutrition Logging Days Per User */
+            nutrition_logging_days_per_user?: number | null;
         };
         /**
          * AiCoachAdaptationGenerateRequest
@@ -35289,6 +35409,35 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ImportPreview"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    record_client_validation_rejection_api_v1_nutrition_imports_validation_rejection_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

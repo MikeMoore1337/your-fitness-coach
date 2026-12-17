@@ -6,6 +6,8 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request
+from fastapi.exception_handlers import request_validation_exception_handler
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, PlainTextResponse, Response
 from fastapi.staticfiles import StaticFiles
 from slowapi import _rate_limit_exceeded_handler
@@ -18,7 +20,7 @@ from fitminiapp_api.api.router import api_router
 from fitminiapp_api.core.config import settings
 from fitminiapp_api.core.logging_config import configure_logging
 from fitminiapp_api.core.rate_limit import limiter
-from fitminiapp_api.db.session import SessionLocal, engine
+from fitminiapp_api.db.session import SessionLocal, engine, get_session_context
 from fitminiapp_api.middleware.canonical_host import redirect_landing_application_requests
 from fitminiapp_api.middleware.request_body_limit import RequestBodyLimitMiddleware
 from fitminiapp_api.middleware.request_context import RequestContextMiddleware
@@ -33,6 +35,7 @@ from fitminiapp_api.seo import (
     public_sitemap_paths,
     render_frontend_document,
 )
+from fitminiapp_api.services.audit import import_attempt_id, record_rejected_import
 from fitminiapp_api.services.public_shares import (
     PUBLIC_SHARE_PATH_PREFIX,
     get_active_public_share,
@@ -126,9 +129,39 @@ app.add_middleware(
 )
 
 
+@app.exception_handler(RequestValidationError)
+async def import_validation_exception_handler(
+    request: Request, exc: RequestValidationError
+) -> Response:
+    # Only identities already verified by the normal dependency may be attributed.
+    # Do not inspect or store validation details, filenames, or uploaded contents.
+    routes = {
+        "/api/v1/programs/imports": ("program", "X-Import-Attempt"),
+        "/api/v1/workout-history-imports": ("workout_history", "X-Import-Attempt"),
+        "/api/v1/nutrition/imports": ("nutrition", "Idempotency-Key"),
+        "/api/v1/shares/{share_id}/import": ("shared_program", "X-Import-Attempt"),
+    }
+    route_path = request.url.path
+    if re.fullmatch(r"/api/v1/shares/[^/]+/import", route_path):
+        route_path = "/api/v1/shares/{share_id}/import"
+    route = routes.get(route_path) if request.method == "POST" else None
+    user = getattr(request.state, "user", None)
+    if route is not None and user is not None:
+        try:
+            attempt_id, keyed = import_attempt_id(request.headers.get(route[1]))
+            with get_session_context() as db:
+                record_rejected_import(
+                    db, actor_user_id=user.id, kind=route[0], attempt_id=attempt_id, keyed=keyed
+                )
+        except Exception:
+            # Analytics must never replace the original validation response.
+            logger.warning("import_validation_measurement_unavailable")
+    return await request_validation_exception_handler(request, exc)
+
+
 @app.exception_handler(Exception)
 async def unhandled_exception_handler(request: Request, exc: Exception) -> Response:
-    # HTTPException и RequestValidationError обрабатываются встроенными хендлерами FastAPI,
+    # HTTPException и RequestValidationError обрабатываются отдельными хендлерами,
     # сюда попадают только остальные исключения.
     rid = getattr(request.state, "request_id", None)
     logger.error("unhandled_exception", exc_info=exc, extra={"request_id": rid})

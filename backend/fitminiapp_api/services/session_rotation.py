@@ -867,7 +867,14 @@ def create_session(
         workout.started_at_utc = datetime.now(UTC).replace(tzinfo=None)
         workout.started_at = recovery_utc_naive_to_user_local(workout.started_at_utc, owner)
         workout.status = "in_progress"
-        record_lifecycle_milestone(db, owner, "workout_started", occurred_at=workout.started_at_utc)
+        record_lifecycle_milestone(
+            db,
+            owner,
+            "workout_started",
+            occurred_at=workout.started_at_utc,
+            workout_id=workout.id,
+            program_id=program.id,
+        )
         if program.status == "scheduled":
             program.status = "active"
             revision = record_program_revision(

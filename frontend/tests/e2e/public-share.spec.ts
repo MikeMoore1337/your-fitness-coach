@@ -151,6 +151,42 @@ test('program share is visible as a preview and imports only after explicit conf
   expect(eventNames.filter((name) => name === 'program_activated')).toHaveLength(1);
 });
 
+test('повтор после подтверждения замены сохраняет ключ попытки импорта', async ({ page }) => {
+  await page.addInitScript(() => sessionStorage.setItem('fit_access_token', 'browser-token'));
+  await installPublicShareApi(page);
+  const attempts: Array<string | undefined> = [];
+  await page.route(`**/api/v1/shares/${shareId}/import`, async (route) => {
+    attempts.push(route.request().headers()['x-import-attempt']);
+    if (attempts.length === 1)
+      return route.fulfill({ status: 409, json: { detail: 'confirmation required' } });
+    return route.fulfill({
+      json: {
+        share_id: shareId,
+        status: 'imported',
+        template_id: 91,
+        user_program_id: 92,
+        workouts_created: 4,
+      },
+    });
+  });
+  await page.goto(`/share/${shareId}`);
+  await page.getByRole('button', { name: 'Добавить программу' }).click();
+  await page
+    .getByRole('dialog', { name: 'Добавить копию программы?' })
+    .getByRole('button', { name: 'Добавить программу' })
+    .click();
+  await page
+    .getByRole('dialog', { name: 'Заменить активную программу?' })
+    .getByRole('button', { name: 'Заменить программу' })
+    .click();
+  await expect(
+    page.getByText('Копия создана и программа активирована через стандартный процесс назначения.'),
+  ).toBeVisible();
+  expect(attempts).toHaveLength(2);
+  expect(attempts[0]).toMatch(/^[0-9a-f-]{36}$/);
+  expect(attempts[1]).toBe(attempts[0]);
+});
+
 test('revoked or malformed public share remains a non-disclosing error state', async ({ page }) => {
   await installProductEventCapture(page);
   await page.route('**/api/v1/public/config', (route) =>

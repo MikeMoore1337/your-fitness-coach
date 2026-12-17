@@ -8,6 +8,7 @@ from test_workout_history_import_parser import _csv, _row
 
 from fitminiapp_api.api.v1.workout_rest import _validate_source_set
 from fitminiapp_api.db.session import get_session_context
+from fitminiapp_api.models.audit import AuditEvent
 from fitminiapp_api.models.exercise import Exercise
 from fitminiapp_api.models.program import (
     TrainingBlock,
@@ -80,12 +81,32 @@ def test_import_confirmation_is_atomic_idempotent_and_visible_in_history_and_exp
     assert client.get(f"{URL}/{preview['id']}", headers=other_headers).status_code == 404
     assert _confirm(client, other_headers, preview).status_code == 404
     assert client.get(URL).status_code in {401, 403}
+    with get_session_context() as db:
+        assert (
+            db.query(AuditEvent)
+            .filter_by(action="import_measurement.confirmed", resource_id=preview["id"])
+            .count()
+            == 0
+        )
 
     result = _confirm(client, headers, preview)
     assert result.status_code == 200, result.text
     receipt = result.json()["result"]
     assert receipt["workout_count"] == 1 and receipt["set_count"] == 1
     assert _confirm(client, headers, preview).json()["result"] == receipt
+    with get_session_context() as db:
+        events = (
+            db.query(AuditEvent)
+            .filter_by(
+                action="import_measurement.confirmed",
+                resource_type="workout_history",
+                resource_id=preview["id"],
+                actor_user_id=_user_id(833_001),
+            )
+            .all()
+        )
+        assert events and all(event.details == {} for event in events)
+        assert len({event.resource_id for event in events}) == 1
     for action in ("start", "skip"):
         response = client.post(
             f"/api/v1/workouts/{receipt['workout_ids'][0]}/{action}", headers=headers

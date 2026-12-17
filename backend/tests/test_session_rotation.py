@@ -727,3 +727,27 @@ def test_cycle_edit_preserves_rotation_facts_and_requires_review(client, calenda
         facts = db.query(UserWorkoutSet).filter_by(actual_reps=8, is_completed=True).all()
         assert len(facts) == 2
         assert all(item.actual_weight == 20 for item in facts)
+
+
+def test_rotation_lifecycle_evidence_tracks_workout_identity_once(client, calendar):
+    from fitminiapp_api.models.lifecycle_milestone import LifecycleMilestone
+
+    headers, program_id, _, _ = assigned_cycle(client, k=1, n=16, days=1)
+    _enable(client, headers, program_id)
+    workout, body = _start(client, headers, _state(client, headers))
+    replay = client.post("/api/v1/workouts/session-rotation/start", headers=headers, json=body)
+    assert replay.status_code == 200
+    _finish(client, headers, workout)
+    repeated_finish = client.post(
+        f"/api/v1/workouts/{workout['id']}/finish",
+        headers=headers,
+        json={"confirm_incomplete": True},
+    )
+    assert repeated_finish.status_code == 200
+    with get_session_context() as db:
+        events = db.query(LifecycleMilestone).filter_by(workout_id=workout["id"]).all()
+        assert sorted(row.milestone_type for row in events) == [
+            "workout_completed",
+            "workout_started",
+        ]
+        assert all(row.program_id == program_id for row in events)

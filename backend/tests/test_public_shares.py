@@ -1,8 +1,15 @@
 from __future__ import annotations
 
 import re
+from concurrent.futures import ThreadPoolExecutor
+from threading import Barrier
+from uuid import uuid4
 
-from fitminiapp_api.db.session import get_session_context
+import pytest
+from sqlalchemy.exc import SQLAlchemyError
+
+from fitminiapp_api.db.session import engine, get_session_context
+from fitminiapp_api.models.audit import AuditEvent
 from fitminiapp_api.models.exercise import Exercise
 from fitminiapp_api.models.program import ProgramTemplate
 from fitminiapp_api.models.public_share import PublicShare, PublicShareImport
@@ -123,7 +130,7 @@ def test_progress_share_is_explicit_immutable_and_revocable(client) -> None:
     assert unavailable.json() == nonexistent.json()
 
 
-def test_program_share_is_preview_first_snapshot_based_and_bounded(client) -> None:
+def test_program_share_is_preview_first_snapshot_based_and_bounded(client, monkeypatch) -> None:
     owner_headers = _auth(client, 524_002)
     template_id = _create_template(client, owner_headers, "Программа для общей ссылки")
     preview_response = client.post(
@@ -181,9 +188,11 @@ def test_program_share_is_preview_first_snapshot_based_and_bounded(client) -> No
         )
         db.commit()
 
+    rejected_attempt = str(uuid4())
+    successful_attempt = str(uuid4())
     stale_preview = client.post(
         f"/api/v1/shares/{created['share_id']}/import",
-        headers=recipient_headers,
+        headers={**recipient_headers, "X-Import-Attempt": rejected_attempt},
         json={"preview_hash": "b" * 64},
     )
     assert stale_preview.status_code == 409, stale_preview.text
@@ -202,7 +211,7 @@ def test_program_share_is_preview_first_snapshot_based_and_bounded(client) -> No
 
     imported = client.post(
         f"/api/v1/shares/{created['share_id']}/import",
-        headers=recipient_headers,
+        headers={**recipient_headers, "X-Import-Attempt": successful_attempt},
         json={"preview_hash": created["preview_hash"]},
     )
     assert imported.status_code == 200, imported.text
@@ -228,12 +237,33 @@ def test_program_share_is_preview_first_snapshot_based_and_bounded(client) -> No
 
     duplicate = client.post(
         f"/api/v1/shares/{created['share_id']}/import",
-        headers=recipient_headers,
+        headers={**recipient_headers, "X-Import-Attempt": successful_attempt},
         json={"preview_hash": created["preview_hash"]},
     )
     assert duplicate.status_code == 200, duplicate.text
     assert duplicate.json()["status"] == "already_imported"
     assert duplicate.json()["template_id"] == imported.json()["template_id"]
+
+    with get_session_context() as db:
+        measured = (
+            db.query(AuditEvent)
+            .filter(
+                AuditEvent.action == "import_measurement.attempt",
+                AuditEvent.actor_user_id == recipient_id,
+                AuditEvent.resource_id.in_([rejected_attempt, successful_attempt]),
+            )
+            .all()
+        )
+        assert {event.details["outcome"] for event in measured} == {
+            "rejected",
+            "completed",
+            "duplicate",
+        }
+        assert all(
+            event.details["kind"] == "shared_program" and event.details["keyed"]
+            for event in measured
+        )
+        assert all(created["share_id"] not in str(event.details) for event in measured)
 
     with get_session_context() as db:
         imports = (
@@ -246,6 +276,21 @@ def test_program_share_is_preview_first_snapshot_based_and_bounded(client) -> No
         assert imported_template is not None
         assert imported_template.owner_user_id == recipient_id
         assert imported_template.provenance == {"source": "public_share_snapshot"}
+
+    from fitminiapp_api.services import audit as audit_service
+
+    def unavailable(*_args, **_kwargs):
+        raise SQLAlchemyError("synthetic telemetry failure")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(audit_service, "record_import_attempt", unavailable)
+        replay = client.post(
+            f"/api/v1/shares/{created['share_id']}/import",
+            headers={**recipient_headers, "X-Import-Attempt": str(uuid4())},
+            json={"preview_hash": created["preview_hash"]},
+        )
+    assert replay.status_code == 200
+    assert replay.json()["status"] == "already_imported"
 
     outsider = _auth(client, 524_004)
     assert (
@@ -286,3 +331,51 @@ def test_program_share_rejects_coach_access_to_client_template(client) -> None:
         json={"template_id": template_id},
     )
     assert response.status_code == 404
+
+
+def test_concurrent_shared_import_records_one_success_and_one_duplicate(client):
+    if engine.dialect.name != "postgresql":
+        pytest.skip("requires PostgreSQL row locks")
+    owner = _auth(client, 524_101)
+    template_id = _create_template(client, owner, "Тестовая программа")
+    preview = client.post(
+        "/api/v1/shares/program/preview", headers=owner, json={"template_id": template_id}
+    ).json()
+    shared = client.post(
+        "/api/v1/shares/program",
+        headers=owner,
+        json={"template_id": template_id, "preview_hash": preview["preview_hash"]},
+    )
+    assert shared.status_code == 201, shared.text
+    share = shared.json()
+    recipient = _auth(client, 524_102)
+    barrier = Barrier(2)
+    attempts = [str(uuid4()), str(uuid4())]
+
+    def run(attempt):
+        barrier.wait(timeout=10)
+        return client.post(
+            f"/api/v1/shares/{share['share_id']}/import",
+            headers={**recipient, "X-Import-Attempt": attempt},
+            json={"preview_hash": share["preview_hash"]},
+        )
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        responses = list(pool.map(run, attempts))
+    assert all(response.status_code == 200 for response in responses)
+    assert sorted(response.json()["status"] for response in responses) == [
+        "already_imported",
+        "imported",
+    ]
+    with get_session_context() as db:
+        rows = (
+            db.query(AuditEvent)
+            .filter(
+                AuditEvent.action == "import_measurement.attempt",
+                AuditEvent.actor_user_id == _user_id(524_102),
+                AuditEvent.resource_id.in_(attempts),
+            )
+            .all()
+        )
+        assert {row.details["outcome"] for row in rows} == {"completed", "duplicate"}
+        assert all(share["share_id"] not in str(row.details) for row in rows)

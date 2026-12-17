@@ -24,18 +24,18 @@ def test_hermes_alpine_security_updates_are_pinned_and_recorded(
     patches = [
         {
             "name": "busybox",
-            "version": "1.37.0-r32",
-            "sha256": "5aa726009dd00e4b0f07cc78b8ed7310c02dd628e2cc093cd8d2af577538b88b",
+            "version": "1.37.0-r34",
+            "sha256": "2e1cdc1b658f482e97ce8d58edea938e3673f6a2bea9055d12db7166948181ef",
         },
         {
             "name": "busybox-binsh",
-            "version": "1.37.0-r32",
-            "sha256": "d07c503fd58968b3246c37a03084f053e58aaa81e7317a89983e603e93c30b8b",
+            "version": "1.37.0-r34",
+            "sha256": "75f91880569d1342c8a88fb053892e9b549eca0343dd87b9f121a40e7d8c0a88",
         },
         {
             "name": "ssl_client",
-            "version": "1.37.0-r32",
-            "sha256": "4e3079af6bfb7ff406283fca446100744543defdbae4baa61b1787028e4d7739",
+            "version": "1.37.0-r34",
+            "sha256": "c597b511431c129f2e3b942560e345da52a7bfcb800dd89082b6a9b75224e66e",
         },
         {
             "name": "libcrypto3",
@@ -51,8 +51,8 @@ def test_hermes_alpine_security_updates_are_pinned_and_recorded(
     patches.append(
         {
             "name": "sqlite-libs",
-            "version": "3.54.1-r0",
-            "sha256": "af2609a06b57442f410b6e49d8037243d6fd4a5d9810449ba29f7f00383217a9",
+            "version": "3.54.1-r1",
+            "sha256": "62a785ac27234323eff314f85dde8ab5f90b5a85874d7823e796707a77b209e5",
         }
     )
     assert dependencies["apkPatchRepository"] == repository

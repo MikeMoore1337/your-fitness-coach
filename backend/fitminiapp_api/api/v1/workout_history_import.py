@@ -34,6 +34,12 @@ from fitminiapp_api.schemas.workout_history_import import (
     HistoryImportPreview,
     HistoryImportResolve,
 )
+from fitminiapp_api.services.audit import (
+    import_attempt_id,
+    record_import_attempt,
+    record_import_confirmation,
+    record_rejected_import,
+)
 from fitminiapp_api.services.workout_history_import import (
     HistoryImportError,
     _catalog,
@@ -217,7 +223,7 @@ async def upload_history(
     current_user: User = Depends(require_user),
     db: Session = Depends(get_db),
 ):
-    del request
+    attempt_id, keyed = import_attempt_id(request.headers.get("X-Import-Attempt"))
     _no_store(response)
     try:
         if not _valid_filename(file.filename):
@@ -228,10 +234,26 @@ async def upload_history(
         )
         preview_data = await run_in_threadpool(history_import_preview, db, current_user, draft)
         preview = HistoryImportPreview.model_validate(preview_data)
+        record_import_attempt(
+            db,
+            actor_user_id=current_user.id,
+            kind="workout_history",
+            attempt_id=attempt_id,
+            keyed=keyed,
+            outcome="preview",
+            draft_id=draft.id,
+        )
         db.commit()
         return preview
     except (HistoryImportError, WorkoutHistoryImportError) as exc:
         db.rollback()
+        record_rejected_import(
+            db,
+            actor_user_id=current_user.id,
+            kind="workout_history",
+            attempt_id=attempt_id,
+            keyed=keyed,
+        )
         raise _error(exc) from exc
     except SQLAlchemyError, ValidationError:
         db.rollback()
@@ -312,6 +334,9 @@ def confirm_history(
         )
         result = HistoryImportPreview.model_validate(
             history_import_preview(db, current_user, draft)
+        )
+        record_import_confirmation(
+            db, actor_user_id=current_user.id, kind="workout_history", draft_id=draft_id
         )
         db.commit()
         return result
