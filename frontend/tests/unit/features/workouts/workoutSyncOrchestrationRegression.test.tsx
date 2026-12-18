@@ -165,7 +165,13 @@ describe('QA: delayed GET and idempotency conflict', () => {
             detail: {
               code: 'workout_set_version_conflict',
               message: 'Версия подхода устарела',
-              current: { ...saved, actual_reps: null, actual_weight: null, is_completed: false, version: 2 },
+              current: {
+                ...saved,
+                actual_reps: null,
+                actual_weight: null,
+                is_completed: false,
+                version: 2,
+              },
             },
           }),
           { status: 409 },
