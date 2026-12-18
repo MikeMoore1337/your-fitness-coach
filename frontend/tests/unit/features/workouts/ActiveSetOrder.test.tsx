@@ -44,12 +44,18 @@ vi.mock('../../../../src/features/workouts/ExerciseSetupMemory', () => ({
   ExerciseSetupMemory: () => null,
 }));
 
-function renderWorkout(withPrevious: boolean, hasPast = true) {
+function renderWorkout(
+  withPrevious: boolean,
+  hasPast = true,
+  previousValues: { actual_reps: number | null; actual_weight: number | null } = {
+    actual_reps: 8,
+    actual_weight: 40,
+  },
+) {
   const previous = {
     id: 201,
     set_number: 1,
-    actual_reps: 8,
-    actual_weight: 40,
+    ...previousValues,
     is_completed: true,
     version: 1,
   };
@@ -161,6 +167,56 @@ afterEach(() => {
 });
 
 describe('active set action order', () => {
+  it('repeats and completes the previous set in one action while keeping RIR', async () => {
+    const user = userEvent.setup();
+    const { controls } = renderWorkout(true);
+    await user.click(controls.getByRole('button', { name: '2 — ещё примерно 2 повтора' }));
+    mocks.enqueue.mockClear();
+
+    const quick = controls.getByRole('button', { name: /^Повторить .* и завершить/ });
+    expect(quick).toHaveAccessibleName(
+      'Повторить 40 кг × 8 и завершить: Жим штанги лёжа, подход 2',
+    );
+    await user.click(quick);
+
+    expect(controls.getByLabelText('Вес, Жим штанги лёжа, подход 2')).toHaveValue('40');
+    expect(controls.getByLabelText('Повторы, Жим штанги лёжа, подход 2')).toHaveValue(8);
+    await waitFor(() =>
+      expect(mocks.enqueue).toHaveBeenCalledWith(
+        202,
+        1,
+        expect.objectContaining({
+          actual_weight: 40,
+          actual_reps: 8,
+          rir: '2',
+          is_completed: true,
+        }),
+        true,
+      ),
+    );
+    expect(mocks.enqueue).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not offer one-action repeat when a value was entered manually', async () => {
+    const user = userEvent.setup();
+    const { controls } = renderWorkout(true);
+    await user.type(controls.getByLabelText('Вес, Жим штанги лёжа, подход 2'), '35');
+    expect(
+      controls.queryByRole('button', { name: /^Повторить .* и завершить/ }),
+    ).not.toBeInTheDocument();
+    expect(controls.getByLabelText('Вес, Жим штанги лёжа, подход 2')).toHaveValue('35');
+  });
+
+  it('does not offer one-action repeat when the previous set has an unknown value', () => {
+    const { controls } = renderWorkout(true, false, { actual_reps: 8, actual_weight: null });
+    expect(
+      controls.queryByRole('button', { name: /^Повторить .* и завершить/ }),
+    ).not.toBeInTheDocument();
+    expect(
+      controls.getByRole('button', { name: 'Подставить предыдущий подход сегодня' }),
+    ).toBeEnabled();
+  });
+
   it('places both prefill actions between completion and the helpers and preserves RIR', async () => {
     const user = userEvent.setup();
     const { controls } = renderWorkout(true);
@@ -218,6 +274,9 @@ describe('active set action order', () => {
     await waitFor(() => expect(controls.getByText('Нет прошлого результата')).toBeInTheDocument());
     expect(today).toBeDisabled();
     expect(past).toBeDisabled();
+    expect(
+      controls.queryByRole('button', { name: /^Повторить .* и завершить/ }),
+    ).not.toBeInTheDocument();
     expectDomOrder([
       controls.getByRole('button', { name: 'Завершить: Жим штанги лёжа, подход 2' }),
       today,
