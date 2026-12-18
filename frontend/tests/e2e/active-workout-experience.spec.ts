@@ -479,6 +479,152 @@ for (const surface of ['pwa', 'telegram'] as const) {
   });
 }
 
+test('independent browser contexts reload the same confirmed workout facts', async ({
+  page,
+  browser,
+}) => {
+  const server = await mockActiveWorkout(page);
+  await mockSetHistory(page, server);
+  await mockRestSessions(page);
+  await page.goto('/app');
+  await page.getByRole('button', { name: 'Клиент', exact: true }).click();
+  await page.getByRole('button', { name: 'Продолжить тренировку' }).click();
+  const token = await page.evaluate(() => sessionStorage.getItem('fit_access_token'));
+  expect(token).toBeTruthy();
+
+  const otherContext = await browser.newContext();
+  try {
+    const other = await otherContext.newPage();
+    const otherServer = await mockActiveWorkout(
+      other,
+      false,
+      'approved_animated',
+      false,
+      null,
+      false,
+      null,
+      false,
+      false,
+      server.sets,
+    );
+    await mockSetHistory(other, otherServer);
+    await mockRestSessions(other);
+    await other.addInitScript((value) => sessionStorage.setItem('fit_access_token', value!), token);
+    await other.goto('/app');
+    await other.getByRole('button', { name: 'Продолжить тренировку' }).click();
+
+    const first = page.locator('[data-workout-set-id="201"]');
+    await first.getByLabel('Вес, Жим штанги лёжа, подход 1').fill('40');
+    await first.getByLabel('Повторы, Жим штанги лёжа, подход 1').fill('8');
+    await Promise.all([
+      waitForCompletedSetPatch(page, 201),
+      first.getByRole('button', { name: 'Завершить: Жим штанги лёжа, подход 1' }).click(),
+    ]);
+
+    await other.reload();
+    await other.getByRole('button', { name: 'Продолжить тренировку' }).click();
+    const second = other.locator('[data-workout-set-id="202"]');
+    await expect(second).toHaveAttribute('aria-current', 'step');
+    await expect(second.locator('.active-workout-set__history')).toContainText('40 кг × 8');
+    await second.getByLabel('Вес, Жим штанги лёжа, подход 2').fill('35');
+    await second.getByLabel('Повторы, Жим штанги лёжа, подход 2').fill('9');
+    await Promise.all([
+      waitForCompletedSetPatch(other, 202),
+      second.getByRole('button', { name: 'Завершить: Жим штанги лёжа, подход 2' }).click(),
+    ]);
+
+    await page.reload();
+    await page.getByRole('button', { name: 'Продолжить тренировку' }).click();
+    const third = page.locator('[data-workout-set-id="203"]');
+    await expect(third).toHaveAttribute('aria-current', 'step');
+    await expect(third.locator('.active-workout-set__history')).toContainText('35 кг × 9');
+    expect(server.readSet(201)).toMatchObject({
+      actual_weight: 40,
+      actual_reps: 8,
+      is_completed: true,
+    });
+    expect(server.readSet(202)).toMatchObject({
+      actual_weight: 35,
+      actual_reps: 9,
+      is_completed: true,
+    });
+  } finally {
+    await otherContext.close();
+  }
+});
+
+for (const choice of ['server', 'local'] as const) {
+  test(`independent contexts resolve an unfinished set conflict: ${choice}`, async ({
+    page,
+    browser,
+  }) => {
+    const server = await mockActiveWorkout(page);
+    await mockSetHistory(page, server);
+    await mockRestSessions(page);
+    await page.goto('/app');
+    await page.getByRole('button', { name: 'Клиент', exact: true }).click();
+    await page.getByRole('button', { name: 'Продолжить тренировку' }).click();
+    const token = await page.evaluate(() => sessionStorage.getItem('fit_access_token'));
+    expect(token).toBeTruthy();
+
+    const otherContext = await browser.newContext();
+    try {
+      const other = await otherContext.newPage();
+      const otherServer = await mockActiveWorkout(
+        other,
+        false,
+        'approved_animated',
+        false,
+        null,
+        false,
+        null,
+        false,
+        false,
+        server.sets,
+      );
+      await mockSetHistory(other, otherServer);
+      await mockRestSessions(other);
+      await other.addInitScript(
+        (value) => sessionStorage.setItem('fit_access_token', value!),
+        token,
+      );
+      await other.goto('/app');
+      await other.getByRole('button', { name: 'Продолжить тренировку' }).click();
+
+      await page.locator('[data-workout-set-id="201"]').getByLabel(/^Вес,/).fill('40');
+      await expect.poll(() => server.readSet(201).actual_weight).toBe(40);
+      await other
+        .locator('[data-workout-set-id="201"]')
+        .getByLabel(/^Повторы,/)
+        .fill('8');
+      await expect.poll(() => otherServer.patches.some((patch) => patch.status === 409)).toBe(true);
+      const conflict = other.getByRole('alert').filter({ hasText: 'Сравнить версии подхода' });
+      await expect(conflict).toBeVisible();
+      await expect(conflict).toContainText('40 кг');
+      await expect(conflict).toContainText('8 повт.');
+      expect(server.readSet(201)).toMatchObject({ actual_weight: 40, actual_reps: null });
+      expect(otherServer.patches.filter((patch) => patch.status === 200)).toHaveLength(0);
+      await conflict
+        .getByRole('button', {
+          name: choice === 'server' ? 'Выбрать другую версию' : 'Оставить эту версию',
+        })
+        .click();
+      await expect(conflict).not.toBeVisible();
+      if (choice === 'local') {
+        await expect.poll(() => server.readSet(201).actual_reps).toBe(8);
+        expect(server.readSet(201).actual_weight).toBeNull();
+        const saved = otherServer.patches.find((patch) => patch.status === 200);
+        expect(saved?.body.confirm_mode_change).toBeUndefined();
+      } else {
+        await expect(other.locator('.active-workout-sync')).toContainText('Синхронизировано');
+        expect(server.readSet(201)).toMatchObject({ actual_weight: 40, actual_reps: null });
+      }
+    } finally {
+      await otherContext.close();
+    }
+  });
+}
+
 test('#832 две вкладки сохраняют разные подходы без потери сторон', async ({ page, context }) => {
   const server = await mockActiveWorkout(
     page,

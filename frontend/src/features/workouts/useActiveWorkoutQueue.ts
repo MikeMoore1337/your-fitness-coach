@@ -46,6 +46,7 @@ interface SideConflict {
   mutationIds: string[];
   local: ActiveWorkoutSetValues;
   server: WorkoutStatus;
+  requiresModeConfirmation: boolean;
 }
 
 interface PlanConflict {
@@ -59,6 +60,36 @@ interface PlanConflict {
 
 function hasSideMode(mode: WorkoutStatus['execution_mode']): boolean {
   return mode === 'per_side' || mode === 'alternating';
+}
+
+function comparableSetFacts(value: Workout['exercises'][number]['sets'][number] | WorkoutStatus) {
+  const side = (name: 'left' | 'right') => {
+    const item = value.sides?.[name];
+    return item
+      ? [item.actual_reps, item.actual_weight, item.rir, item.reached_failure, item.is_completed]
+      : null;
+  };
+  return JSON.stringify([
+    value.actual_reps ?? null,
+    value.actual_weight ?? null,
+    value.duration_minutes ?? null,
+    value.distance_km ?? null,
+    value.average_heart_rate_bpm ?? null,
+    value.heart_rate_zone ?? null,
+    value.rir ?? null,
+    value.set_kind ?? null,
+    value.reached_failure ?? null,
+    value.is_completed,
+    value.execution_mode ?? null,
+    value.first_side ?? null,
+    side('left'),
+    side('right'),
+    value.planned_role ?? null,
+    value.planned_group_id ?? null,
+    value.planned_group_kind ?? null,
+    value.planned_position ?? null,
+    value.planned_round ?? null,
+  ]);
 }
 
 function conflictDetail(error: ApiError): ConflictDetail | null {
@@ -335,33 +366,27 @@ export function useActiveWorkoutQueue(userId: number | undefined, workout: Worko
             );
             return false;
           }
-          if (
-            [
-              'workout_set_version_conflict',
-              'workout_set_side_aware_required',
-              'workout_set_mode_change_confirmation',
-            ].includes(String(detail?.code)) &&
+          const beforeConflict = readFresh();
+          const ownAccepted = beforeConflict.accepted_versions?.[String(pending.set_id)];
+          const original = beforeConflict.workout_snapshot?.exercises
+            .flatMap((exercise) => exercise.sets)
+            .find((set) => set.id === pending.set_id);
+          const unchangedSinceSnapshot =
+            original?.version === pending.expected_version &&
             validWorkoutStatus(current) &&
-            (hasSideMode(pending.values.execution_mode) || hasSideMode(current.execution_mode))
+            Object.keys(pending.values).every((field) => Object.hasOwn(current, field)) &&
+            comparableSetFacts(original) === comparableSetFacts(current);
+          if (
+            detail?.code === 'workout_set_version_conflict' &&
+            validWorkoutStatus(current) &&
+            !current.is_completed &&
+            !hasSideMode(pending.values.execution_mode) &&
+            !hasSideMode(current.execution_mode) &&
+            ((pending.origin_id &&
+              ownAccepted?.origin_id === pending.origin_id &&
+              ownAccepted.version === current.version) ||
+              unchangedSinceSnapshot)
           ) {
-            await updateCachedSet(queryClient, current);
-            const fresh = readFresh();
-            const local = latestMutationForSet(fresh, pending.set_id) ?? pending;
-            const conflict = {
-              setId: pending.set_id,
-              mutationIds: fresh.queue
-                .filter((item) => item.set_id === pending.set_id)
-                .map((item) => item.mutation_id),
-              local: local.values,
-              server: current,
-            };
-            sideConflictRef.current = conflict;
-            setSideConflict(conflict);
-            setSyncState('conflict');
-            setMessage('Подход изменён в другой вкладке. Сравните версии перед сохранением.');
-            return false;
-          }
-          if (detail?.code === 'workout_set_version_conflict' && validWorkoutStatus(current)) {
             await updateCachedSet(queryClient, current);
             const resolved = resolveWorkoutVersionConflict(
               readFresh(),
@@ -375,6 +400,38 @@ export function useActiveWorkoutQueue(userId: number | undefined, workout: Worko
               acknowledgeLegacyWorkoutMutation(userId, workoutId, pending.mutation_id);
             conflictAttempts += 1;
             continue;
+          }
+          if (
+            [
+              'workout_set_version_conflict',
+              'workout_set_side_aware_required',
+              'workout_set_mode_change_confirmation',
+            ].includes(String(detail?.code)) &&
+            validWorkoutStatus(current) &&
+            (detail?.code === 'workout_set_version_conflict' ||
+              hasSideMode(pending.values.execution_mode) ||
+              hasSideMode(current.execution_mode))
+          ) {
+            await updateCachedSet(queryClient, current);
+            const fresh = readFresh();
+            const local = latestMutationForSet(fresh, pending.set_id) ?? pending;
+            const conflict = {
+              setId: pending.set_id,
+              mutationIds: fresh.queue
+                .filter((item) => item.set_id === pending.set_id)
+                .map((item) => item.mutation_id),
+              local: local.values,
+              server: current,
+              requiresModeConfirmation:
+                hasSideMode(local.values.execution_mode) ||
+                hasSideMode(current.execution_mode) ||
+                local.values.confirm_mode_change === true,
+            };
+            sideConflictRef.current = conflict;
+            setSideConflict(conflict);
+            setSyncState('conflict');
+            setMessage('Подход изменён в другой вкладке. Сравните версии перед сохранением.');
+            return false;
           }
           if (detail?.code === 'workout_set_idempotency_conflict') {
             // Do not silently bypass the server's idempotency protection by changing the ID.
@@ -604,6 +661,10 @@ export function useActiveWorkoutQueue(userId: number | undefined, workout: Worko
               ...conflict,
               local: latest.values,
               mutationIds: mutations.map((item) => item.mutation_id),
+              requiresModeConfirmation:
+                hasSideMode(latest.values.execution_mode) ||
+                hasSideMode(conflict.server.execution_mode) ||
+                latest.values.confirm_mode_change === true,
             };
             sideConflictRef.current = updated;
             setSideConflict(updated);
@@ -616,6 +677,7 @@ export function useActiveWorkoutQueue(userId: number | undefined, workout: Worko
           conflict.setId,
           conflict.server.version,
           choice,
+          conflict.requiresModeConfirmation,
         );
         if (!persist(next, true)) {
           setMessage(
