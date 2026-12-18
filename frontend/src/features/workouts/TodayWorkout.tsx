@@ -531,6 +531,10 @@ function WorkoutSetRow({
     previousResult !== null &&
     (canPrefillReps || canPrefillWeight);
   const canRepeatAndComplete = canPrefill && canPrefillReps && canPrefillWeight;
+  const hasCompletePrevious =
+    previousResult !== null &&
+    previousValues?.actual_reps != null &&
+    previousValues.actual_weight != null;
   const past =
     historyState === 'ready' && pastHistory?.history_status === 'matched'
       ? pastHistory.previous_workout
@@ -1000,12 +1004,12 @@ function WorkoutSetRow({
           >
             Подставить предыдущий подход сегодня
           </button>
-          {canRepeatAndComplete && (
+          {hasCompletePrevious && (
             <button
               className="active-workout-set__prefill"
               type="button"
-              disabled={completing}
-              aria-label={`Повторить ${previousResult} и завершить: ${exerciseTitle}, подход ${set.set_number}`}
+              disabled={!canRepeatAndComplete || completing}
+              aria-label={`Повторить ${previousResult} и завершить подход ${set.set_number}, ${exerciseTitle}`}
               onClick={() => {
                 const nextReps = String(previousValues!.actual_reps);
                 const nextWeight = String(previousValues!.actual_weight);

@@ -8882,8 +8882,12 @@ for (const theme of ['light', 'dark'] as const) {
         return { history, controls, buttons, scrollWidth: document.documentElement.scrollWidth };
       });
       expect(layout.history.bottom).toBeLessThanOrEqual(layout.controls.top + 1);
-      expect(layout.buttons).toHaveLength(2);
-      expect(layout.buttons[0]!.bottom).toBeLessThanOrEqual(layout.buttons[1]!.top + 1);
+      expect(layout.buttons).toHaveLength(3);
+      for (let index = 1; index < layout.buttons.length; index += 1) {
+        expect(layout.buttons[index - 1]!.bottom).toBeLessThanOrEqual(
+          layout.buttons[index]!.top + 1,
+        );
+      }
       expect(layout.buttons.every((button) => button.height >= 44)).toBe(true);
       expect(layout.buttons.every((button) => button.height <= 60)).toBe(true);
       expect(layout.scrollWidth).toBeLessThanOrEqual(width + 1);
@@ -8951,6 +8955,8 @@ for (const theme of ['light', 'dark'] as const) {
     await third.getByRole('button', { name: 'Завершить: Жим штанги лёжа, подход 3' }).focus();
     await page.keyboard.press('Tab');
     await expect(today).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(third.getByRole('button', { name: /^Повторить .* и завершить/ })).toBeFocused();
     await page.keyboard.press('Tab');
     await expect(past).toBeFocused();
     await third.getByRole('button', { name: '2 — ещё примерно 2 повтора' }).click();
@@ -9356,7 +9362,8 @@ for (const theme of ['light', 'dark'] as const) {
     await capture('prefill-collapsed');
 
     await done.focus();
-    for (const next of [prefill, help, note, editPlan, helpers, advanced]) {
+    const quick = row.getByRole('button', { name: /^Повторить .* и завершить/ });
+    for (const next of [prefill, quick, help, note, editPlan, helpers, advanced]) {
       await page.keyboard.press('Tab');
       await expect(next).toBeFocused();
     }

@@ -174,9 +174,7 @@ describe('active set action order', () => {
     mocks.enqueue.mockClear();
 
     const quick = controls.getByRole('button', { name: /^Повторить .* и завершить/ });
-    expect(quick).toHaveAccessibleName(
-      'Повторить 40 кг × 8 и завершить: Жим штанги лёжа, подход 2',
-    );
+    expect(quick).toHaveAccessibleName('Повторить 40 кг × 8 и завершить подход 2, Жим штанги лёжа');
     await user.click(quick);
 
     expect(controls.getByLabelText('Вес, Жим штанги лёжа, подход 2')).toHaveValue('40');
@@ -197,13 +195,11 @@ describe('active set action order', () => {
     expect(mocks.enqueue).toHaveBeenCalledTimes(1);
   });
 
-  it('does not offer one-action repeat when a value was entered manually', async () => {
+  it('disables one-action repeat when a value was entered manually without shifting the controls', async () => {
     const user = userEvent.setup();
     const { controls } = renderWorkout(true);
     await user.type(controls.getByLabelText('Вес, Жим штанги лёжа, подход 2'), '35');
-    expect(
-      controls.queryByRole('button', { name: /^Повторить .* и завершить/ }),
-    ).not.toBeInTheDocument();
+    expect(controls.getByRole('button', { name: /^Повторить .* и завершить/ })).toBeDisabled();
     expect(controls.getByLabelText('Вес, Жим штанги лёжа, подход 2')).toHaveValue('35');
   });
 
