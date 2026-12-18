@@ -3625,18 +3625,14 @@ test('P1 completion waits for acceptance behind an in-flight autosave', async ({
   } finally {
     release();
   }
-  await expect.poll(() => server.patches.length).toBe(3);
+  await expect.poll(() => server.patches.length).toBe(2);
   expect(server.patches[0]?.body.is_completed).toBe(false);
   expect(server.patches[0]?.status).toBe(200);
   expect(server.patches[1]?.body.is_completed).toBe(true);
-  expect(server.patches[1]?.body.expected_version).toBe(1);
-  expect(server.patches[1]?.status).toBe(409);
-  expect(server.patches[2]?.body.is_completed).toBe(true);
-  expect(server.patches[2]?.body.expected_version).toBe(2);
-  expect(server.patches[2]?.status).toBe(200);
-  expect(server.patches[2]?.body.mutation_id).toBe(server.patches[1]?.body.mutation_id);
+  expect(server.patches[1]?.body.expected_version).toBe(2);
+  expect(server.patches[1]?.status).toBe(200);
+  expect(server.patches[1]?.body.mutation_id).not.toBe(server.patches[0]?.body.mutation_id);
   expect(server.patches[1]?.receivedAt).toBeGreaterThanOrEqual(server.patches[0]?.respondedAt ?? 0);
-  expect(server.patches[2]?.receivedAt).toBeGreaterThanOrEqual(server.patches[1]?.respondedAt ?? 0);
   await expect.poll(() => server.readSet(201).is_completed).toBe(true);
   await expect(page.getByRole('timer', { name: 'Отдых' })).toBeVisible();
   await expect(page.locator('[aria-current="step"]')).toHaveAttribute('data-workout-set-id', '202');

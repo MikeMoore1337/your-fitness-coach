@@ -150,7 +150,7 @@ describe('QA: delayed GET and idempotency conflict', () => {
     expect(loadActiveWorkoutQueue(7, 42).queue[0]?.values.is_completed).toBe(true);
   });
 
-  it('rebases a normal version conflict and retries with the same mutation ID', async () => {
+  it('rebases an unchanged snapshot version conflict and retries with the same mutation ID', async () => {
     const client = makeClient();
     const requests: Array<{ mutation_id: string; expected_version: number }> = [];
     const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (_url, options) => {
@@ -165,13 +165,13 @@ describe('QA: delayed GET and idempotency conflict', () => {
             detail: {
               code: 'workout_set_version_conflict',
               message: 'Версия подхода устарела',
-              current: { ...saved, is_completed: false, version: 2 },
+              current: { ...saved, actual_reps: null, actual_weight: null, is_completed: false, version: 2 },
             },
           }),
           { status: 409 },
         );
       }
-      return new Response(JSON.stringify(saved), { status: 200 });
+      return new Response(JSON.stringify({ ...saved, version: 3 }), { status: 200 });
     });
     const { result } = renderHook(() => useActiveWorkoutQueue(7, workout), {
       wrapper: makeWrapper(client),
