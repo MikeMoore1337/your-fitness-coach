@@ -1191,6 +1191,8 @@ export function TodayDashboard({
   const nutritionConfirmed =
     selectedDate === today &&
     hasNutritionConfirmation(nutrition.diary.data, nutrition.hydration.data);
+  const nutritionDataAvailable =
+    selectedDate === today && nutrition.diary.isSuccess && nutrition.hydration.isSuccess;
   const weekDates = calendarWeek(weekAnchor);
   const weekStart = weekDates[0] ?? today;
   const weekEnd = weekDates.at(-1) ?? today;
@@ -1383,6 +1385,7 @@ export function TodayDashboard({
     recovery: recovery.data,
     profileBlocksRecommendation: profileMissing,
     hasNutritionConfirmation: nutritionConfirmed,
+    nutritionDataAvailable,
   });
   const start = useMutation({
     mutationFn: (workoutId: number) =>

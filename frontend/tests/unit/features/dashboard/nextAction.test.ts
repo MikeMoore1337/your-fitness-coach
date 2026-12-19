@@ -166,6 +166,59 @@ describe('selectNextAction', () => {
     expect(plan.secondary.map((item) => item.kind)).toEqual(['activity']);
   });
 
+  it.each([
+    { hasNutritionConfirmation: true, nutritionDataAvailable: true },
+    { hasNutritionConfirmation: false, nutritionDataAvailable: false },
+  ])('offers the diary without implying missing nutrition with %j', (nutritionState) => {
+    const plan = selectNextAction({
+      today,
+      hasActiveProgram: true,
+      ...nutritionState,
+    });
+
+    expect(plan.primary.title).toBe('Открыть дневник питания');
+    expect(plan.primary.reason).toBe('nutrition_diary');
+    expect(plan.secondary.map((item) => item.kind)).toEqual(['activity']);
+  });
+
+  it('does not delay an available review when nutrition data is unavailable', () => {
+    const plan = selectNextAction({
+      today,
+      hasActiveProgram: true,
+      weeklyReview: review(),
+      nutritionDataAvailable: false,
+    });
+
+    expect(plan.primary.kind).toBe('weekly_review');
+  });
+
+  it('prioritizes an unfinished weekly action on a rest day without repeating its destination', () => {
+    const weeklyReview = {
+      existing: { id: 1 },
+      progress_action: {
+        kind: 'nutrition',
+        status: 'available',
+        target: 'nutrition',
+        title: 'Записать питание',
+        detail: 'Заполните пропущенный день.',
+      },
+    } as unknown as WeeklyCheckInCurrent;
+    const plan = selectNextAction({
+      today,
+      hasActiveProgram: true,
+      hasNutritionConfirmation: true,
+      weeklyReview,
+    });
+
+    expect(plan.primary.kind).toBe('progress_weekly_action');
+    expect(nextActionHref(plan.primary.target)).toBe('/app?section=nutrition');
+    expect(plan.secondary.map((item) => item.kind)).toEqual(['activity']);
+
+    const unconfirmed = selectNextAction({ today, hasActiveProgram: true, weeklyReview });
+    expect(unconfirmed.primary.kind).toBe('nutrition');
+    expect(unconfirmed.secondary.map((item) => item.kind)).toEqual(['activity']);
+  });
+
   it('offers the review before the completed workout result', () => {
     const plan = selectNextAction({
       today,
