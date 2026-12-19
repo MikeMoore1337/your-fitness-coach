@@ -1199,16 +1199,24 @@ function sideHistoryText(sides: WorkoutSet['sides']): string {
     .join('\n');
 }
 
-function sideVersionText(value: {
-  execution_mode?: WorkoutSet['execution_mode'];
-  first_side?: WorkoutSet['first_side'];
-  sides?: WorkoutSet['sides'];
-  actual_reps?: number | null;
-  actual_weight?: number | null;
-  rir?: RirValue | null;
-  reached_failure?: boolean | null;
-  is_completed: boolean;
-}): string {
+function sideVersionText(
+  value: {
+    execution_mode?: WorkoutSet['execution_mode'];
+    first_side?: WorkoutSet['first_side'];
+    sides?: WorkoutSet['sides'];
+    actual_reps?: number | null;
+    actual_weight?: number | null;
+    duration_minutes?: number | null;
+    distance_km?: number | null;
+    average_heart_rate_bpm?: number | null;
+    heart_rate_zone?: number | null;
+    set_kind?: WorkoutSet['set_kind'];
+    rir?: RirValue | null;
+    reached_failure?: boolean | null;
+    is_completed: boolean;
+  },
+  metricType: 'strength' | 'cardio' = 'strength',
+): string {
   const mode =
     value.execution_mode === 'per_side'
       ? 'По сторонам'
@@ -1221,8 +1229,16 @@ function sideVersionText(value: {
   const state = value.is_completed ? 'подход завершён' : 'подход не завершён';
   const effort = (rir: RirValue | null | undefined, failure: boolean | null | undefined) =>
     `RIR ${rir ?? 'не указан'} · отказ ${failure == null ? 'не указан' : failure ? 'да' : 'нет'}`;
+  if (metricType === 'cardio') {
+    const result =
+      formatCardioResult(value.duration_minutes, value.distance_km) ?? 'значения не указаны';
+    return `${state}\n${result} · пульс ${value.average_heart_rate_bpm ?? 'не указан'} · зона ${value.heart_rate_zone ?? 'не указана'}`;
+  }
+  const kind = value.set_kind
+    ? { working: 'рабочий', warmup: 'разминочный', drop: 'со снижением веса' }[value.set_kind]
+    : 'не указан';
   if (!value.sides)
-    return `${mode}${first} · ${state}\n${formatSetResult(value.actual_reps, value.actual_weight) ?? 'значения не указаны'} · ${effort(value.rir, value.reached_failure)}`;
+    return `${mode}${first} · ${state}\n${formatSetResult(value.actual_reps, value.actual_weight) ?? 'значения не указаны'} · ${effort(value.rir, value.reached_failure)} · вид ${kind}`;
   return `${mode}${first} · ${state}\n${(['left', 'right'] as const)
     .map((key) => {
       const side = value.sides?.[key];
@@ -4423,13 +4439,18 @@ export function TodayWorkout({
                     <div className="active-workout-sides__conflict" role="alert">
                       <strong>Сравнить версии подхода</strong>
                       <p>
-                        Эта вкладка: <span>{sideVersionText(activeSync.sideConflict.local)}</span>
+                        Эта вкладка:{' '}
+                        <span>{sideVersionText(activeSync.sideConflict.local, metricType)}</span>
                       </p>
                       <p>
                         Другая вкладка:{' '}
-                        <span>{sideVersionText(activeSync.sideConflict.server)}</span>
+                        <span>{sideVersionText(activeSync.sideConflict.server, metricType)}</span>
                       </p>
-                      <p>Выберите полный вариант для обеих сторон.</p>
+                      <p>
+                        {activeSync.sideConflict.requiresModeConfirmation
+                          ? 'Выберите полный вариант для обеих сторон.'
+                          : 'Выберите, какие значения сохранить.'}
+                      </p>
                       <div className="app-action-group">
                         <Button
                           type="button"

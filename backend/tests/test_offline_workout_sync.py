@@ -234,6 +234,31 @@ def test_retry_is_safe_after_finish_and_other_accounts_cannot_replay_it(client) 
     assert forbidden.status_code == 404
 
 
+def test_stale_offline_mutation_cannot_restore_a_deleted_account_workout(client) -> None:
+    old_headers = _auth(client, 93_605)
+    _, workout_set = _create_started_workout(client, old_headers)
+    endpoint = f"/api/v1/workouts/sets/{workout_set['id']}"
+    stale_payload = {
+        "actual_reps": 8,
+        "actual_weight": 40,
+        "is_completed": True,
+        "expected_version": 1,
+        "mutation_id": "deleted-account-offline-0001",
+    }
+
+    deleted = client.request(
+        "DELETE", "/api/v1/me/account", headers=old_headers, json={"confirmation": "DELETE"}
+    )
+    assert deleted.status_code == 204
+    assert client.patch(endpoint, headers=old_headers, json=stale_payload).status_code == 401
+
+    new_headers = _auth(client, 93_605)
+    assert client.patch(endpoint, headers=old_headers, json=stale_payload).status_code == 401
+    assert client.patch(endpoint, headers=new_headers, json=stale_payload).status_code == 404
+    with get_session_context() as db:
+        assert db.query(WorkoutSetMutation).count() == 0
+
+
 def test_cardio_exact_replay_ignores_later_duration_state(client) -> None:
     headers = _auth(client, 93_604)
     exercises = client.get("/api/v1/programs/exercises", headers=headers).json()

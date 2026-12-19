@@ -1217,6 +1217,48 @@ describe('active workout durable queue', () => {
     expect(loadActiveWorkoutQueue(7, 42).queue).toEqual(initial.queue);
   });
 
+  it('сохраняет отдельные обычные изменения из разных контекстов и их исходные версии', () => {
+    let state = enqueueWorkoutMutation(emptyActiveWorkoutQueue(7, 42), {
+      setId: 201,
+      serverVersion: 1,
+      values: { actual_reps: null, actual_weight: 40, is_completed: false },
+      originId: 'context-a-0000000001',
+    });
+    state = enqueueWorkoutMutation(state, {
+      setId: 201,
+      serverVersion: 1,
+      values: { actual_reps: 8, actual_weight: null, is_completed: false },
+      originId: 'context-b-0000000001',
+    });
+    expect(state.queue).toHaveLength(2);
+    state = acknowledgeWorkoutMutation(state, state.queue[0]!.mutation_id, 2);
+    expect(state.queue[0]).toMatchObject({
+      expected_version: 1,
+      values: { actual_reps: 8, actual_weight: null },
+    });
+    expect(state.accepted_versions?.['201']).toEqual({
+      origin_id: 'context-a-0000000001',
+      version: 2,
+    });
+  });
+
+  it('использует собственную подтверждённую версию для следующего обычного изменения', () => {
+    let state = enqueueWorkoutMutation(emptyActiveWorkoutQueue(7, 42), {
+      setId: 201,
+      serverVersion: 1,
+      values: { actual_reps: null, actual_weight: 40, is_completed: false },
+      originId: 'context-a-0000000001',
+    });
+    state = acknowledgeWorkoutMutation(state, state.queue[0]!.mutation_id, 2);
+    state = enqueueWorkoutMutation(state, {
+      setId: 201,
+      serverVersion: 1,
+      values: { actual_reps: 8, actual_weight: 40, is_completed: false },
+      originId: 'context-a-0000000001',
+    });
+    expect(state.queue[0]?.expected_version).toBe(2);
+  });
+
   it('не объединяет версии одного подхода из разных вкладок до разрешения конфликта', () => {
     const values = {
       actual_reps: null,
