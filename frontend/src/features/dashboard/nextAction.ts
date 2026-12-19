@@ -29,6 +29,7 @@ export type NextActionReason =
   | 'scheduled_workout'
   | 'weekly_review'
   | 'nutrition_confirmation'
+  | 'nutrition_diary'
   | 'no_active_program'
   | 'completed_workout'
   | 'rest_day'
@@ -77,6 +78,7 @@ export interface NextActionInputs {
   profileBlocksRecommendation?: boolean;
   readyProgramAvailable?: boolean;
   hasNutritionConfirmation?: boolean;
+  nutritionDataAvailable?: boolean;
   recovery?: WorkoutRecoveryState | null;
 }
 
@@ -144,6 +146,16 @@ function nutritionAction(nextWorkout: NextWorkout | null | undefined): NextActio
   );
 }
 
+function nutritionDiaryAction(): NextAction {
+  return action(
+    'nutrition',
+    'Открыть дневник питания',
+    'Проверить записи питания и воды',
+    'nutrition_diary',
+    { type: 'nutrition' },
+  );
+}
+
 function progressWeeklyActionAction(
   actionData: ProgressWeeklyAction | undefined,
 ): NextAction | null {
@@ -188,14 +200,21 @@ export function selectNextAction({
   profileBlocksRecommendation = false,
   readyProgramAvailable = !hasActiveProgram,
   hasNutritionConfirmation = false,
+  nutritionDataAvailable = true,
   recovery,
 }: NextActionInputs): NextActionPlan {
+  const nutritionUnconfirmed = nutritionDataAvailable && !hasNutritionConfirmation;
   const feedback = feedbackAction(
     trainerComment,
     trainerComment?.workout_id ?? workout?.id ?? todayScheduleItem?.id,
   );
   const review = weeklyReview && !weeklyReview.existing ? weeklyReviewAction() : null;
   const weeklyAction = progressWeeklyActionAction(weeklyReview?.progress_action);
+  const weeklyActionBesideNutrition =
+    weeklyAction?.target.type === 'progress_weekly_action' &&
+    weeklyAction.target.destination === 'nutrition'
+      ? null
+      : weeklyAction;
   const completedToday = !workout && lastCompletedWorkoutOn === today;
   const plannedWorkout =
     workout?.status === 'planned'
@@ -297,11 +316,11 @@ export function selectNextAction({
   }
 
   if (workout?.status === 'completed' || completedToday) {
-    if (!hasNutritionConfirmation) {
+    if (nutritionUnconfirmed) {
       return {
         primary: nutritionAction(nextWorkout),
         secondary: secondary([
-          weeklyAction,
+          weeklyActionBesideNutrition,
           review,
           workoutResultAction(workout?.id ?? todayScheduleItem?.id),
         ]),
@@ -327,27 +346,41 @@ export function selectNextAction({
   }
 
   if (review) {
-    if (!hasNutritionConfirmation) {
+    if (nutritionUnconfirmed) {
       return {
         primary: nutritionAction(nextWorkout),
-        secondary: secondary([weeklyAction, review]),
+        secondary: secondary([weeklyActionBesideNutrition, review]),
       };
     }
-    return { primary: review, secondary: [] };
+    return { primary: review, secondary: secondary([weeklyAction]) };
   }
 
+  const activity = action(
+    'activity',
+    'Добавить активность',
+    'Записать кардио или другую активность',
+    'rest_day',
+    { type: 'activity' },
+  );
+  if (!nutritionUnconfirmed) {
+    // A weekly workout action links back to Today; keep it secondary on a rest day.
+    if (
+      weeklyAction?.target.type === 'progress_weekly_action' &&
+      weeklyAction.target.destination !== 'today'
+    ) {
+      return {
+        primary: weeklyAction,
+        secondary: secondary([
+          weeklyAction.target.destination === 'nutrition' ? null : nutritionDiaryAction(),
+          activity,
+        ]),
+      };
+    }
+    return { primary: nutritionDiaryAction(), secondary: secondary([weeklyAction, activity]) };
+  }
   return {
     primary: nutritionAction(nextWorkout),
-    secondary: secondary([
-      weeklyAction,
-      action(
-        'activity',
-        'Добавить активность',
-        'Записать кардио или другую активность',
-        'rest_day',
-        { type: 'activity' },
-      ),
-    ]),
+    secondary: secondary([weeklyActionBesideNutrition, activity]),
   };
 }
 
