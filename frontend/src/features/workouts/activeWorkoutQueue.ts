@@ -451,14 +451,6 @@ export function createWorkoutMutationId(): string {
 
 export const queueContextId = createWorkoutMutationId();
 
-function hasSideValues(values: ActiveWorkoutSetValues): boolean {
-  return (
-    values.execution_mode === 'per_side' ||
-    values.execution_mode === 'alternating' ||
-    values.confirm_mode_change === true
-  );
-}
-
 export function enqueueWorkoutMutation(
   state: ActiveWorkoutQueue,
   input: {
@@ -478,17 +470,11 @@ export function enqueueWorkoutMutation(
       ? Math.max(input.serverVersion, accepted.version)
       : input.serverVersion;
   const previous = [...queue].reverse().find((item) => item.set_id === input.setId);
-  const sideConflictPossible = Boolean(
-    previous && (hasSideValues(previous.values) || hasSideValues(input.values)),
-  );
   let replaceIndex = -1;
   for (let index = queue.length - 1; index >= 0; index -= 1) {
     const item = queue[index]!;
     if (item.set_id === input.setId) {
-      if (
-        item.mutation_id !== input.inFlightMutationId &&
-        (!sideConflictPossible || item.origin_id === originId)
-      )
+      if (item.mutation_id !== input.inFlightMutationId && item.origin_id === originId)
         replaceIndex = index;
       break;
     }
@@ -496,7 +482,7 @@ export function enqueueWorkoutMutation(
   const expectedVersion =
     replaceIndex >= 0
       ? queue[replaceIndex]!.expected_version
-      : sideConflictPossible && previous?.origin_id !== originId
+      : previous && previous.origin_id !== originId
         ? serverVersion
         : Math.max(serverVersion, previous ? previous.expected_version + 1 : 1);
   const mutation: ActiveWorkoutMutation = {
@@ -527,23 +513,20 @@ export function acknowledgeWorkoutMutation(
   const nextIndex = queue.findIndex((item) => item.set_id === acknowledged.set_id);
   if (
     nextIndex >= 0 &&
-    !(
-      (hasSideValues(acknowledged.values) || hasSideValues(queue[nextIndex]!.values)) &&
-      acknowledged.origin_id !== queue[nextIndex]!.origin_id
-    )
+    acknowledged.origin_id &&
+    acknowledged.origin_id === queue[nextIndex]!.origin_id
   ) {
     queue[nextIndex] = { ...queue[nextIndex]!, expected_version: serverVersion };
   }
-  const acceptedVersions =
-    acknowledged.origin_id && hasSideValues(acknowledged.values)
-      ? {
-          ...state.accepted_versions,
-          [String(acknowledged.set_id)]: {
-            origin_id: acknowledged.origin_id,
-            version: serverVersion,
-          },
-        }
-      : state.accepted_versions;
+  const acceptedVersions = acknowledged.origin_id
+    ? {
+        ...state.accepted_versions,
+        [String(acknowledged.set_id)]: {
+          origin_id: acknowledged.origin_id,
+          version: serverVersion,
+        },
+      }
+    : state.accepted_versions;
   return { ...state, queue, accepted_versions: acceptedVersions };
 }
 
@@ -574,14 +557,17 @@ export function resolveSideWorkoutConflict(
   setId: number,
   serverVersion: number,
   choice: 'local' | 'server',
+  requiresModeConfirmation = true,
 ): ActiveWorkoutQueue {
   const index = state.queue.findIndex((item) => item.set_id === setId);
   const latest = latestMutationForSet(state, setId);
   if (index < 0 || !latest) return state;
   const queue = state.queue.filter((item) => item.set_id !== setId);
   if (choice === 'local') {
-    const values =
-      latest.values.execution_mode === 'per_side' || latest.values.execution_mode === 'alternating'
+    const values = !requiresModeConfirmation
+      ? latest.values
+      : latest.values.execution_mode === 'per_side' ||
+          latest.values.execution_mode === 'alternating'
         ? { ...latest.values, confirm_mode_change: true }
         : {
             ...latest.values,

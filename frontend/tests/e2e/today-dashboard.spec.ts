@@ -21,6 +21,8 @@ type DashboardState = {
   activeProgram?: boolean;
   incompleteProfile?: boolean;
   failNutrition?: boolean;
+  nutritionConfirmed?: boolean;
+  weeklyMeasurement?: boolean;
   failProgress?: boolean;
   weeklyReviewAvailable?: boolean;
   trainerComment?: boolean;
@@ -260,6 +262,17 @@ async function mockDashboard(page: Page, state: DashboardState = {}) {
           submitted_on: today,
           timezone: 'Europe/Moscow',
           existing: state.weeklyReviewAvailable ? null : { id: 1 },
+          progress_action: state.weeklyMeasurement
+            ? {
+                kind: 'measurement',
+                status: 'available',
+                target: 'body',
+                reason: 'weight_trend_insufficient',
+                title: 'Добавить замер',
+                detail: 'Добавьте повторный замер веса.',
+                completed_at: null,
+              }
+            : undefined,
           summary: {
             training: { completed_workouts: 0, planned_workouts: 1 },
             nutrition: { logged_days: 0 },
@@ -293,6 +306,7 @@ async function mockDashboard(page: Page, state: DashboardState = {}) {
           diary_date: today,
           timezone: 'Europe/Moscow',
           meals: [],
+          status_is_explicit: state.nutritionConfirmed ?? false,
           totals: {
             energy_kcal: '1450',
             protein_g: '96',
@@ -785,6 +799,35 @@ test('secondary API failure does not erase the dashboard', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Начать тренировку' })).toBeVisible();
   await expect(page.getByText('Сводка питания временно недоступна')).toBeVisible();
   await expect(page.getByText(/последний вес 68,4 кг/)).toBeVisible();
+});
+
+test('rest day prioritizes a pending weekly measurement after nutrition confirmation', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await mockDashboard(page, { workout: 'none', nutritionConfirmed: true, weeklyMeasurement: true });
+  await openDashboard(page);
+
+  const measurement = page.getByRole('link', { name: 'Добавить замер', exact: true });
+  await expect(measurement).toBeVisible();
+  await expect(measurement).not.toHaveClass(/secondary-link/);
+  await expect(measurement).toHaveAttribute('href', '/app?section=progress&progress_view=body');
+  await expect(page.getByRole('link', { name: 'Открыть дневник питания' })).toHaveClass(
+    /secondary-link/,
+  );
+  await expect(page.getByRole('link', { name: 'Добавить питание' })).toHaveCount(0);
+});
+
+test('rest day keeps a neutral diary action when nutrition is unavailable', async ({ page }) => {
+  await mockDashboard(page, { workout: 'none', failNutrition: true });
+  await openDashboard(page);
+
+  await expect(page.getByText('Сводка питания временно недоступна')).toBeVisible();
+  const diary = page.getByRole('link', { name: 'Открыть дневник питания' });
+  await expect(diary).toBeVisible();
+  await expect(diary).not.toHaveClass(/secondary-link/);
+  await expect(diary).toHaveAttribute('href', '/app?section=nutrition');
+  await expect(page.getByRole('link', { name: 'Добавить питание' })).toHaveCount(0);
 });
 
 test('Today keeps hierarchy and has no horizontal overflow at required widths', async ({
