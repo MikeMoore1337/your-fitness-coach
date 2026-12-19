@@ -94,6 +94,17 @@ def _simple_typo_match(search_text: str, normalized_query: str) -> bool:
     )
 
 
+def _postgres_one_edit_word_pattern(query: str) -> str | None:
+    """Match one whole word with at most one edit, without fuzzying preparation phrases."""
+    if not query.isalpha() or not 4 <= len(query) <= 24:
+        return None
+    letter = "[[:alpha:]]"
+    variants = {query[:index] + query[index + 1 :] for index in range(len(query))}
+    variants.update(query[:index] + letter + query[index + 1 :] for index in range(len(query)))
+    variants.update(query[:index] + letter + query[index:] for index in range(len(query) + 1))
+    return "(^|[^[:alnum:]])(" + "|".join(sorted(variants)) + ")([^[:alnum:]]|$)"
+
+
 @dataclass(frozen=True)
 class FoodNutrition:
     weight_g: Decimal | None
@@ -859,6 +870,26 @@ def search_foods(
             match_condition,
             func.word_similarity(normalized, Food.search_text) >= 0.6,
         )
+        tokens = escaped.split()
+        if 1 < len(tokens) <= 6:
+            match_condition = or_(
+                match_condition,
+                and_(*(Food.search_text.like(f"%{token}%", escape="\\") for token in tokens)),
+            )
+        elif len(tokens) == 1:
+            typo_pattern = _postgres_one_edit_word_pattern(normalized)
+            if typo_pattern is not None:
+                # With one edit, at least one half of the query is unchanged.
+                # Filter cheaply before applying the longer whole-word pattern.
+                midpoint = len(normalized) // 2
+                possible_typo = and_(
+                    or_(
+                        Food.search_text.like(f"%{normalized[:midpoint]}%"),
+                        Food.search_text.like(f"%{normalized[midpoint:]}%"),
+                    ),
+                    Food.search_text.op("~")(typo_pattern),
+                )
+                match_condition = or_(match_condition, possible_typo)
     filtered = query.filter(match_condition)
     total = filtered.count()
     if total == 0 and not is_postgresql:
