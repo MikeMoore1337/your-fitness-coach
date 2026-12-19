@@ -7,20 +7,20 @@ FROM python:3.13-alpine@sha256:d76f585fb0d5107dd47143da5e61554fd9cae656a30f3470f
 # Pin Alpine security updates independently of the immutable base image.
 RUN set -eux; \
     cd /tmp; \
-    wget -q https://dl-cdn.alpinelinux.org/alpine/v3.24/main/x86_64/busybox-1.37.0-r34.apk; \
-    wget -q https://dl-cdn.alpinelinux.org/alpine/v3.24/main/x86_64/busybox-binsh-1.37.0-r34.apk; \
-    wget -q https://dl-cdn.alpinelinux.org/alpine/v3.24/main/x86_64/ssl_client-1.37.0-r34.apk; \
+    wget -q https://dl-cdn.alpinelinux.org/alpine/v3.24/main/x86_64/busybox-1.37.0-r35.apk; \
+    wget -q https://dl-cdn.alpinelinux.org/alpine/v3.24/main/x86_64/busybox-binsh-1.37.0-r35.apk; \
+    wget -q https://dl-cdn.alpinelinux.org/alpine/v3.24/main/x86_64/ssl_client-1.37.0-r35.apk; \
     wget -q https://dl-cdn.alpinelinux.org/alpine/v3.24/main/x86_64/libcrypto3-3.5.10-r0.apk; \
     wget -q https://dl-cdn.alpinelinux.org/alpine/v3.24/main/x86_64/libssl3-3.5.10-r0.apk; \
     wget -q https://dl-cdn.alpinelinux.org/alpine/v3.24/main/x86_64/sqlite-libs-3.54.1-r1.apk; \
-    echo '2e1cdc1b658f482e97ce8d58edea938e3673f6a2bea9055d12db7166948181ef  busybox-1.37.0-r34.apk' | sha256sum -c -; \
-    echo '75f91880569d1342c8a88fb053892e9b549eca0343dd87b9f121a40e7d8c0a88  busybox-binsh-1.37.0-r34.apk' | sha256sum -c -; \
-    echo 'c597b511431c129f2e3b942560e345da52a7bfcb800dd89082b6a9b75224e66e  ssl_client-1.37.0-r34.apk' | sha256sum -c -; \
+    echo 'a3b1ce37f7196f6996a01815b530cbabbef2240880d453302b5a6e5bc9f24dc2  busybox-1.37.0-r35.apk' | sha256sum -c -; \
+    echo 'be137b9cc3e728ce2535d1f32eaeb7700865e7595562c61a2962913e21bf7b6e  busybox-binsh-1.37.0-r35.apk' | sha256sum -c -; \
+    echo '80d68aab6e9dbab419e3c0b1db4ad09ba3bd383fcb70661508fc2f1a2625bbcf  ssl_client-1.37.0-r35.apk' | sha256sum -c -; \
     echo '4d83ddbbfb98473a7a203abcef0388a1ded210d9e08d9605cc3efb1f5904c817  libcrypto3-3.5.10-r0.apk' | sha256sum -c -; \
     echo 'f854b75592662f5cf4057386deda2af70b88cf24c688ab516c45bb08039534a4  libssl3-3.5.10-r0.apk' | sha256sum -c -; \
     echo '62a785ac27234323eff314f85dde8ab5f90b5a85874d7823e796707a77b209e5  sqlite-libs-3.54.1-r1.apk' | sha256sum -c -; \
-    apk add --no-network --no-cache ./sqlite-libs-3.54.1-r1.apk ./busybox-1.37.0-r34.apk ./busybox-binsh-1.37.0-r34.apk ./ssl_client-1.37.0-r34.apk ./libcrypto3-3.5.10-r0.apk ./libssl3-3.5.10-r0.apk; \
-    rm -f ./sqlite-libs-3.54.1-r1.apk ./busybox-1.37.0-r34.apk ./busybox-binsh-1.37.0-r34.apk ./ssl_client-1.37.0-r34.apk ./libcrypto3-3.5.10-r0.apk ./libssl3-3.5.10-r0.apk
+    apk add --no-network --no-cache ./sqlite-libs-3.54.1-r1.apk ./busybox-1.37.0-r35.apk ./busybox-binsh-1.37.0-r35.apk ./ssl_client-1.37.0-r35.apk ./libcrypto3-3.5.10-r0.apk ./libssl3-3.5.10-r0.apk; \
+    rm -f ./sqlite-libs-3.54.1-r1.apk ./busybox-1.37.0-r35.apk ./busybox-binsh-1.37.0-r35.apk ./ssl_client-1.37.0-r35.apk ./libcrypto3-3.5.10-r0.apk ./libssl3-3.5.10-r0.apk
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
