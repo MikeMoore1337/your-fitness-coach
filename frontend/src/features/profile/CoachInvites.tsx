@@ -277,14 +277,14 @@ function TrainerFeedback({ relationshipId }: { relationshipId: number }) {
   const date = (value: string) =>
     new Date(value).toLocaleString('ru-RU', { dateStyle: 'medium', timeStyle: 'short' });
   return (
-    <section aria-label="Мои задачи">
+    <section className="stack top-gap" aria-label="Мои задачи">
       <h3>Мои задачи</h3>
       {complete.error && (
         <p role="alert">Не удалось сохранить отметку. Проверьте доступ и повторите.</p>
       )}
       {!list.data.length && <p>Пока нет ответов и заданий.</p>}
       {list.data.map((item) => (
-        <article key={item.id} className="coach-review-card">
+        <article key={item.id} className="stack metric">
           <p>Ответ тренера · {date(item.created_at)}</p>
           {item.response && <p>{item.response}</p>}
           {item.task_title && (

@@ -847,7 +847,7 @@
 
 .coach-review-card__note {
   padding-inline-start: var(--v2-space-3);
-  border-inline-start: 3px solid var(--v2-lime);
+  border-inline-start: 1px solid var(--coach-line);
 }
 
 .coach-review-workspace--client .card {
@@ -948,7 +948,7 @@
   display: grid;
   gap: var(--v2-space-2);
   padding: var(--v2-space-3);
-  border-inline-start: 3px solid var(--v2-lime);
+  border-inline-start: 1px solid var(--coach-line);
   background: var(--v2-surface-secondary);
 }
 
@@ -1868,13 +1868,13 @@
     display: grid;
   }
 
-  .coach-review-card__follow-up,
   .coach-roster-analytics__metrics,
   .coach-review-workspace__groups,
   .coach-review-workspace__task-actions {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
+  .coach-review-card__follow-up,
   .coach-review-workspace__groups,
   .coach-review-workspace__task-actions {
     grid-template-columns: 1fr;
