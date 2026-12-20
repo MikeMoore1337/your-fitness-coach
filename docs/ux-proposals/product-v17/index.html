@@ -101,6 +101,9 @@
       .comparison td:first-child { font-size: 13px; }
     }
     @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+  label {min-height:44px;display:flex;align-items:center;gap:8px}
+    label.stack {gap:6px;align-items:stretch}
+    textarea,select,.stack>* {min-width:0;max-width:100%}
   </style>
 </head>
 <body>
@@ -108,16 +111,17 @@
 <select id="scene" aria-label="Экран"></select>
 <select id="mode" aria-label="Состояние"><option>Основное</option><option>Загрузка</option><option>Пусто</option><option>Ошибка</option><option>Недоступно</option><option>Доступ отозван</option></select>
 <button id="theme">Сменить тему</button></nav>
-<main class="shell stack" id="app" aria-live="polite"></main>
+<main class="shell stack" id="app"></main>
+<div id="notice" role="status" style="position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden"></div>
 <script>
 const app=document.getElementById('app')
 const pages=[
-['Центр внимания','Сегодня · 21 декабря','Анна · ждёт ответа','Вчера, 18:40 · Силовая Б|Как заменить выпады?','Ответить:1','Ещё 3 события','Ирина · анкета за неделю:3','Марк · пропущена тренировка:2','Анна · прогрессия нагрузки:4'],
+['Центр внимания','Сегодня · 21 декабря','Анна · ждёт ответа','Вчера, 18:40 · Силовая Б|Как заменить выпады?','Ответить:1','Ещё 3 события','Ирина · анкета за неделю:3','Марк · нет записи о завершении:2','Анна · прогрессия нагрузки:4'],
 ['Ответ к тренировке','Анна · Силовая Б','Как заменить выпады?','~Обсудим замену до следующей тренировки.','Отправить ответ:5','Видит Анна','К событиям:0'],
 ['Расписание клиента','Марк · 20 декабря','Силовая А','В плане на 10:00. Завершение не записано.','Открыть встречи:13','История','К событиям:0'],
 ['Анкета за неделю','Ирина · 14–20 декабря','Как прошла неделя?','«Успела на обе тренировки. Хочу обсудить темп».|~Обсудим темп на встрече в среду.','Ответить и отметить обработанной:10','Выполнено 2 из 2','Открыть отчёт:16'],
-['Прогрессия','Анна · Жим лёжа','40 кг → 42,5 кг','Две тренировки подряд выполнены все 3 подхода по 10 повторений. Предложение требует проверки тренера.','Вернуться к событиям:0','Силовая Б','Ответить к тренировке:1'],
-['Ответ отправлен','Сегодня · осталось 3','Анна получила ответ','Запрос снят с очереди.','Анкета Ирины:3','Другие события','Марк · пропуск:2','Анна · прогрессия:4'],
+['Прогрессия','Анна · Жим лёжа','40 кг → 42,5 кг','Две тренировки подряд выполнены все 3 подхода по 10 повторений. Предложение требует проверки тренера.','Сверить подходы:33','Силовая Б','Ответить к тренировке:1'],
+['Ответ отправлен','Сегодня · осталось 3','Анна получила ответ','Запрос снят с очереди.','Анкета Ирины:3','Другие события','Марк · нет записи о завершении:2','Анна · прогрессия:4'],
 ['Назначить программу','Шаблоны · Силовая','Выберите клиентов','+Ирина · новая программа|+Анна · версия 2','Проверить назначения:7','Версия 3 · с 28 декабря','4 недели · 3 занятия в неделю'],
 ['Проверка назначений','Силовая · версия 3','С 28 декабря','Ирина · первое назначение|Анна · версия 2 → 3|Завершённые тренировки останутся в истории.','Подтвердить назначения:8','Изменения шаблона','Добавлена тяга в день Б','Изменить выбор:6'],
 ['Назначено 1 из 2','Силовая · версия 3','Ирина · назначено','Анна · программа изменилась во время проверки. Сверьте новую версию.','Повторить проверку Анны:9','История','Ирина · версия 3 с 28 декабря'],
@@ -144,9 +148,14 @@ pages.push(
 ['Доступ тренера','Ирина · Алексей','Работа с тренером','Программы, результаты тренировок, анкеты, задачи и отчёты о прогрессе. Доступ можно отозвать.','Принять приглашение:28','Настройки','Отказаться:29'],
 ['Мой тренер','Ирина · связь активна','Алексей','Доступ предоставлен.','Мои задачи:11','Управление доступом','Прекратить связь:30'],
 ['Мои тренеры','Кабинет клиента','Нет активной связи','Данные тренеру недоступны.','К приглашениям:26','Мой прогресс','Открыть отчёт:16'],
-['Прекратить связь?','Ирина · Алексей','Тренер потеряет доступ','Ваша история тренировок сохранится.','Прекратить связь:29','Мой тренер','Вернуться:28'],
+['Прекратить связь?','Ирина · Алексей','Тренер потеряет доступ','Тренер больше не сможет открыть ваши тренировки, анкеты и отчёты. Прекращение доступа и удаление записей — разные действия.','Прекратить связь:29','Мой тренер','Вернуться:28'],
 ['Предпросмотр PDF','Ирина · 14–20 декабря','2 тренировки · 95 минут','15 декабря · 45 минут|18 декабря · 50 минут','Открыть в Telegram:23','Браузер','Печать или сохранение:32'],
 ['Сохранить отчёт','Ирина · 14–20 декабря','Печать в браузере','Выберите «Сохранить как PDF» в окне печати.','К отчёту:16','Формат','А4 · 1 страница'])
+pages.push(
+['Рабочие подходы','Анна · Жим лёжа','40 кг · две тренировки','14 декабря · 10, 10 и 10 повторений|20 декабря · 10, 10 и 10 повторений|Решение останется у тренера. Рабочий вес в программе не изменится.','Обсудить 42,5 кг:34','Другой вариант','Оставить 40 кг:35','Отложить решение:4'],
+['Решение тренера','Анна · Жим лёжа','Обсудить 42,5 кг','В программе осталось 40 кг. Сообщение клиенту не отправлено.','К другим событиям:36','Источник','Проверить подходы:33'],
+['Решение тренера','Анна · Жим лёжа','Оставить 40 кг','Предложение рассмотрено. Рабочий вес сохранён.','К другим событиям:36','Источник','Проверить подходы:33'],
+['Центр внимания','Сегодня · осталось 3','Анна · ждёт ответа','Вчера, 18:40 · Силовая Б|Как заменить выпады?','Ответить:1','Ещё 2 события','Ирина · анкета за неделю:3','Марк · нет записи о завершении:2'])
 const $=id=>document.getElementById(id),scene=$('scene'),mode=$('mode')
 pages.forEach(([title],i)=>scene.add(new Option(title,i)))
 let names=['Ирина','Анна'],author=true,period=0,place='Онлайн'
@@ -166,16 +175,18 @@ if(i===14)context='Марк · '+place
 if(i===19||i===20)aside=place
 if((i===17||i===31)&&author)lines+='|Тренер · Алексей'
 if(i===16&&period&&!m)m=2
-const field=s=>s[0]==='+'?'<label><input type="checkbox" '+((i===16?author:names.includes(s.slice(1).split(' ')[0]))?'checked':'')+' style="width:22px;height:22px;vertical-align:middle"> '+s.slice(1)+'</label>':s[0]==='~'?'<textarea aria-label="Текст" style="font:inherit;padding:12px;border-radius:12px;width:100%" rows="3">'+s.slice(1)+'</textarea>':s[0]==='?'?'<select aria-label="Выбор">'+s.slice(1).split(',').map(x=>'<option>'+x+'</option>').join('')+'</select>':'<p>'+s+'</p>'
-$('app').innerHTML='<div class="brand"><img src="../../../frontend/public/assets/brand/yfc-mark-light.svg" alt="">YOUR FITNESS COACH</div><h1>'+(m===5?'Доступ закрыт':title)+'</h1>'+(m?'<section class="panel stack"><h2>'+['','Загружаем данные…',i===16?'За эту неделю нет тренировок':'Пока нет записей','Не удалось получить данные','Действие недоступно','Связь с тренером прекращена или согласие отозвано'][m]+'</h2>'+(m===3?link('Повторить:'+i):m===4?'<p>Сначала проверьте доступ и обязательные поля.</p><button disabled>Продолжить</button>':m===2&&i===16?link('Выбрать период:22'):'')+'</section>':'<div class="layout"><section class="panel stack"><div class="panel-heading"><p class="meta">'+context+'</p><h2>'+subject+'</h2></div>'+lines.split('|').map(field).join('')+link(cta,true)+'</section><aside class="panel stack"><h3>'+aside+'</h3>'+more.map(s=>s.startsWith('+')?field(s):link(s)).join('')+'</aside></div>')
+const caption=({1:'Ответ Анне',3:'Ответ на анкету Ирины',10:'Задание для Ирины',15:'Текст личной заметки',18:'Формат встречи',22:'Неделя отчёта'})[i]
+const field=s=>s[0]==='+'?'<label><input type="checkbox" '+((i===16?author:names.includes(s.slice(1).split(' ')[0]))?'checked':'')+' style="width:22px;height:22px;vertical-align:middle"> '+s.slice(1)+'</label>':s[0]==='~'?'<label class="stack">'+caption+'<textarea style="font:inherit;padding:12px;border-radius:12px;width:100%" rows="3">'+s.slice(1)+'</textarea></label>':s[0]==='?'?'<label class="stack">'+caption+'<select>'+s.slice(1).split(',').map(x=>'<option>'+x+'</option>').join('')+'</select></label>':'<p>'+s+'</p>'
+$('app').innerHTML='<div class="brand"><img src="../../../frontend/public/assets/brand/yfc-mark-light.svg" alt="">YOUR FITNESS COACH</div><h1>'+(m===5?'Доступ закрыт':title)+'</h1>'+(m?'<section class="panel stack"><h2>'+['','Загружаем данные…',i===16?'За эту неделю нет тренировок':'Пока нет записей','Не удалось получить данные','Действие недоступно','Связь прекращена или согласие отозвано. Данные клиента недоступны.'][m]+'</h2>'+(m===3?link('Повторить:'+i):m===4?'<p>Сначала проверьте доступ и обязательные поля.</p><button disabled>Продолжить</button>':m===2&&i===16?link('Выбрать период:22'):'')+'</section>':'<div class="layout"><section class="panel stack"><div class="panel-heading"><p class="meta">'+context+'</p><h2>'+subject+'</h2></div>'+lines.split('|').map(field).join('')+link(cta,true)+'</section><aside class="panel stack"><h3>'+aside+'</h3>'+more.map(s=>s.startsWith('+')?field(s):link(s)).join('')+'</aside></div>')
+$('notice').textContent=m?app.querySelector('h2').textContent:''
 if(!m&&i===18)app.querySelector('select').value=place
-if(!m&&i===22)app.querySelector('select').selectedIndex=period;if(!m&&i===0)$('app').querySelector('aside').insertAdjacentHTML('afterbegin','<select aria-label="Фильтр"><option>Все события</option><option>Анкеты</option><option>Пропуски</option><option>Прогрессия</option></select>')
+if(!m&&i===22)app.querySelector('select').selectedIndex=period;if(!m&&i===0)$('app').querySelector('aside').insertAdjacentHTML('afterbegin','<select aria-label="Фильтр"><option>Все остальные события</option><option>Анкеты</option><option>Нет записи</option><option>Прогрессия</option></select>')
 if(!m&&i===6)$('app').querySelector('.primary').disabled=!names.length
 }
 $('app').onchange=e=>{
-if(scene.value==='0')app.querySelector('h3').textContent=e.target.selectedIndex?'По фильтру · 1':'Ещё 3 события'
+if(scene.value==='0')$('notice').textContent=app.querySelector('h3').textContent=e.target.selectedIndex?'По фильтру · 1':'Ещё 3 события'
 if(scene.value==='0')$('app').querySelectorAll('aside button').forEach((b,j)=>b.hidden=e.target.selectedIndex>0&&e.target.selectedIndex!==j+1)
-if(scene.value==='6'){names=[...$('app').querySelectorAll(':checked')].map(x=>x.parentNode.textContent.trim().split(' ')[0]);$('app').querySelector('.primary').disabled=!names.length}
+if(scene.value==='6'){names=[...$('app').querySelectorAll(':checked')].map(x=>x.parentNode.textContent.trim().split(' ')[0]);$('notice').textContent='Выбрано клиентов: '+names.length;$('app').querySelector('.primary').disabled=!names.length}
 if(scene.value==='16')author=e.target.checked
 
 }
