@@ -143,6 +143,35 @@ def _session_evidence(session: SessionFacts, unit: LoadUnit) -> dict:
     }
 
 
+def _has_stable_submaximal_plateau(
+    sessions: list[SessionFacts], target: RepTarget, prescribed_sets: int
+) -> bool:
+    """Product heuristic v1: unchanged recorded ranges and effort for three sessions."""
+    recent = sessions[:3]
+    if len(recent) != 3 or len({item.workout_id for item in recent}) != 3:
+        return False
+    if not (recent[0].scheduled_date > recent[1].scheduled_date > recent[2].scheduled_date):
+        return False
+    if (recent[0].scheduled_date - recent[2].scheduled_date).days < 14:
+        return False
+    first = recent[0]
+    return all(
+        item.complete
+        and item.load is not None
+        and item.load == first.load
+        and item.working_set_count == prescribed_sets
+        and item.reps_min is not None
+        and target.minimum <= item.reps_min < target.maximum
+        and item.reps_min == first.reps_min
+        and item.reps_max == first.reps_max
+        and len(item.rir_values) == prescribed_sets
+        and sorted(item.rir_values) == sorted(first.rir_values)
+        and not item.reached_failure
+        and set(item.rir_values).issubset({"0", "1", "2", "3", "4+"})
+        for item in recent
+    )
+
+
 def evaluate_progression(
     *,
     prescribed_sets: int,
@@ -240,6 +269,18 @@ def evaluate_progression(
         )
     elif outcome == "hold":
         detail = "Последние результаты ещё не подтверждают устойчивое изменение нагрузки."
+        if (
+            target is not None
+            and not context_changed
+            and _has_stable_submaximal_plateau(sessions, target, prescribed_sets)
+        ):
+            reason_keys.append("stable_submaximal_plateau_v1")
+            detail = (
+                "В трёх сопоставимых тренировках за две недели или дольше вес, диапазон "
+                "повторений и записанный запас повторов не изменились. Стоит проверить объём "
+                "и план нагрузки. Это наблюдение по тренировочным записям; данных для оценки "
+                "восстановления недостаточно."
+            )
     else:
         detail = "Нужны полные сопоставимые рабочие подходы в текущем контексте программы."
 

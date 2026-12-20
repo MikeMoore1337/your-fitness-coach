@@ -330,6 +330,62 @@ def test_reduction_is_a_two_session_rule_not_a_diagnosis() -> None:
     assert "перетренированности" in result["detail"]
 
 
+def test_stable_submaximal_plateau_is_a_review_signal_only() -> None:
+    sessions = [_facts(day=day, reps=(8, 9), rir=("1", "2")) for day in (20, 13, 6)]
+    result = evaluate_progression(
+        prescribed_sets=2, prescribed_reps="8-10", sessions=sessions, configured_increment=2.5
+    )
+    assert result["outcome"] == "hold"
+    assert result["suggested_weight"] is None
+    assert result["suggested_increment"] is None
+    assert "stable_submaximal_plateau_v1" in result["evidence"]["reason_keys"]
+    assert "данных для оценки восстановления недостаточно" in result["detail"]
+
+
+@pytest.mark.parametrize(
+    "variation",
+    [
+        "short",
+        "short_interval",
+        "duplicate_workout",
+        "same_date",
+        "missing_rir",
+        "changed_reps",
+        "changed_rir",
+        "changed_load",
+        "incomplete",
+        "context",
+    ],
+)
+def test_ambiguous_plateau_is_not_reported(variation: str) -> None:
+    sessions = [_facts(day=day, reps=(8, 9), rir=("1", "2")) for day in (20, 13, 6)]
+    if variation == "short":
+        sessions = sessions[:2]
+    elif variation == "short_interval":
+        sessions[2] = replace(sessions[2], scheduled_date=date(2026, 8, 7))
+    elif variation == "duplicate_workout":
+        sessions[1] = replace(sessions[1], workout_id=sessions[0].workout_id)
+    elif variation == "same_date":
+        sessions[1] = replace(sessions[1], scheduled_date=sessions[0].scheduled_date)
+    elif variation == "missing_rir":
+        sessions[1] = replace(sessions[1], rir_values=())
+    elif variation == "changed_reps":
+        sessions[1] = replace(sessions[1], reps_max=10)
+    elif variation == "changed_rir":
+        sessions[1] = replace(sessions[1], rir_values=("2", "2"))
+    elif variation == "changed_load":
+        sessions[1] = replace(sessions[1], load=45)
+    elif variation == "incomplete":
+        sessions[1] = replace(sessions[1], complete=False)
+    result = evaluate_progression(
+        prescribed_sets=2,
+        prescribed_reps="8-10",
+        sessions=sessions,
+        context_changed=variation == "context",
+    )
+    assert "stable_submaximal_plateau_v1" not in result["evidence"]["reason_keys"]
+
+
 def test_failure_or_zero_rir_never_strengthens_progression() -> None:
     result = evaluate_progression(
         prescribed_sets=2,
@@ -412,6 +468,25 @@ def test_today_api_uses_only_completed_working_sets_with_optional_rir(client) ->
     assert guidance["evidence"]["target_reps_min"] == 8
     assert guidance["evidence"]["target_reps_max"] == 10
     assert guidance["evidence"]["rir_recorded_set_count"] == 4
+
+
+def test_today_api_explains_stable_plateau_without_changing_training(client) -> None:
+    headers = _auth(client, 63_099)
+    workout = _assigned_workout(client, headers)
+    _add_history(
+        workout["id"],
+        [[(8, 40, "1", "working", False), (9, 40, "2", "working", False)] for _ in range(3)],
+    )
+
+    first = client.get("/api/v1/workouts/today", headers=headers)
+    second = client.get("/api/v1/workouts/today", headers=headers)
+    assert first.status_code == second.status_code == 200
+    guidance = first.json()["exercises"][0]["progression_guidance"]
+    assert guidance == second.json()["exercises"][0]["progression_guidance"]
+    assert guidance["outcome"] == "hold"
+    assert "stable_submaximal_plateau_v1" in guidance["evidence"]["reason_keys"]
+    assert guidance["proposal"]["target_set_updates"] == []
+    assert guidance["proposal"]["requires_confirmation"] is True
 
 
 def test_today_api_does_not_cross_a_training_block_boundary(client) -> None:
