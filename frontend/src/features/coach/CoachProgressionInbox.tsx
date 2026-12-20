@@ -4,6 +4,7 @@ import { api, ApiError } from '../../shared/api/client';
 import type { ApiSchemas, CoachAssignedProgram } from '../../shared/api/types';
 import {
   Button,
+  DisclosureIcon,
   EmptyState,
   ErrorState,
   Field,
@@ -141,7 +142,10 @@ function ProgramSignals({ programId }: { programId: number }) {
                 {g.message} {g.detail}
               </p>
               <details>
-                <summary>Сверить подходы</summary>
+                <summary className="yfc-disclosure-summary">
+                  Сверить подходы
+                  <DisclosureIcon />
+                </summary>
                 {g.evidence.sessions.map((s) => (
                   <p key={s.workout_id}>
                     {s.scheduled_date} · рабочих подходов {s.working_set_count}
