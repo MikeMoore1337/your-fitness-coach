@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { api } from '../../shared/api/client';
+import { api, ApiError } from '../../shared/api/client';
 import type {
   EnergyCalibration,
   ProgressWeeklyAction,
@@ -268,7 +268,18 @@ export function WeeklyCheckInCard({
       if (calibration.status === 'accepted') await invalidateNutritionSummaries(queryClient);
       finishReview(calibration);
     },
-    onError: (reason) => toast((reason as Error).message, 'error'),
+    onError: (reason, { id }) => {
+      if (reason instanceof ApiError && reason.status === 409) {
+        setDraft((value) => ({
+          ...value,
+          calibration:
+            value.calibration?.id === id
+              ? { ...value.calibration, status: 'superseded' }
+              : value.calibration,
+        }));
+      }
+      toast((reason as Error).message, 'error');
+    },
   });
   const markIncomplete = useMutation({
     mutationFn: async (dates: string[]) => {
@@ -772,6 +783,24 @@ export function WeeklyCheckInCard({
                       </button>
                     </div>
                   </div>
+                ) : calibration?.status === 'superseded' ? (
+                  <div className="weekly-review__notice" role="status">
+                    <strong>Предложение устарело</strong>
+                    <p>Данные изменились. Обновите расчёт, чтобы проверить актуальную цель.</p>
+                    <div className="button-row">
+                      <button type="button" disabled={isBusy} onClick={() => preview.mutate()}>
+                        Обновить расчёт
+                      </button>
+                      <button
+                        type="button"
+                        className="secondary"
+                        disabled={isBusy}
+                        onClick={() => finishReview(null)}
+                      >
+                        Завершить без изменения
+                      </button>
+                    </div>
+                  </div>
                 ) : calibration ? (
                   <div className="weekly-review__calibration" aria-live="polite">
                     <div className="weekly-review__calibration-heading">
@@ -808,6 +837,15 @@ export function WeeklyCheckInCard({
                         <div>
                           <span>Предложение</span>
                           <strong>{calibration.proposed_target_calories} ккал</strong>
+                          {calibration.current_target_calories != null && (
+                            <small>
+                              {new Intl.NumberFormat('ru-RU', { signDisplay: 'exceptZero' }).format(
+                                calibration.proposed_target_calories -
+                                  calibration.current_target_calories,
+                              )}{' '}
+                              ккал в день
+                            </small>
+                          )}
                           {macroLine(calibration, true) && (
                             <small>{macroLine(calibration, true)}</small>
                           )}
