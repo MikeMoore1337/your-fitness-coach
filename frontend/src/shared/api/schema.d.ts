@@ -29521,7 +29521,9 @@ export interface operations {
     assign_template_to_coach_client_api_v1_coach_clients__client_id__templates__template_id__assign_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
             path: {
                 client_id: number;
                 template_id: number;

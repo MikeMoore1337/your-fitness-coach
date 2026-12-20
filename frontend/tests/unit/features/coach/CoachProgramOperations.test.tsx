@@ -43,6 +43,7 @@ afterEach(() => {
 
 describe('CoachProgramOperations', () => {
   it('reviews shared template assignment and reports each client result', async () => {
+    const keys: Array<string | null> = [];
     const assignmentRequests: Array<{ url: string; body: Record<string, unknown> }> = [];
     vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
       const url = String(input);
@@ -50,12 +51,14 @@ describe('CoachProgramOperations', () => {
         return new Response(JSON.stringify([template]), { status: 200 });
       }
       if (url.includes('/api/v1/coach/clients/72/templates/15/assign')) {
+        keys.push(new Headers(init?.headers).get('Idempotency-Key'));
         assignmentRequests.push({ url, body: JSON.parse(String(init?.body)) });
         return new Response(JSON.stringify({ detail: 'У клиента уже есть активная программа' }), {
           status: 409,
         });
       }
       if (url.includes('/api/v1/coach/clients/71/templates/15/assign')) {
+        keys.push(new Headers(init?.headers).get('Idempotency-Key'));
         assignmentRequests.push({ url, body: JSON.parse(String(init?.body)) });
         return new Response(
           JSON.stringify({
@@ -92,6 +95,13 @@ describe('CoachProgramOperations', () => {
     ]);
     expect(screen.getByRole('checkbox', { name: /Иван/ })).toBeChecked();
     expect(screen.getByRole('checkbox', { name: /Анна/ })).not.toBeChecked();
+    expect(keys.every(Boolean)).toBe(true);
+    expect(new Set(keys).size).toBe(2);
+    fireEvent.click(screen.getByRole('button', { name: 'Назначить выбранным · 1' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Назначить 1' }));
+    await waitFor(() => expect(assignmentRequests).toHaveLength(3));
+    expect(assignmentRequests[2]?.url).toContain('/clients/72/');
+    expect(keys[2]).toBe(keys[assignmentRequests.findIndex((r) => r.url.includes('/clients/72/'))]);
   });
 
   it('clones the selected template through the provenance-preserving endpoint', async () => {
