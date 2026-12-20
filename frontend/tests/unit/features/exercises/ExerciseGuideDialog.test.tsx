@@ -353,11 +353,13 @@ describe('ExerciseGuideDialog', () => {
       'href',
       'https://example.com/license',
     );
-    expect(screen.getByText('Лучший авторитетный вес')).toBeVisible();
+    expect(screen.getByText('Лучший записанный вес')).toBeVisible();
+    expect(screen.getByText(/1–10 повторениями и внешним весом/)).toBeVisible();
+    expect(screen.getByText(/Расчёт по выполненному подходу: 80 кг × 8 повт./)).toBeVisible();
     expect(screen.getByText('80 кг')).toBeVisible();
     expect(screen.getByText('Оценка по формуле Бжицки')).toBeVisible();
     expect(screen.getByText('6–10 повторений')).toBeVisible();
-    expect(screen.getByText(/Предложено: 82\.5 кг/)).toBeVisible();
+    expect(screen.getByText(/Предложено: 82,5 кг/)).toBeVisible();
     expect(screen.getByRole('link', { name: 'Открыть тренировку' })).toHaveAttribute(
       'href',
       '/app?section=progress&workout_id=44',

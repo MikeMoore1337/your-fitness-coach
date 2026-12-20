@@ -908,6 +908,29 @@ class TrainingBlockMutationResponse(BaseModel):
     current_revision_number: int
 
 
+class TrainingBlockAnalyticsSummary(BaseModel):
+    block_id: int
+    title: str
+    start_date: date
+    end_date: date
+    completed_workout_count: int
+    working_session_count: int
+    unverified_workout_count: int
+    working_set_count: int
+    volume_recorded_set_count: int
+    external_load_volume_kg: float | None
+
+
+class TrainingBlockComparisonResponse(BaseModel):
+    baseline: TrainingBlockAnalyticsSummary
+    comparison: TrainingBlockAnalyticsSummary
+    comparable: bool
+    volume_comparable: bool
+    reason_keys: list[str]
+    working_set_count_change: int | None
+    external_load_volume_kg_change: float | None
+
+
 class CoachProgramExerciseCreate(BaseModel):
     expected_revision_number: int = Field(ge=0)
     effective_scope: Literal["next_workout", "current_block", "future_program"]

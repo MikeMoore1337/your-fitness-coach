@@ -20,7 +20,9 @@ const reasonLabels: Record<string, string> = {
 };
 
 function formatLoad(value: number | null, unit = 'кг'): string {
-  return value == null ? 'Нет данных' : `${value} ${unit}`;
+  return value == null
+    ? 'Нет данных'
+    : `${value.toLocaleString('ru-RU', { maximumFractionDigits: 6, useGrouping: false })} ${unit}`;
 }
 
 function workoutLink(workoutId: number): string {
@@ -80,7 +82,7 @@ export function ExerciseProgressPanel({
             <>
               <div className="exercise-progress__metrics" aria-label="Ключевые показатели">
                 <div className="metric">
-                  <span>Лучший авторитетный вес</span>
+                  <span>Лучший записанный вес</span>
                   <strong>
                     {formatLoad(data.best_authoritative_load?.value_kg ?? null, unit)}
                   </strong>
@@ -107,6 +109,26 @@ export function ExerciseProgressPanel({
                   )}
                 </div>
               </div>
+
+              {data.metric_type === 'strength' && (
+                <section aria-label="Как рассчитан оценочный 1ПМ">
+                  <p className="muted">
+                    Оценка по формуле Бжицки для подходов с 1–10 повторениями и внешним весом от 0,5
+                    до 500 кг. Результат округляется до 0,5 кг. Масса тела и помощь оборудования не
+                    учитываются.
+                  </p>
+                  {data.estimated_1rm && (
+                    <p className="muted">
+                      Расчёт по выполненному подходу: {formatLoad(data.estimated_1rm.load_kg, unit)}{' '}
+                      × {data.estimated_1rm.reps} повт. ·{' '}
+                      <AppLink to={workoutLink(data.estimated_1rm.workout.workout_id)}>
+                        {data.estimated_1rm.workout.performed_on}
+                      </AppLink>
+                      . Оценка зависит от упражнения и усилия.
+                    </p>
+                  )}
+                </section>
+              )}
 
               <section aria-labelledby="exercise-progress-windows">
                 <h3 id="exercise-progress-windows">Контекст 7 / 30 / 90 дней</h3>
