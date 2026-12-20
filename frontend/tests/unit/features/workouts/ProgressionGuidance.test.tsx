@@ -75,6 +75,44 @@ function proposal(
 }
 
 describe('ProgressionGuidance', () => {
+  it('показывает параметры разгрузки из правила и открывает настройки без записи веса', () => {
+    const openSettings = vi.fn();
+    const apply = vi.fn();
+    const dismiss = vi.fn();
+    render(
+      <ProgressionGuidance
+        exerciseKey={104}
+        guidance={guidance({
+          outcome: 'hold',
+          suggested_weight: null,
+          ruleset_version: 'progression-guidance-v3',
+          proposal: proposal(
+            'double_progression',
+            {},
+            {
+              proposed_action: 'deload',
+              deload_volume_percent: 60,
+              deload_intensity_percent: 80,
+              reason_codes: ['stable_submaximal_plateau_v1', 'configured_plateau_deload_review_v1'],
+            },
+          ),
+        })}
+        onApply={apply}
+        onDismiss={dismiss}
+        onReviewDeload={openSettings}
+      />,
+    );
+    expect(screen.getByText('Проверьте параметры облегчённого блока')).toBeVisible();
+    expect(screen.getByText('60%', { exact: true })).toBeVisible();
+    expect(screen.getByText('80%', { exact: true })).toBeVisible();
+    expect(screen.getByText(/устойчивое плато в сопоставимых тренировках/)).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: 'Открыть настройки блока' }));
+    expect(openSettings).toHaveBeenCalledOnce();
+    expect(apply).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Оставить план' }));
+    expect(dismiss).toHaveBeenCalledOnce();
+  });
+
   it('показывает рекомендации каждой стороны отдельно без общего повышения', () => {
     const left = guidance({ suggested_weight: 20.5, message: 'Можно рассмотреть увеличение' });
     const right = guidance({

@@ -347,6 +347,21 @@ export function AssignedProgramDetails({
     lifecycle.data?.status === 'scheduled' || lifecycle.data?.status === 'active';
   const canRestartProgram = Boolean(lifecycle.data);
 
+  const openDeloadSettings = () => {
+    const plannedDeload = blocks.data?.find(
+      (block) =>
+        block.id === lifecycle.data?.next_deload?.id &&
+        (block.status === 'planned' || block.status === 'active'),
+    );
+    setHistoryOpen(true);
+    setEditingBlock(plannedDeload ?? null);
+    requestAnimationFrame(() => {
+      const heading = document.getElementById(`blocks-${programId}`);
+      heading?.scrollIntoView?.({ block: 'center' });
+      heading?.focus({ preventScroll: true });
+    });
+  };
+
   const invalidateProgramContext = async () =>
     Promise.all([
       queryClient.invalidateQueries({ queryKey: ['assigned-program', programId] }),
@@ -931,6 +946,7 @@ export function AssignedProgramDetails({
                     applied={alreadyApplied}
                     exerciseKey={item.exercise_id}
                     guidance={item.guidance}
+                    onReviewDeload={canManageProgram ? openDeloadSettings : undefined}
                     onApply={
                       proposal.eligibility_status === 'eligible'
                         ? () =>
@@ -1031,7 +1047,9 @@ export function AssignedProgramDetails({
           <section className="program-history__region" aria-labelledby={`blocks-${programId}`}>
             <div className="program-history__heading">
               <div>
-                <h4 id={`blocks-${programId}`}>Тренировочные блоки</h4>
+                <h4 id={`blocks-${programId}`} tabIndex={-1}>
+                  Тренировочные блоки
+                </h4>
                 <p>Текущий, будущие и архивные этапы в хронологическом порядке.</p>
               </div>
               {canManageProgram && (
