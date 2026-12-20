@@ -152,6 +152,7 @@ def test_review_workspace_composes_bounded_facts_and_trainer_private_notes(clien
         coach = _user(db, 985_201)
         managed = _user(db, 985_210)
         db.add(CoachClient(coach_user_id=coach.id, client_user_id=managed.id))
+        db.flush()  # Accept the relationship before creating any trainer-owned records.
         current_week = today_msk() - timedelta(days=7)
         previous_week = current_week - timedelta(days=7)
         db.add_all(

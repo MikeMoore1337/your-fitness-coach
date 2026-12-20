@@ -26,6 +26,7 @@ from fitminiapp_api.schemas.coach_review_workspace import (
     CoachReviewTrainingFacts,
     CoachReviewWorkspaceResponse,
 )
+from fitminiapp_api.services.coach_crm import current_relationship
 
 _PRIVATE_NOTE_LOOKBACK = timedelta(days=180)
 
@@ -323,6 +324,7 @@ def _private_notes(
             CoachBusinessSession.coach_user_id == coach.id,
             CoachBusinessSession.client_user_id.in_(client_ids),
             CoachBusinessSession.status != "cancelled",
+            current_relationship(CoachBusinessSession),
             CoachBusinessSession.private_note.is_not(None),
             CoachBusinessSession.starts_at_utc >= now_msk_naive() - _PRIVATE_NOTE_LOOKBACK,
         )
@@ -365,6 +367,7 @@ def _actions(
         db.query(CoachTask)
         .filter(
             CoachTask.coach_user_id == coach.id,
+            current_relationship(CoachTask),
             CoachTask.client_user_id.in_(client_ids),
             CoachTask.kind.in_(("update_program", "schedule_follow_up")),
         )
