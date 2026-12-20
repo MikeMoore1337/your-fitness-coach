@@ -9,6 +9,7 @@ from decimal import Decimal, InvalidOperation
 from typing import Literal
 
 from sqlalchemy import or_, true
+from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session, joinedload, selectinload
 
 from fitminiapp_api.core.timezone import today_for_user
@@ -21,7 +22,7 @@ from fitminiapp_api.models.program import (
     UserWorkoutExercise,
     UserWorkoutSet,
 )
-from fitminiapp_api.models.user import User
+from fitminiapp_api.models.user import CoachClient, User
 from fitminiapp_api.schemas.program import PrescriptionRepTarget, ProgramCoachingRule
 from fitminiapp_api.services.audit import record_audit_event
 from fitminiapp_api.services.prescription_semantics import parse_prescription_plan
@@ -334,7 +335,7 @@ def _progression_decision_fingerprint(
     program_id: int,
     workout_id: int,
     exercise_id: int,
-    decision: Literal["confirm", "reject", "adjust"],
+    decision: Literal["confirm", "reject", "adjust", "discuss"],
     expected_revision_number: int,
     expected_set_versions: dict[int, int],
     adjusted_weight: float | None,
@@ -1984,12 +1985,16 @@ def list_assigned_program_progression_proposals(
         for item in guidance.values()
         if item.get("proposal") is not None
     ]
-    rejected_ids = (
+    dismissed_ids = (
         {
             resource_id
             for (resource_id,) in db.query(AuditEvent.resource_id)
             .filter(
-                AuditEvent.action == "progression_proposal.reject",
+                or_(
+                    AuditEvent.action == "progression_proposal.reject",
+                    (AuditEvent.action == "progression_proposal.discuss")
+                    & (AuditEvent.actor_user_id == actor.id),
+                ),
                 AuditEvent.resource_type == "progression_proposal",
                 AuditEvent.resource_id.in_(proposal_ids),
             )
@@ -2015,7 +2020,7 @@ def list_assigned_program_progression_proposals(
         for (details,) in accepted_details
         if isinstance(details, dict) and details.get("proposal_id") in proposal_ids
     }
-    resolved_ids = rejected_ids | accepted_ids
+    resolved_ids = dismissed_ids | accepted_ids
     return {
         "target_program_id": program.id,
         "target_revision_number": program.current_revision_number,
@@ -2042,7 +2047,7 @@ def review_assigned_program_progression_proposal(
     program_id: int,
     proposal_id: str,
     *,
-    decision: Literal["confirm", "reject", "adjust"],
+    decision: Literal["confirm", "reject", "adjust", "discuss"],
     workout_id: int,
     exercise_id: int,
     expected_revision_number: int,
@@ -2050,6 +2055,21 @@ def review_assigned_program_progression_proposal(
     adjusted_weight: float | None = None,
 ) -> dict[str, object]:
     program, role = get_program_for_actor(db, actor, program_id, lock=True)
+    if role == "trainer":
+        # Recheck under lock before replaying or recording any trainer decision.
+        try:
+            active = (
+                db.query(CoachClient.id)
+                .filter_by(coach_user_id=actor.id, client_user_id=program.user_id, status="active")
+                .with_for_update(nowait=True)
+                .first()
+            )
+        except OperationalError as exc:
+            if getattr(exc.orig, "sqlstate", None) == "55P03":
+                raise ProgramError("Program revision conflict") from exc
+            raise
+        if active is None:
+            raise ProgramError("Assigned program not found")
     workout = (
         db.query(UserWorkout)
         .options(
@@ -2098,7 +2118,11 @@ def review_assigned_program_progression_proposal(
     rejected_event = (
         db.query(AuditEvent)
         .filter(
-            AuditEvent.action == "progression_proposal.reject",
+            or_(
+                AuditEvent.action == "progression_proposal.reject",
+                (AuditEvent.action == "progression_proposal.discuss")
+                & (AuditEvent.actor_user_id == actor.id),
+            ),
             AuditEvent.resource_type == "progression_proposal",
             AuditEvent.resource_id == proposal_id,
             AuditEvent.target_user_id == program.user_id,
@@ -2106,6 +2130,12 @@ def review_assigned_program_progression_proposal(
         .order_by(AuditEvent.id.desc())
         .first()
     )
+    if (
+        rejected_event is not None
+        and rejected_event.action == "progression_proposal.discuss"
+        and decision != "discuss"
+    ):
+        rejected_event = None
     if rejected_event is not None and rejected_event.details.get("exercise_id") == exercise_id:
         prior_events.append(rejected_event)
     prior_event = max(prior_events, key=lambda event: event.id, default=None)
@@ -2136,7 +2166,14 @@ def review_assigned_program_progression_proposal(
     if proposal is None or proposal["proposal_id"] != proposal_id:
         raise ProgramError("Progression proposal is stale")
 
-    if decision == "reject":
+    if decision == "discuss" and (
+        role != "trainer"
+        or proposal["eligibility_status"] != "eligible"
+        or proposal["proposed_action"] != "set_load"
+    ):
+        raise ProgramError("Progression proposal is not available for discussion")
+
+    if decision in {"reject", "discuss"}:
         result = {
             "proposal_id": proposal_id,
             "decision": decision,
@@ -2147,7 +2184,7 @@ def review_assigned_program_progression_proposal(
             db,
             actor_user_id=actor.id,
             target_user_id=program.user_id,
-            action="progression_proposal.reject",
+            action=f"progression_proposal.{decision}",
             resource_type="progression_proposal",
             resource_id=proposal_id,
             details={

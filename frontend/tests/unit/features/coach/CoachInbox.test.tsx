@@ -1,8 +1,11 @@
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CoachInbox } from '../../../../src/features/coach/CoachInbox';
-import type { CoachInbox as CoachInboxResponse } from '../../../../src/shared/api/types';
+import type {
+  CoachAssignedProgram,
+  CoachInbox as CoachInboxResponse,
+} from '../../../../src/shared/api/types';
 import { NavigationProvider } from '../../../../src/shared/navigation/router';
 import {
   PRODUCTION_CAPABILITIES,
@@ -70,5 +73,68 @@ describe('CoachInbox', () => {
     expect(await screen.findByText('Проверить следующий шаг')).toBeVisible();
     expect(screen.getByText('Задачи')).toBeVisible();
     expect(screen.queryByText('Секретная заметка')).not.toBeInTheDocument();
+  });
+});
+
+it('filters the live inbox and resolves discussion without applying the proposed load', async () => {
+  setApiRuntime({ kind: 'production', capabilities: PRODUCTION_CAPABILITIES });
+  const proposal = {
+    proposal_id: 'a'.repeat(64),
+    eligibility_status: 'eligible',
+    proposed_action: 'set_load',
+    proposed_weight: 42.5,
+    target_set_updates: [{ set_id: 8, set_version: 3 }],
+    target_workout_id: 7,
+    target_revision_number: 2,
+  };
+  const exercise = {
+    exercise_id: 9,
+    exercise_title: 'Жим лёжа',
+    guidance: { load_unit: 'kg', proposal, evidence: { sessions: [] } },
+  };
+  const fetchMock = vi.spyOn(globalThis, 'fetch');
+  for (const data of [
+    response,
+    { exercises: [exercise] },
+    { decision: 'discuss', applied_set_ids: [] },
+    { exercises: [] },
+  ]) {
+    fetchMock.mockResolvedValueOnce(new Response(JSON.stringify(data), { status: 200 }));
+  }
+  render(
+    <QueryClientProvider
+      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+    >
+      <NavigationProvider>
+        <CoachInbox
+          programs={[
+            {
+              id: 5,
+              is_active: true,
+              status: 'active',
+              client_id: 7,
+              title: 'Силовая',
+            } as CoachAssignedProgram,
+          ]}
+        />
+      </NavigationProvider>
+    </QueryClientProvider>,
+  );
+  await screen.findByText('Проверить следующий шаг');
+  const filter = screen.getByLabelText('События клиентов');
+  fireEvent.change(filter, { target: { value: 'reviews' } });
+  expect(screen.getByText('В этом фильтре пусто')).toBeVisible();
+  expect(fetchMock).toHaveBeenCalledTimes(1);
+  fireEvent.change(filter, { target: { value: 'progression' } });
+  fireEvent.click(await screen.findByText('Сверить подходы'));
+  fireEvent.click(screen.getByRole('button', { name: /Обсудить 42,5/ }));
+  expect(await screen.findByText(/Отмечено для обсуждения/)).toBeVisible();
+  expect(screen.queryByText('Сверить подходы')).toBeNull();
+  expect(JSON.parse(String(fetchMock.mock.calls[2]?.[1]?.body))).toEqual({
+    decision: 'discuss',
+    exercise_id: 9,
+    workout_id: 7,
+    expected_revision_number: 2,
+    expected_set_versions: { 8: 3 },
   });
 });

@@ -644,6 +644,28 @@
   border-top: 1px solid var(--coach-line);
 }
 
+@media (min-width: 960px) {
+  .coach-inbox__list:has(> li:nth-child(2)) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: var(--v2-space-4);
+  }
+
+  .coach-inbox__list:has(> li:nth-child(2)) > li {
+    grid-column: 2;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .coach-inbox__list:has(> li:nth-child(2)) > li:first-child {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+    align-self: start;
+    padding: var(--v2-space-4);
+    border: 1px solid var(--coach-line);
+    border-radius: var(--v2-region-radius);
+    background: var(--v2-surface-secondary);
+  }
+}
+
 .coach-inbox__copy {
   display: grid;
   min-width: 0;
