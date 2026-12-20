@@ -110,10 +110,11 @@
 <button id="theme">Сменить тему</button></nav>
 <main class="shell stack" id="app" aria-live="polite"></main>
 <script>
+const app=document.getElementById('app')
 const pages=[
 ['Центр внимания','Сегодня · 21 декабря','Анна · ждёт ответа','Вчера, 18:40 · Силовая Б|Как заменить выпады?','Ответить:1','Ещё 3 события','Ирина · анкета за неделю:3','Марк · пропущена тренировка:2','Анна · прогрессия нагрузки:4'],
-['Ответ к тренировке','Анна · Силовая Б','Как заменить выпады?','~Обсудим замену до следующей тренировки.','Отправить ответ:5','Видит Анна','К тренировке:2'],
-['Расписание клиента','Марк · 20 декабря','Силовая А','В плане на 10:00. Завершение не записано.','Согласовать перенос:13','История','К событиям:0'],
+['Ответ к тренировке','Анна · Силовая Б','Как заменить выпады?','~Обсудим замену до следующей тренировки.','Отправить ответ:5','Видит Анна','К событиям:0'],
+['Расписание клиента','Марк · 20 декабря','Силовая А','В плане на 10:00. Завершение не записано.','Открыть встречи:13','История','К событиям:0'],
 ['Анкета за неделю','Ирина · 14–20 декабря','Как прошла неделя?','«Успела на обе тренировки. Хочу обсудить темп».|~Обсудим темп на встрече в среду.','Ответить и отметить обработанной:10','Выполнено 2 из 2','Открыть отчёт:16'],
 ['Прогрессия','Анна · Жим лёжа','40 кг → 42,5 кг','Две тренировки подряд выполнены все 3 подхода по 10 повторений. Предложение требует проверки тренера.','Вернуться к событиям:0','Силовая Б','Ответить к тренировке:1'],
 ['Ответ отправлен','Сегодня · осталось 3','Анна получила ответ','Запрос снят с очереди.','Анкета Ирины:3','Другие события','Марк · пропуск:2','Анна · прогрессия:4'],
@@ -128,13 +129,13 @@ const pages=[
 ['Перенос встречи','Марк · онлайн','23 декабря → 24 декабря','18:00 · Москва|20:00 · Екатеринбург|Марк увидит новое время.','Подтвердить перенос:20','Текущее время','23 декабря · 18:00 МСК','Оставить как есть:13'],
 ['Заметки тренера','Марк · только для меня','Личная заметка','~Подготовить варианты разминки.|Клиент не увидит запись в календаре и отчёте.','Сохранить:21','Встреча','Вернуться без сохранения:13'],
 ['Отчёт о прогрессе','Ирина · 14–20 декабря','2 из 2 тренировок','15 декабря · Силовая А · 45 мин|18 декабря · Силовая Б · 50 мин|Всего 95 минут','Предпросмотр PDF:17','Параметры отчёта','14–20 декабря:22','+Указать тренера · Алексей'],
-['Отчёт за неделю','Ирина · 14–20 декабря','95 минут · 2 тренировки','15 декабря     Силовая А     45 мин|18 декабря     Силовая Б     50 мин','Скачать PDF:23','Страница 1 из 1','Печать в браузере:32','Изменить параметры:16'],
+['Отчёт за неделю','Ирина · 14–20 декабря','95 минут · 2 тренировки','15 декабря     Силовая А     45 мин|18 декабря     Силовая Б     50 мин','Способы сохранения:31','Страница 1 из 1','Печать в браузере:32','Изменить параметры:16'],
 ['Новая встреча','Марк · 23 декабря','18:00–19:00 МСК','?Онлайн,В зале|20:00–21:00 · Екатеринбург','Создать встречу:13','Доступность','Пересечений нет'],
 ['Отменить встречу?','Марк · 23 декабря','18:00–19:00 МСК','Марк увидит отмену в календаре.','Да, отменить:24','Онлайн','Сохранить встречу:13'],
 ['Встреча перенесена','Марк · 24 декабря','18:00 МСК','20:00 · Екатеринбург','К событиям:0','Онлайн','Запланирована'],
 ['Заметка сохранена','Марк · только для меня','Подготовить варианты разминки','21 декабря · 10:30','Редактировать:15','Календарь','К встрече:13'],
 ['Период отчёта','Ирина','Декабрь','?14–20 декабря,7–13 декабря','Применить:16','Недели','Понедельник — воскресенье'],
-['Файл подготовлен','Ирина · PDF','Отчёт за неделю','В браузере проверьте загрузки. В Telegram выберите место сохранения.','Вернуться к отчёту:16','Формат','PDF · 1 страница'],
+['Файл подготовлен','Ирина · PDF','Отчёт за неделю','В Telegram выберите место сохранения.','Вернуться к отчёту:16','Формат','PDF · 1 страница'],
 ['Встреча отменена','Марк · 23 декабря','18:00 МСК','В календаре осталась отметка об отмене.','К событиям:0','Расписание','Создать встречу:18']
 ]
 pages.push(['Назначение завершено','Силовая · версия 3','Программа назначена','С 28 декабря','К программам:6','История','Предыдущие тренировки сохранены'])
@@ -156,24 +157,29 @@ return /^\d+$/.test(id)?'<button class="'+(primary?'primary':'')+'" data-go="'+i
 function draw(){
 let i=scene.selectedIndex,m=mode.selectedIndex
 let [title,context,subject,lines,cta,aside,...more]=pages[i]
+if(!names.length&&[7,25].includes(i)&&!m)m=4
 if(i===7)lines=lines.split('|').filter((s,j)=>j===2||names.includes(s.split(' ')[0])).join('|')
 if(i===7&&names.length===1){cta='Подтвердить назначение:25'}
-if(i===25)subject=names[0]+' · программа назначена';if(i===13)lines=lines.replace('Онлайн',place)
+if(i===25)subject=(names[0]||'Клиент')+' · программа назначена'
+if(i===13)lines=lines.replace('Онлайн',place)
+if(i===14)context='Марк · '+place
+if(i===19||i===20)aside=place
 if((i===17||i===31)&&author)lines+='|Тренер · Алексей'
 if(i===16&&period&&!m)m=2
 const field=s=>s[0]==='+'?'<label><input type="checkbox" '+((i===16?author:names.includes(s.slice(1).split(' ')[0]))?'checked':'')+' style="width:22px;height:22px;vertical-align:middle"> '+s.slice(1)+'</label>':s[0]==='~'?'<textarea aria-label="Текст" style="font:inherit;padding:12px;border-radius:12px;width:100%" rows="3">'+s.slice(1)+'</textarea>':s[0]==='?'?'<select aria-label="Выбор">'+s.slice(1).split(',').map(x=>'<option>'+x+'</option>').join('')+'</select>':'<p>'+s+'</p>'
-$('app').innerHTML='<div class="brand"><img src="../../../frontend/public/assets/brand/yfc-mark-light.svg" alt="">YOUR FITNESS COACH</div><h1>'+(m===5?'Доступ закрыт':title)+'</h1>'+(m?'<section class="panel stack"><h2>'+['','Загружаем данные…',i===16?'За эту неделю нет тренировок':'Пока нет записей','Не удалось получить данные','Действие недоступно','Связь с тренером прекращена или согласие отозвано'][m]+'</h2>'+(m===3?link('Повторить:'+i):m===4?'<p>Сначала проверьте доступ и обязательные поля.</p><button disabled>Продолжить</button>':m===2&&i===16?link('Выбрать период:22'):'')+'</section>':'<div class="layout"><section class="panel stack"><div class="panel-heading"><p class="meta">'+context+'</p><h2>'+subject+'</h2></div>'+lines.split('|').map(field).join('')+link(cta,true)+'</section><aside class="panel stack"><h3>'+aside+'</h3>'+more.map(s=>link(s)).join('')+'</aside></div>')
+$('app').innerHTML='<div class="brand"><img src="../../../frontend/public/assets/brand/yfc-mark-light.svg" alt="">YOUR FITNESS COACH</div><h1>'+(m===5?'Доступ закрыт':title)+'</h1>'+(m?'<section class="panel stack"><h2>'+['','Загружаем данные…',i===16?'За эту неделю нет тренировок':'Пока нет записей','Не удалось получить данные','Действие недоступно','Связь с тренером прекращена или согласие отозвано'][m]+'</h2>'+(m===3?link('Повторить:'+i):m===4?'<p>Сначала проверьте доступ и обязательные поля.</p><button disabled>Продолжить</button>':m===2&&i===16?link('Выбрать период:22'):'')+'</section>':'<div class="layout"><section class="panel stack"><div class="panel-heading"><p class="meta">'+context+'</p><h2>'+subject+'</h2></div>'+lines.split('|').map(field).join('')+link(cta,true)+'</section><aside class="panel stack"><h3>'+aside+'</h3>'+more.map(s=>s.startsWith('+')?field(s):link(s)).join('')+'</aside></div>')
+if(!m&&i===18)app.querySelector('select').value=place
 if(!m&&i===22)app.querySelector('select').selectedIndex=period;if(!m&&i===0)$('app').querySelector('aside').insertAdjacentHTML('afterbegin','<select aria-label="Фильтр"><option>Все события</option><option>Анкеты</option><option>Пропуски</option><option>Прогрессия</option></select>')
 if(!m&&i===6)$('app').querySelector('.primary').disabled=!names.length
 }
 $('app').onchange=e=>{
+if(scene.value==='0')app.querySelector('h3').textContent=e.target.selectedIndex?'По фильтру · 1':'Ещё 3 события'
 if(scene.value==='0')$('app').querySelectorAll('aside button').forEach((b,j)=>b.hidden=e.target.selectedIndex>0&&e.target.selectedIndex!==j+1)
 if(scene.value==='6'){names=[...$('app').querySelectorAll(':checked')].map(x=>x.parentNode.textContent.trim().split(' ')[0]);$('app').querySelector('.primary').disabled=!names.length}
 if(scene.value==='16')author=e.target.checked
-if(scene.value==='22')period=e.target.selectedIndex
-if(scene.value==='18')place=e.target.value
+
 }
-$('app').onclick=e=>{if(e.target.dataset.go){if(scene.value==='18')place=app.querySelector('select').value;if(scene.value==='22')period=app.querySelector('select').selectedIndex;scene.value=e.target.dataset.go;mode.selectedIndex=0;draw();scrollTo(0,0)}}
+$('app').onclick=e=>{if(e.target.dataset.go){if(mode.selectedIndex===0){if(scene.value==='18')place=app.querySelector('select').value;if(scene.value==='22')period=app.querySelector('select').selectedIndex}scene.value=e.target.dataset.go;mode.selectedIndex=0;draw();const heading=app.querySelector('h1');heading.tabIndex=-1;heading.focus();scrollTo(0,0)}}
 scene.onchange=mode.onchange=draw
 $('theme').onclick=()=>{let d=document.documentElement.dataset;d.theme=d.theme==='dark'?'light':'dark'}
 draw()
