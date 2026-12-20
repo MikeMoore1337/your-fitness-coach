@@ -2,9 +2,14 @@ import { expect, test } from '@playwright/test';
 import { expectNoHorizontalOverflow, installTelegramHarness } from './fixtures/mobile-tma';
 import { installPlatformApi } from './fixtures/platform-api';
 
+const nextMonday = new Date();
+nextMonday.setUTCDate(nextMonday.getUTCDate() + ((8 - nextMonday.getUTCDay()) % 7 || 7));
+const nextWednesday = new Date(nextMonday);
+nextWednesday.setUTCDate(nextWednesday.getUTCDate() + 2);
+
 const workout = {
   id: 43,
-  scheduled_date: '2030-01-10',
+  scheduled_date: nextMonday.toISOString().slice(0, 10),
   scheduled_time: '18:30:00',
   title: 'Тренировка A',
   status: 'planned',
@@ -15,7 +20,7 @@ const other = {
   ...workout,
   id: 44,
   title: 'Тренировка B',
-  scheduled_date: '2030-01-12',
+  scheduled_date: nextWednesday.toISOString().slice(0, 10),
   scheduled_time: '10:00:00',
   day_number: 2,
 };
@@ -36,10 +41,14 @@ for (const theme of ['dark', 'light'] as const) {
         hasTouch: width === 393,
         reducedMotion: 'reduce',
       });
+      let releaseApply: () => void = () => undefined;
+      const applying = new Promise<void>((resolve) => {
+        releaseApply = resolve;
+      });
       try {
         if (telegram) await installTelegramHarness(page, { colorScheme: theme });
         else await page.addInitScript((value) => localStorage.setItem('app-theme', value), theme);
-        await installPlatformApi(page, { browserSession: !telegram });
+        await installPlatformApi(page, { browserSession: !telegram, programHistory: 'many' });
         let attempts = 0;
         let schedule = [workout, other];
         let candidateState: 'available' | 'empty' | 'error' = 'available';
@@ -70,6 +79,7 @@ for (const theme of ['dark', 'light'] as const) {
           if (attempts === 1)
             await route.fulfill({ status: 409, json: { detail: 'Расписание изменилось' } });
           else {
+            await applying;
             schedule = after;
             await route.fulfill({ json: { workouts: after, revision_number: 4 } });
           }
@@ -89,8 +99,6 @@ for (const theme of ['dark', 'light'] as const) {
         await expect(dialog.getByText('Было', { exact: true })).toHaveCount(2);
         await expect(dialog.getByText('Будет', { exact: true })).toHaveCount(2);
         await dialog.screenshot({ path: testInfo.outputPath('swap-preview.png') });
-        await dialog.getByRole('button', { name: 'Подтвердить обмен' }).focus();
-        await dialog.screenshot({ path: testInfo.outputPath('swap-confirm.png') });
         expect(attempts).toBe(0);
         await dialog.getByRole('button', { name: 'Подтвердить обмен' }).click();
         await expect(dialog.getByText(/Сформируйте новый предпросмотр/)).toBeVisible();
@@ -98,9 +106,15 @@ for (const theme of ['dark', 'light'] as const) {
         await dialog.screenshot({ path: testInfo.outputPath('swap-stale.png') });
         await dialog.getByRole('button', { name: 'Предпросмотр обмена' }).click();
         await dialog.getByRole('button', { name: 'Подтвердить обмен' }).click();
+        await expect(dialog.getByRole('button', { name: 'Применяем…' })).toBeDisabled();
+        await dialog.screenshot({ path: testInfo.outputPath('swap-confirm.png') });
+        releaseApply();
         await expect(page.getByText('Обмен выполнен. Расписание обновлено')).toBeVisible();
         await expect(page.locator('#workout-schedule-43')).toContainText('10:00');
         await expect(page.locator('#workout-schedule-44')).toContainText('18:30');
+        await expect(page.getByText('Загружаем текущую программу…')).toHaveCount(0);
+        await page.locator('#workout-schedule-43').scrollIntoViewIfNeeded();
+        await expect(page.getByText('Обмен выполнен. Расписание обновлено')).toBeVisible();
         await page.screenshot({ path: testInfo.outputPath('swap-success.png') });
         expect(attempts).toBe(2);
         candidateState = 'empty';
@@ -123,6 +137,7 @@ for (const theme of ['dark', 'light'] as const) {
         await expect(dialog.getByRole('button', { name: 'Предпросмотр обмена' })).toBeDisabled();
         await dialog.screenshot({ path: testInfo.outputPath('swap-error.png') });
       } finally {
+        releaseApply();
         await page.close();
       }
     });
