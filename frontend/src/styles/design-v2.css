@@ -2426,6 +2426,51 @@ body:has(.app-shell--design-v2) {
   background: transparent;
 }
 
+.workout-swap-row {
+  display: grid;
+  min-width: 0;
+  gap: var(--v2-space-2);
+}
+
+.workout-swap-row__dates {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--v2-space-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.workout-swap-row__dates > div {
+  display: grid;
+  gap: var(--v2-space-1);
+  padding: var(--v2-space-2);
+  border: 1px solid transparent;
+  border-radius: var(--v2-region-radius);
+  background: var(--v2-surface-secondary);
+  overflow-wrap: anywhere;
+}
+
+.workout-swap-row__dates > div:last-child {
+  border-color: var(--v2-border-strong);
+  background: var(--v2-surface);
+}
+
+.workout-swap-row__dates small {
+  color: var(--v2-text-secondary);
+}
+
+.workout-swap-warning {
+  display: grid;
+  gap: var(--v2-space-1);
+  padding: var(--v2-space-3);
+  border: 1px solid var(--v2-warning);
+  border-radius: var(--v2-region-radius);
+  background: var(--v2-warning-surface);
+}
+
+.workout-swap-warning > strong {
+  color: var(--v2-warning);
+}
+
 .adaptation-preview header {
   display: grid;
   gap: var(--v2-space-2);

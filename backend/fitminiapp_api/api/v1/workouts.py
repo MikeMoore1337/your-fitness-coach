@@ -73,6 +73,10 @@ from fitminiapp_api.schemas.workout import (
     WorkoutRecoveryStateResponse,
     WorkoutRescheduleRequest,
     WorkoutScheduleItem,
+    WorkoutScheduleSwapApplyRequest,
+    WorkoutScheduleSwapApplyResponse,
+    WorkoutScheduleSwapPreviewResponse,
+    WorkoutScheduleSwapRequest,
     WorkoutSetHistoryResponse,
     WorkoutSetUpdate,
     WorkoutStatusResponse,
@@ -171,13 +175,17 @@ from fitminiapp_api.services.workout_ownership import workout_owner_id
 from fitminiapp_api.services.workout_recovery import (
     WorkoutRecoveryError,
     apply_recovery,
+    apply_schedule_swap,
     build_recovery_preview,
+    build_schedule_swap_preview,
+    list_schedule_swap_candidates,
     recoverable_missed_workout_ids,
     recovery_now_for_user_naive,
     recovery_state,
     recovery_today_for_user,
     recovery_utc_naive_to_user_local,
     serialize_schedule_item,
+    validate_recovery_schedule_time,
 )
 from fitminiapp_api.services.workout_set_history import (
     WorkoutSetHistoryNotFound,
@@ -1057,6 +1065,67 @@ def apply_workout_recovery(
         raise HTTPException(status_code=exc.status_code, detail=exc.detail) from exc
 
 
+def _schedule_swap_workouts(
+    db: Session, user: User, workout_id: int, other_id: int, *, lock: bool
+) -> tuple[UserWorkout, UserWorkout]:
+    workout = _get_user_workout_or_404(db, user, workout_id, lock=lock)
+    if (
+        not db.query(UserWorkout.id)
+        .filter(UserWorkout.id == other_id, UserWorkout.user_program_id == workout.user_program_id)
+        .first()
+    ):
+        raise HTTPException(status_code=404, detail="Тренировка не найдена")
+    return workout, _get_user_workout_or_404(db, user, other_id, lock=lock)
+
+
+@router.get("/{workout_id}/schedule/swap/candidates", response_model=list[WorkoutScheduleItem])
+def workout_schedule_swap_candidates(
+    workout_id: int,
+    current_user: User = Depends(require_user),
+    db: Session = Depends(get_db),
+):
+    workout = _get_user_workout_or_404(db, current_user, workout_id)
+    try:
+        return list_schedule_swap_candidates(db, current_user, workout)
+    except WorkoutRecoveryError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.detail) from exc
+
+
+@router.post(
+    "/{workout_id}/schedule/swap/preview", response_model=WorkoutScheduleSwapPreviewResponse
+)
+def preview_workout_schedule_swap(
+    workout_id: int,
+    payload: WorkoutScheduleSwapRequest,
+    current_user: User = Depends(require_user),
+    db: Session = Depends(get_db),
+):
+    workout, other = _schedule_swap_workouts(
+        db, current_user, workout_id, payload.other_workout_id, lock=False
+    )
+    try:
+        return build_schedule_swap_preview(db, current_user, workout, other)
+    except WorkoutRecoveryError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.detail) from exc
+
+
+@router.post("/{workout_id}/schedule/swap/apply", response_model=WorkoutScheduleSwapApplyResponse)
+def apply_workout_schedule_swap(
+    workout_id: int,
+    payload: WorkoutScheduleSwapApplyRequest,
+    current_user: User = Depends(require_user),
+    db: Session = Depends(get_db),
+):
+    workout, other = _schedule_swap_workouts(
+        db, current_user, workout_id, payload.other_workout_id, lock=True
+    )
+    try:
+        return apply_schedule_swap(db, current_user, workout, other, payload.preview_token)
+    except WorkoutRecoveryError as exc:
+        db.rollback()
+        raise HTTPException(status_code=exc.status_code, detail=exc.detail) from exc
+
+
 @router.get("/week", response_model=list[WorkoutScheduleItem])
 def get_week_schedule(
     current_user: User = Depends(require_user),
@@ -1725,6 +1794,12 @@ def reschedule_workout(
         )
     if payload.scheduled_date < recovery_today_for_user(current_user):
         raise HTTPException(status_code=422, detail="Нельзя перенести тренировку в прошлое")
+    try:
+        validate_recovery_schedule_time(
+            current_user, payload.scheduled_date, payload.scheduled_time
+        )
+    except WorkoutRecoveryError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.detail) from exc
     now = now_for_user_naive(current_user)
     if (
         payload.scheduled_date == now.date()

@@ -764,6 +764,27 @@ class WorkoutRescheduleRequest(BaseModel):
     scheduled_time: time | None = None
 
 
+class WorkoutScheduleSwapRequest(BaseModel):
+    other_workout_id: int = Field(gt=0)
+
+
+class WorkoutScheduleSwapApplyRequest(WorkoutScheduleSwapRequest):
+    preview_token: str = Field(min_length=64, max_length=64)
+
+
+class WorkoutScheduleSwapPreviewResponse(BaseModel):
+    ruleset_version: str
+    before: list[WorkoutScheduleItem]
+    after: list[WorkoutScheduleItem]
+    warnings: list[str]
+    preview_token: str
+
+
+class WorkoutScheduleSwapApplyResponse(BaseModel):
+    workouts: list[WorkoutScheduleItem]
+    revision_number: int
+
+
 class WorkoutFinishRequest(BaseModel):
     confirm_incomplete: bool = False
 

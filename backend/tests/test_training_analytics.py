@@ -13,6 +13,8 @@ from fitminiapp_api.db.performance import (
 from fitminiapp_api.db.session import get_session_context
 from fitminiapp_api.models.exercise import Exercise
 from fitminiapp_api.models.program import (
+    ProgramRevision,
+    TrainingBlock,
     UserProgram,
     UserWorkout,
     UserWorkoutExercise,
@@ -93,6 +95,109 @@ def _add_exercise_session(
         ]
     )
     return workout
+
+
+def test_training_block_comparison_requires_verified_comparable_history(client) -> None:
+    headers = _auth(client, 27_099)
+    user_id = _user_id(27_099)
+    today = today_msk()
+    with get_session_context() as db:
+        exercise = db.query(Exercise).filter(Exercise.slug == "bench-press").one()
+        program = _program(db, user_id)
+        program_id = program.id
+        blocks = [
+            TrainingBlock(
+                user_program_id=program_id,
+                title=title,
+                purpose="Базовая силовая нагрузка",
+                start_date=today - timedelta(days=start),
+                end_date=today - timedelta(days=end),
+                status="completed",
+                is_deload=False,
+            )
+            for title, start, end in [("Первый блок", 28, 22), ("Второй блок", 14, 8)]
+        ]
+        db.add_all(blocks)
+        db.flush()
+        baseline_id, comparison_id = (block.id for block in blocks)
+        db.add(
+            ProgramRevision(
+                user_program_id=program_id,
+                revision_number=1,
+                actor_role="self",
+                change_kind="assigned",
+                snapshot={
+                    "training_blocks": [
+                        {
+                            "id": block.id,
+                            "start_date": block.start_date.isoformat(),
+                            "end_date": block.end_date.isoformat(),
+                            "purpose": block.purpose,
+                            "is_deload": False,
+                            "priority_muscle_ids": [],
+                        }
+                        for block in blocks
+                    ]
+                },
+            )
+        )
+        for day, load in [(27, 20), (23, 30), (13, 25), (9, 35)]:
+            workout = _add_exercise_session(
+                db,
+                program,
+                exercise.id,
+                days_ago=day,
+                sets=[(8, load, "2", True), (10, 500, None, False), (10, 5, None, True)],
+            )
+            workout.plan_revision_number = 1
+            db.flush()
+            workout.exercises[0].sets[2].set_kind = "warmup"
+
+    url = f"/api/v1/programs/assigned/{program_id}/blocks/comparison?baseline_block_id={baseline_id}&comparison_block_id={comparison_id}"
+    response = client.get(url, headers=headers)
+    assert response.status_code == 200, response.text
+    result = response.json()
+    assert result == client.get(url, headers=headers).json()
+    assert result["comparable"] is True
+    assert result["volume_comparable"] is True
+    assert result["baseline"]["working_set_count"] == 2
+    assert result["comparison"]["working_set_count"] == 2
+    assert result["external_load_volume_kg_change"] == 80
+    assert result["working_set_count_change"] == 0
+    stranger = _auth(client, 27_098)
+    assert client.get(url, headers=stranger).status_code == 404
+    reversed_url = f"/api/v1/programs/assigned/{program_id}/blocks/comparison?baseline_block_id={comparison_id}&comparison_block_id={baseline_id}"
+    reversed_result = client.get(reversed_url, headers=headers).json()
+    assert reversed_result["comparable"] is False
+    assert "non_sequential_blocks" in reversed_result["reason_keys"]
+    assert reversed_result["working_set_count_change"] is None
+
+    with get_session_context() as db:
+        workout = (
+            db.query(UserWorkout)
+            .filter_by(user_program_id=program_id, scheduled_date=today - timedelta(days=9))
+            .one()
+        )
+        workout.exercises[0].sets[0].actual_weight = None
+    missing_volume = client.get(url, headers=headers).json()
+    assert missing_volume["comparable"] is True
+    assert missing_volume["volume_comparable"] is False
+    assert missing_volume["working_set_count_change"] == 0
+    assert missing_volume["external_load_volume_kg_change"] is None
+
+    with get_session_context() as db:
+        workout = (
+            db.query(UserWorkout)
+            .filter_by(user_program_id=program_id, scheduled_date=today - timedelta(days=9))
+            .one()
+        )
+        workout.plan_revision_number = None
+    incomplete = client.get(url, headers=headers).json()
+    assert incomplete["comparable"] is False
+    assert "unverified_workout_context" in incomplete["reason_keys"]
+    assert "insufficient_working_sets" in incomplete["reason_keys"]
+    assert incomplete["external_load_volume_kg_change"] is None
+    assert incomplete["working_set_count_change"] is None
 
 
 def test_training_analytics_reports_factual_progression_rir_and_muscle_exposure(client) -> None:

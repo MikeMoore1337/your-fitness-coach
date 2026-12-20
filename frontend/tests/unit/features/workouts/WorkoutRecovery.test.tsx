@@ -99,4 +99,71 @@ describe('WorkoutRecovery', () => {
       ),
     );
   });
+
+  it('previews both eligible workouts and requires a fresh confirmation after a conflict', async () => {
+    const other: WorkoutScheduleItem = {
+      ...workout,
+      id: 43,
+      title: 'Тренировка B',
+      scheduled_date: '2030-01-12',
+      scheduled_time: '10:00:00',
+    };
+    const after = [
+      { ...workout, scheduled_date: other.scheduled_date, scheduled_time: other.scheduled_time },
+      { ...other, scheduled_date: workout.scheduled_date, scheduled_time: workout.scheduled_time },
+    ];
+    let attempts = 0;
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const path = String(input);
+      if (path.endsWith('/swap/candidates')) {
+        return new Response(JSON.stringify([other]));
+      }
+      if (path.endsWith('/swap/preview')) {
+        return new Response(
+          JSON.stringify({
+            ruleset_version: 'schedule-swap-v1',
+            before: [workout, other],
+            after,
+            warnings: ['Проверьте доступность оборудования на обе даты.'],
+            preview_token: attempts ? 'b'.repeat(64) : 'a'.repeat(64),
+          }),
+        );
+      }
+      if (path.endsWith('/swap/apply')) {
+        attempts += 1;
+        if (attempts === 1)
+          return new Response(JSON.stringify({ detail: 'Расписание изменилось' }), { status: 409 });
+        return new Response(JSON.stringify({ workouts: after, revision_number: 4 }));
+      }
+      return new Response(JSON.stringify({ detail: 'Unexpected request' }), { status: 500 });
+    });
+    const user = userEvent.setup();
+    renderRecovery();
+    await user.click(screen.getByRole('button', { name: 'Изменить план' }));
+    await user.selectOptions(screen.getByLabelText('Что сделать с этой тренировкой'), 'swap');
+    await user.selectOptions(await screen.findByLabelText('С какой тренировкой обменять'), '43');
+    await user.click(screen.getByRole('button', { name: 'Предпросмотр обмена' }));
+    expect(await screen.findByRole('heading', { name: 'До и после' })).toBeVisible();
+    expect(screen.getByRole('heading', { name: 'До и после' })).toHaveFocus();
+    expect(screen.getAllByText('Было')).toHaveLength(2);
+    expect(screen.getAllByText('Будет')).toHaveLength(2);
+    expect(screen.getByText('Проверьте доступность оборудования на обе даты.')).toBeVisible();
+    expect(attempts).toBe(0);
+    await user.click(screen.getByRole('button', { name: 'Подтвердить обмен' }));
+    expect(await screen.findByText(/Сформируйте новый предпросмотр/)).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Подтвердить обмен' })).not.toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Предпросмотр обмена' })).toBeEnabled(),
+    );
+    await user.click(screen.getByRole('button', { name: 'Предпросмотр обмена' }));
+    await user.click(await screen.findByRole('button', { name: 'Подтвердить обмен' }));
+    expect(await screen.findByText('Обмен выполнен. Расписание обновлено')).toBeVisible();
+    expect(fetchMock).toHaveBeenCalledWith(
+      expect.stringContaining('/swap/apply'),
+      expect.objectContaining({
+        body: JSON.stringify({ other_workout_id: 43, preview_token: 'b'.repeat(64) }),
+      }),
+    );
+    expect(attempts).toBe(2);
+  });
 });

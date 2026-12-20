@@ -1475,6 +1475,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/programs/assigned/{program_id}/blocks/comparison": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Assigned Program Block Comparison */
+        get: operations["assigned_program_block_comparison_api_v1_programs_assigned__program_id__blocks_comparison_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/programs/assigned/{program_id}/blocks/{block_id}": {
         parameters: {
             query?: never;
@@ -3439,6 +3456,57 @@ export interface paths {
         put?: never;
         /** Apply Workout Recovery */
         post: operations["apply_workout_recovery_api_v1_workouts__workout_id__recovery_apply_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workouts/{workout_id}/schedule/swap/candidates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Workout Schedule Swap Candidates */
+        get: operations["workout_schedule_swap_candidates_api_v1_workouts__workout_id__schedule_swap_candidates_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workouts/{workout_id}/schedule/swap/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Preview Workout Schedule Swap */
+        post: operations["preview_workout_schedule_swap_api_v1_workouts__workout_id__schedule_swap_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workouts/{workout_id}/schedule/swap/apply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Apply Workout Schedule Swap */
+        post: operations["apply_workout_schedule_swap_api_v1_workouts__workout_id__schedule_swap_apply_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -20950,6 +21018,50 @@ export interface components {
             /** Current Revision Number */
             current_revision_number: number;
         };
+        /** TrainingBlockAnalyticsSummary */
+        TrainingBlockAnalyticsSummary: {
+            /** Block Id */
+            block_id: number;
+            /** Title */
+            title: string;
+            /**
+             * Start Date
+             * Format: date
+             */
+            start_date: string;
+            /**
+             * End Date
+             * Format: date
+             */
+            end_date: string;
+            /** Completed Workout Count */
+            completed_workout_count: number;
+            /** Working Session Count */
+            working_session_count: number;
+            /** Unverified Workout Count */
+            unverified_workout_count: number;
+            /** Working Set Count */
+            working_set_count: number;
+            /** Volume Recorded Set Count */
+            volume_recorded_set_count: number;
+            /** External Load Volume Kg */
+            external_load_volume_kg: number | null;
+        };
+        /** TrainingBlockComparisonResponse */
+        TrainingBlockComparisonResponse: {
+            baseline: components["schemas"]["TrainingBlockAnalyticsSummary"];
+            comparison: components["schemas"]["TrainingBlockAnalyticsSummary"];
+            /** Comparable */
+            comparable: boolean;
+            /** Volume Comparable */
+            volume_comparable: boolean;
+            /** Reason Keys */
+            reason_keys: string[];
+            /** Working Set Count Change */
+            working_set_count_change: number | null;
+            /** External Load Volume Kg Change */
+            external_load_volume_kg_change: number | null;
+        };
         /** TrainingBlockCreate */
         TrainingBlockCreate: {
             /** Expected Revision Number */
@@ -22731,6 +22843,38 @@ export interface components {
              * @default 1
              */
             week_number: number;
+        };
+        /** WorkoutScheduleSwapApplyRequest */
+        WorkoutScheduleSwapApplyRequest: {
+            /** Other Workout Id */
+            other_workout_id: number;
+            /** Preview Token */
+            preview_token: string;
+        };
+        /** WorkoutScheduleSwapApplyResponse */
+        WorkoutScheduleSwapApplyResponse: {
+            /** Workouts */
+            workouts: components["schemas"]["WorkoutScheduleItem"][];
+            /** Revision Number */
+            revision_number: number;
+        };
+        /** WorkoutScheduleSwapPreviewResponse */
+        WorkoutScheduleSwapPreviewResponse: {
+            /** Ruleset Version */
+            ruleset_version: string;
+            /** Before */
+            before: components["schemas"]["WorkoutScheduleItem"][];
+            /** After */
+            after: components["schemas"]["WorkoutScheduleItem"][];
+            /** Warnings */
+            warnings: string[];
+            /** Preview Token */
+            preview_token: string;
+        };
+        /** WorkoutScheduleSwapRequest */
+        WorkoutScheduleSwapRequest: {
+            /** Other Workout Id */
+            other_workout_id: number;
         };
         /** WorkoutSetHistoryItem */
         WorkoutSetHistoryItem: {
@@ -26234,6 +26378,40 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TrainingBlockMutationResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    assigned_program_block_comparison_api_v1_programs_assigned__program_id__blocks_comparison_get: {
+        parameters: {
+            query: {
+                baseline_block_id: number;
+                comparison_block_id: number;
+            };
+            header?: never;
+            path: {
+                program_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrainingBlockComparisonResponse"];
                 };
             };
             /** @description Validation Error */
@@ -30303,6 +30481,107 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WorkoutRecoveryApplyResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    workout_schedule_swap_candidates_api_v1_workouts__workout_id__schedule_swap_candidates_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workout_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkoutScheduleItem"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_workout_schedule_swap_api_v1_workouts__workout_id__schedule_swap_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workout_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkoutScheduleSwapRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkoutScheduleSwapPreviewResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    apply_workout_schedule_swap_api_v1_workouts__workout_id__schedule_swap_apply_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workout_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkoutScheduleSwapApplyRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkoutScheduleSwapApplyResponse"];
                 };
             };
             /** @description Validation Error */
