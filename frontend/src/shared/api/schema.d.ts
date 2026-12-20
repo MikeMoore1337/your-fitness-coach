@@ -29055,6 +29055,7 @@ export interface operations {
     coach_client_progress_report_download_link_api_v1_coach_clients__client_id__progress_report_download_link_post: {
         parameters: {
             query?: {
+                include_trainer?: boolean;
                 period?: components["schemas"]["NutritionReportPeriod"];
                 date_from?: string | null;
                 date_to?: string | null;
