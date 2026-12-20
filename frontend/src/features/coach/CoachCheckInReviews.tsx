@@ -5,7 +5,7 @@ import type {
   CoachCheckInReviewItem,
   CoachCheckInReviewListResponse,
 } from '../../shared/api/types';
-import { formatTimeZoneLabel } from '../../shared/dateTime';
+import { formatCalendarDate, formatTimeZoneLabel } from '../../shared/dateTime';
 import { queryKeys } from '../../shared/queryKeys';
 import { AppLink } from '../../shared/navigation/router';
 import { useFeedback } from '../../shared/ui/FeedbackProvider';
@@ -101,7 +101,7 @@ export function CoachCheckInReviews({ timezone = 'Europe/Moscow' }: { timezone?:
 
   const items = reviews.data?.items ?? [];
   const pendingLabel = useMemo(
-    () => (reviews.data?.total ? `${reviews.data.total} требуют ответа` : 'Новых итогов нет'),
+    () => (reviews.data?.total ? `Без ответа: ${reviews.data.total}` : 'Новых итогов нет'),
     [reviews.data?.total],
   );
 
@@ -111,7 +111,7 @@ export function CoachCheckInReviews({ timezone = 'Europe/Moscow' }: { timezone?:
         className="coach-review-workspace__intro"
         collapsible={false}
         title="Проверка недельных итогов"
-        description="Факты остаются данными клиента. Тренер добавляет ответ и при необходимости создаёт отдельную последующую задачу."
+        description="Проверьте итог недели. Можно оставить личную запись или отправить ответ клиенту."
         actions={
           <Badge tone={items.length ? 'warning' : 'success'}>
             {history ? 'Проверено: ' + (reviews.data?.total ?? 0) : pendingLabel}
@@ -142,10 +142,18 @@ export function CoachCheckInReviews({ timezone = 'Europe/Moscow' }: { timezone?:
                 <article className="coach-review-card" key={item.check_in_id}>
                   <header className="coach-review-card__header">
                     <div>
-                      <span className="eyebrow">Недельный итог · {item.week_start}</span>
+                      <span className="eyebrow">
+                        Недельный итог ·{' '}
+                        {formatCalendarDate(item.week_start, {
+                          day: 'numeric',
+                          month: 'long',
+                          year: 'numeric',
+                        })}
+                      </span>
                       <h3>{item.client_name}</h3>
                       <p>
-                        Отправлен {item.submitted_on} ·{' '}
+                        Отправлен{' '}
+                        {formatCalendarDate(item.submitted_on, { day: 'numeric', month: 'long' })} ·{' '}
                         <AppLink to={`/coach?client_id=${item.client_id}&focus=review_workspace`}>
                           открыть профиль клиента
                         </AppLink>
@@ -181,7 +189,7 @@ export function CoachCheckInReviews({ timezone = 'Europe/Moscow' }: { timezone?:
                   ) : (
                     <div className="coach-review-card__form">
                       {item.relationship_id && (
-                        <label className="field">
+                        <label className="checkbox-row">
                           <input
                             type="checkbox"
                             checked={Boolean(draft.publish)}
@@ -234,7 +242,7 @@ export function CoachCheckInReviews({ timezone = 'Europe/Moscow' }: { timezone?:
                                 [draftKey(item)]: { ...draft, followUpTitle: event.target.value },
                               }))
                             }
-                            placeholder="Например, написать после следующей тренировки"
+                            placeholder="Например, записать нагрузку"
                             value={draft.followUpTitle}
                           />
                         </label>

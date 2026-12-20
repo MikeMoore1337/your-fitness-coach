@@ -268,7 +268,7 @@ def review_coach_check_in(
     follow_up = None
     if payload.follow_up_title and review.follow_up_task_id is None:
         if payload.follow_up_due_at is None or payload.follow_up_timezone is None:
-            raise CoachReviewError("Для follow-up укажите название, срок и timezone", 422)
+            raise CoachReviewError("Для задачи укажите название, срок и часовой пояс", 422)
         try:
             follow_up_due_at = local_naive_to_utc_naive_strict(
                 payload.follow_up_due_at.replace(tzinfo=None),
@@ -276,9 +276,7 @@ def review_coach_check_in(
                 fold=payload.fold,
             )
         except (AttributeError, ValueError) as exc:
-            raise CoachReviewError(
-                "Срок follow-up не существует в выбранной timezone", 422
-            ) from exc
+            raise CoachReviewError("Такого времени нет в выбранном часовом поясе", 422) from exc
         follow_up = CoachTask(
             coach_user_id=coach.id,
             client_user_id=client.id,
