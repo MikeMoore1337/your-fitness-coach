@@ -10,20 +10,27 @@ from sqlalchemy.orm import Session
 from fitminiapp_api.core.timezone import (
     is_valid_timezone,
     local_naive_to_utc_naive,
+    local_naive_to_utc_naive_strict,
     now_in_timezone_naive,
     today_in_timezone,
     utc_naive_to_timezone_naive,
 )
 from fitminiapp_api.models.lifecycle_milestone import LifecycleMilestone
-from fitminiapp_api.models.program import ProgramRevision, UserProgram, UserWorkout
+from fitminiapp_api.models.program import ProgramRevision, TrainingBlock, UserProgram, UserWorkout
 from fitminiapp_api.models.user import User
-from fitminiapp_api.schemas.workout import WorkoutRecoveryRequest
+from fitminiapp_api.schemas.workout import WorkoutRecoveryRequest, WorkoutScheduleItem
 from fitminiapp_api.services.audit import record_audit_event
+from fitminiapp_api.services.equipment_profiles import load_active_equipment_profile
+from fitminiapp_api.services.equipment_requirements import exercise_equipment_requirements
 from fitminiapp_api.services.lifecycle_milestones import record_lifecycle_milestone
 from fitminiapp_api.services.notifications import cancel_workout_reminder, queue_notification
-from fitminiapp_api.services.program_versioning import record_program_revision
+from fitminiapp_api.services.program_versioning import (
+    _workout_has_recorded_data,
+    record_program_revision,
+)
 
 RULESET_VERSION = "schedule-recovery-v2"
+SWAP_RULESET_VERSION = "schedule-swap-v1"
 RECOVERY_LIST_LIMIT = 5
 
 
@@ -397,6 +404,30 @@ def _preview_token(
     return hashlib.sha256(encoded.encode("utf-8")).hexdigest()
 
 
+def validate_recovery_schedule_time(
+    user: User, scheduled_date: date, scheduled_time: time | None
+) -> None:
+    if scheduled_time is None:
+        return
+    if scheduled_time.tzinfo is not None:
+        raise WorkoutRecoveryError(
+            "Укажите локальное время в часовом поясе аккаунта", status_code=422
+        )
+    local = datetime.combine(scheduled_date, scheduled_time)
+    timezone_name = _account_timezone_name(user)
+    try:
+        first = local_naive_to_utc_naive_strict(local, timezone_name, fold=0)
+        second = local_naive_to_utc_naive_strict(local, timezone_name, fold=1)
+    except ValueError as exc:
+        raise WorkoutRecoveryError(
+            "Время отсутствует в часовом поясе аккаунта", status_code=422
+        ) from exc
+    if first != second:
+        raise WorkoutRecoveryError(
+            "Выберите однозначное время в часовом поясе аккаунта", status_code=422
+        )
+
+
 def _validate_request(
     db: Session,
     current_user: User,
@@ -441,6 +472,7 @@ def _validate_request(
     today = _recovery_today(current_user)
     if payload.scheduled_date < today:
         raise WorkoutRecoveryError("Нельзя назначить тренировку в прошлом", status_code=422)
+    validate_recovery_schedule_time(current_user, payload.scheduled_date, payload.scheduled_time)
     now = _recovery_now_naive(current_user)
     if (
         payload.scheduled_date == now.date()
@@ -470,6 +502,207 @@ def _validate_request(
     if collision is not None:
         raise WorkoutRecoveryError("На эту дату уже назначена тренировка")
     return program
+
+
+def build_schedule_swap_preview(
+    db: Session, current_user: User, workout: UserWorkout, other: UserWorkout
+) -> dict:
+    program = workout.user_program
+    if program is None or program.user_id != current_user.id or other.user_program_id != program.id:
+        raise WorkoutRecoveryError("Тренировка не найдена", status_code=404)
+    if workout.id == other.id or workout.scheduled_date == other.scheduled_date:
+        raise WorkoutRecoveryError(
+            "Для обмена выберите две тренировки на разные даты", status_code=422
+        )
+    if (
+        workout.week_number is None
+        or workout.week_number != other.week_number
+        or workout.cycle_iteration != other.cycle_iteration
+        or workout.source_cycle_week != other.source_cycle_week
+    ):
+        raise WorkoutRecoveryError("Обмен возможен в пределах одной недели программы")
+    from fitminiapp_api.services.schedule_modes import calendar_active_on, mode_changes
+
+    mode_history = mode_changes(db, {program.id}).get(program.id, [])
+    today = _recovery_today(current_user)
+    for item in (workout, other):
+        _validate_request(
+            db,
+            current_user,
+            item,
+            WorkoutRecoveryRequest(
+                action="move",
+                expected_scheduled_date=item.scheduled_date,
+                expected_scheduled_time=item.scheduled_time,
+                scheduled_date=item.scheduled_date,
+                scheduled_time=item.scheduled_time,
+            ),
+        )
+        if item.scheduled_date < today or _workout_has_recorded_data(item):
+            raise WorkoutRecoveryError(
+                "Обмен возможен только для будущих тренировок без записанных результатов"
+            )
+        if not calendar_active_on(mode_history, item.scheduled_date):
+            raise WorkoutRecoveryError("Тренировка находится вне действующего календаря")
+
+    blocks = (
+        db.query(TrainingBlock)
+        .filter(
+            TrainingBlock.user_program_id == program.id,
+            TrainingBlock.status != "archived",
+            TrainingBlock.start_date <= max(workout.scheduled_date, other.scheduled_date),
+            TrainingBlock.end_date >= min(workout.scheduled_date, other.scheduled_date),
+        )
+        .all()
+    )
+    contexts = [
+        {block.id for block in blocks if block.start_date <= item.scheduled_date <= block.end_date}
+        for item in (workout, other)
+    ]
+    if contexts[0] != contexts[1] or len(contexts[0]) > 1:
+        raise WorkoutRecoveryError("Обмен затрагивает разные тренировочные блоки")
+    collisions = (
+        db.query(UserWorkout.id)
+        .join(UserProgram, UserProgram.id == UserWorkout.user_program_id)
+        .filter(
+            UserProgram.user_id == current_user.id,
+            UserProgram.is_active.is_(True),
+            UserWorkout.id.notin_({workout.id, other.id}),
+            UserWorkout.scheduled_date.in_({workout.scheduled_date, other.scheduled_date}),
+            UserWorkout.status.notin_({"completed", "skipped", "cancelled"}),
+        )
+        .first()
+    )
+    if collisions is not None:
+        raise WorkoutRecoveryError("На одну из дат назначена ещё одна тренировка")
+
+    active_profile, profile_revision = load_active_equipment_profile(db, current_user.id)
+    warnings = []
+    if active_profile is None:
+        warnings.append(
+            "Профиль оборудования не выбран. Проверьте доступность оборудования на обе даты."
+        )
+    else:
+        available = set(active_profile["equipment_ids"])
+        for item in (workout, other):
+            requirements = [
+                exercise_equipment_requirements(exercise.exercise) for exercise in item.exercises
+            ]
+            if any(
+                required is None or not set(required).issubset(available)
+                for required in requirements
+            ):
+                warnings.append(
+                    f"Проверьте оборудование для тренировки «{item.title}» в выбранном зале."
+                )
+    before = [
+        WorkoutScheduleItem.model_validate(serialize_schedule_item(item, current_user)).model_dump(
+            mode="json"
+        )
+        for item in (workout, other)
+    ]
+    after = [
+        {
+            **before[0],
+            "scheduled_date": before[1]["scheduled_date"],
+            "scheduled_time": before[1]["scheduled_time"],
+        },
+        {
+            **before[1],
+            "scheduled_date": before[0]["scheduled_date"],
+            "scheduled_time": before[0]["scheduled_time"],
+        },
+    ]
+    material = {
+        "ruleset_version": SWAP_RULESET_VERSION,
+        "program_id": program.id,
+        "revision_number": program.current_revision_number,
+        "timezone": _account_timezone_name(current_user),
+        "equipment_profile_revision": profile_revision,
+        "before": before,
+        "after": after,
+        "warnings": warnings,
+    }
+    preview_token = hashlib.sha256(
+        json.dumps(material, sort_keys=True, ensure_ascii=False).encode()
+    ).hexdigest()
+    return {
+        "ruleset_version": SWAP_RULESET_VERSION,
+        "before": before,
+        "after": after,
+        "warnings": warnings,
+        "preview_token": preview_token,
+    }
+
+
+def apply_schedule_swap(
+    db: Session, current_user: User, workout: UserWorkout, other: UserWorkout, preview_token: str
+) -> dict:
+    program = workout.user_program
+    if program is None or program.user_id != current_user.id or other.user_program_id != program.id:
+        raise WorkoutRecoveryError("Тренировка не найдена", status_code=404)
+    # The route holds the program row lock, shared with other schedule mutations.
+    previous_revision = (
+        db.query(ProgramRevision)
+        .filter(
+            ProgramRevision.user_program_id == program.id,
+            ProgramRevision.changed_fields["operation"].as_string() == "workout_schedule_swap",
+            ProgramRevision.changed_fields["preview_token"].as_string() == preview_token,
+        )
+        .first()
+    )
+    if previous_revision is not None:
+        if previous_revision.changed_fields["workout_ids"] != [workout.id, other.id]:
+            raise WorkoutRecoveryError("Подтверждение относится к другим тренировкам")
+        return previous_revision.changed_fields["result"]
+    db.query(User).filter(User.id == current_user.id).with_for_update().one()
+    preview = build_schedule_swap_preview(db, current_user, workout, other)
+    if preview["preview_token"] != preview_token:
+        raise WorkoutRecoveryError("Расписание или условия изменились. Проверьте обмен заново")
+    workout.scheduled_date, other.scheduled_date = other.scheduled_date, workout.scheduled_date
+    workout.scheduled_time, other.scheduled_time = other.scheduled_time, workout.scheduled_time
+    for item in (workout, other):
+        cancel_workout_reminder(db, item.id)
+    result = {"workouts": preview["after"], "revision_number": program.current_revision_number + 1}
+    revision = record_program_revision(
+        db,
+        program,
+        actor=current_user,
+        change_kind="plan_updated",
+        reason="Обмен тренировочных дат",
+        changed_fields={
+            "operation": "workout_schedule_swap",
+            "preview_token": preview_token,
+            "workout_ids": [workout.id, other.id],
+            "result": result,
+            "before": preview["before"],
+        },
+    )
+    record_audit_event(
+        db,
+        actor_user_id=current_user.id,
+        target_user_id=program.user_id,
+        action="workout.schedule_swap",
+        resource_type="user_program",
+        resource_id=program.id,
+        details={
+            "workout_ids": [workout.id, other.id],
+            "revision_number": revision.revision_number,
+        },
+    )
+    if program.assigned_by_user_id and program.assigned_by_user_id != current_user.id:
+        trainer = db.query(User).filter(User.id == program.assigned_by_user_id).first()
+        if trainer is not None and trainer.is_active:
+            queue_notification(
+                db,
+                trainer,
+                category="workout_change",
+                title="Клиент изменил расписание",
+                body=f"Клиент обменял даты тренировок «{workout.title}» и «{other.title}».",
+                action_url="/app?section=progress",
+            )
+    db.commit()
+    return result
 
 
 def build_recovery_preview(
