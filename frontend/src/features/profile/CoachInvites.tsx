@@ -129,7 +129,7 @@ export function CoachInvites({
           {nutritionAccess.isError ? (
             <p role="alert">Не удалось загрузить доступ к питанию.</p>
           ) : (
-            <label>
+            <label className="checkbox-row">
               <input
                 type="checkbox"
                 checked={nutritionAccess.data?.nutrition_access ?? false}
