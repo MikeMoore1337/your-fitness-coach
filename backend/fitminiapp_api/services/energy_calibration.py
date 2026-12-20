@@ -27,7 +27,7 @@ from fitminiapp_api.services.nutrition import (
     nutrition_target_context,
 )
 
-RULESET_VERSION = "adaptive-energy-v1"
+RULESET_VERSION = "adaptive-energy-v2"
 LOOKBACK_DAYS = 28
 SMOOTHING_WINDOW_DAYS = 7
 LIMITED_LOGGED_DAYS = 14
@@ -139,6 +139,7 @@ def _sufficiency(
     last_range = _weight_range_percent(last_weights) if last_weights else 0.0
     counters: dict[str, int | float] = {
         "logged_day_count": len(day_totals),
+        "positive_intake_day_count": sum(value > 0 for value in intake_values),
         "eligible_day_count": LOOKBACK_DAYS,
         "required_logged_day_count": SUFFICIENT_LOGGED_DAYS,
         "weight_point_count": len(weights),
@@ -156,6 +157,8 @@ def _sufficiency(
     essential_reasons: list[str] = []
     if len(day_totals) < LIMITED_LOGGED_DAYS:
         essential_reasons.append("too_few_logged_days")
+    if intake_values and not any(value > 0 for value in intake_values):
+        essential_reasons.append("no_positive_intake_days")
     if len(first_weights) < LIMITED_WINDOW_WEIGHT_POINTS:
         essential_reasons.append("too_few_start_weight_points")
     if len(last_weights) < LIMITED_WINDOW_WEIGHT_POINTS:
@@ -354,11 +357,9 @@ def evaluate_energy_calibration(
             or target.calories > target_range_high + MIN_PROPOSAL_DIFFERENCE_KCAL
         )
         if outside_range:
-            delta = max(
-                -MAX_PROPOSAL_STEP_KCAL,
-                min(MAX_PROPOSAL_STEP_KCAL, desired_target - target.calories),
-            )
-            proposed_target = _round_to_fifty(target.calories + delta)
+            minimum_proposal = math.ceil((target.calories - MAX_PROPOSAL_STEP_KCAL) / 50) * 50
+            maximum_proposal = math.floor((target.calories + MAX_PROPOSAL_STEP_KCAL) / 50) * 50
+            proposed_target = max(minimum_proposal, min(maximum_proposal, desired_target))
             proposed_macros = calculate_macros(target.weight_kg, proposed_target, target.goal)
             if proposed_macros["macro_warning"]:
                 # Never override a calibrated energy budget to satisfy
@@ -450,6 +451,19 @@ def _rationale(
 
 
 def _response_from_evaluation(evaluation: CalibrationEvaluation) -> EnergyCalibrationResponse:
+    rationale = _rationale(
+        average_intake_kcal=evaluation.average_intake_kcal,
+        start_weight=evaluation.smoothed_start_weight_kg,
+        end_weight=evaluation.smoothed_end_weight_kg,
+        goal=evaluation.goal,
+        proposed_target=evaluation.proposed_target_calories,
+        sufficiency_status=evaluation.sufficiency_status,
+    )
+    if "no_positive_intake_days" in evaluation.reason_keys:
+        rationale = [
+            "За период нет дней с положительной записанной калорийностью. "
+            "Данных для расчёта расхода и изменения цели недостаточно."
+        ]
     return EnergyCalibrationResponse(
         status=evaluation.status,
         ruleset_version=RULESET_VERSION,
@@ -476,14 +490,7 @@ def _response_from_evaluation(evaluation: CalibrationEvaluation) -> EnergyCalibr
         proposed_target_fat_g=evaluation.proposed_target_fat_g,
         proposed_target_carbs_g=evaluation.proposed_target_carbs_g,
         proposed_effective_from=evaluation.proposed_effective_from,
-        rationale=_rationale(
-            average_intake_kcal=evaluation.average_intake_kcal,
-            start_weight=evaluation.smoothed_start_weight_kg,
-            end_weight=evaluation.smoothed_end_weight_kg,
-            goal=evaluation.goal,
-            proposed_target=evaluation.proposed_target_calories,
-            sufficiency_status=evaluation.sufficiency_status,
-        ),
+        rationale=rationale,
     )
 
 
@@ -762,6 +769,20 @@ def decide_energy_calibration(
         db.commit()
         raise EnergyCalibrationConflictError(
             "Для текущей цели больше нет данных калькулятора; выполните новую проверку"
+        )
+    if abs(record.proposed_target_calories - target.calories) > MAX_PROPOSAL_STEP_KCAL:
+        record.status = "superseded"
+        record.decided_at = decided_at
+        db.commit()
+        raise EnergyCalibrationConflictError(
+            "Предложение превышает допустимый шаг калорийности; обновите расчёт"
+        )
+    if record.average_intake_kcal == 0:
+        record.status = "superseded"
+        record.decided_at = decided_at
+        db.commit()
+        raise EnergyCalibrationConflictError(
+            "В предложении нет наблюдений положительной калорийности; обновите расчёт"
         )
     macros = calculate_macros(target.weight_kg, record.proposed_target_calories, target.goal)
     if macros["macro_warning"]:
