@@ -5,7 +5,7 @@ from typing import Literal, cast
 from zoneinfo import ZoneInfo
 
 from sqlalchemy import and_
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Query, Session
 
 from fitminiapp_api.core.timezone import (
     local_naive_to_utc_naive_strict,
@@ -378,10 +378,8 @@ def _feedback_item(row: ClientCheckInFeedback) -> ClientFeedbackItem:
     )
 
 
-def client_feedback(
-    db: Session, client: User, complete_id: int | None = None
-) -> list[ClientFeedbackItem]:
-    query = (
+def visible_feedback_query(db: Session, client: User) -> Query[ClientCheckInFeedback]:
+    return (
         db.query(ClientCheckInFeedback)
         .join(CoachClient, CoachClient.id == ClientCheckInFeedback.relationship_id)
         .join(WeeklyCheckIn, WeeklyCheckIn.id == ClientCheckInFeedback.check_in_id)
@@ -395,6 +393,12 @@ def client_feedback(
             User.is_coach.is_(True),
         )
     )
+
+
+def client_feedback(
+    db: Session, client: User, complete_id: int | None = None
+) -> list[ClientFeedbackItem]:
+    query = visible_feedback_query(db, client)
     if complete_id is not None:
         row = (
             query.filter(
