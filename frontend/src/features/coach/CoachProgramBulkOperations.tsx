@@ -1,3 +1,4 @@
+import { createIdempotencyKey } from './assignmentKey';
 import { DateInput } from '../../shared/ui/PickerInput';
 import { useState, type FormEvent } from 'react';
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -169,12 +170,6 @@ function rolloutReasonLabels(codes: string[]): string {
 
 function clientCountLabel(count: number): string {
   return `${count} ${count === 1 ? 'клиенту' : 'клиентам'}`;
-}
-
-function createIdempotencyKey(): string {
-  return typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
-    ? crypto.randomUUID()
-    : `rollout-${Date.now()}-${Math.random().toString(16).slice(2)}`;
 }
 
 export function CoachProgramBulkOperations({

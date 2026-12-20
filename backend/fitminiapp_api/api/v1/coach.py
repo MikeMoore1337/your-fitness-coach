@@ -166,6 +166,7 @@ from fitminiapp_api.services.coach_inbox import build_coach_inbox
 from fitminiapp_api.services.coach_program_rollout import (
     CoachProgramRolloutError,
     apply_coach_program_rollout,
+    assignment_receipt,
     preview_coach_program_rollout,
 )
 from fitminiapp_api.services.coach_review_workspace import build_coach_review_workspace
@@ -1627,11 +1628,22 @@ def assign_template_to_coach_client(
     client_id: int,
     template_id: int,
     payload: AssignTemplateToClientRequest | None = None,
+    idempotency_key: CoachProgramRolloutIdempotencyKey = None,
     current_user: User = Depends(require_coach),
     db: Session = Depends(get_db),
 ):
     client = _managed_client(db, current_user, client_id)
     try:
+        receipt, replay = assignment_receipt(
+            db,
+            current_user,
+            client,
+            template_id,
+            (payload or AssignTemplateToClientRequest()).model_dump(mode="json"),
+            idempotency_key,
+        )
+        if replay is not None:
+            return replay
         template = get_template_for_user(db, current_user, template_id)
         visible_exercise_ids = {
             _effective_exercise_id(exercise) for exercise in list_exercises(db, client)
@@ -1651,6 +1663,15 @@ def assign_template_to_coach_client(
             schedule_weekdays=payload.schedule_weekdays if payload else None,
             replace_active=payload.replace_active if payload else False,
         )
+        result = {
+            "user_program_id": program.id,
+            "workouts_created": created,
+            "status": program.status,
+            "start_date": program.start_date,
+            "duration_weeks": program.duration_weeks,
+        }
+        if receipt:
+            receipt["assignment_result"] = {**result, "start_date": program.start_date.isoformat()}
         record_audit_event(
             db,
             actor_user_id=current_user.id,
@@ -1659,12 +1680,15 @@ def assign_template_to_coach_client(
             resource_type="user_program",
             resource_id=program.id,
             details={
+                **receipt,
                 "template_id": template.id,
                 "workouts_created": created,
                 "duration_weeks": program.duration_weeks,
             },
         )
         db.commit()
+    except CoachProgramRolloutError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.detail) from exc
     except ProgramError as exc:
         detail = str(exc)
         if detail == "Template not found":
@@ -1673,13 +1697,7 @@ def assign_template_to_coach_client(
         if error_status != 400:
             raise HTTPException(status_code=error_status, detail=detail) from exc
         raise HTTPException(status_code=403, detail=detail) from exc
-    return {
-        "user_program_id": program.id,
-        "workouts_created": created,
-        "status": program.status,
-        "start_date": program.start_date,
-        "duration_weeks": program.duration_weeks,
-    }
+    return result
 
 
 @router.delete("/clients/{client_id}", status_code=status.HTTP_204_NO_CONTENT)

@@ -5,7 +5,7 @@ import json
 import logging
 from typing import Any
 
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.exc import IntegrityError, OperationalError
 from sqlalchemy.orm import Session, joinedload, selectinload
 
 from fitminiapp_api.core.timezone import now_msk_naive, today_for_user
@@ -40,6 +40,59 @@ class CoachProgramRolloutError(Exception):
         super().__init__(detail)
         self.detail = detail
         self.status_code = status_code
+
+
+def lock_assignment_client(db: Session, coach: User, client: User) -> None:
+    """Hold consent through commit. Never wait for a competing multi-client rollout."""
+    try:
+        relation = (
+            db.query(CoachClient.id)
+            .join(User, User.id == CoachClient.client_user_id)
+            .filter(
+                CoachClient.coach_user_id == coach.id,
+                CoachClient.client_user_id == client.id,
+                CoachClient.status == "active",
+                User.is_active.is_(True),
+            )
+            .with_for_update(nowait=True)
+            .first()
+        )
+    except OperationalError as exc:
+        if getattr(exc.orig, "sqlstate", None) == "55P03":
+            raise CoachProgramRolloutError("Данные клиента меняются. Повторите проверку.") from exc
+        raise
+    if relation is None:
+        raise CoachProgramRolloutError("Связь с клиентом недоступна", 404)
+
+
+def assignment_receipt(
+    db: Session,
+    coach: User,
+    client: User,
+    template_id: int,
+    payload: dict,
+    key: str | None,
+) -> tuple[dict, dict | None]:
+    lock_assignment_client(db, coach, client)
+    if not key:
+        return {}, None
+    token = hashlib.sha256(key.encode()).hexdigest()
+    fingerprint = hashlib.sha256(_stable_json([template_id, payload]).encode()).hexdigest()
+    prior = (
+        db.query(AuditEvent.details)
+        .filter(
+            AuditEvent.actor_user_id == coach.id,
+            AuditEvent.target_user_id == client.id,
+            AuditEvent.action == "coach.program_assigned",
+            AuditEvent.details["assignment_token"].as_string() == token,
+        )
+        .first()
+    )
+    if prior is not None:
+        if prior.details.get("assignment_fingerprint") != fingerprint:
+            raise CoachProgramRolloutError("Ключ назначения уже использован для других параметров")
+        return {}, prior.details["assignment_result"]
+    return {"assignment_token": token, "assignment_fingerprint": fingerprint}, None
 
 
 def _stable_json(value: Any) -> str:
@@ -607,9 +660,16 @@ def apply_coach_program_rollout(
 
         try:
             with db.begin_nested():
+                lock_assignment_client(db, coach, client)
                 locked_program = (
                     db.query(UserProgram)
-                    .filter(UserProgram.id == target.program_id)
+                    .filter(
+                        UserProgram.id == target.program_id,
+                        UserProgram.is_active.is_(True),
+                        UserProgram.assigned_by_user_id == coach.id,
+                        UserProgram.status.in_(("scheduled", "active")),
+                    )
+                    .populate_existing()
                     .with_for_update()
                     .first()
                 )
