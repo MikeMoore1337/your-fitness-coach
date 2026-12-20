@@ -26,6 +26,11 @@ const ruleLabels: Record<NonNullable<Guidance['proposal']>['rule_kind'], string>
   deload: 'Облегчённый блок',
 };
 
+const v16ReasonLabels: Record<string, string> = {
+  stable_submaximal_plateau_v1: 'устойчивое плато в сопоставимых тренировках',
+  configured_plateau_deload_review_v1: 'низкий записанный RIR и параметры разгрузки из правила',
+};
+
 function formatNumber(value: number): string {
   return value.toLocaleString('ru-RU', { maximumFractionDigits: 2 });
 }
@@ -202,12 +207,14 @@ export function ProgressionGuidance({
   applied = false,
   onApply,
   onDismiss,
+  onReviewDeload,
 }: {
   guidance: Guidance;
   exerciseKey: number;
   applied?: boolean;
   onApply?: () => void | Promise<unknown>;
   onDismiss: () => void;
+  onReviewDeload?: () => void;
 }) {
   const applyStarted = useRef(false);
   const exactSuggestion = guidance.proposal?.proposed_weight ?? guidance.suggested_weight;
@@ -216,10 +223,15 @@ export function ProgressionGuidance({
   const weekType = guidance.evidence.week_type;
   const latestSession = guidance.evidence.sessions[0];
   const reasons = guidance.proposal?.reason_codes ?? guidance.evidence.reason_keys;
+  const plateau = reasons.includes('stable_submaximal_plateau_v1');
+  const deload = guidance.proposal?.proposed_action === 'deload';
+  const volume = guidance.proposal?.deload_volume_percent;
+  const intensity = guidance.proposal?.deload_intensity_percent;
   const insufficientHistory = reasons.includes('insufficient_same_type_history');
   const isIncreasing = guidance.outcome === 'consider_progressing';
-  const message =
-    typed && isIncreasing && exactSuggestion != null
+  const message = deload
+    ? 'Проверьте параметры облегчённого блока'
+    : typed && isIncreasing && exactSuggestion != null
       ? `Можно рассмотреть увеличение до ${formatNumber(exactSuggestion)} ${unitLabel(guidance.load_unit)}`
       : guidance.message;
   const proposalVersions = (guidance.proposal?.target_set_updates ?? [])
@@ -314,6 +326,21 @@ export function ProgressionGuidance({
           </p>
         )}
         <p>{guidance.detail}</p>
+        {deload && (
+          <div className="progression-guidance__facts">
+            {volume != null && (
+              <span>
+                Объём по правилу: <strong>{volume}%</strong>
+              </span>
+            )}
+            {intensity != null && (
+              <span>
+                Интенсивность по правилу: <strong>{intensity}%</strong>
+              </span>
+            )}
+            <span>Параметры взяты из программы. Изменение блока требует отдельного решения.</span>
+          </div>
+        )}
         {weekType && insufficientHistory && (
           <p>
             Для рекомендации нужны полные сопоставимые тренировки {weekTypeGenitive[weekType]} типа.
@@ -322,9 +349,12 @@ export function ProgressionGuidance({
         {explanation && <p className="progression-guidance__rule">Правило: {explanation}</p>}
       </div>
 
-      <details className="progression-guidance__details">
+      <details
+        className="progression-guidance__details"
+        open={plateau || deload ? true : undefined}
+      >
         <summary className="yfc-disclosure-summary">
-          <span>Почему такой вес?</span>
+          <span>{plateau || deload ? 'Почему такая рекомендация?' : 'Почему такой вес?'}</span>
           <DisclosureIcon />
         </summary>
         <div className="progression-guidance__evidence">
@@ -367,7 +397,11 @@ export function ProgressionGuidance({
               {guidance.proposal?.source_evidence_ids.length ? (
                 <span>Источники: {guidance.proposal.source_evidence_ids.join(' · ')}</span>
               ) : null}
-              {reasons.length > 0 && <span>Причины: {reasons.join(' · ')}</span>}
+              {reasons.length > 0 && (
+                <span>
+                  Причины: {reasons.map((reason) => v16ReasonLabels[reason] ?? reason).join(' · ')}
+                </span>
+              )}
               <span>Версия правила: {guidance.ruleset_version}</span>
             </div>
           )}
@@ -381,6 +415,11 @@ export function ProgressionGuidance({
       </details>
 
       <div className="progression-guidance__actions">
+        {deload && onReviewDeload && (
+          <Button type="button" onClick={onReviewDeload}>
+            Открыть настройки блока
+          </Button>
+        )}
         {exactSuggestion != null && onApply && (
           <Button type="button" variant="secondary" disabled={applied} onClick={apply}>
             {applied
@@ -399,7 +438,7 @@ export function ProgressionGuidance({
             onDismiss();
           }}
         >
-          Оставить текущую нагрузку
+          {deload ? 'Оставить план' : 'Оставить текущую нагрузку'}
         </Button>
       </div>
     </section>

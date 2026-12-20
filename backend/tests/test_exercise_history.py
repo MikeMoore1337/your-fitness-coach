@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from datetime import timedelta
 
+import pytest
+
 from fitminiapp_api.core.timezone import now_msk_naive, today_msk
 from fitminiapp_api.db.session import get_session_context
 from fitminiapp_api.models.audit import AuditEvent
@@ -12,6 +14,28 @@ from fitminiapp_api.models.program import (
     UserWorkoutExercise,
     UserWorkoutSet,
 )
+from fitminiapp_api.services.exercise_history import _estimated_1rm
+
+
+@pytest.mark.parametrize(
+    ("weight", "reps", "expected"),
+    [
+        (100, 1, 100),
+        (100, 10, 133.5),
+        (0.5, 1, 0.5),
+        (500, 1, 500),
+        (0.49, 1, None),
+        (500.01, 1, None),
+        (100, 0, None),
+        (100, 11, None),
+        (None, 5, None),
+        (100, None, None),
+    ],
+)
+def test_estimated_1rm_keeps_brzycki_formula_and_applicability_limits(
+    weight, reps, expected
+) -> None:
+    assert _estimated_1rm(weight, reps) == expected
 
 
 def _auth(client, telegram_user_id: int) -> dict[str, str]:

@@ -39,6 +39,7 @@ from fitminiapp_api.schemas.program import (
     TemplateExerciseReplacementRequest,
     TrainingBlockActionRequest,
     TrainingBlockAdvanceResponse,
+    TrainingBlockComparisonResponse,
     TrainingBlockCreate,
     TrainingBlockMutationResponse,
     TrainingBlockRepeatResponse,
@@ -58,6 +59,7 @@ from fitminiapp_api.schemas.workout import (
     ProgressionProposalReviewResponse,
 )
 from fitminiapp_api.services import session_rotation
+from fitminiapp_api.services.analytics import compare_training_blocks
 from fitminiapp_api.services.exercise_catalog import (
     _effective_exercise_id,
     _source_exercise_slug,
@@ -827,6 +829,24 @@ def assigned_program_blocks(
 ):
     try:
         return list_training_blocks(db, current_user, program_id)
+    except ProgramError as exc:
+        raise _assigned_program_error(exc) from exc
+
+
+@router.get(
+    "/assigned/{program_id}/blocks/comparison", response_model=TrainingBlockComparisonResponse
+)
+def assigned_program_block_comparison(
+    program_id: int,
+    baseline_block_id: int,
+    comparison_block_id: int,
+    current_user: User = Depends(require_user),
+    db: Session = Depends(get_db),
+):
+    try:
+        return compare_training_blocks(
+            db, current_user, program_id, baseline_block_id, comparison_block_id
+        )
     except ProgramError as exc:
         raise _assigned_program_error(exc) from exc
 
