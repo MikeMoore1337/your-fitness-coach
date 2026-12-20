@@ -19371,7 +19371,7 @@ export interface components {
              * Decision
              * @enum {string}
              */
-            decision: "confirm" | "reject" | "adjust";
+            decision: "confirm" | "reject" | "adjust" | "discuss";
             /** Workout Id */
             workout_id: number;
             /** Exercise Id */
@@ -19393,7 +19393,7 @@ export interface components {
              * Decision
              * @enum {string}
              */
-            decision: "confirm" | "reject" | "adjust";
+            decision: "confirm" | "reject" | "adjust" | "discuss";
             /** Applied Set Ids */
             applied_set_ids: number[];
             /** Current Revision Number */

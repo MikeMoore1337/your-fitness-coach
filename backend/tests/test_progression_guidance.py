@@ -1431,7 +1431,8 @@ def test_review_enforces_revision_and_set_version_conflicts(client) -> None:
     assert status_code == 409
 
 
-def test_trainer_can_review_client_proposal_and_unrelated_user_cannot(client) -> None:
+@pytest.mark.parametrize("decision", ["confirm", "discuss"])
+def test_trainer_can_review_client_proposal_and_unrelated_user_cannot(client, decision) -> None:
     athlete_headers = _auth(client, 64_205)
     trainer_headers = _auth(client, 64_206)
     unrelated_headers = _auth(client, 64_207)
@@ -1468,17 +1469,44 @@ def test_trainer_can_review_client_proposal_and_unrelated_user_cannot(client) ->
     )
     assert denied.status_code == 404
     exercise = _proposal_exercise(client, trainer_headers, workout["id"])
-    status_code, _ = _review_proposal(
-        client, trainer_headers, workout["id"], exercise, decision="confirm"
+    status_code, result = _review_proposal(
+        client, trainer_headers, workout["id"], exercise, decision=decision
     )
     assert status_code == 200
     with get_session_context() as db:
         event = (
-            db.query(AuditEvent).filter(AuditEvent.action == "progression_proposal.confirm").one()
+            db.query(AuditEvent)
+            .filter(AuditEvent.action == f"progression_proposal.{decision}")
+            .one()
         )
         assert event.actor_user_id == trainer_id
         assert event.target_user_id == athlete_id
         assert event.details["actor_role"] == "trainer"
+
+    if decision == "discuss":
+        assert result["applied_set_ids"] == []
+        assert _review_proposal(
+            client, trainer_headers, workout["id"], exercise, decision=decision
+        ) == (200, result)
+        url = f"/api/v1/programs/assigned/{program_id}/progression-proposals"
+        assert not client.get(url, headers=trainer_headers).json()["exercises"]
+        assert client.get(url, headers=athlete_headers).json()["exercises"]
+        denied_status, _ = _review_proposal(
+            client, athlete_headers, workout["id"], exercise, decision=decision
+        )
+        assert denied_status >= 400
+        with get_session_context() as db:
+            relation = (
+                db.query(CoachClient)
+                .filter_by(coach_user_id=trainer_id, client_user_id=athlete_id)
+                .one()
+            )
+            relation.status = "revoked"
+        assert client.get(url, headers=trainer_headers).status_code == 404
+        assert (
+            _review_proposal(client, trainer_headers, workout["id"], exercise, decision=decision)[0]
+            == 404
+        )
 
 
 def test_progression_uses_each_side_only_in_matching_mode(client):
