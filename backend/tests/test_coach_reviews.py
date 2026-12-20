@@ -30,7 +30,7 @@ def _user(db, telegram_user_id: int) -> User:
 def test_check_in_review_is_scoped_and_creates_a_bounded_follow_up(client) -> None:
     coach_headers = _login(client, 985_001, is_coach=True)
     other_coach_headers = _login(client, 985_002, is_coach=True)
-    _login(client, 985_010, is_coach=False)
+    athlete_headers = _login(client, 985_010, is_coach=False)
 
     with get_session_context() as db:
         coach = _user(db, 985_001)
@@ -112,6 +112,57 @@ def test_check_in_review_is_scoped_and_creates_a_bounded_follow_up(client) -> No
         assert task.coach_user_id == coach_id
         assert task.source_id == check_in_id
         assert db.query(CoachCheckInReview).filter_by(coach_user_id=other_coach_id).count() == 0
+
+    from fitminiapp_api.models.notification import Notification
+    from fitminiapp_api.services.notifications import feedback_delivery_allowed
+
+    path = "/api/v1/check-ins/trainer-feedback"
+    assert client.get(path, headers=athlete_headers).json() == []
+    relation_id = pending.json()["items"][0]["relationship_id"]
+    share = {
+        "publish_to_relationship_id": relation_id,
+        "response": "Обсудим темп",
+        "follow_up_title": "Записать темп",
+        "follow_up_due_at": "2030-12-20T18:00:00",
+        "follow_up_timezone": "Europe/Moscow",
+    }
+    url = f"/api/v1/coach/check-ins/{check_in_id}/review"
+    for _ in range(2):
+        result = client.post(url, headers=coach_headers, json=share)
+        assert result.status_code == 200, result.text
+    assert (
+        client.post(url, headers=coach_headers, json={**share, "response": "Другое"}).status_code
+        == 409
+    )
+    reviewed = client.get("/api/v1/coach/check-ins/review?status=reviewed", headers=coach_headers)
+    assert reviewed.json()["items"][0]["shared_feedback"]["response"] == "Обсудим темп"
+    items = client.get(path, headers=athlete_headers).json()
+    assert len(items) == 1 and items[0]["response"] == "Обсудим темп"
+    assert (
+        items[0]["task_title"] == "Записать темп" and items[0]["due_at"] == "2030-12-20T15:00:00Z"
+    )
+    assert "Отмечу прогресс" not in str(items)
+    complete = f"{path}/{items[0]['id']}/complete"
+    assert client.post(complete, headers=other_coach_headers).status_code == 404
+    done = client.post(complete, headers=athlete_headers).json()
+    assert done["completed_at"]
+    assert client.post(complete, headers=athlete_headers).json() == done
+    with get_session_context() as db:
+        event = db.query(Notification).filter_by(category="coach_feedback").one()
+        assert feedback_delivery_allowed(db, event)
+        assert "темп" not in event.body
+        db.get(CoachClient, relation_id).nutrition_access = False
+    assert client.get(path, headers=athlete_headers).json() == []
+    with get_session_context() as db:
+        assert not feedback_delivery_allowed(
+            db, db.query(Notification).filter_by(category="coach_feedback").one()
+        )
+        db.get(CoachClient, relation_id).status = "ended"
+        db.flush()
+        db.add(CoachClient(coach_user_id=coach_id, client_user_id=managed_id))
+    assert client.get(path, headers=athlete_headers).json() == []
+    assert client.post(complete, headers=athlete_headers).status_code == 404
+    assert client.post(url, headers=coach_headers, json=share).status_code == 404
 
 
 def test_check_in_review_does_not_expose_unmanaged_check_in(client) -> None:
