@@ -123,6 +123,9 @@ export function CoachInvites({
             !nutritionAccess.isFetching && (
               <TrainerFeedback relationshipId={nutritionAccess.data.relationship_id} />
             )}
+          {nutritionAccess.data && !nutritionAccess.isFetching && !nutritionAccess.isError && (
+            <TrainerMeetings relationshipId={nutritionAccess.data.relationship_id} />
+          )}
           {nutritionAccess.isError ? (
             <p role="alert">Не удалось загрузить доступ к питанию.</p>
           ) : (
@@ -300,6 +303,51 @@ function TrainerFeedback({ relationshipId }: { relationshipId: number }) {
               )}
             </>
           )}
+        </article>
+      ))}
+    </section>
+  );
+}
+
+function TrainerMeetings({ relationshipId }: { relationshipId: number }) {
+  const meetings = useQuery({
+    queryKey: ['trainer-meetings', relationshipId],
+    queryFn: () => api<components['schemas']['ClientMeeting'][]>('/api/v1/me/trainer/meetings'),
+    retry: false,
+    gcTime: 0,
+  });
+  if (meetings.isPending || meetings.isFetching) return <p role="status">Загружаем встречи…</p>;
+  if (meetings.error)
+    return (
+      <button type="button" onClick={() => void meetings.refetch()}>
+        Загрузить встречи ещё раз
+      </button>
+    );
+  const statuses = {
+    scheduled: 'Запланирована',
+    cancelled: 'Отменена',
+    completed: 'Состоялась',
+    no_show: 'Пропущена',
+  };
+  const formats = { online: 'Онлайн', gym: 'В зале', other: 'Другой формат' };
+  return (
+    <section aria-label="Встречи с тренером">
+      <h3>Встречи с тренером</h3>
+      {!meetings.data.length && <p>На ближайшие шесть недель встреч нет.</p>}
+      {meetings.data.map((item) => (
+        <article key={item.id} className="metric top-gap">
+          <strong>
+            {new Intl.DateTimeFormat('ru-RU', {
+              day: 'numeric',
+              month: 'long',
+              hour: '2-digit',
+              minute: '2-digit',
+              timeZoneName: 'short',
+            }).format(new Date(item.starts_at))}
+          </strong>
+          <p>
+            {formats[item.format]} · {item.duration_minutes} мин · {statuses[item.status]}
+          </p>
         </article>
       ))}
     </section>

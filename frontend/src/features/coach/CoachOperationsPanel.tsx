@@ -192,7 +192,25 @@ function SessionRow({
           {item.location ? ` · ${item.location}` : ''}
           {item.package_id ? ` · пакет: ${item.package_balance ?? '—'} осталось` : ''}
         </span>
-        {item.private_note && <p>{item.private_note}</p>}
+        {item.client_timezone && (
+          <span className="coach-operations__secondary">
+            У клиента ·{' '}
+            {new Intl.DateTimeFormat('ru-RU', {
+              timeZone: item.client_timezone,
+              day: 'numeric',
+              month: 'short',
+              hour: '2-digit',
+              minute: '2-digit',
+              timeZoneName: 'short',
+            }).format(new Date(item.starts_at_utc))}
+          </span>
+        )}
+        {item.private_note && (
+          <p>
+            <strong>Только для меня · </strong>
+            {item.private_note}
+          </p>
+        )}
       </div>
       <div className="coach-operations__row-actions">
         {item.status === 'scheduled' && (
@@ -386,7 +404,7 @@ export function CoachOperationsPanel({
     const items = agenda.data?.items ?? [];
     return items
       .filter((item) => view === 'week' || sessionDate(item.starts_at) === selectedDate)
-      .sort((left, right) => left.starts_at.localeCompare(right.starts_at));
+      .sort((left, right) => Date.parse(left.starts_at_utc) - Date.parse(right.starts_at_utc));
   }, [agenda.data?.items, selectedDate, view]);
 
   const countsByDate = useMemo(() => {
@@ -499,15 +517,20 @@ export function CoachOperationsPanel({
       setFormError('Выберите клиента, дату, время и длительность.');
       return;
     }
+    const original = agenda.data?.items.find((s) => s.id === editingSessionId);
+    const sameTime =
+      original &&
+      sessionDate(original.starts_at) === sessionDraft.date &&
+      sessionTime(original.starts_at) === sessionDraft.time;
     const body = {
       client_id: clientId,
-      starts_at: `${sessionDraft.date}T${sessionDraft.time}:00`,
-      timezone: timezoneName,
+      starts_at: sameTime ? undefined : `${sessionDraft.date}T${sessionDraft.time}:00`,
+      timezone: sameTime ? undefined : timezoneName,
       fold: 0,
       duration_minutes: duration,
       format: sessionDraft.format,
       location: sessionDraft.location || null,
-      private_note: sessionDraft.privateNote || null,
+      private_note: sessionDraft.privateNote.trim() || (editingSessionId ? '' : null),
       package_id: sessionDraft.packageId ? Number(sessionDraft.packageId) : null,
       recurrence:
         !editingSessionId && sessionDraft.repeatWeekly
@@ -522,7 +545,13 @@ export function CoachOperationsPanel({
         ? {
             method: 'PATCH',
             path: `/api/v1/coach/sessions/${editingSessionId}`,
-            body: { ...body, client_id: undefined, recurrence: undefined, apply_to: 'occurrence' },
+            body: {
+              ...body,
+              client_id: undefined,
+              package_id: undefined,
+              recurrence: undefined,
+              apply_to: 'occurrence',
+            },
           }
         : { method: 'POST', path: '/api/v1/coach/sessions', body },
     );
@@ -723,7 +752,11 @@ export function CoachOperationsPanel({
               </Select>
             </Field>
           </div>
-          <Field label="Приватная заметка" labelFor="crm-session-note">
+          <Field
+            label="Приватная заметка"
+            hint="Только для вас. Клиент увидит время, формат и статус встречи."
+            labelFor="crm-session-note"
+          >
             <textarea
               className="ui-input coach-operations__textarea"
               id="crm-session-note"

@@ -1059,6 +1059,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/trainer/meetings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Trainer Meetings */
+        get: operations["trainer_meetings_api_v1_me_trainer_meetings_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/trainer/nutrition-access": {
         parameters: {
             query?: never;
@@ -9874,6 +9891,28 @@ export interface components {
             /** Completed At */
             completed_at: string | null;
         };
+        /** ClientMeeting */
+        ClientMeeting: {
+            /** Id */
+            id: number;
+            /**
+             * Starts At
+             * Format: date-time
+             */
+            starts_at: string;
+            /** Duration Minutes */
+            duration_minutes: number;
+            /**
+             * Format
+             * @enum {string}
+             */
+            format: "gym" | "online" | "other";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "scheduled" | "completed" | "cancelled" | "no_show";
+        };
         /** ClientResponse */
         ClientResponse: {
             /** Id */
@@ -11116,6 +11155,8 @@ export interface components {
              * Format: date-time
              */
             starts_at_utc: string;
+            /** Client Timezone */
+            client_timezone?: string | null;
             /** Timezone */
             timezone: string;
             /** Duration Minutes */
@@ -25459,6 +25500,26 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    trainer_meetings_api_v1_me_trainer_meetings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClientMeeting"][];
+                };
             };
         };
     };

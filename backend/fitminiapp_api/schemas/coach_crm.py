@@ -81,6 +81,7 @@ class CoachSessionResponse(BaseModel):
     client_name: str
     starts_at: datetime
     starts_at_utc: datetime
+    client_timezone: str | None = None
     timezone: str
     duration_minutes: int
     format: SessionFormat
@@ -328,3 +329,11 @@ __all__ = [
     "CoachTaskSourceKind",
     "CoachTaskStateUpdate",
 ]
+
+
+class ClientMeeting(BaseModel):
+    id: int
+    starts_at: datetime
+    duration_minutes: int
+    format: SessionFormat
+    status: SessionStatus
