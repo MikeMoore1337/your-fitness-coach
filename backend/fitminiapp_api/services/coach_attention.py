@@ -205,6 +205,7 @@ def build_coach_attention(
 
     check_ins = (
         db.query(WeeklyCheckIn, CoachCheckInReview)
+        .join(CoachClient, CoachClient.client_user_id == WeeklyCheckIn.user_id)
         .outerjoin(
             CoachCheckInReview,
             and_(
@@ -214,6 +215,9 @@ def build_coach_attention(
         )
         .filter(
             WeeklyCheckIn.user_id.in_(client_ids),
+            CoachClient.coach_user_id == coach.id,
+            CoachClient.status == "active",
+            CoachClient.nutrition_access.is_not(False),
             WeeklyCheckIn.status == "completed",
             WeeklyCheckIn.created_at >= lookback_start,
         )

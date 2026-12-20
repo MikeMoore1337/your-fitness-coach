@@ -198,6 +198,15 @@ def test_attention_returns_all_concrete_kinds_without_private_url_data(client) -
         db.commit()
 
         response = client.get("/api/v1/coach/attention", headers=coach_headers)
+        relation = db.query(CoachClient).filter_by(client_user_id=checkin_client.id).one()
+        relation.nutrition_access = False
+        db.commit()
+        for endpoint in ("attention", "inbox"):
+            restricted = client.get(f"/api/v1/coach/{endpoint}", headers=coach_headers)
+            assert restricted.status_code == 200
+            items = restricted.json()["items"]
+            assert all(item["source_kind"] != "weekly_check_in" for item in items)
+            assert any(item["action"] == "review_workout" for item in items)
 
     assert response.status_code == 200, response.text
     payload = response.json()
