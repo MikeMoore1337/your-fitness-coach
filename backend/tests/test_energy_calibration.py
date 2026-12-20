@@ -185,6 +185,75 @@ def test_adaptive_calibration_does_not_raise_energy_to_fit_infeasible_macros() -
     assert "macro_allocation_infeasible" in result.rationale_keys
 
 
+@pytest.mark.parametrize(
+    ("current", "intake", "expected"),
+    [(1526, 2600, 1700), (3024, 2000, 2850)],
+)
+def test_target_rounding_never_exceeds_the_maximum_step(current, intake, expected) -> None:
+    today = date(2026, 8, 19)
+    result = evaluate_energy_calibration(
+        target=_target(calories=current),
+        day_totals=_days(today, calories=intake),
+        weights=_weights(today),
+        today=today,
+    )
+    assert result.status == "pending"
+    assert result.proposed_target_calories == expected
+    assert abs(expected - current) <= 200
+    assert expected % 50 == 0
+
+
+def test_missing_day_and_explicit_fasting_have_distinct_coverage_and_intake() -> None:
+    today = date(2026, 8, 19)
+    missing = _days(today, calories=2600, count=27)
+    explicit_fasting = {**missing, today - timedelta(days=28): 0.0}
+    missing_result = evaluate_energy_calibration(
+        target=_target(), day_totals=missing, weights=_weights(today), today=today
+    )
+    fasting_result = evaluate_energy_calibration(
+        target=_target(), day_totals=explicit_fasting, weights=_weights(today), today=today
+    )
+    assert missing_result.counters["logged_day_count"] == 27
+    assert fasting_result.counters["logged_day_count"] == 28
+    assert missing_result.average_intake_kcal == 2600
+    assert fasting_result.average_intake_kcal == 2507
+
+
+def test_zero_intake_history_cannot_support_target_proposal() -> None:
+    today = date(2026, 8, 19)
+    result = evaluate_energy_calibration(
+        target=_target(calories=2500),
+        day_totals=_days(today, calories=0),
+        weights=_weights(today, start=80.0, end=76.0),
+        today=today,
+    )
+    assert result.status == "insufficient"
+    assert result.proposed_target_calories is None
+    assert result.estimated_expenditure_kcal is None
+    assert "no_positive_intake_days" in result.reason_keys
+    assert result.counters["logged_day_count"] == 28
+
+
+def test_goal_change_updates_decision_but_not_estimate_for_same_plateau() -> None:
+    today = date(2026, 8, 19)
+    day_totals = _days(today)
+    weights = _weights(today)
+    maintenance = evaluate_energy_calibration(
+        target=_target(calories=2550), day_totals=day_totals, weights=weights, today=today
+    )
+    fat_loss = evaluate_energy_calibration(
+        target=_target(goal="fat_loss", calories=2550),
+        day_totals=day_totals,
+        weights=weights,
+        today=today,
+    )
+    assert maintenance.estimated_expenditure_kcal == fat_loss.estimated_expenditure_kcal == 2400
+    assert maintenance.status == "no_change"
+    assert fat_loss.status == "pending"
+    assert fat_loss.proposed_target_calories == 2350
+    assert "smoothed_weight_stable" in fat_loss.rationale_keys
+
+
 def _auth(client, telegram_user_id: int, *, is_coach: bool = False) -> dict[str, str]:
     response = client.post(
         "/api/v1/auth/dev-login",
@@ -330,6 +399,62 @@ def test_preview_and_explicit_accept_update_target_and_history(client) -> None:
         assert record.status == "accepted"
 
 
+def test_preview_distinguishes_fasted_from_unrecorded_diary_day(client) -> None:
+    telegram_user_id = 933098
+    headers = _auth(client, telegram_user_id)
+    user_id = _seed_full_history(telegram_user_id)
+    changed_date = today_msk() - timedelta(days=14)
+    with get_session_context() as db:
+        db.query(FoodDiaryDayStatus).filter_by(user_id=user_id, diary_date=changed_date).delete()
+        db.query(FoodDiaryEntry).filter_by(user_id=user_id, diary_date=changed_date).delete()
+    missing = client.post("/api/v1/nutrition/energy-calibration/preview", headers=headers)
+    assert missing.status_code == 200
+    assert missing.json()["sufficiency"]["counters"]["logged_day_count"] == 27
+    assert missing.json()["average_intake_kcal"] == 2600
+
+    with get_session_context() as db:
+        db.add(FoodDiaryDayStatus(user_id=user_id, diary_date=changed_date, status="fasted"))
+    fasting = client.post("/api/v1/nutrition/energy-calibration/preview", headers=headers)
+    assert fasting.status_code == 200
+    assert fasting.json()["sufficiency"]["counters"]["logged_day_count"] == 28
+    assert fasting.json()["sufficiency"]["counters"]["positive_intake_day_count"] == 27
+    assert fasting.json()["average_intake_kcal"] == 2507
+
+
+@pytest.mark.parametrize(("proposed_calories", "average_intake"), [(1750, 2600), (1700, 0)])
+def test_legacy_unsupported_proposal_is_superseded_without_target_change(
+    client, proposed_calories: int, average_intake: int
+) -> None:
+    telegram_user_id = 933099
+    headers = _auth(client, telegram_user_id)
+    user_id = _seed_full_history(telegram_user_id)
+    with get_session_context() as db:
+        target = db.query(NutritionTarget).filter(NutritionTarget.user_id == user_id).one()
+        target.calories = 1526
+    preview = client.post("/api/v1/nutrition/energy-calibration/preview", headers=headers)
+    assert preview.status_code == 200
+    calibration_id = preview.json()["id"]
+    with get_session_context() as db:
+        record = db.get(EnergyCalibration, calibration_id)
+        record.ruleset_version = "adaptive-energy-v1"
+        record.proposed_target_calories = proposed_calories
+        record.average_intake_kcal = average_intake
+
+    rejected = client.post(
+        f"/api/v1/nutrition/energy-calibration/{calibration_id}/decision",
+        json={"decision": "accept"},
+        headers=headers,
+    )
+    assert rejected.status_code == 409
+    with get_session_context() as db:
+        target = db.query(NutritionTarget).filter(NutritionTarget.user_id == user_id).one()
+        assert target.calories == 1526
+        record = db.get(EnergyCalibration, calibration_id)
+        assert record.status == "superseded"
+        assert record.proposed_target_calories == proposed_calories
+        assert record.average_intake_kcal == average_intake
+
+
 def test_explicit_reject_preserves_current_target(client) -> None:
     telegram_user_id = 933002
     headers = _auth(client, telegram_user_id)
@@ -377,7 +502,8 @@ def test_explicit_reject_preserves_current_target(client) -> None:
         )
 
 
-def test_decision_is_owner_only_and_rejects_stale_preview(client) -> None:
+@pytest.mark.parametrize("change", ["saved_at", "goal"])
+def test_decision_is_owner_only_and_rejects_stale_preview(client, change: str) -> None:
     telegram_user_id = 933003
     headers = _auth(client, telegram_user_id)
     user_id = _seed_full_history(telegram_user_id)
@@ -396,7 +522,10 @@ def test_decision_is_owner_only_and_rejects_stale_preview(client) -> None:
     assert stranger.status_code == 404
     with get_session_context() as db:
         target = db.query(NutritionTarget).filter(NutritionTarget.user_id == user_id).one()
-        target.saved_at = target.saved_at + timedelta(seconds=1)
+        if change == "goal":
+            target.goal = "fat_loss"
+        else:
+            target.saved_at = target.saved_at + timedelta(seconds=1)
         db.commit()
 
     stale = client.post(
@@ -411,3 +540,4 @@ def test_decision_is_owner_only_and_rejects_stale_preview(client) -> None:
         target = db.query(NutritionTarget).filter(NutritionTarget.user_id == user_id).one()
         assert record.status == "superseded"
         assert target.calories == 1500
+        assert target.goal == ("fat_loss" if change == "goal" else "maintenance")
