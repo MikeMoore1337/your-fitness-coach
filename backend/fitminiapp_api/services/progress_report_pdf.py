@@ -73,6 +73,8 @@ def _label(value: Any) -> str:
         "endurance": "Развитие выносливости",
         "active": "активна",
         "scheduled": "запланирована",
+        "paused": "приостановлена",
+        "terminated": "остановлена досрочно",
         "completed": "завершена",
         "archived": "в архиве",
         "skipped": "пропущен",
