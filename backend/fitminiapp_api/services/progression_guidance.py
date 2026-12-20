@@ -1135,6 +1135,22 @@ def _rule_guidance(
                 "Отказ или RIR 0 требует сброса, но точное значение правилами не задано."
             )
             return result, "reset_recommended", volume_percent, intensity_percent
+        if (
+            "stable_submaximal_plateau_v1" in result["evidence"]["reason_keys"]
+            and all(
+                any(rir in {"0", "1"} for rir in session.rir_values) for session in sessions[:3]
+            )
+            and any(
+                value is not None and value < 100 for value in (volume_percent, intensity_percent)
+            )
+        ):
+            result["evidence"]["reason_keys"].append("configured_plateau_deload_review_v1")
+            result["detail"] += (
+                " Во всех трёх тренировках записан хотя бы один подход с RIR 0–1. "
+                "Можно рассмотреть облегчённый блок с указанными в правиле параметрами. "
+                "Изменение блока требует отдельного решения."
+            )
+            return result, "deload", volume_percent, intensity_percent
         if result["outcome"] == "consider_reducing" and result["suggested_weight"] is None:
             result["outcome"] = "review"
             result["message"] = _PROGRESS_MESSAGES["review"]

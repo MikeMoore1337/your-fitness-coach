@@ -869,6 +869,40 @@ def test_double_progression_proposal_has_stable_id_and_source_set_ids(client) ->
     assert len(proposal["target_set_updates"]) == 2
 
 
+@pytest.mark.parametrize(
+    ("rir", "configured", "action"),
+    [("1", True, "deload"), ("3", True, "hold"), ("1", False, "hold")],
+)
+def test_plateau_deload_review_requires_low_rir_and_explicit_reduction_parameters(
+    client, rir, configured, action
+) -> None:
+    headers = _auth(client, 64_099)
+    workout = _assigned_workout(client, headers)
+    _add_history(
+        workout["id"],
+        [[(8, 40, rir, "working", False), (9, 40, rir, "working", False)] for _ in range(3)],
+    )
+    rule = _double_rule()
+    if configured:
+        rule.update(deload_volume_percent=60, deload_intensity_percent=80)
+    _set_coaching_rules(workout["id"], [rule])
+    response = client.get("/api/v1/workouts/today", headers=headers)
+    assert response.status_code == 200, response.text
+    guidance = response.json()["exercises"][0]["progression_guidance"]
+    proposal = guidance["proposal"]
+    assert guidance["outcome"] == "hold"
+    assert proposal["proposed_action"] == action
+    assert proposal["target_set_updates"] == []
+    assert proposal["proposed_weight"] is None
+    if action == "deload":
+        assert "configured_plateau_deload_review_v1" in proposal["reason_codes"]
+        assert proposal["eligibility_status"] == "review"
+        assert proposal["deload_volume_percent"] == 60
+        assert proposal["deload_intensity_percent"] == 80
+    else:
+        assert "configured_plateau_deload_review_v1" not in proposal["reason_codes"]
+
+
 def test_rule_precedence_and_conflicting_same_level_overrides(client) -> None:
     headers = _auth(client, 64_021)
     workout = _assigned_workout(client, headers)
