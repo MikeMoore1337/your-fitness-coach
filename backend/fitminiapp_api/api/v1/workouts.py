@@ -178,6 +178,7 @@ from fitminiapp_api.services.workout_recovery import (
     apply_schedule_swap,
     build_recovery_preview,
     build_schedule_swap_preview,
+    list_schedule_swap_candidates,
     recoverable_missed_workout_ids,
     recovery_now_for_user_naive,
     recovery_state,
@@ -1075,6 +1076,19 @@ def _schedule_swap_workouts(
     ):
         raise HTTPException(status_code=404, detail="Тренировка не найдена")
     return workout, _get_user_workout_or_404(db, user, other_id, lock=lock)
+
+
+@router.get("/{workout_id}/schedule/swap/candidates", response_model=list[WorkoutScheduleItem])
+def workout_schedule_swap_candidates(
+    workout_id: int,
+    current_user: User = Depends(require_user),
+    db: Session = Depends(get_db),
+):
+    workout = _get_user_workout_or_404(db, current_user, workout_id)
+    try:
+        return list_schedule_swap_candidates(db, current_user, workout)
+    except WorkoutRecoveryError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.detail) from exc
 
 
 @router.post(

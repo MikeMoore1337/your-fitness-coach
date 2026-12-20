@@ -3445,6 +3445,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/workouts/{workout_id}/schedule/swap/candidates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Workout Schedule Swap Candidates */
+        get: operations["workout_schedule_swap_candidates_api_v1_workouts__workout_id__schedule_swap_candidates_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/workouts/{workout_id}/schedule/swap/preview": {
         parameters: {
             query?: never;
@@ -30369,6 +30386,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WorkoutRecoveryApplyResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    workout_schedule_swap_candidates_api_v1_workouts__workout_id__schedule_swap_candidates_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workout_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkoutScheduleItem"][];
                 };
             };
             /** @description Validation Error */

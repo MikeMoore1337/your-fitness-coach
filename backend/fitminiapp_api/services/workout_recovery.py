@@ -635,6 +635,36 @@ def build_schedule_swap_preview(
     }
 
 
+def list_schedule_swap_candidates(
+    db: Session, current_user: User, workout: UserWorkout
+) -> list[dict]:
+    program = workout.user_program
+    if program is None or program.user_id != current_user.id:
+        raise WorkoutRecoveryError("Тренировка не найдена", status_code=404)
+    if workout.status != "planned" or workout.scheduled_date < _recovery_today(current_user):
+        return []
+    candidates = (
+        db.query(UserWorkout)
+        .filter(
+            UserWorkout.user_program_id == program.id,
+            UserWorkout.id != workout.id,
+            UserWorkout.week_number == workout.week_number,
+            UserWorkout.status == "planned",
+            UserWorkout.scheduled_date >= _recovery_today(current_user),
+        )
+        .order_by(UserWorkout.scheduled_date, UserWorkout.scheduled_time, UserWorkout.id)
+        .all()
+    )
+    result = []
+    for candidate in candidates:
+        try:
+            preview = build_schedule_swap_preview(db, current_user, workout, candidate)
+        except WorkoutRecoveryError:
+            continue
+        result.append(preview["before"][1])
+    return result
+
+
 def apply_schedule_swap(
     db: Session, current_user: User, workout: UserWorkout, other: UserWorkout, preview_token: str
 ) -> dict:

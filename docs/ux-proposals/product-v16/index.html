@@ -123,12 +123,27 @@
       progression: { plateau: 'Устойчивое плато', deload: 'Разгрузка по правилу', insufficient: 'Мало истории' },
       nutrition: { pending: 'Предложение цели', insufficient: 'Нулевой дневник', stale: 'Устаревшее предложение' }
     };
-    let view = config.get('view') in stateOptions ? config.get('view') : 'blocks';
-    let state = config.get('state') in stateOptions[view] ? config.get('state') : Object.keys(stateOptions[view])[0];
+    function normalizeView(value) {
+      switch (value) {
+        case 'oneRM': return 'oneRM';
+        case 'swap': return 'swap';
+        case 'progression': return 'progression';
+        case 'nutrition': return 'nutrition';
+        default: return 'blocks';
+      }
+    }
+    function normalizeState(view, value) {
+      const options = stateOptions[view];
+      return Object.hasOwn(options, value) ? value : Object.keys(options)[0];
+    }
+    let view = normalizeView(config.get('view'));
+    let state = normalizeState(view, config.get('state'));
     let theme = config.get('theme') === 'light' ? 'light' : 'dark';
     let surface = config.get('surface') === 'tma' ? 'tma' : 'web';
     if (config.get('capture') === '1') document.body.classList.add('capture');
-    const logo = () => '<div class="brand"><img src="../../../frontend/public/assets/brand/yfc-mark-'+theme+'.svg" alt="">YOUR FITNESS COACH</div>';
+    const logo = () => theme === 'light'
+      ? '<div class="brand"><img src="../../../frontend/public/assets/brand/yfc-mark-light.svg" alt="">YOUR FITNESS COACH</div>'
+      : '<div class="brand"><img src="../../../frontend/public/assets/brand/yfc-mark-dark.svg" alt="">YOUR FITNESS COACH</div>';
     const button = (label, next, primary = true) => '<button type="button" class="'+(primary?'primary':'')+'"'+(next?' data-next="'+next+'"':'')+'>'+label+'</button>';
     const notice = (title, text, tone='') => '<div class="notice '+tone+'"><strong>'+title+'</strong><p>'+text+'</p></div>';
     function blocks() {
@@ -200,16 +215,24 @@
       document.querySelector('#view').value = view;
       document.querySelector('#theme').value = theme;
       document.querySelector('#surface').value = surface;
-      document.querySelector('#state').innerHTML = Object.entries(stateOptions[view]).map(([key,label])=>'<option value="'+key+'">'+label+'</option>').join('');
-      document.querySelector('#state').value = state;
-      document.querySelector('#app').innerHTML = {blocks, oneRM, swap, progression, nutrition}[view]();
-      document.querySelectorAll('[data-next]').forEach(button=>button.addEventListener('click',()=>{ state=button.dataset.next; render(); }));
-      document.querySelector('#compare-select')?.addEventListener('change', event=>{state=event.target.value;render();});
+      const stateSelect = document.querySelector('#state');
+      stateSelect.replaceChildren(...Object.entries(stateOptions[view]).map(([key,label]) => new Option(label, key)));
+      stateSelect.value = state;
+      const app = document.querySelector('#app');
+      switch (view) {
+        case 'oneRM': app.innerHTML = oneRM(); break;
+        case 'swap': app.innerHTML = swap(); break;
+        case 'progression': app.innerHTML = progression(); break;
+        case 'nutrition': app.innerHTML = nutrition(); break;
+        default: app.innerHTML = blocks(); break;
+      }
+      document.querySelectorAll('[data-next]').forEach(button=>button.addEventListener('click',()=>{ state=normalizeState(view, button.dataset.next); render(); }));
+      document.querySelector('#compare-select')?.addEventListener('change', event=>{state=normalizeState(view, event.target.value);render();});
     }
-    document.querySelector('#view').addEventListener('change', event=>{view=event.target.value; state=Object.keys(stateOptions[view])[0]; render();});
-    document.querySelector('#state').addEventListener('change', event=>{state=event.target.value;render();});
-    document.querySelector('#theme').addEventListener('change', event=>{theme=event.target.value;render();});
-    document.querySelector('#surface').addEventListener('change', event=>{surface=event.target.value;render();});
+    document.querySelector('#view').addEventListener('change', event=>{view=normalizeView(event.target.value); state=normalizeState(view, null); render();});
+    document.querySelector('#state').addEventListener('change', event=>{state=normalizeState(view,event.target.value);render();});
+    document.querySelector('#theme').addEventListener('change', event=>{theme=event.target.value==='light'?'light':'dark';render();});
+    document.querySelector('#surface').addEventListener('change', event=>{surface=event.target.value==='tma'?'tma':'web';render();});
     render();
   </script>
 </body>

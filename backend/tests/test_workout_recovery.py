@@ -92,6 +92,10 @@ def test_future_schedule_swap_preview_apply_retry_and_history(client, concurrent
     payload = {"other_workout_id": second_id}
     preview_url = f"/api/v1/workouts/{first_id}/schedule/swap/preview"
     apply_url = f"/api/v1/workouts/{first_id}/schedule/swap/apply"
+    candidates_url = f"/api/v1/workouts/{first_id}/schedule/swap/candidates"
+    candidates = client.get(candidates_url, headers=headers)
+    assert candidates.status_code == 200
+    assert [item["id"] for item in candidates.json()] == [second_id]
     preview = client.post(preview_url, json=payload, headers=headers)
     assert preview.status_code == 200, preview.text
     result = preview.json()
@@ -104,6 +108,7 @@ def test_future_schedule_swap_preview_apply_retry_and_history(client, concurrent
         assert db.get(UserWorkout, first_id).scheduled_date.isoformat() == initial_dates[0]
     stranger = _auth(client, 519_098)
     assert client.post(preview_url, json=payload, headers=stranger).status_code == 404
+    assert client.get(candidates_url, headers=stranger).status_code == 404
 
     apply_payload = {**payload, "preview_token": result["preview_token"]}
     with get_session_context() as db:
@@ -222,6 +227,12 @@ def test_future_swap_rejects_changed_or_incompatible_context(client, blocked_by:
         headers=headers,
     )
     assert response.status_code == 409, response.text
+    if blocked_by != "equipment_revision":
+        candidates = client.get(
+            f"/api/v1/workouts/{first_id}/schedule/swap/candidates", headers=headers
+        )
+        assert candidates.status_code == 200
+        assert candidates.json() == []
     with get_session_context() as db:
         assert db.get(UserWorkout, first_id).scheduled_date == first_date
         assert db.get(UserWorkout, second_id).scheduled_date == second_date
