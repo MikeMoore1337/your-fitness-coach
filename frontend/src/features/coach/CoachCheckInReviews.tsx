@@ -5,6 +5,7 @@ import type {
   CoachCheckInReviewItem,
   CoachCheckInReviewListResponse,
 } from '../../shared/api/types';
+import { formatTimeZoneLabel } from '../../shared/dateTime';
 import { queryKeys } from '../../shared/queryKeys';
 import { AppLink } from '../../shared/navigation/router';
 import { useFeedback } from '../../shared/ui/FeedbackProvider';
@@ -42,6 +43,7 @@ function summaryFacts(item: CoachCheckInReviewItem): string[] {
 }
 
 export function CoachCheckInReviews({ timezone = 'Europe/Moscow' }: { timezone?: string | null }) {
+  const zone = timezone || 'Europe/Moscow';
   const queryClient = useQueryClient();
   const { toast } = useFeedback();
   const [drafts, setDrafts] = useState<Record<string, Draft>>({});
@@ -67,7 +69,7 @@ export function CoachCheckInReviews({ timezone = 'Europe/Moscow' }: { timezone?:
           ? {
               follow_up_title: draft.followUpTitle.trim(),
               follow_up_due_at: draft.followUpDueAt,
-              follow_up_timezone: timezone || 'Europe/Moscow',
+              follow_up_timezone: zone,
             }
           : {};
       return api<CoachCheckInReviewItem>(`/api/v1/coach/check-ins/${item.check_in_id}/review`, {
@@ -237,7 +239,7 @@ export function CoachCheckInReviews({ timezone = 'Europe/Moscow' }: { timezone?:
                           />
                         </label>
                         <label className="field">
-                          <span>Срок · {timezone || 'Europe/Moscow'}</span>
+                          <span>Срок · {formatTimeZoneLabel(zone)}</span>
                           <input
                             className="ui-input"
                             onChange={(event) =>
