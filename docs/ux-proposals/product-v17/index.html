@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="ru" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Product V17 · визуальное предложение</title>
+  <style>
+    @font-face { font-family: Inter; src: url('../../../frontend/public/assets/fonts/inter-cyrillic.woff2'); font-weight: 100 900; unicode-range: U+0400-052F,U+2116; }
+    @font-face { font-family: Inter; src: url('../../../frontend/public/assets/fonts/inter-latin.woff2'); font-weight: 100 900; }
+    @font-face { font-family: Oswald; src: url('../../../frontend/public/assets/fonts/oswald-cyrillic.woff2'); font-weight: 200 700; unicode-range: U+0400-052F,U+2116; }
+    @font-face { font-family: Oswald; src: url('../../../frontend/public/assets/fonts/oswald-latin.woff2'); font-weight: 200 700; }
+    :root {
+      color-scheme: dark;
+      --canvas: #090b0b; --surface: #141717; --raised: #1b1f1f; --ink: #f5f5f5;
+      --muted: #b8b8b8; --line: #404040; --strong-line: #787878; --accent: #b2f520;
+      --accent-ink: #b9ea72; --warning: #e5b963; --warning-surface: #2b2314;
+      --danger: #ef7474; --danger-surface: #2c1717; --focus: #b2f520;
+    }
+    :root[data-theme="light"] {
+      color-scheme: light;
+      --canvas: #fff; --surface: #fff; --raised: #f0f0f0; --ink: #151515;
+      --muted: #606060; --line: #d0d0d0; --strong-line: #808080;
+      --accent-ink: #486414; --warning: #98600f; --warning-surface: #f5ead5;
+      --danger: #b93838; --danger-surface: #f9e7e7; --focus: #111;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--canvas); color: var(--ink); font: 400 15px/1.5 Inter, Arial, sans-serif; }
+    button, select { font: inherit; }
+    button, select { min-height: 48px; color: var(--ink); border: 1px solid var(--strong-line); border-radius: 12px; background: var(--surface); }
+    button { padding: 10px 16px; font-weight: 650; cursor: pointer; }
+    button.primary { color: #090b0b; background: var(--accent); border-color: var(--accent); }
+    button:disabled { cursor: default; opacity: .55; }
+    :focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+    .review-controls { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px; border-bottom: 1px solid var(--line); }
+    .review-controls select { padding: 8px; }
+    body.capture .review-controls { display: none; }
+    .shell { max-width: 1080px; margin: auto; padding: 20px 24px 48px; }
+    .brand { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 800; letter-spacing: .025em; }
+    .brand img { width: 33px; height: 33px; object-fit: contain; }
+    .context { margin: 32px 0 16px; color: var(--muted); font-size: 13px; }
+    h1 { font-family: Oswald, Inter, sans-serif; font-size: clamp(30px, 5vw, 42px); line-height: 1.18; letter-spacing: -.015em; margin: 0 0 18px; font-weight: 650; }
+    h2 { font-size: 20px; line-height: 1.3; margin: 0; font-weight: 650; }
+    h3 { font-size: 16px; line-height: 1.4; margin: 0; font-weight: 650; }
+    p { margin: 0; }
+    .muted, .meta { color: var(--muted); }
+    .meta { font-size: 13px; }
+    .panel { border: 1px solid var(--line); border-radius: 16px; background: var(--surface); padding: 20px; min-width: 0; }
+    .stack { display: grid; gap: 16px; min-width: 0; }
+    .layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, .7fr); gap: 16px; align-items: start; }
+    .panel-heading { display: grid; gap: 6px; border-bottom: 1px solid var(--line); padding-bottom: 16px; }
+    .fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    label { display: grid; gap: 6px; font-size: 13px; font-weight: 600; }
+    select { width: 100%; padding: 10px 12px; font-size: 15px; }
+    .badge { display: inline-flex; width: fit-content; border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; font-size: 12px; font-weight: 600; }
+    .badge.good { color: var(--accent-ink); border-color: var(--accent-ink); }
+    .badge.warn { color: var(--warning); border-color: var(--warning); }
+    .notice { border: 1px solid var(--line); background: var(--raised); border-radius: 12px; padding: 12px; display: grid; gap: 4px; font-size: 14px; }
+    .notice.warning { background: var(--warning-surface); border-color: var(--warning); }
+    .notice.error { background: var(--danger-surface); border-color: var(--danger); }
+    .notice.warning strong { color: var(--warning); }
+    .notice.error strong { color: var(--danger); }
+    .comparison { width: 100%; border-collapse: collapse; table-layout: fixed; font-variant-numeric: tabular-nums; }
+    .comparison th, .comparison td { text-align: left; vertical-align: middle; padding: 13px 6px; border-bottom: 1px solid var(--line); }
+    .comparison th:first-child { width: 42%; padding-left: 0; }
+    .comparison th { font-size: 12px; color: var(--muted); font-weight: 600; }
+    .comparison td:first-child { padding-left: 0; font-size: 14px; }
+    .comparison td strong { display: block; font-size: 18px; font-weight: 650; }
+    .comparison small { font-size: 12px; color: var(--muted); display: block; }
+    .comparison .gain { color: var(--accent-ink); }
+    .block-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 1px solid var(--line); padding: 14px 0; }
+    .block-row > div { min-width: 0; }
+    .block-row strong { display: block; }
+    .schedule-row { display: grid; gap: 8px; border-top: 1px solid var(--line); padding: 16px 0 0; }
+    .swap-line { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; font-variant-numeric: tabular-nums; }
+    .swap-line > div { background: var(--raised); padding: 10px; border-radius: 10px; display: grid; gap: 3px; }
+    .swap-line > div:last-child { border: 1px solid var(--strong-line); background: var(--surface); }
+    .swap-line small { color: var(--muted); font-size: 12px; }
+    .swap-line strong { font-size: 14px; }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .actions button { flex: 1 1 128px; }
+    .metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .metric { display: grid; gap: 4px; }
+    .metric strong { font: 650 29px/1.2 Inter, sans-serif; font-variant-numeric: tabular-nums; }
+    .metric small { font-size: 12px; color: var(--muted); }
+    .rule { line-height: 1.5; font-size: 14px; color: var(--muted); }
+    .schedule-context { max-width: 560px; }
+    .dialog-stage .layout { grid-template-columns: minmax(220px,.72fr) minmax(0,1.28fr); }
+    .dialog-stage .panel:last-child { padding: 24px; }
+    body[data-surface="tma"] .shell { padding-top: 76px; padding-bottom: 72px; }
+    @media (max-width: 700px) {
+      .shell { padding: 14px 12px 32px; }
+      .context { margin-top: 22px; }
+      .layout, .dialog-stage .layout { grid-template-columns: minmax(0, 1fr); }
+      .panel, .dialog-stage .panel:last-child { padding: 16px; }
+      .fields { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+      .dialog-stage .schedule-context { display: none; }
+      .actions { flex-direction: column; }
+      .actions button { flex: 0 0 auto; width: 100%; }
+      .comparison th, .comparison td { padding-left: 4px; padding-right: 4px; }
+      .comparison td strong { font-size: 16px; }
+      .comparison td:first-child { font-size: 13px; }
+    }
+    @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+  </style>
+</head>
+<body>
+<nav class="review-controls" aria-label="Просмотр макета">
+<select id="scene" aria-label="Экран"></select>
+<select id="mode" aria-label="Состояние"><option>Основное</option><option>Загрузка</option><option>Пусто</option><option>Ошибка</option><option>Недоступно</option><option>Доступ отозван</option></select>
+<button id="theme">Сменить тему</button></nav>
+<main class="shell stack" id="app" aria-live="polite"></main>
+<script>
+const pages=[
+['Центр внимания','Сегодня · 21 декабря','Анна · ждёт ответа','Вчера, 18:40 · Силовая Б|Как заменить выпады?','Ответить:1','Ещё 3 события','Ирина · анкета за неделю:3','Марк · пропущена тренировка:2','Анна · прогрессия нагрузки:4'],
+['Ответ к тренировке','Анна · Силовая Б','Как заменить выпады?','~Обсудим замену до следующей тренировки.','Отправить ответ:5','Видит Анна','К тренировке:2'],
+['Расписание клиента','Марк · 20 декабря','Силовая А','В плане на 10:00. Завершение не записано.','Согласовать перенос:13','История','К событиям:0'],
+['Анкета за неделю','Ирина · 14–20 декабря','Как прошла неделя?','«Успела на обе тренировки. Хочу обсудить темп».|~Обсудим темп на встрече в среду.','Ответить и отметить обработанной:10','Выполнено 2 из 2','Открыть отчёт:16'],
+['Прогрессия','Анна · Жим лёжа','40 кг → 42,5 кг','Две тренировки подряд выполнены все 3 подхода по 10 повторений. Предложение требует проверки тренера.','Вернуться к событиям:0','Силовая Б','Ответить к тренировке:1'],
+['Ответ отправлен','Сегодня · осталось 3','Анна получила ответ','Запрос снят с очереди.','Анкета Ирины:3','Другие события','Марк · пропуск:2','Анна · прогрессия:4'],
+['Назначить программу','Шаблоны · Силовая','Выберите клиентов','+Ирина · новая программа|+Анна · версия 2','Проверить назначения:7','Версия 3 · с 28 декабря','4 недели · 3 занятия в неделю'],
+['Проверка назначений','Силовая · версия 3','С 28 декабря','Ирина · первое назначение|Анна · версия 2 → 3|Завершённые тренировки останутся в истории.','Подтвердить назначения:8','Изменения шаблона','Добавлена тяга в день Б','Изменить выбор:6'],
+['Назначено 1 из 2','Силовая · версия 3','Ирина · назначено','Анна · программа изменилась во время проверки. Сверьте новую версию.','Повторить проверку Анны:9','История','Ирина · версия 3 с 28 декабря'],
+['Повторная проверка','Анна · Силовая','Версия 3 уже назначена','Повторное назначение не требуется.','К программам:6','История','Версия 2 · до 27 декабря'],
+['Анкета обработана','Ирина · ответ отправлен','Задача для Ирины','~Записать темп последнего подхода|Срок · 23 декабря, 17:00 МСК','Назначить задачу:11','Уведомления','Учитываем настройки Ирины и часы тишины.'],
+['Мои задачи','Кабинет клиента · Ирина','Записать темп последнего подхода','До 23 декабря, 17:00 МСК|Ответ тренера · Обсудим темп на встрече в среду.','Отметить выполненной:12','История','21 декабря · назначена'],
+['Задача выполнена','Кабинет клиента · Ирина','Записать темп последнего подхода','22 декабря, 14:15 · выполнена|21 декабря, 10:00 · назначена','К отчёту:16','Активные задачи','Всё выполнено'],
+['Встречи','Марк · декабрь','Среда, 23 декабря','18:00–19:00 · Москва|20:00–21:00 · Екатеринбург|Онлайн · запланирована','Перенести встречу:14','Календарь','Новая встреча:18','Отменить встречу:19','Личная заметка:15'],
+['Перенос встречи','Марк · онлайн','23 декабря → 24 декабря','18:00 · Москва|20:00 · Екатеринбург|Марк увидит новое время.','Подтвердить перенос:20','Текущее время','23 декабря · 18:00 МСК','Оставить как есть:13'],
+['Заметки тренера','Марк · только для меня','Личная заметка','~Подготовить варианты разминки.|Клиент не увидит запись в календаре и отчёте.','Сохранить:21','Встреча','Вернуться без сохранения:13'],
+['Отчёт о прогрессе','Ирина · 14–20 декабря','2 из 2 тренировок','15 декабря · Силовая А · 45 мин|18 декабря · Силовая Б · 50 мин|Всего 95 минут','Предпросмотр PDF:17','Параметры отчёта','14–20 декабря:22','+Указать тренера · Алексей'],
+['Отчёт за неделю','Ирина · 14–20 декабря','95 минут · 2 тренировки','15 декабря     Силовая А     45 мин|18 декабря     Силовая Б     50 мин','Скачать PDF:23','Страница 1 из 1','Печать в браузере:32','Изменить параметры:16'],
+['Новая встреча','Марк · 23 декабря','18:00–19:00 МСК','?Онлайн,В зале|20:00–21:00 · Екатеринбург','Создать встречу:13','Доступность','Пересечений нет'],
+['Отменить встречу?','Марк · 23 декабря','18:00–19:00 МСК','Марк увидит отмену в календаре.','Да, отменить:24','Онлайн','Сохранить встречу:13'],
+['Встреча перенесена','Марк · 24 декабря','18:00 МСК','20:00 · Екатеринбург','К событиям:0','Онлайн','Запланирована'],
+['Заметка сохранена','Марк · только для меня','Подготовить варианты разминки','21 декабря · 10:30','Редактировать:15','Календарь','К встрече:13'],
+['Период отчёта','Ирина','Декабрь','?14–20 декабря,7–13 декабря','Применить:16','Недели','Понедельник — воскресенье'],
+['Файл подготовлен','Ирина · PDF','Отчёт за неделю','В браузере проверьте загрузки. В Telegram выберите место сохранения.','Вернуться к отчёту:16','Формат','PDF · 1 страница'],
+['Встреча отменена','Марк · 23 декабря','18:00 МСК','В календаре осталась отметка об отмене.','К событиям:0','Расписание','Создать встречу:18']
+]
+pages.push(['Назначение завершено','Силовая · версия 3','Программа назначена','С 28 декабря','К программам:6','История','Предыдущие тренировки сохранены'])
+pages.push(
+['Приглашение тренера','Кабинет клиента · Ирина','Алексей приглашает вас','Проверьте, какие данные будут доступны тренеру.','Проверить доступ:27','Мои тренеры','Отклонить:29'],
+['Доступ тренера','Ирина · Алексей','Работа с тренером','Программы, результаты тренировок, анкеты, задачи и отчёты о прогрессе. Доступ можно отозвать.','Принять приглашение:28','Настройки','Отказаться:29'],
+['Мой тренер','Ирина · связь активна','Алексей','Доступ предоставлен.','Мои задачи:11','Управление доступом','Прекратить связь:30'],
+['Мои тренеры','Кабинет клиента','Нет активной связи','Данные тренеру недоступны.','К приглашениям:26','Мой прогресс','Открыть отчёт:16'],
+['Прекратить связь?','Ирина · Алексей','Тренер потеряет доступ','Ваша история тренировок сохранится.','Прекратить связь:29','Мой тренер','Вернуться:28'],
+['Предпросмотр PDF','Ирина · 14–20 декабря','2 тренировки · 95 минут','15 декабря · 45 минут|18 декабря · 50 минут','Открыть в Telegram:23','Браузер','Печать или сохранение:32'],
+['Сохранить отчёт','Ирина · 14–20 декабря','Печать в браузере','Выберите «Сохранить как PDF» в окне печати.','К отчёту:16','Формат','А4 · 1 страница'])
+const $=id=>document.getElementById(id),scene=$('scene'),mode=$('mode')
+pages.forEach(([title],i)=>scene.add(new Option(title,i)))
+let names=['Ирина','Анна'],author=true,period=0,place='Онлайн'
+function link(s,primary=false){
+const [label,id]=s.split(':')
+return /^\d+$/.test(id)?'<button class="'+(primary?'primary':'')+'" data-go="'+id+'">'+label+'</button>':'<p>'+s+'</p>'
+}
+function draw(){
+let i=scene.selectedIndex,m=mode.selectedIndex
+let [title,context,subject,lines,cta,aside,...more]=pages[i]
+if(i===7)lines=lines.split('|').filter((s,j)=>j===2||names.includes(s.split(' ')[0])).join('|')
+if(i===7&&names.length===1){cta='Подтвердить назначение:25'}
+if(i===25)subject=names[0]+' · программа назначена';if(i===13)lines=lines.replace('Онлайн',place)
+if((i===17||i===31)&&author)lines+='|Тренер · Алексей'
+if(i===16&&period&&!m)m=2
+const field=s=>s[0]==='+'?'<label><input type="checkbox" '+((i===16?author:names.includes(s.slice(1).split(' ')[0]))?'checked':'')+' style="width:22px;height:22px;vertical-align:middle"> '+s.slice(1)+'</label>':s[0]==='~'?'<textarea aria-label="Текст" style="font:inherit;padding:12px;border-radius:12px;width:100%" rows="3">'+s.slice(1)+'</textarea>':s[0]==='?'?'<select aria-label="Выбор">'+s.slice(1).split(',').map(x=>'<option>'+x+'</option>').join('')+'</select>':'<p>'+s+'</p>'
+$('app').innerHTML='<div class="brand"><img src="../../../frontend/public/assets/brand/yfc-mark-light.svg" alt="">YOUR FITNESS COACH</div><h1>'+(m===5?'Доступ закрыт':title)+'</h1>'+(m?'<section class="panel stack"><h2>'+['','Загружаем данные…',i===16?'За эту неделю нет тренировок':'Пока нет записей','Не удалось получить данные','Действие недоступно','Связь с тренером прекращена или согласие отозвано'][m]+'</h2>'+(m===3?link('Повторить:'+i):m===4?'<p>Сначала проверьте доступ и обязательные поля.</p><button disabled>Продолжить</button>':m===2&&i===16?link('Выбрать период:22'):'')+'</section>':'<div class="layout"><section class="panel stack"><div class="panel-heading"><p class="meta">'+context+'</p><h2>'+subject+'</h2></div>'+lines.split('|').map(field).join('')+link(cta,true)+'</section><aside class="panel stack"><h3>'+aside+'</h3>'+more.map(s=>link(s)).join('')+'</aside></div>')
+if(!m&&i===22)app.querySelector('select').selectedIndex=period;if(!m&&i===0)$('app').querySelector('aside').insertAdjacentHTML('afterbegin','<select aria-label="Фильтр"><option>Все события</option><option>Анкеты</option><option>Пропуски</option><option>Прогрессия</option></select>')
+if(!m&&i===6)$('app').querySelector('.primary').disabled=!names.length
+}
+$('app').onchange=e=>{
+if(scene.value==='0')$('app').querySelectorAll('aside button').forEach((b,j)=>b.hidden=e.target.selectedIndex>0&&e.target.selectedIndex!==j+1)
+if(scene.value==='6'){names=[...$('app').querySelectorAll(':checked')].map(x=>x.parentNode.textContent.trim().split(' ')[0]);$('app').querySelector('.primary').disabled=!names.length}
+if(scene.value==='16')author=e.target.checked
+if(scene.value==='22')period=e.target.selectedIndex
+if(scene.value==='18')place=e.target.value
+}
+$('app').onclick=e=>{if(e.target.dataset.go){if(scene.value==='18')place=app.querySelector('select').value;if(scene.value==='22')period=app.querySelector('select').selectedIndex;scene.value=e.target.dataset.go;mode.selectedIndex=0;draw();scrollTo(0,0)}}
+scene.onchange=mode.onchange=draw
+$('theme').onclick=()=>{let d=document.documentElement.dataset;d.theme=d.theme==='dark'?'light':'dark'}
+draw()
+</script></body></html>
