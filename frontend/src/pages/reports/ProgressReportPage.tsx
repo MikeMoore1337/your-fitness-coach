@@ -893,7 +893,10 @@ export default function ProgressReportPage() {
   const handoffId = positiveIntegerParam(params, 'handoff_id');
   const auth = useOptionalAuth();
   const [signedClient, setSignedClient] = useState<number | null>(null);
-  const trainerName = clientId && handoffId === null ? auth?.user?.first_name?.trim() : undefined;
+  const trainerName =
+    clientId && handoffId === null
+      ? auth?.user?.first_name?.trim() || auth?.user?.profile?.full_name?.trim()
+      : undefined;
   const signedBy = clientId === signedClient ? trainerName : undefined;
   const [draft, setDraft] = useState<ReportSelection>(() => initialSelection(search));
   const [applied, setApplied] = useState<ReportSelection>(() => initialSelection(search));

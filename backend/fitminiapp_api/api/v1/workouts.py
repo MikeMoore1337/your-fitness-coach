@@ -1368,7 +1368,10 @@ def workout_progress_report_download_file(
             subject_role=grant.subject_role,
         )
         if grant.subject_role == "client" and grant.include_trainer:
-            report["trainer_name"] = (actor.first_name or "").strip()
+            name = (actor.first_name or "").strip()
+            if not name and actor.profile:
+                name = (actor.profile.full_name or "").strip()
+            report["trainer_name"] = name
         content = build_progress_report_pdf(report)
     except NutritionReportError as exc:
         raise HTTPException(

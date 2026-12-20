@@ -596,7 +596,8 @@ def test_progress_report_download_link_returns_a_native_pdf_file(client) -> None
     assert invalid.status_code == 404
 
 
-def test_coach_progress_report_download_rechecks_active_relationship(client) -> None:
+@pytest.mark.parametrize("profile_only", [False, True])
+def test_coach_progress_report_download_rechecks_active_relationship(client, profile_only) -> None:
     _auth(client, 67_401)
     coach_headers = _auth(client, 67_402, is_coach=True)
     user_id = _user_id(67_401)
@@ -612,7 +613,9 @@ def test_coach_progress_report_download_rechecks_active_relationship(client) -> 
     assert created.status_code == 200, created.text
     file_url = created.json()["url"]
     with get_session_context() as db:
-        db.query(User).filter(User.id == coach_id).one().first_name = "Алексей"
+        trainer = db.query(User).filter(User.id == coach_id).one()
+        trainer.first_name = None if profile_only else "Алексей"
+        trainer.profile.full_name = "Алексей" if profile_only else "Другое имя"
     assert "Алексей" not in extract_pdf_text(client.get(file_url).content)
     signed = client.post(
         f"/api/v1/coach/clients/{user_id}/progress-report/download-link",
