@@ -31,7 +31,17 @@ from fitminiapp_api.services.data_quality import (
 )
 from fitminiapp_api.services.exercise_catalog import get_visible_exercise_display_map
 from fitminiapp_api.services.period_bounds import MAX_REPORT_DAYS, resolve_progress_bounds
-from fitminiapp_api.services.program_versioning import workout_cycle_week_type
+from fitminiapp_api.services.program_common import ProgramError
+from fitminiapp_api.services.program_versioning import (
+    get_program_for_actor,
+    list_training_blocks,
+    workout_cycle_week_type,
+)
+from fitminiapp_api.services.progression_guidance import (
+    _canonical_json,
+    _revision_for_completion,
+    _snapshot_block_context,
+)
 from fitminiapp_api.services.workout_ownership import workout_owner_id
 from fitminiapp_api.services.workout_sides import (
     SIDE_MODES,
@@ -717,6 +727,142 @@ def build_training_analytics(
         bounds.end,
         exercise_history_limit=exercise_history_limit,
     )
+
+
+def compare_training_blocks(
+    db: Session, actor: User, program_id: int, baseline_id: int, comparison_id: int
+) -> dict:
+    program, _role = get_program_for_actor(db, actor, program_id)
+    owner = db.query(User).filter(User.id == program.user_id).one()
+    blocks = {block["id"]: block for block in list_training_blocks(db, actor, program_id)}
+    if baseline_id not in blocks or comparison_id not in blocks:
+        raise ProgramError("Training block not found")
+    baseline, comparison = blocks[baseline_id], blocks[comparison_id]
+    if any(block["duration_days"] > MAX_REPORT_DAYS for block in (baseline, comparison)):
+        raise ProgramError("Слишком длинный период для сравнения блоков")
+
+    revisions = (
+        db.query(ProgramRevision).filter(ProgramRevision.user_program_id == program_id).all()
+    )
+    revision_by_number = {item.revision_number: item for item in revisions}
+
+    def summarize(block: dict) -> tuple[dict, set[int]]:
+        workouts = (
+            db.query(UserWorkout)
+            .filter(
+                UserWorkout.user_program_id == program_id,
+                UserWorkout.status == "completed",
+                UserWorkout.scheduled_date.between(block["start_date"], block["end_date"]),
+            )
+            .all()
+        )
+        expected_context = tuple(
+            _canonical_json(
+                block[field].isoformat() if field in {"start_date", "end_date"} else block[field]
+            )
+            for field in (
+                "id",
+                "start_date",
+                "end_date",
+                "purpose",
+                "is_deload",
+                "priority_muscle_ids",
+            )
+        )
+        workout_ids = []
+        for workout in workouts:
+            revision_number = workout.plan_revision_number or _revision_for_completion(
+                revisions, workout.completed_at
+            )
+            revision = revision_by_number.get(revision_number)
+            if (
+                revision is not None
+                and _snapshot_block_context(revision, workout) == expected_context
+            ):
+                workout_ids.append(workout.id)
+        aggregates = _period_exercise_aggregates(
+            db, owner, block["start_date"], block["end_date"], workout_ids=workout_ids
+        )
+        working_session_count = (
+            db.query(func.count(func.distinct(UserWorkoutExercise.workout_id)))
+            .join(UserWorkoutSet, UserWorkoutSet.workout_exercise_id == UserWorkoutExercise.id)
+            .filter(
+                UserWorkoutExercise.workout_id.in_(workout_ids),
+                UserWorkoutSet.is_completed.is_(True),
+                working_volume_set_filter(),
+            )
+            .scalar()
+        )
+        set_count = sum(row.completed_set_count for row in aggregates)
+        volume_count = sum(row.volume_recorded_sets for row in aggregates)
+        summary = {
+            "block_id": block["id"],
+            "title": block["title"],
+            "start_date": block["start_date"],
+            "end_date": block["end_date"],
+            "completed_workout_count": len(workout_ids),
+            "working_session_count": working_session_count,
+            "unverified_workout_count": len(workouts) - len(workout_ids),
+            "working_set_count": set_count,
+            "volume_recorded_set_count": volume_count,
+            "external_load_volume_kg": round(
+                sum(float(row.external_load_volume_kg or 0) for row in aggregates), 2
+            )
+            if volume_count
+            else None,
+        }
+        return summary, {row.exercise_id for row in aggregates}
+
+    baseline_summary, baseline_exercises = summarize(baseline)
+    comparison_summary, comparison_exercises = summarize(comparison)
+    reasons = []
+    if baseline["end_date"] >= comparison["start_date"]:
+        reasons.append("non_sequential_blocks")
+    if baseline["duration_days"] != comparison["duration_days"]:
+        reasons.append("different_duration")
+    if any(
+        block["status"] != "completed" or block["end_date"] >= today_for_user(owner)
+        for block in (baseline, comparison)
+    ):
+        reasons.append("block_not_completed")
+    if any(
+        baseline[field] != comparison[field]
+        for field in ("is_deload", "purpose", "priority_muscle_ids")
+    ):
+        reasons.append("different_block_context")
+    if any(
+        summary["unverified_workout_count"] for summary in (baseline_summary, comparison_summary)
+    ):
+        reasons.append("unverified_workout_context")
+    if any(
+        summary["working_session_count"] < 2 for summary in (baseline_summary, comparison_summary)
+    ):
+        reasons.append("insufficient_working_sets")
+    if baseline_exercises != comparison_exercises:
+        reasons.append("different_exercises")
+    complete_volume = all(
+        summary["volume_recorded_set_count"] == summary["working_set_count"]
+        and summary["external_load_volume_kg"] is not None
+        for summary in (baseline_summary, comparison_summary)
+    )
+    return {
+        "baseline": baseline_summary,
+        "comparison": comparison_summary,
+        "reason_keys": reasons,
+        "comparable": not reasons,
+        "volume_comparable": not reasons and complete_volume,
+        "working_set_count_change": comparison_summary["working_set_count"]
+        - baseline_summary["working_set_count"]
+        if not reasons
+        else None,
+        "external_load_volume_kg_change": round(
+            comparison_summary["external_load_volume_kg"]
+            - baseline_summary["external_load_volume_kg"],
+            2,
+        )
+        if not reasons and complete_volume
+        else None,
+    }
 
 
 def build_training_analytics_for_range(

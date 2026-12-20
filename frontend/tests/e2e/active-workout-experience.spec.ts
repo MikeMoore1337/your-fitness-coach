@@ -18,6 +18,75 @@ const mediaAnimationUrl = '/static/exercise-guides/gymvisual/bench-press-0025-EI
 const replacementMediaThumbnailUrl =
   '/static/exercise-guides/gymvisual/dumbbell-bench-press-0289-SpYC0Kp.jpg';
 
+test.describe('V16 estimated 1RM evidence', () => {
+  for (const theme of ['dark', 'light'] as const) {
+    for (const width of [393, 1440]) {
+      test(`shows formula limits and source set (${width}, ${theme})`, async ({
+        page,
+        browserName,
+      }, info) => {
+        const telegram = browserName === 'webkit' && width === 393;
+        await page.setViewportSize({ width, height: width === 393 ? 844 : 900 });
+        if (telegram) await installTelegramHarness(page, { colorScheme: theme, platform: 'ios' });
+        else await page.addInitScript((value) => localStorage.setItem('app-theme', value), theme);
+        await mockActiveWorkout(page);
+        let empty = false;
+        await page.route('**/programs/exercises/11/history', async (route) => {
+          if (!empty) return route.fallback();
+          await route.fulfill({
+            json: {
+              exercise_id: 11,
+              exercise_title: 'Жим штанги лёжа',
+              metric_type: 'strength',
+              load_unit: 'kg',
+              last_performed: null,
+              best_authoritative_load: null,
+              estimated_1rm: null,
+              rep_prs: [],
+              windows: [],
+              recent_sessions: [],
+              progression: [],
+              progression_events: [],
+              history_truncated: false,
+            },
+          });
+        });
+        const openExercise = async () => {
+          await page.goto('/app');
+          const enterClient = page.getByRole('button', { name: 'Клиент' });
+          const continueWorkout = page.getByRole('button', { name: 'Продолжить тренировку' });
+          if (!telegram) {
+            await expect(enterClient.or(continueWorkout)).toBeVisible();
+            if (await enterClient.isVisible()) await enterClient.click();
+          }
+          await continueWorkout.click();
+          await page.getByRole('button', { name: 'Техника' }).first().click();
+        };
+        await openExercise();
+        const progress = page.locator('.exercise-progress');
+        await expect(progress.getByText('Оценка по формуле Бжицки', { exact: true })).toBeVisible();
+        await expect(progress.getByText('49,5 кг', { exact: true })).toBeVisible();
+        const explanation = progress.getByLabel('Как рассчитан оценочный 1ПМ');
+        await expect(explanation).toContainText('1–10 повторениями');
+        await expect(explanation).toContainText('40 кг × 8 повт.');
+        await progress
+          .locator('.exercise-progress__metrics')
+          .screenshot({ path: info.outputPath('oneRM-result-metrics.png') });
+        await explanation.screenshot({ path: info.outputPath('oneRM-result-method.png') });
+        empty = true;
+        await openExercise();
+        await expect(progress.getByText('Завершённых подходов пока нет')).toBeVisible();
+        await progress.getByText('Мой прогресс', { exact: true }).click();
+        await expect(progress.getByText('Недостаточно данных', { exact: true })).toBeVisible();
+        await progress
+          .locator('.exercise-progress__metrics')
+          .screenshot({ path: info.outputPath('oneRM-empty-metrics.png') });
+        await explanation.screenshot({ path: info.outputPath('oneRM-empty-method.png') });
+      });
+    }
+  }
+});
+
 test('desktop workout keeps one truthful heading and a usable return action', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await mockActiveWorkout(page, true);
@@ -1174,7 +1243,7 @@ async function mockActiveWorkout(
           estimated_1rm: {
             kind: 'estimated',
             formula: 'brzycki',
-            value_kg: 50,
+            value_kg: 49.5,
             workout: previousWorkout,
             reps: 8,
             load_kg: 40,
@@ -1201,7 +1270,7 @@ async function mockActiveWorkout(
               reps_total: 8,
               max_authoritative_load_kg: 40,
               best_set_volume_kg: 320,
-              estimated_1rm_kg: 50,
+              estimated_1rm_kg: 49.5,
               sets: [
                 {
                   set_number: 1,
