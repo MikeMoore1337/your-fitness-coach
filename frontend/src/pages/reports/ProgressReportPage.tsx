@@ -417,12 +417,14 @@ function factualSummaryLines(report: ProgressReport): Array<{ label: string; val
 }
 
 function ReportContent({
+  trainerName,
   report,
   selectedExercises,
   controls,
 }: {
   report: ProgressReport;
   selectedExercises: readonly string[];
+  trainerName?: string;
   controls: ReactNode;
 }) {
   const selected = report.training.exercises.filter((exercise) =>
@@ -457,6 +459,7 @@ function ReportContent({
             <BrandLockup />
           </div>
           <h1 id="report-overview-title">Отчёт о прогрессе</h1>
+          {trainerName && <p>Тренер: {trainerName}</p>}
           <p className="progress-report-subject">{report.subject.name}</p>
           <p>
             {formatDate(report.period_start)} — {formatDate(report.period_end)} ·{' '}
@@ -884,6 +887,9 @@ export default function ProgressReportPage() {
   const clientId = positiveIntegerParam(params, 'client_id');
   const handoffId = positiveIntegerParam(params, 'handoff_id');
   const auth = useOptionalAuth();
+  const [signedClient, setSignedClient] = useState<number | null>(null);
+  const trainerName = clientId && handoffId === null ? auth?.user?.first_name?.trim() : undefined;
+  const signedBy = clientId === signedClient ? trainerName : undefined;
   const [draft, setDraft] = useState<ReportSelection>(() => initialSelection(search));
   const [applied, setApplied] = useState<ReportSelection>(() => initialSelection(search));
   const [exerciseSelections, setExerciseSelections] = useState<Record<string, string[]>>({});
@@ -950,7 +956,9 @@ export default function ProgressReportPage() {
     if (isTma) {
       setTmaDownload({ status: 'pending' });
       try {
-        const result = await downloadProgressReport(reportDownloadLinkPath(applied, clientId));
+        const result = await downloadProgressReport(
+          reportDownloadLinkPath(applied, clientId) + (signedBy ? '&include_trainer=true' : ''),
+        );
         setTmaDownload(result);
       } catch {
         setTmaDownload({ status: 'error' });
@@ -1080,6 +1088,20 @@ export default function ProgressReportPage() {
           Состав и отправка отчёта
           <DisclosureIcon />
         </summary>
+        {trainerName && (
+          <label>
+            <input
+              type="checkbox"
+              checked={Boolean(signedBy)}
+              disabled={tmaDownload.status === 'pending'}
+              onChange={(event) => {
+                setSignedClient(event.target.checked ? clientId : null);
+                setTmaDownload({ status: 'idle' });
+              }}
+            />
+            Указать тренера · {trainerName}
+          </label>
+        )}
         {handoffId === null && auth?.user?.trainer && !clientId && (
           <ReportHandoffPanel
             dateFrom={applied.dateFrom}
@@ -1166,6 +1188,7 @@ export default function ProgressReportPage() {
       ) : displayReport ? (
         <>
           <ReportContent
+            trainerName={signedBy}
             controls={<div className="progress-report-settings report-screen-only">{controls}</div>}
             report={displayReport}
             selectedExercises={selectedExercises}

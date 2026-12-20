@@ -1217,6 +1217,7 @@ def coach_client_report_handoffs(
 )
 def coach_client_progress_report_download_link(
     client_id: int,
+    include_trainer: bool = False,
     period: NutritionReportPeriod = NutritionReportPeriod.DAYS_30,
     date_from: date | None = None,
     date_to: date | None = None,
@@ -1236,6 +1237,7 @@ def coach_client_progress_report_download_link(
     except NutritionReportError as exc:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(exc))
     token, expires_at = create_progress_report_download_token(
+        include_trainer=include_trainer,
         actor_user_id=current_user.id,
         subject_user_id=client.id,
         subject_role="client",

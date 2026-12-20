@@ -23,6 +23,7 @@ class ProgressReportDownloadGrant:
     period: NutritionReportPeriod
     date_from: date | None
     date_to: date | None
+    include_trainer: bool = False
 
 
 def _fernet() -> Fernet:
@@ -38,9 +39,11 @@ def create_progress_report_download_token(
     period: NutritionReportPeriod,
     date_from: date | None,
     date_to: date | None,
+    include_trainer: bool = False,
 ) -> tuple[str, datetime]:
     payload = {
         "actor": actor_user_id,
+        "include_trainer": include_trainer,
         "subject": subject_user_id,
         "role": subject_role,
         "period": period.value,
@@ -60,6 +63,7 @@ def read_progress_report_download_token(token: str) -> ProgressReportDownloadGra
         )
         payload = json.loads(raw)
         return ProgressReportDownloadGrant(
+            include_trainer=payload.get("include_trainer") is True,
             actor_user_id=int(payload["actor"]),
             subject_user_id=int(payload["subject"]),
             subject_role=str(payload["role"]),
