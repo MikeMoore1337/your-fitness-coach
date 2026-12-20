@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="ru" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Product V16 · визуальное предложение</title>
+  <style>
+    @font-face { font-family: Inter; src: url('../../../frontend/public/assets/fonts/inter-cyrillic.woff2'); font-weight: 100 900; unicode-range: U+0400-052F,U+2116; }
+    @font-face { font-family: Inter; src: url('../../../frontend/public/assets/fonts/inter-latin.woff2'); font-weight: 100 900; }
+    @font-face { font-family: Oswald; src: url('../../../frontend/public/assets/fonts/oswald-cyrillic.woff2'); font-weight: 200 700; unicode-range: U+0400-052F,U+2116; }
+    @font-face { font-family: Oswald; src: url('../../../frontend/public/assets/fonts/oswald-latin.woff2'); font-weight: 200 700; }
+    :root {
+      color-scheme: dark;
+      --canvas: #090b0b; --surface: #141717; --raised: #1b1f1f; --ink: #f5f5f5;
+      --muted: #b8b8b8; --line: #404040; --strong-line: #787878; --accent: #b2f520;
+      --accent-ink: #b9ea72; --warning: #e5b963; --warning-surface: #2b2314;
+      --danger: #ef7474; --danger-surface: #2c1717; --focus: #b2f520;
+    }
+    :root[data-theme="light"] {
+      color-scheme: light;
+      --canvas: #fff; --surface: #fff; --raised: #f0f0f0; --ink: #151515;
+      --muted: #606060; --line: #d0d0d0; --strong-line: #808080;
+      --accent-ink: #486414; --warning: #98600f; --warning-surface: #f5ead5;
+      --danger: #b93838; --danger-surface: #f9e7e7; --focus: #111;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--canvas); color: var(--ink); font: 400 15px/1.5 Inter, Arial, sans-serif; }
+    button, select { font: inherit; }
+    button, select { min-height: 48px; color: var(--ink); border: 1px solid var(--strong-line); border-radius: 12px; background: var(--surface); }
+    button { padding: 10px 16px; font-weight: 650; cursor: pointer; }
+    button.primary { color: #090b0b; background: var(--accent); border-color: var(--accent); }
+    button:disabled { cursor: default; opacity: .55; }
+    :focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+    .review-controls { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px; border-bottom: 1px solid var(--line); }
+    .review-controls select { padding: 8px; }
+    body.capture .review-controls { display: none; }
+    .shell { max-width: 1080px; margin: auto; padding: 20px 24px 48px; }
+    .brand { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 800; letter-spacing: .025em; }
+    .brand img { width: 33px; height: 33px; object-fit: contain; }
+    .context { margin: 32px 0 16px; color: var(--muted); font-size: 13px; }
+    h1 { font-family: Oswald, Inter, sans-serif; font-size: clamp(30px, 5vw, 42px); line-height: 1.18; letter-spacing: -.015em; margin: 0 0 18px; font-weight: 650; }
+    h2 { font-size: 20px; line-height: 1.3; margin: 0; font-weight: 650; }
+    h3 { font-size: 16px; line-height: 1.4; margin: 0; font-weight: 650; }
+    p { margin: 0; }
+    .muted, .meta { color: var(--muted); }
+    .meta { font-size: 13px; }
+    .panel { border: 1px solid var(--line); border-radius: 16px; background: var(--surface); padding: 20px; min-width: 0; }
+    .stack { display: grid; gap: 16px; min-width: 0; }
+    .layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, .7fr); gap: 16px; align-items: start; }
+    .panel-heading { display: grid; gap: 6px; border-bottom: 1px solid var(--line); padding-bottom: 16px; }
+    .fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    label { display: grid; gap: 6px; font-size: 13px; font-weight: 600; }
+    select { width: 100%; padding: 10px 12px; font-size: 15px; }
+    .badge { display: inline-flex; width: fit-content; border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; font-size: 12px; font-weight: 600; }
+    .badge.good { color: var(--accent-ink); border-color: var(--accent-ink); }
+    .badge.warn { color: var(--warning); border-color: var(--warning); }
+    .notice { border: 1px solid var(--line); background: var(--raised); border-radius: 12px; padding: 12px; display: grid; gap: 4px; font-size: 14px; }
+    .notice.warning { background: var(--warning-surface); border-color: var(--warning); }
+    .notice.error { background: var(--danger-surface); border-color: var(--danger); }
+    .notice.warning strong { color: var(--warning); }
+    .notice.error strong { color: var(--danger); }
+    .comparison { width: 100%; border-collapse: collapse; table-layout: fixed; font-variant-numeric: tabular-nums; }
+    .comparison th, .comparison td { text-align: left; vertical-align: middle; padding: 13px 6px; border-bottom: 1px solid var(--line); }
+    .comparison th:first-child { width: 42%; padding-left: 0; }
+    .comparison th { font-size: 12px; color: var(--muted); font-weight: 600; }
+    .comparison td:first-child { padding-left: 0; font-size: 14px; }
+    .comparison td strong { display: block; font-size: 18px; font-weight: 650; }
+    .comparison small { font-size: 12px; color: var(--muted); display: block; }
+    .comparison .gain { color: var(--accent-ink); }
+    .block-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 1px solid var(--line); padding: 14px 0; }
+    .block-row > div { min-width: 0; }
+    .block-row strong { display: block; }
+    .schedule-row { display: grid; gap: 8px; border-top: 1px solid var(--line); padding: 16px 0 0; }
+    .swap-line { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; font-variant-numeric: tabular-nums; }
+    .swap-line > div { background: var(--raised); padding: 10px; border-radius: 10px; display: grid; gap: 3px; }
+    .swap-line > div:last-child { border: 1px solid var(--strong-line); background: var(--surface); }
+    .swap-line small { color: var(--muted); font-size: 12px; }
+    .swap-line strong { font-size: 14px; }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .actions button { flex: 1 1 128px; }
+    .metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .metric { display: grid; gap: 4px; }
+    .metric strong { font: 650 29px/1.2 Inter, sans-serif; font-variant-numeric: tabular-nums; }
+    .metric small { font-size: 12px; color: var(--muted); }
+    .rule { line-height: 1.5; font-size: 14px; color: var(--muted); }
+    .schedule-context { max-width: 560px; }
+    .dialog-stage .layout { grid-template-columns: minmax(220px,.72fr) minmax(0,1.28fr); }
+    .dialog-stage .panel:last-child { padding: 24px; }
+    body[data-surface="tma"] .shell { padding-top: 76px; padding-bottom: 72px; }
+    @media (max-width: 700px) {
+      .shell { padding: 14px 12px 32px; }
+      .context { margin-top: 22px; }
+      .layout, .dialog-stage .layout { grid-template-columns: minmax(0, 1fr); }
+      .panel, .dialog-stage .panel:last-child { padding: 16px; }
+      .fields { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+      .dialog-stage .schedule-context { display: none; }
+      .actions { flex-direction: column; }
+      .actions button { flex: 0 0 auto; width: 100%; }
+      .comparison th, .comparison td { padding-left: 4px; padding-right: 4px; }
+      .comparison td strong { font-size: 16px; }
+      .comparison td:first-child { font-size: 13px; }
+    }
+    @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+  </style>
+</head>
+<body>
+  <nav class="review-controls" aria-label="Управление прототипом">
+    <select id="view" aria-label="Экран">
+      <option value="blocks">Сравнение блоков</option><option value="oneRM">Оценочный 1ПМ</option><option value="swap">Обмен дат</option>
+      <option value="progression">Прогрессия</option><option value="nutrition">Итоги недели</option>
+    </select>
+    <select id="state" aria-label="Состояние"></select>
+    <select id="theme" aria-label="Тема"><option value="dark">Тёмная</option><option value="light">Светлая</option></select>
+    <select id="surface" aria-label="Среда"><option value="web">Web</option><option value="tma">TMA (модель safe area)</option></select>
+  </nav>
+  <main class="shell" id="app"></main>
+  <script>
+    const config = new URLSearchParams(location.search);
+    const stateOptions = {
+      blocks: { result: 'Сопоставимые блоки', mismatch: 'Несопоставимые блоки', partial: 'Нагрузка записана частично', empty: 'Недостаточно данных', loading: 'Загрузка сравнения', error: 'Ошибка загрузки' },
+      oneRM: { result: 'Оценка доступна', empty: 'Нет подходящих записей' },
+      swap: { select: 'Выбор второй тренировки', preview: 'Предпросмотр обмена', stale: 'Расписание изменилось', success: 'Обмен выполнен', blocked: 'Нет доступной пары', loading: 'Подтверждение', error: 'Ошибка запроса' },
+      progression: { plateau: 'Устойчивое плато', deload: 'Разгрузка по правилу', insufficient: 'Мало истории' },
+      nutrition: { pending: 'Предложение цели', insufficient: 'Нулевой дневник', stale: 'Устаревшее предложение' }
+    };
+    function normalizeView(value) {
+      switch (value) {
+        case 'oneRM': return 'oneRM';
+        case 'swap': return 'swap';
+        case 'progression': return 'progression';
+        case 'nutrition': return 'nutrition';
+        default: return 'blocks';
+      }
+    }
+    function normalizeState(view, value) {
+      const options = stateOptions[view];
+      return Object.hasOwn(options, value) ? value : Object.keys(options)[0];
+    }
+    let view = normalizeView(config.get('view'));
+    let state = normalizeState(view, config.get('state'));
+    let theme = config.get('theme') === 'light' ? 'light' : 'dark';
+    let surface = config.get('surface') === 'tma' ? 'tma' : 'web';
+    if (config.get('capture') === '1') document.body.classList.add('capture');
+    const logo = () => theme === 'light'
+      ? '<div class="brand"><img src="../../../frontend/public/assets/brand/yfc-mark-light.svg" alt="">YOUR FITNESS COACH</div>'
+      : '<div class="brand"><img src="../../../frontend/public/assets/brand/yfc-mark-dark.svg" alt="">YOUR FITNESS COACH</div>';
+    const button = (label, next, primary = true) => '<button type="button" class="'+(primary?'primary':'')+'"'+(next?' data-next="'+next+'"':'')+'>'+label+'</button>';
+    const notice = (title, text, tone='') => '<div class="notice '+tone+'"><strong>'+title+'</strong><p>'+text+'</p></div>';
+    function blocks() {
+      const empty = state === 'empty';
+      const mismatch = state === 'mismatch';
+      const partial = state === 'partial';
+      const table = '<table class="comparison"><thead><tr><th>Показатель</th><th>Блок 1</th><th>'+ (mismatch?'Блок 3':'Блок 2') +'</th></tr></thead><tbody>'+
+        '<tr><td>Завершённые тренировки</td><td><strong>6</strong></td><td><strong>'+ (mismatch?'2':'6') +'</strong><small>'+ (mismatch?'—':'Без изменений') +'</small></td></tr>'+
+        '<tr><td>Рабочие подходы</td><td><strong>36</strong></td><td><strong>'+ (mismatch?'12':'40') +'</strong><small class="'+(mismatch?'':'gain')+'">'+(mismatch?'—':'+4 подхода')+'</small></td></tr>'+
+        '<tr><td>Внешний объём, кг</td><td><strong>3 200</strong></td><td><strong>'+ (mismatch?'840':partial?'2 900':'3 560') +'</strong><small class="'+(mismatch||partial?'':'gain')+'">'+(partial?'Частично':mismatch?'—':'+360 кг')+'</small></td></tr></tbody></table>';
+      return logo()+'<p class="context">План · программа «Силовая база»</p><h1>Тренировочные блоки</h1><div class="layout"><section class="panel stack"><div class="panel-heading"><h2>Сравнить блоки</h2><p class="meta">Сопоставление завершённых блоков одной программы.</p></div>'+
+        (empty?notice('Пока нечего сравнивать','Для сравнения нужны два завершённых сопоставимых блока и как минимум две тренировки с рабочими подходами в каждом.'):
+        '<div class="fields"><label>Исходный блок<select aria-label="Исходный блок"><option>Блок 1 · силовая база</option></select><span class="meta">5–18 окт. · 14 дней</span></label><label>Следующий блок<select id="compare-select" aria-label="Следующий блок"><option value="result" '+(!mismatch?'selected':'')+'>Блок 2 · силовая база</option><option value="mismatch" '+(mismatch?'selected':'')+'>Блок 3 · разгрузка</option></select><span class="meta">'+(mismatch?'2–8 нояб. · 7 дней':'19 окт. – 1 нояб. · 14 дней')+'</span></label></div>'+
+        (state==='loading'?'<div class="notice" role="status">Собираем историю выбранных блоков…</div>':
+        state==='error'?notice('Не удалось загрузить сравнение','Проверьте соединение и повторите запрос.','error')+button('Повторить','result'):
+        (mismatch?notice('Блоки несопоставимы','Разная длительность и назначение. Можно посмотреть показатели каждого блока. Изменения не рассчитаны.','warning'):'<span class="badge good">Сопоставимые блоки</span>')+table+
+        (partial?notice('Объём записан не полностью','Внешний вес или повторения указаны только для 34 из 40 подходов. Изменение объёма не рассчитано.','warning'):'')+
+        '<p class="rule">Учитываются подтверждённые завершённые рабочие подходы. Внешний объём — вес × повторы. Показатели описывают выполненную нагрузку.</p>'))+
+        '</section><aside class="panel stack"><h2>История программы</h2><div class="block-row"><div><strong>Блок 1 · силовая база</strong><span class="meta">5–18 окт. · 14 дней</span></div><span class="badge">Завершён</span></div>'+
+        (empty?'<div class="block-row"><div><strong>Блок 2 · силовая база</strong><span class="meta">19 окт. – 1 нояб. · 14 дней</span></div><span class="badge">Активный</span></div>':'<div class="block-row"><div><strong>Блок 2 · силовая база</strong><span class="meta">19 окт. – 1 нояб. · 14 дней</span></div><span class="badge">Завершён</span></div><div class="block-row"><div><strong>Блок 3 · разгрузка</strong><span class="meta">2–8 нояб. · 7 дней</span></div><span class="badge">Завершён</span></div>')+'</aside></div>';
+    }
+    function oneRM() {
+      const empty = state === 'empty';
+      return logo()+'<p class="context">Упражнения · жим штанги лёжа</p><h1>Мой прогресс</h1><section class="panel stack" style="max-width:760px"><div class="panel-heading"><h2>Ключевые показатели</h2><p class="meta">Жим штанги лёжа</p></div><div class="metrics"><div class="metric"><small>Лучший записанный вес</small><strong>'+(empty?'—':'67,5 кг')+'</strong><small>Завершённые рабочие подходы</small></div><div class="metric"><small>Оценочный 1ПМ</small><strong>'+(empty?'—':'81 кг')+'</strong><small>'+(empty?'Недостаточно данных':'Формула Бжицки')+'</small></div></div>'+
+        '<p class="rule">По подходам с 1–10 повторами и внешним весом от 0,5 до 500 кг. Масса тела и помощь оборудования не учитываются.</p>'+
+        (empty?notice('Нет подходящих записей','Продолжайте записывать данные рабочих подходов. Оценка появится при подходящих исходных данных.'):notice('Расчёт по выполненному подходу','67,5 кг × 7 повторов · 20 декабря. Это оценочный результат, зависящий от упражнения и усилия.'))+'</section>';
+    }
+    function swap() {
+      const preview = ['preview','stale','loading','error'].includes(state);
+      const success = state === 'success';
+      const items = (success ? [['Силовая · ноги','Чт, 24 дек. · 19:00'],['Силовая · верх','Вт, 22 дек. · 18:30']] : [['Силовая · ноги','Вт, 22 дек. · 18:30'],['Силовая · верх','Чт, 24 дек. · 19:00']]);
+      return '<div class="dialog-stage">'+logo()+'<p class="context">Прогресс · расписание</p><h1>Расписание</h1><div class="layout"><section class="panel stack schedule-context"><h2>Ближайшие тренировки</h2>'+items.map(item=>'<div class="schedule-row"><h3>'+item[0]+'</h3><p class="meta">'+item[1]+' · неделя 4</p><span class="badge">Запланирована</span>'+button('Изменить план','select',false)+'</div>').join('')+'</section><section class="panel stack" aria-label="Изменить план"><div class="panel-heading"><h2>'+(success?'Расписание обновлено':'Изменить план')+'</h2><p class="meta">'+(success?'Обе тренировки перенесены. Упражнения и история сохранены.':'Силовая · ноги · вт, 22 дек. в 18:30. Неделя 4.')+'</p></div>'+
+        (success?notice('Обмен выполнен','Ноги — 24 декабря, 19:00. Верх — 22 декабря, 18:30.')+button('Готово','select'):
+        '<label>Что сделать с тренировкой<select><option>Обменять даты двух тренировок</option><option>Перенести на другой день</option><option>Отметить как пропущенную</option></select></label>'+
+        (state==='blocked'?notice('Нет доступной пары','Обмен возможен для двух будущих тренировок без записанных результатов в одной неделе и одном блоке.','warning')+button('Вернуться к расписанию','select',false):
+        '<label>С какой тренировкой обменять<select><option>Силовая · верх — 24 дек., 19:00</option></select></label>'+
+        (preview?'<h3>До и после</h3>'+[['Силовая · ноги','22 дек. · 18:30','24 дек. · 19:00'],['Силовая · верх','24 дек. · 19:00','22 дек. · 18:30']].map(x=>'<div class="stack" style="gap:6px"><strong>'+x[0]+'</strong><div class="swap-line"><div><small>Было</small><strong>'+x[1]+'</strong></div><div><small>Будет</small><strong>'+x[2]+'</strong></div></div></div>').join('')+
+        notice('Оборудование','Выбранный зал не меняется. Проверьте доступность оборудования на обе даты.','warning')+
+        (state==='stale'?notice('Расписание уже изменилось','Сформируйте новый предпросмотр перед подтверждением.','error')+button('Обновить предпросмотр','preview'):
+        state==='loading'?'<p role="status">Подтверждаем обмен…</p><button class="primary" disabled>Обменяем даты</button>':
+        state==='error'?notice('Не удалось получить подтверждение','Проверьте расписание или повторите подтверждение. Запрос не создаст повторный обмен.','error')+button('Повторить подтверждение','success'):
+        '<p class="rule">До подтверждения расписание не меняется. Состав и результаты тренировок сохраняются.</p><div class="actions">'+button('Подтвердить обмен','success')+button('Отмена','select',false)+'</div>'):
+        '<p class="rule">Поменяются дата и время двух тренировок одной недели. Следующий шаг покажет все изменения.</p><div class="actions">'+button('Предпросмотр обмена','preview')+button('Отмена','select',false)+'</div>')))+
+        '</section></div></div>';
+    }
+    function progression() {
+      const deload = state === 'deload', insufficient = state === 'insufficient';
+      return logo()+'<p class="context">План · ближайшая тренировка</p><h1>Прогрессия нагрузки</h1><div class="layout"><section class="panel stack"><div class="panel-heading"><h2>Приседания</h2><p class="meta">Следующая нагрузка · средняя неделя</p></div><h3>'+
+        (deload?'Проверьте параметры облегчённого блока':insufficient?'Данных пока недостаточно':'Пока оставьте текущую нагрузку')+'</h3>'+
+        (deload?'<div class="metrics"><div class="metric"><small>Объём по правилу</small><strong>60%</strong></div><div class="metric"><small>Интенсивность по правилу</small><strong>80%</strong></div></div><p class="rule">Три сопоставимые тренировки с устойчивым плато и записанным RIR 0–1. Параметры взяты из правила программы. Изменение блока требует отдельного решения.</p>':
+        insufficient?notice('Нужны сопоставимые подходы','Есть одна полная тренировка. Запас повторов записан не для всех подходов.'):
+        '<p>В трёх сопоставимых тренировках за две недели вес, диапазон повторений и записанный запас повторов не изменились.</p>'+notice('Проверьте объём и план нагрузки','Данных для оценки восстановления недостаточно.'))+
+        '<div class="actions">'+button(deload?'Открыть настройки блока':'Оставить текущую нагрузку',null, true)+(deload?button('Оставить план',null,false):'')+'</div></section><aside class="panel stack"><h2>Почему такая рекомендация</h2><p class="meta">Цель: 2 × 8–10 повторов</p>'+
+        (insufficient?'<p>20 дек. · 40 кг · 8–9 повторов</p><p class="rule">Одна сопоставимая тренировка</p>':['20 дек.','13 дек.','6 дек.'].map(x=>'<div class="block-row"><div><strong>'+x+'</strong><small class="meta">40 кг · 8–9 повторов · RIR '+(deload?'1':'1–2')+'</small></div></div>').join('')+'<p class="rule">Три сопоставимые полные тренировки, ≥14 дней между первой и последней.</p>')+
+        '<p class="rule">Рекомендации основаны на фактических подходах и сохранённых правилах программы.</p></aside></div>';
+    }
+    function nutrition() {
+      const pending = state==='pending';
+      return logo()+'<p class="context">Прогресс · итоги недели</p><h1>Калибровка энергозатрат</h1><div class="layout"><section class="panel stack"><div class="panel-heading"><h2>Проверка калорийности</h2><p class="meta">28 завершённых дней · 23 нояб. – 20 дек.</p></div>'+
+        (pending?'<span class="badge good">Данных достаточно</span><div class="metrics"><div class="metric"><small>Текущая цель</small><strong>1 526</strong><small>ккал в день</small></div><div class="metric"><small>Предлагаемая цель</small><strong>1 700</strong><small>ккал в день · +174</small></div></div><p class="rule">Изменение не превышает 200 ккал. Новая цель вступит в силу после вашего подтверждения.</p><div class="actions">'+button('Принять новую цель',null)+button('Оставить текущую',null,false)+'</div>'+button('Отложить решение',null,false):
+        state==='stale'?notice('Предложение устарело','Проверьте данные заново перед изменением цели. Текущая цель и история сохранены.','error')+button('Обновить расчёт','pending'):
+        '<span class="badge warn">Недостаточно данных</span>'+notice('Нет записанного положительного потребления','За период учтено 28 дней, но калорийность во всех днях равна нулю. Данных для расчёта расхода и изменения цели недостаточно.')+button('Оставить текущую цель',null,false))+
+        '</section><aside class="panel stack"><h2>Фактические данные</h2><div class="block-row"><div><strong>Заполненные дни</strong><span class="meta">28 из 28</span></div></div><div class="block-row"><div><strong>Замеры массы</strong><span class="meta">6 замеров за период</span></div></div>'+
+        (pending?'<div class="metric"><small>Ориентировочный расход</small><strong>2 340–2 860</strong><small>ккал в день</small></div><p class="rule">Оценка учитывает среднее записанное потребление и сглаженную динамику веса.</p>':'<p class="rule">Пропущенные дни и дни с явной отметкой об отсутствии еды учитываются по-разному.</p>')+'</aside></div>';
+    }
+    function render() {
+      document.documentElement.dataset.theme = theme;
+      document.body.dataset.surface = surface;
+      document.querySelector('#view').value = view;
+      document.querySelector('#theme').value = theme;
+      document.querySelector('#surface').value = surface;
+      const stateSelect = document.querySelector('#state');
+      stateSelect.replaceChildren(...Object.entries(stateOptions[view]).map(([key,label]) => new Option(label, key)));
+      stateSelect.value = state;
+      const app = document.querySelector('#app');
+      switch (view) {
+        case 'oneRM': app.innerHTML = oneRM(); break;
+        case 'swap': app.innerHTML = swap(); break;
+        case 'progression': app.innerHTML = progression(); break;
+        case 'nutrition': app.innerHTML = nutrition(); break;
+        default: app.innerHTML = blocks(); break;
+      }
+      document.querySelectorAll('[data-next]').forEach(button=>button.addEventListener('click',()=>{ state=normalizeState(view, button.dataset.next); render(); }));
+      document.querySelector('#compare-select')?.addEventListener('change', event=>{state=normalizeState(view, event.target.value);render();});
+    }
+    document.querySelector('#view').addEventListener('change', event=>{view=normalizeView(event.target.value); state=normalizeState(view, null); render();});
+    document.querySelector('#state').addEventListener('change', event=>{state=normalizeState(view,event.target.value);render();});
+    document.querySelector('#theme').addEventListener('change', event=>{theme=event.target.value==='light'?'light':'dark';render();});
+    document.querySelector('#surface').addEventListener('change', event=>{surface=event.target.value==='tma'?'tma':'web';render();});
+    render();
+  </script>
+</body>
+</html>

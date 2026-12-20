@@ -1,12 +1,13 @@
-import { useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError } from '../../shared/api/client';
 import type {
   WorkoutRecoveryApply,
   WorkoutRecoveryPreview,
   WorkoutRecoveryRequest,
   WorkoutScheduleItem,
+  ApiSchemas,
 } from '../../shared/api/types';
 import { dateInputValue, formatCalendarDate } from '../../shared/dateTime';
 import { workoutStatusLabel } from '../../shared/statusLabels';
@@ -15,7 +16,21 @@ import { useFeedback } from '../../shared/ui/FeedbackProvider';
 import { DateInput, TimeInput } from '../../shared/ui/PickerInput';
 import { useModalA11y } from '../../shared/ui/useModalA11y';
 
-type RecoveryAction = WorkoutRecoveryRequest['action'];
+type RecoveryAction = WorkoutRecoveryRequest['action'] | 'swap';
+type SwapRequest = ApiSchemas['WorkoutScheduleSwapRequest'];
+type SwapPreview = ApiSchemas['WorkoutScheduleSwapPreviewResponse'];
+type SwapApply = ApiSchemas['WorkoutScheduleSwapApplyResponse'];
+type PreviewRequest =
+  | { kind: 'recovery'; request: WorkoutRecoveryRequest; session: number }
+  | { kind: 'swap'; request: SwapRequest; session: number };
+type SchedulePreview =
+  | {
+      kind: 'recovery';
+      request: WorkoutRecoveryRequest;
+      result: WorkoutRecoveryPreview;
+      session: number;
+    }
+  | { kind: 'swap'; request: SwapRequest; result: SwapPreview; session: number };
 
 function formatDate(value: string): string {
   return formatCalendarDate(value, {
@@ -59,15 +74,29 @@ export function WorkoutRecovery({
     workout.scheduled_date < minDate ? minDate : workout.scheduled_date,
   );
   const [scheduledTime, setScheduledTime] = useState(workout.scheduled_time?.slice(0, 5) ?? '');
-  const [preview, setPreview] = useState<WorkoutRecoveryPreview | null>(null);
+  const [preview, setPreview] = useState<SchedulePreview | null>(null);
+  const [otherId, setOtherId] = useState('');
+  const session = useRef(0);
   const [error, setError] = useState<string | null>(null);
   const isOpen = controlledOpen ?? internalOpen;
+  const canSwap = workout.status === 'planned' && workout.scheduled_date >= minDate;
+  const candidates = useQuery({
+    queryKey: ['workout', 'schedule-swap-candidates', workout.id],
+    queryFn: () =>
+      api<WorkoutScheduleItem[]>(`/api/v1/workouts/${workout.id}/schedule/swap/candidates`),
+    enabled: isOpen && action === 'swap' && canSwap,
+    staleTime: 0,
+    retry: false,
+  });
+  const selectedOther = candidates.data?.find((item) => String(item.id) === otherId);
   const setOpen = (next: boolean) => {
+    session.current += 1;
     if (next) {
       setAction('move');
       setScheduledDate(workout.scheduled_date < minDate ? minDate : workout.scheduled_date);
       setScheduledTime(workout.scheduled_time?.slice(0, 5) ?? '');
       setPreview(null);
+      setOtherId('');
       setError(null);
     }
     if (controlledOpen === undefined) setInternalOpen(next);
@@ -79,48 +108,94 @@ export function WorkoutRecovery({
     '.workout-adaptation-dialog__close',
   );
 
-  const buildRequest = (): WorkoutRecoveryRequest => ({
-    action,
+  const buildRequest = (
+    recoveryAction: WorkoutRecoveryRequest['action'],
+  ): WorkoutRecoveryRequest => ({
+    action: recoveryAction,
     expected_scheduled_date: workout.scheduled_date,
     expected_scheduled_time: workout.scheduled_time ?? null,
-    scheduled_date: action === 'move' ? scheduledDate : null,
-    scheduled_time: action === 'move' ? scheduledTime || null : null,
+    scheduled_date: recoveryAction === 'move' ? scheduledDate : null,
+    scheduled_time: recoveryAction === 'move' ? scheduledTime || null : null,
   });
 
   const previewMutation = useMutation({
-    mutationFn: (request: WorkoutRecoveryRequest) =>
-      api<WorkoutRecoveryPreview>(`/api/v1/workouts/${workout.id}/recovery/preview`, {
-        method: 'POST',
-        body: request,
-      }),
+    mutationFn: async (input: PreviewRequest): Promise<SchedulePreview> => {
+      if (input.kind === 'swap') {
+        const result = await api<SwapPreview>(
+          `/api/v1/workouts/${workout.id}/schedule/swap/preview`,
+          {
+            method: 'POST',
+            body: input.request,
+          },
+        );
+        return { ...input, result };
+      }
+      const result = await api<WorkoutRecoveryPreview>(
+        `/api/v1/workouts/${workout.id}/recovery/preview`,
+        {
+          method: 'POST',
+          body: input.request,
+        },
+      );
+      return { ...input, result };
+    },
     onSuccess: (result) => {
+      if (result.session !== session.current) return;
       setPreview(result);
       setError(null);
     },
-    onError: (reason) => setError((reason as Error).message),
+    onError: (reason, input) => {
+      if (input.session !== session.current) return;
+      if (input.kind === 'swap' && reason instanceof ApiError && reason.status === 409) {
+        setPreview(null);
+        void candidates.refetch();
+      }
+      setError((reason as Error).message);
+    },
   });
   const applyMutation = useMutation({
-    mutationFn: ({ request, token }: { request: WorkoutRecoveryRequest; token: string }) =>
-      api<WorkoutRecoveryApply>(`/api/v1/workouts/${workout.id}/recovery/apply`, {
+    mutationFn: async (input: SchedulePreview): Promise<WorkoutRecoveryApply | SwapApply> => {
+      if (input.kind === 'swap') {
+        return api<SwapApply>(`/api/v1/workouts/${workout.id}/schedule/swap/apply`, {
+          method: 'POST',
+          body: { ...input.request, preview_token: input.result.preview_token },
+        });
+      }
+      return api<WorkoutRecoveryApply>(`/api/v1/workouts/${workout.id}/recovery/apply`, {
         method: 'POST',
-        body: { ...request, preview_token: token },
-      }),
-    onSuccess: async () => {
+        body: { ...input.request, preview_token: input.result.preview_token },
+      });
+    },
+    onSuccess: async (_result, input) => {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ['workout'] }),
         queryClient.invalidateQueries({ queryKey: ['progress'] }),
         queryClient.invalidateQueries({ queryKey: ['weekly-check-ins'] }),
+        queryClient.invalidateQueries({ queryKey: ['assigned-program'] }),
       ]);
-      toast(action === 'move' ? 'Тренировка перенесена' : 'Тренировка отмечена пропущенной');
+      toast(
+        input.kind === 'swap'
+          ? 'Обмен выполнен. Расписание обновлено'
+          : input.request.action === 'move'
+            ? 'Тренировка перенесена'
+            : 'Тренировка отмечена пропущенной',
+      );
+      if (input.session !== session.current) return;
       setOpen(false);
       setPreview(null);
       setError(null);
       onApplied?.();
     },
-    onError: (reason) => {
+    onError: (reason, input) => {
+      if (input.session !== session.current) return;
       if (reason instanceof ApiError && reason.status === 409) {
         setPreview(null);
-        setError('Расписание уже изменилось. Обновите варианты перед применением.');
+        if (input.kind === 'swap') void candidates.refetch();
+        setError(
+          input.kind === 'swap'
+            ? 'Расписание уже изменилось. Сформируйте новый предпросмотр перед подтверждением.'
+            : 'Расписание уже изменилось. Обновите варианты перед применением.',
+        );
         return;
       }
       setError((reason as Error).message);
@@ -129,8 +204,31 @@ export function WorkoutRecovery({
 
   const requestPreview = () => {
     setError(null);
-    previewMutation.mutate(buildRequest());
+    setPreview(null);
+    if (action === 'swap') {
+      if (selectedOther && !candidates.error && !candidates.isFetching)
+        previewMutation.mutate({
+          kind: 'swap',
+          request: { other_workout_id: selectedOther.id },
+          session: session.current,
+        });
+    } else {
+      previewMutation.mutate({
+        kind: 'recovery',
+        request: buildRequest(action),
+        session: session.current,
+      });
+    }
   };
+  const busy = previewMutation.isPending || applyMutation.isPending;
+  const recoveryPreview = preview?.kind === 'recovery' ? preview.result : null;
+  const swapPreview = preview?.kind === 'swap' ? preview.result : null;
+  const swapPreviewHeading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (!swapPreview || !isOpen) return;
+    swapPreviewHeading.current?.focus({ preventScroll: true });
+    swapPreviewHeading.current?.scrollIntoView?.({ block: 'start' });
+  }, [swapPreview, isOpen]);
 
   return (
     <>
@@ -183,7 +281,7 @@ export function WorkoutRecovery({
               <header className="workout-recovery-dialog__header workout-adaptation-dialog__header">
                 <div>
                   <span className="eyebrow">Сначала — предпросмотр изменений</span>
-                  <h2 id={titleId}>Восстановить план</h2>
+                  <h2 id={titleId}>{action === 'swap' ? 'Изменить план' : 'Восстановить план'}</h2>
                   <p id={descriptionId}>
                     До подтверждения расписание и история не меняются. После подтверждения
                     применится только выбранное действие.
@@ -208,6 +306,7 @@ export function WorkoutRecovery({
                   <Select
                     id={`${titleId}-action`}
                     value={action}
+                    disabled={busy}
                     onChange={(event) => {
                       setAction(event.target.value as RecoveryAction);
                       setPreview(null);
@@ -215,6 +314,7 @@ export function WorkoutRecovery({
                     }}
                   >
                     <option value="move">Перенести на другой день</option>
+                    {canSwap && <option value="swap">Обменять даты двух тренировок</option>}
                     <option value="skip">Отметить как пропущенную</option>
                   </Select>
                 </Field>
@@ -225,6 +325,7 @@ export function WorkoutRecovery({
                         id={`${titleId}-date`}
                         min={minDate}
                         value={scheduledDate}
+                        disabled={busy}
                         onChange={(event) => {
                           setScheduledDate(event.target.value);
                           setPreview(null);
@@ -236,6 +337,7 @@ export function WorkoutRecovery({
                       <TimeInput
                         id={`${titleId}-time`}
                         value={scheduledTime}
+                        disabled={busy}
                         onChange={(event) => {
                           setScheduledTime(event.target.value);
                           setPreview(null);
@@ -245,13 +347,63 @@ export function WorkoutRecovery({
                   </div>
                 )}
 
+                {action === 'swap' && (
+                  <>
+                    {candidates.isFetching ? (
+                      <p role="status">Ищем доступные тренировки…</p>
+                    ) : candidates.error ? (
+                      <div className="today-inline-state" role="alert">
+                        <p>Не удалось загрузить доступные тренировки.</p>
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          onClick={() => void candidates.refetch()}
+                        >
+                          Повторить
+                        </Button>
+                      </div>
+                    ) : !candidates.data?.length ? (
+                      <p className="today-inline-state">
+                        Нет доступной пары. Обмен возможен для двух будущих тренировок без
+                        записанных результатов в одной неделе и одном блоке.
+                      </p>
+                    ) : (
+                      <Field
+                        label="С какой тренировкой обменять"
+                        labelFor={`${titleId}-swap-target`}
+                      >
+                        <Select
+                          id={`${titleId}-swap-target`}
+                          value={selectedOther ? otherId : ''}
+                          disabled={busy}
+                          onChange={(event) => {
+                            setOtherId(event.target.value);
+                            setPreview(null);
+                            setError(null);
+                          }}
+                        >
+                          <option value="">Выберите тренировку</option>
+                          {candidates.data.map((item) => (
+                            <option key={item.id} value={item.id}>
+                              {item.title} · {scheduleText(item)}
+                            </option>
+                          ))}
+                        </Select>
+                      </Field>
+                    )}
+                    {!preview && selectedOther && (
+                      <p>Предпросмотр покажет изменение даты и времени обеих тренировок.</p>
+                    )}
+                  </>
+                )}
+
                 {error && (
                   <p className="today-inline-state adaptation-inline-error" role="alert">
                     {error}
                   </p>
                 )}
 
-                {preview && (
+                {recoveryPreview && (
                   <section
                     className="workout-recovery-preview adaptation-preview"
                     aria-live="polite"
@@ -259,21 +411,23 @@ export function WorkoutRecovery({
                   >
                     <span className="eyebrow">Предпросмотр</span>
                     <h3 id={`${titleId}-preview`}>
-                      {preview.status === 'preview' ? 'Что изменится' : 'План остаётся прежним'}
+                      {recoveryPreview.status === 'preview'
+                        ? 'Что изменится'
+                        : 'План остаётся прежним'}
                     </h3>
-                    <p>{preview.message}</p>
-                    {preview.changes.map((change) => (
+                    <p>{recoveryPreview.message}</p>
+                    {recoveryPreview.changes.map((change) => (
                       <p key={change.kind}>
                         {change.kind === 'moved'
                           ? `${formatDate(change.from_scheduled_date)} → ${change.to_scheduled_date ? formatDate(change.to_scheduled_date) : '—'}`
                           : `Будет отмечена как пропущенная: ${formatDate(change.from_scheduled_date)}`}
                       </p>
                     ))}
-                    {preview.remaining_workouts.length > 0 && (
+                    {recoveryPreview.remaining_workouts.length > 0 && (
                       <div>
                         <strong>Что останется в плане</strong>
                         <ul>
-                          {preview.remaining_workouts.slice(0, 3).map((item) => (
+                          {recoveryPreview.remaining_workouts.slice(0, 3).map((item) => (
                             <li key={item.id}>
                               {item.title} · {scheduleText(item)}
                             </li>
@@ -281,6 +435,47 @@ export function WorkoutRecovery({
                         </ul>
                       </div>
                     )}
+                  </section>
+                )}
+                {swapPreview && (
+                  <section
+                    className="workout-recovery-preview adaptation-preview"
+                    aria-live="polite"
+                    aria-labelledby={`${titleId}-swap-preview`}
+                  >
+                    <h3 id={`${titleId}-swap-preview`} ref={swapPreviewHeading} tabIndex={-1}>
+                      До и после
+                    </h3>
+                    {swapPreview.before.map((before) => {
+                      const after = swapPreview.after.find((item) => item.id === before.id);
+                      return after ? (
+                        <div className="workout-swap-row" key={before.id}>
+                          <strong>{before.title}</strong>
+                          <div className="workout-swap-row__dates">
+                            <div>
+                              <small>Было</small>
+                              <strong>{scheduleText(before)}</strong>
+                            </div>
+                            <div>
+                              <small>Будет</small>
+                              <strong>{scheduleText(after)}</strong>
+                            </div>
+                          </div>
+                        </div>
+                      ) : null;
+                    })}
+                    {swapPreview.warnings.length > 0 && (
+                      <div className="workout-swap-warning">
+                        <strong>Оборудование</strong>
+                        {swapPreview.warnings.map((warning) => (
+                          <p key={warning}>{warning}</p>
+                        ))}
+                      </div>
+                    )}
+                    <p>
+                      До подтверждения расписание не меняется. Состав и результаты тренировок
+                      сохраняются.
+                    </p>
                   </section>
                 )}
               </div>
@@ -297,29 +492,36 @@ export function WorkoutRecovery({
                 <Button
                   type="button"
                   variant="secondary"
-                  disabled={previewMutation.isPending || applyMutation.isPending}
+                  disabled={
+                    busy ||
+                    (action === 'swap' &&
+                      (!selectedOther || candidates.isFetching || Boolean(candidates.error)))
+                  }
                   onClick={requestPreview}
                 >
                   {previewMutation.isPending
                     ? 'Проверяем…'
                     : preview
                       ? 'Обновить варианты'
-                      : 'Показать изменения'}
+                      : action === 'swap'
+                        ? 'Предпросмотр обмена'
+                        : 'Показать изменения'}
                 </Button>
-                {preview?.status === 'preview' && preview.preview_token && (
-                  <Button
-                    type="button"
-                    disabled={applyMutation.isPending}
-                    onClick={() =>
-                      applyMutation.mutate({
-                        request: buildRequest(),
-                        token: preview.preview_token!,
-                      })
-                    }
-                  >
-                    {applyMutation.isPending ? 'Применяем…' : 'Подтвердить'}
-                  </Button>
-                )}
+                {preview &&
+                  (swapPreview ||
+                    (recoveryPreview?.status === 'preview' && recoveryPreview.preview_token)) && (
+                    <Button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => applyMutation.mutate(preview)}
+                    >
+                      {applyMutation.isPending
+                        ? 'Применяем…'
+                        : swapPreview
+                          ? 'Подтвердить обмен'
+                          : 'Подтвердить'}
+                    </Button>
+                  )}
               </footer>
             </div>
           </div>,
