@@ -46,10 +46,12 @@ it('отзывает доступ только после успешного о�
     name: 'Разрешить тренеру доступ к питанию',
   });
   await waitFor(() => expect(control).toBeChecked());
+  expect(await screen.findByText(/Онлайн · 60 мин · Запланирована/)).toBeVisible();
   expect(await screen.findByText('Ответ за неделю')).toBeVisible();
   fireEvent.click(control);
   await waitFor(() => expect(control).not.toBeChecked());
   expect(screen.queryByText('Ответ за неделю')).not.toBeInTheDocument();
+  expect(screen.getByText(/Онлайн · 60 мин · Запланирована/)).toBeVisible();
   expect(apiMock).toHaveBeenCalledWith('/api/v1/me/trainer/nutrition-access', {
     method: 'PUT',
     body: { nutrition_access: false, relationship_id: 1 },
