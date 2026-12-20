@@ -21,6 +21,7 @@ import { AiAdaptationProposal } from '../ai/AiAdaptationProposal';
 import { ProgressionGuidance } from '../workouts/ProgressionGuidance';
 import { ActiveProgramPeriodization } from './ActiveProgramPeriodization';
 import { SessionRotationSettings } from './SessionRotationSettings';
+import { TrainingBlockComparison } from './TrainingBlockComparison';
 import './ProgramBuilderFocus.css';
 import { hasDecimalScale, parseDecimalDraft } from '../../shared/numeric/decimalDraft';
 import {
@@ -1067,6 +1068,10 @@ export function AssignedProgramDetails({
                   });
                 }}
               />
+            )}
+
+            {historyOpen && blocks.isSuccess && (
+              <TrainingBlockComparison programId={programId} blocks={blocks.data} />
             )}
 
             {!blocks.data?.length ? (

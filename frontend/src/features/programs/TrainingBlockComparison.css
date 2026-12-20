@@ -1,0 +1,97 @@
+.training-block-comparison,
+.training-block-comparison__result {
+  display: grid;
+  min-width: 0;
+  gap: var(--v2-space-3);
+}
+
+.training-block-comparison {
+  padding: var(--v2-space-4);
+  border: 1px solid var(--v2-border);
+  border-radius: var(--v2-region-radius);
+  background: var(--v2-surface);
+}
+
+.training-block-comparison h5,
+.training-block-comparison p {
+  margin: 0;
+}
+
+.training-block-comparison__description {
+  color: var(--v2-text-secondary);
+  font-size: var(--font-size-caption);
+}
+
+.training-block-comparison__fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--v2-space-3);
+  padding-top: var(--v2-space-3);
+  border-top: 1px solid var(--v2-border);
+}
+
+.training-block-comparison__fields > * {
+  min-width: 0;
+}
+
+.training-block-comparison__notice {
+  display: grid;
+  gap: var(--v2-space-1);
+  padding: var(--v2-space-3);
+  border: 1px solid var(--v2-border);
+  border-radius: var(--v2-region-radius);
+  background: var(--v2-surface-secondary);
+}
+
+.training-block-comparison__notice p {
+  font-size: var(--font-size-caption);
+}
+
+.training-block-comparison__table {
+  width: 100%;
+  min-width: 0;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-variant-numeric: tabular-nums;
+}
+
+.training-block-comparison__table :where(th, td) {
+  padding: var(--v2-space-3) var(--v2-space-1);
+  border-bottom: 1px solid var(--v2-border);
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+
+.training-block-comparison__table th:first-child {
+  width: 42%;
+  padding-inline-start: 0;
+}
+
+.training-block-comparison__table thead th,
+.training-block-comparison__table td small {
+  color: var(--v2-text-secondary);
+  font-size: var(--font-size-caption);
+}
+
+.training-block-comparison__table tbody th {
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.training-block-comparison__table td :where(strong, small) {
+  display: block;
+}
+
+.training-block-comparison__table td strong {
+  font-size: 1.125rem;
+}
+
+.training-block-comparison__table td small.is-increased {
+  color: var(--v2-accent-text);
+}
+
+@media (max-width: 700px) {
+  .training-block-comparison__fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
