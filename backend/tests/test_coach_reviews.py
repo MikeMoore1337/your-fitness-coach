@@ -114,6 +114,7 @@ def test_check_in_review_is_scoped_and_creates_a_bounded_follow_up(client) -> No
         assert db.query(CoachCheckInReview).filter_by(coach_user_id=other_coach_id).count() == 0
 
     from fitminiapp_api.models.notification import Notification
+    from fitminiapp_api.services.account_export import build_account_export
     from fitminiapp_api.services.notifications import feedback_delivery_allowed
 
     path = "/api/v1/check-ins/trainer-feedback"
@@ -150,10 +151,14 @@ def test_check_in_review_is_scoped_and_creates_a_bounded_follow_up(client) -> No
     with get_session_context() as db:
         event = db.query(Notification).filter_by(category="coach_feedback").one()
         assert feedback_delivery_allowed(db, event)
+        assert "Записать темп" in str(
+            build_account_export(db, _user(db, 985_010))["client_check_in_feedback"]
+        )
         assert "темп" not in event.body
         db.get(CoachClient, relation_id).nutrition_access = False
     assert client.get(path, headers=athlete_headers).json() == []
     with get_session_context() as db:
+        assert build_account_export(db, _user(db, 985_010))["client_check_in_feedback"] == []
         assert not feedback_delivery_allowed(
             db, db.query(Notification).filter_by(category="coach_feedback").one()
         )
@@ -161,6 +166,8 @@ def test_check_in_review_is_scoped_and_creates_a_bounded_follow_up(client) -> No
         db.flush()
         db.add(CoachClient(coach_user_id=coach_id, client_user_id=managed_id))
     assert client.get(path, headers=athlete_headers).json() == []
+    with get_session_context() as db:
+        assert build_account_export(db, _user(db, 985_010))["client_check_in_feedback"] == []
     assert client.post(complete, headers=athlete_headers).status_code == 404
     assert client.post(url, headers=coach_headers, json=share).status_code == 404
 

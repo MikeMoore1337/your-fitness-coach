@@ -99,6 +99,7 @@ from fitminiapp_api.models.user import (
 from fitminiapp_api.models.weekly_digest import WeeklyDigestDelivery, WeeklyDigestPreference
 from fitminiapp_api.models.workout_history_import import ImportedWorkout
 from fitminiapp_api.models.workout_rest import WorkoutRestSession
+from fitminiapp_api.services.coach_reviews import visible_feedback_query
 from fitminiapp_api.services.profile import serialize_body_priority
 from fitminiapp_api.services.workout_sides import serialize_sides
 
@@ -1318,13 +1319,7 @@ def build_account_export(db: Session, user: User) -> dict[str, object]:
         .order_by(CoachTask.created_at.asc(), CoachTask.id.asc())
         .all()
     )
-    client_feedback = (
-        db.query(ClientCheckInFeedback)
-        .join(CoachClient, CoachClient.id == ClientCheckInFeedback.relationship_id)
-        .filter(CoachClient.client_user_id == user.id)
-        .order_by(ClientCheckInFeedback.id)
-        .all()
-    )
+    client_feedback = visible_feedback_query(db, user).order_by(ClientCheckInFeedback.id).all()
     coach_check_in_reviews = (
         db.query(CoachCheckInReview)
         .filter(CoachCheckInReview.coach_user_id == user.id)
