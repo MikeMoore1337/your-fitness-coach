@@ -4,8 +4,9 @@ from datetime import UTC, datetime
 from typing import Literal, cast
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import and_
+from sqlalchemy import and_, exists, func, or_, select
 from sqlalchemy.orm import Query, Session
+from sqlalchemy.sql.selectable import Exists
 
 from fitminiapp_api.core.timezone import (
     local_naive_to_utc_naive_strict,
@@ -111,6 +112,23 @@ def _item(
     )
 
 
+def current_weekly_record(model: type[CoachCheckInReview] | type[CoachTask]) -> Exists:
+    """Legacy reviews have no relationship key. Do not reopen them on a new invitation."""
+    return exists(
+        select(CoachClient.id)
+        .join(User, User.id == CoachClient.client_user_id)
+        .where(
+            CoachClient.coach_user_id == model.coach_user_id,
+            CoachClient.client_user_id == model.client_user_id,
+            CoachClient.status == "active",
+            CoachClient.nutrition_access.is_not(False),
+            User.is_active.is_(True),
+            func.coalesce(CoachClient.accepted_at, CoachClient.created_at) <= model.created_at,
+        )
+        .correlate(model)
+    )
+
+
 def list_coach_check_in_reviews(
     db: Session,
     coach: User,
@@ -152,7 +170,11 @@ def list_coach_check_in_reviews(
                 ClientCheckInFeedback.check_in_id == WeeklyCheckIn.id,
             ),
         )
-        .filter(WeeklyCheckIn.status == "completed", User.is_active.is_(True))
+        .filter(
+            WeeklyCheckIn.status == "completed",
+            User.is_active.is_(True),
+            or_(CoachCheckInReview.id.is_(None), current_weekly_record(CoachCheckInReview)),
+        )
     )
     if status == "pending":
         query = query.filter(CoachCheckInReview.id.is_(None))
@@ -242,6 +264,8 @@ def review_coach_check_in(
         .with_for_update()
         .first()
     )
+    if review is not None and review.created_at < (relation.accepted_at or relation.created_at):
+        raise CoachReviewError("Запись недоступна", 404)
     if payload.publish_to_relationship_id is not None:
         _publish_feedback(db, client, relation, check_in, payload)
         payload = CoachCheckInReviewRequest(response=review.response if review else None)
@@ -287,7 +311,7 @@ def review_coach_check_in(
             kind="schedule_follow_up",
             source_kind="weekly_check_in",
             source_id=check_in.id,
-            reason="Follow-up создан после проверки недельного итога.",
+            reason="Задача создана после проверки недельного итога.",
         )
         db.add(follow_up)
         db.flush()

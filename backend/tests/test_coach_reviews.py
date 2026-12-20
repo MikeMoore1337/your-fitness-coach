@@ -170,6 +170,16 @@ def test_check_in_review_is_scoped_and_creates_a_bounded_follow_up(client) -> No
         assert build_account_export(db, _user(db, 985_010))["client_check_in_feedback"] == []
     assert client.post(complete, headers=athlete_headers).status_code == 404
     assert client.post(url, headers=coach_headers, json=share).status_code == 404
+    history = client.get("/api/v1/coach/check-ins/review?status=reviewed", headers=coach_headers)
+    assert history.status_code == 200 and history.json()["items"] == []
+    assert (
+        client.post(url, headers=coach_headers, json={"response": "Другая запись"}).status_code
+        == 404
+    )
+    with get_session_context() as db:
+        exported = build_account_export(db, _user(db, 985_001))
+        assert exported["coach_check_in_reviews"] == []
+        assert exported["coach_tasks"] == []
 
 
 def test_check_in_review_does_not_expose_unmanaged_check_in(client) -> None:

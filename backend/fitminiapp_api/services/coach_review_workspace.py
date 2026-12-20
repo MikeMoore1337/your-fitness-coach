@@ -26,6 +26,7 @@ from fitminiapp_api.schemas.coach_review_workspace import (
     CoachReviewTrainingFacts,
     CoachReviewWorkspaceResponse,
 )
+from fitminiapp_api.services.coach_reviews import current_weekly_record
 
 _PRIVATE_NOTE_LOOKBACK = timedelta(days=180)
 
@@ -355,6 +356,7 @@ def _actions(
         .filter(
             CoachCheckInReview.coach_user_id == coach.id,
             CoachCheckInReview.client_user_id.in_(client_ids),
+            current_weekly_record(CoachCheckInReview),
         )
         .all()
         if client_ids
@@ -367,6 +369,8 @@ def _actions(
             CoachTask.coach_user_id == coach.id,
             CoachTask.client_user_id.in_(client_ids),
             CoachTask.kind.in_(("update_program", "schedule_follow_up")),
+            CoachTask.source_kind.is_distinct_from("weekly_check_in")
+            | current_weekly_record(CoachTask),
         )
         .order_by(CoachTask.created_at.desc(), CoachTask.id.desc())
         .all()
