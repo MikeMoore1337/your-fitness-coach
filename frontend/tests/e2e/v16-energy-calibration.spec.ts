@@ -53,7 +53,7 @@ for (const theme of ['dark', 'light'] as const) {
       }
     });
 
-    test(`weekly calibration with insufficient observations (${width}, ${theme})`, async ({
+    test(`weekly calibration with zero recorded intake (${width}, ${theme})`, async ({
       browser,
       browserName,
     }, testInfo) => {
@@ -71,11 +71,61 @@ for (const theme of ['dark', 'light'] as const) {
           weeklyReviewAvailable: true,
           weeklyCalibration: 'insufficient',
         });
+        await page.route('**/nutrition/energy-calibration/preview', (route) =>
+          route.fulfill({
+            json: {
+              id: null,
+              status: 'insufficient',
+              ruleset_version: 'adaptive-energy-v2',
+              period_start: '2026-11-23',
+              period_end: '2026-12-20',
+              sufficiency: {
+                status: 'insufficient',
+                counters: {
+                  logged_day_count: 28,
+                  positive_intake_day_count: 0,
+                  eligible_day_count: 28,
+                  weight_point_count: 6,
+                  first_window_weight_point_count: 3,
+                  last_window_weight_point_count: 3,
+                  required_logged_day_count: 21,
+                  required_window_weight_point_count: 3,
+                },
+                reason_keys: ['no_positive_intake_days'],
+              },
+              average_intake_kcal: null,
+              smoothed_start_weight_kg: null,
+              smoothed_end_weight_kg: null,
+              estimated_expenditure_kcal: null,
+              estimate_low_kcal: null,
+              estimate_high_kcal: null,
+              goal: 'maintenance',
+              current_target_calories: 2100,
+              current_target_protein_g: 140,
+              current_target_fat_g: 70,
+              current_target_carbs_g: 230,
+              proposed_target_calories: null,
+              proposed_target_protein_g: null,
+              proposed_target_fat_g: null,
+              proposed_target_carbs_g: null,
+              proposed_effective_from: null,
+              rationale: [
+                'За период нет дней с положительной записанной калорийностью. Данных для расчёта расхода и изменения цели недостаточно.',
+              ],
+              created_at: null,
+              decided_at: null,
+            },
+          }),
+        );
         await page.goto('/app?section=progress&weekly_review=1');
         await page.getByRole('button', { name: 'Всё верно, продолжить' }).click();
         await page.getByRole('button', { name: 'Пропустить вопросы' }).click();
         const card = page.getByLabel('Решение по цели');
         await expect(card.getByText('Данных пока недостаточно', { exact: true })).toBeVisible();
+        await expect(
+          card.getByText(/нет дней с положительной записанной калорийностью/),
+        ).toBeVisible();
+        await expect(card.getByText(/28 из 28 завершённых дней/)).toBeVisible();
         await expect(card.getByRole('button', { name: 'Принять новую цель' })).toHaveCount(0);
         await card.screenshot({
           path: testInfo.outputPath('energy-insufficient.png'),
