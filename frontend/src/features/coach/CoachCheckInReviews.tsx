@@ -11,10 +11,15 @@ import { useFeedback } from '../../shared/ui/FeedbackProvider';
 import { Badge, Button, Card, EmptyState, ErrorState, LoadingState } from '../../shared/ui/common';
 
 type Draft = {
+  publish?: boolean;
   response: string;
   followUpTitle: string;
   followUpDueAt: string;
 };
+
+function draftKey(item: CoachCheckInReviewItem) {
+  return [item.relationship_id, item.check_in_id].join(':');
+}
 
 function draftFor(): Draft {
   return { response: '', followUpTitle: '', followUpDueAt: '' };
@@ -39,17 +44,24 @@ function summaryFacts(item: CoachCheckInReviewItem): string[] {
 export function CoachCheckInReviews({ timezone = 'Europe/Moscow' }: { timezone?: string | null }) {
   const queryClient = useQueryClient();
   const { toast } = useFeedback();
-  const [drafts, setDrafts] = useState<Record<number, Draft>>({});
+  const [drafts, setDrafts] = useState<Record<string, Draft>>({});
+  const [history, setHistory] = useState(false);
+  const scope = history ? 'reviewed' : 'pending';
   const reviews = useQuery<CoachCheckInReviewListResponse>({
-    queryKey: queryKeys.trainer.checkInReviews('pending'),
+    queryKey: queryKeys.trainer.checkInReviews(scope),
     queryFn: () =>
-      api<CoachCheckInReviewListResponse>('/api/v1/coach/check-ins/review?status=pending&limit=50'),
+      api<CoachCheckInReviewListResponse>(
+        '/api/v1/coach/check-ins/review?status=' + scope + '&limit=50',
+      ),
     staleTime: 15_000,
     refetchOnWindowFocus: true,
     retry: false,
   });
   const reviewMutation = useMutation({
     mutationFn: ({ item, draft }: { item: CoachCheckInReviewItem; draft: Draft }) => {
+      if (Boolean(draft.followUpTitle.trim()) !== Boolean(draft.followUpDueAt))
+        throw new Error('Укажите задание и срок вместе');
+      if (draft.publish && !item.relationship_id) throw new Error('Обновите список клиентов');
       const followUp =
         draft.followUpTitle.trim() && draft.followUpDueAt
           ? {
@@ -60,17 +72,26 @@ export function CoachCheckInReviews({ timezone = 'Europe/Moscow' }: { timezone?:
           : {};
       return api<CoachCheckInReviewItem>(`/api/v1/coach/check-ins/${item.check_in_id}/review`, {
         method: 'POST',
-        body: { response: draft.response.trim() || null, ...followUp },
+        body: {
+          response: draft.response.trim() || null,
+          ...followUp,
+          ...(draft.publish ? { publish_to_relationship_id: item.relationship_id } : {}),
+        },
       });
     },
-    onSuccess: async () => {
+    onSuccess: async (_, { item, draft }) => {
+      setDrafts((current) => ({ ...current, [draftKey(item)]: draftFor() }));
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: queryKeys.trainer.checkInReviews('pending') }),
         queryClient.invalidateQueries({ queryKey: queryKeys.trainer.checkInReviews('reviewed') }),
         queryClient.invalidateQueries({ queryKey: queryKeys.trainer.attention }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.trainer.inbox }),
+        queryClient.invalidateQueries({
+          queryKey: queryKeys.trainer.clientReviewWorkspace(item.client_id),
+        }),
         queryClient.invalidateQueries({ queryKey: queryKeys.trainer.tasks }),
       ]);
-      toast('Итог отмечен как проверенный');
+      toast(draft.publish ? 'Отправлено клиенту' : 'Итог отмечен как проверенный');
     },
     onError: (error) =>
       toast(error instanceof Error ? error.message : 'Не удалось сохранить', 'error'),
@@ -89,8 +110,15 @@ export function CoachCheckInReviews({ timezone = 'Europe/Moscow' }: { timezone?:
         collapsible={false}
         title="Проверка недельных итогов"
         description="Факты остаются данными клиента. Тренер добавляет ответ и при необходимости создаёт отдельную последующую задачу."
-        actions={<Badge tone={items.length ? 'warning' : 'success'}>{pendingLabel}</Badge>}
+        actions={
+          <Badge tone={items.length ? 'warning' : 'success'}>
+            {history ? 'Проверено: ' + (reviews.data?.total ?? 0) : pendingLabel}
+          </Badge>
+        }
       >
+        <Button type="button" variant="secondary" onClick={() => setHistory((v) => !v)}>
+          {history ? 'К новым итогам' : 'Проверенные итоги'}
+        </Button>
         {reviews.isPending ? (
           <LoadingState label="Загружаем итоги клиентов…" />
         ) : reviews.error ? (
@@ -106,7 +134,7 @@ export function CoachCheckInReviews({ timezone = 'Europe/Moscow' }: { timezone?:
         ) : (
           <div className="coach-review-list">
             {items.map((item) => {
-              const draft = drafts[item.check_in_id] ?? draftFor();
+              const draft = drafts[draftKey(item)] ?? draftFor();
               const facts = summaryFacts(item);
               return (
                 <article className="coach-review-card" key={item.check_in_id}>
@@ -121,7 +149,9 @@ export function CoachCheckInReviews({ timezone = 'Europe/Moscow' }: { timezone?:
                         </AppLink>
                       </p>
                     </div>
-                    <Badge tone="warning">Ожидает проверки</Badge>
+                    <Badge tone={history ? 'success' : 'warning'}>
+                      {history ? 'Проверено' : 'Ожидает проверки'}
+                    </Badge>
                   </header>
                   <div className="coach-review-card__facts">
                     {facts.map((fact) => (
@@ -132,62 +162,111 @@ export function CoachCheckInReviews({ timezone = 'Europe/Moscow' }: { timezone?:
                   {item.note && (
                     <blockquote className="coach-review-card__note">«{item.note}»</blockquote>
                   )}
-                  <div className="coach-review-card__form">
-                    <label className="field">
-                      <span>Ответ тренера</span>
-                      <textarea
-                        className="ui-input"
-                        maxLength={2000}
-                        onChange={(event) =>
-                          setDrafts((current) => ({
-                            ...current,
-                            [item.check_in_id]: { ...draft, response: event.target.value },
-                          }))
-                        }
-                        placeholder="Коротко зафиксируйте следующий шаг…"
-                        rows={3}
-                        value={draft.response}
-                      />
-                    </label>
-                    <div className="coach-review-card__follow-up">
-                      <label className="field">
-                        <span>Последующая задача, если нужна</span>
-                        <input
-                          className="ui-input"
-                          maxLength={240}
-                          onChange={(event) =>
-                            setDrafts((current) => ({
-                              ...current,
-                              [item.check_in_id]: { ...draft, followUpTitle: event.target.value },
-                            }))
-                          }
-                          placeholder="Например, написать после следующей тренировки"
-                          value={draft.followUpTitle}
-                        />
-                      </label>
-                      <label className="field">
-                        <span>Срок · {timezone || 'Europe/Moscow'}</span>
-                        <input
-                          className="ui-input"
-                          onChange={(event) =>
-                            setDrafts((current) => ({
-                              ...current,
-                              [item.check_in_id]: { ...draft, followUpDueAt: event.target.value },
-                            }))
-                          }
-                          type="datetime-local"
-                          value={draft.followUpDueAt}
-                        />
-                      </label>
+                  {history ? (
+                    <div>
+                      <p>
+                        {item.shared_feedback?.response ||
+                          item.review_response ||
+                          'Итог проверен без ответа'}
+                      </p>
+                      {item.shared_feedback?.task_title && (
+                        <p>
+                          {item.shared_feedback.task_title} ·{' '}
+                          {item.shared_feedback.completed_at ? 'Выполнено' : 'Назначено'}
+                        </p>
+                      )}
                     </div>
-                    <Button
-                      disabled={reviewMutation.isPending}
-                      onClick={() => reviewMutation.mutate({ item, draft })}
-                      type="button"
-                    >
-                      {reviewMutation.isPending ? 'Сохраняем…' : 'Отметить проверенным'}
-                    </Button>
-                  </div>
+                  ) : (
+                    <div className="coach-review-card__form">
+                      {item.relationship_id && (
+                        <label className="field">
+                          <input
+                            type="checkbox"
+                            checked={Boolean(draft.publish)}
+                            disabled={Boolean(
+                              draft.response || draft.followUpTitle || draft.followUpDueAt,
+                            )}
+                            onChange={(event) => {
+                              const publish = event.target.checked;
+                              setDrafts((current) => ({
+                                ...current,
+                                [draftKey(item)]: { ...draftFor(), publish },
+                              }));
+                            }}
+                          />
+                          Отправить ответ и задание клиенту
+                        </label>
+                      )}
+                      <p>
+                        {draft.publish
+                          ? 'Этот текст увидит клиент.'
+                          : 'Запись и задача останутся у тренера. Выберите получателя до заполнения полей.'}
+                      </p>
+                      <label className="field">
+                        <span>Ответ тренера</span>
+                        <textarea
+                          className="ui-input"
+                          maxLength={2000}
+                          onChange={(event) =>
+                            setDrafts((current) => ({
+                              ...current,
+                              [draftKey(item)]: { ...draft, response: event.target.value },
+                            }))
+                          }
+                          placeholder="Коротко зафиксируйте следующий шаг…"
+                          rows={3}
+                          value={draft.response}
+                        />
+                      </label>
+                      <div className="coach-review-card__follow-up">
+                        <label className="field">
+                          <span>
+                            {draft.publish ? 'Задание клиенту' : 'Последующая задача, если нужна'}
+                          </span>
+                          <input
+                            className="ui-input"
+                            maxLength={240}
+                            onChange={(event) =>
+                              setDrafts((current) => ({
+                                ...current,
+                                [draftKey(item)]: { ...draft, followUpTitle: event.target.value },
+                              }))
+                            }
+                            placeholder="Например, написать после следующей тренировки"
+                            value={draft.followUpTitle}
+                          />
+                        </label>
+                        <label className="field">
+                          <span>Срок · {timezone || 'Europe/Moscow'}</span>
+                          <input
+                            className="ui-input"
+                            onChange={(event) =>
+                              setDrafts((current) => ({
+                                ...current,
+                                [draftKey(item)]: { ...draft, followUpDueAt: event.target.value },
+                              }))
+                            }
+                            type="datetime-local"
+                            value={draft.followUpDueAt}
+                          />
+                        </label>
+                      </div>
+                      <Button
+                        disabled={
+                          reviewMutation.isPending ||
+                          (draft.publish && !draft.response.trim() && !draft.followUpTitle.trim())
+                        }
+                        onClick={() => reviewMutation.mutate({ item, draft })}
+                        type="button"
+                      >
+                        {reviewMutation.isPending
+                          ? 'Сохраняем…'
+                          : draft.publish
+                            ? 'Отправить и отметить проверенным'
+                            : 'Отметить проверенным'}
+                      </Button>
+                    </div>
+                  )}
                 </article>
               );
             })}

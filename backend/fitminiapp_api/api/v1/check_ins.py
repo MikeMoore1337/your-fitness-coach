@@ -20,6 +20,7 @@ from fitminiapp_api.schemas.check_in_templates import (
     CheckInTemplateResponseItem,
     CheckInTemplateResponseSubmit,
 )
+from fitminiapp_api.schemas.coach_reviews import ClientFeedbackItem
 from fitminiapp_api.schemas.daily_wellbeing import (
     DailyWellbeingCheckInResponse,
     DailyWellbeingCheckInSaveRequest,
@@ -30,6 +31,7 @@ from fitminiapp_api.services.check_in_templates import (
     list_assigned_templates,
     submit_response,
 )
+from fitminiapp_api.services.coach_reviews import CoachReviewError, client_feedback
 from fitminiapp_api.services.daily_wellbeing import (
     DailyWellbeingConflictError,
     DailyWellbeingValidationError,
@@ -48,6 +50,23 @@ from fitminiapp_api.services.weekly_check_ins import (
 )
 
 router = APIRouter()
+
+
+@router.get("/trainer-feedback")
+def my_trainer_feedback(
+    current_user: User = Depends(require_user), db: Session = Depends(get_db)
+) -> list[ClientFeedbackItem]:
+    return client_feedback(db, current_user)
+
+
+@router.post("/trainer-feedback/{task_id}/complete")
+def complete_trainer_task(
+    task_id: int, current_user: User = Depends(require_user), db: Session = Depends(get_db)
+) -> ClientFeedbackItem:
+    try:
+        return client_feedback(db, current_user, task_id)[0]
+    except CoachReviewError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.detail) from exc
 
 
 def _check_in_template_error(exc: CheckInTemplateError) -> HTTPException:

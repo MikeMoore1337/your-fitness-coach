@@ -69,3 +69,19 @@ class CoachCheckInReview(Base):
 
 
 __all__ = ["CoachCheckInReview"]
+
+
+class ClientCheckInFeedback(Base):
+    __tablename__ = "client_check_in_feedback"
+    __table_args__ = (
+        UniqueConstraint("relationship_id", "check_in_id", name="uq_feedback_relationship_week"),
+        CheckConstraint("(task_title IS NULL) = (due_at IS NULL)", name="ck_feedback_deadline"),
+    )
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    relationship_id: Mapped[int] = mapped_column(ForeignKey("coach_clients.id", ondelete="CASCADE"))
+    check_in_id: Mapped[int] = mapped_column(ForeignKey("weekly_check_ins.id", ondelete="CASCADE"))
+    response: Mapped[str | None] = mapped_column(Text)
+    task_title: Mapped[str | None] = mapped_column(String(240))
+    due_at: Mapped[datetime | None] = mapped_column(DateTime)
+    created_at: Mapped[datetime] = mapped_column(DateTime)
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime)

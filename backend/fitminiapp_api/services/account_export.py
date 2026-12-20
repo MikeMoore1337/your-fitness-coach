@@ -27,7 +27,7 @@ from fitminiapp_api.models.coach_crm import (
     CoachTask,
 )
 from fitminiapp_api.models.coach_nutrition_proposal import CoachNutritionProposal
-from fitminiapp_api.models.coach_reviews import CoachCheckInReview
+from fitminiapp_api.models.coach_reviews import ClientCheckInFeedback, CoachCheckInReview
 from fitminiapp_api.models.daily_wellbeing import DailyWellbeingCheckIn
 from fitminiapp_api.models.exercise import (
     Exercise,
@@ -187,6 +187,7 @@ ACCOUNT_EXPORT_DATA_INVENTORY: dict[str, str] = {
     "coach_payments": "coach_payments",
     "coach_tasks": "coach_tasks",
     "coach_check_in_reviews": "coach_check_in_reviews",
+    "client_check_in_feedback": "client_check_in_feedback",
     "coach_role_applications": "coach_role_applications",
     "workout_comments": "workout_comments",
     "workout_comment_revisions": "workout_comments",
@@ -1317,6 +1318,13 @@ def build_account_export(db: Session, user: User) -> dict[str, object]:
         .order_by(CoachTask.created_at.asc(), CoachTask.id.asc())
         .all()
     )
+    client_feedback = (
+        db.query(ClientCheckInFeedback)
+        .join(CoachClient, CoachClient.id == ClientCheckInFeedback.relationship_id)
+        .filter(CoachClient.client_user_id == user.id)
+        .order_by(ClientCheckInFeedback.id)
+        .all()
+    )
     coach_check_in_reviews = (
         db.query(CoachCheckInReview)
         .filter(CoachCheckInReview.coach_user_id == user.id)
@@ -1991,6 +1999,21 @@ def build_account_export(db: Session, user: User) -> dict[str, object]:
                 ),
             )
             for task in coach_tasks
+        ],
+        "client_check_in_feedback": [
+            _fields(
+                row,
+                (
+                    "id",
+                    "check_in_id",
+                    "response",
+                    "task_title",
+                    "due_at",
+                    "created_at",
+                    "completed_at",
+                ),
+            )
+            for row in client_feedback
         ],
         "coach_check_in_reviews": [
             _fields(

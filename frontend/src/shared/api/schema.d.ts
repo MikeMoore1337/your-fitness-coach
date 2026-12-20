@@ -4187,6 +4187,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/check-ins/trainer-feedback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My Trainer Feedback */
+        get: operations["my_trainer_feedback_api_v1_check_ins_trainer_feedback_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/check-ins/trainer-feedback/{task_id}/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Complete Trainer Task */
+        post: operations["complete_trainer_task_api_v1_check_ins_trainer_feedback__task_id__complete_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/check-ins/daily": {
         parameters: {
             query?: never;
@@ -9822,6 +9856,24 @@ export interface components {
              */
             created_at: string;
         };
+        /** ClientFeedbackItem */
+        ClientFeedbackItem: {
+            /** Id */
+            id: number;
+            /** Response */
+            response: string | null;
+            /** Task Title */
+            task_title: string | null;
+            /** Due At */
+            due_at: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Completed At */
+            completed_at: string | null;
+        };
         /** ClientResponse */
         ClientResponse: {
             /** Id */
@@ -10075,6 +10127,9 @@ export interface components {
         CoachCheckInReviewItem: {
             /** Id */
             id: number;
+            shared_feedback?: components["schemas"]["ClientFeedbackItem"] | null;
+            /** Relationship Id */
+            relationship_id?: number | null;
             /** Client Id */
             client_id: number;
             /** Client Name */
@@ -10144,6 +10199,8 @@ export interface components {
         };
         /** CoachCheckInReviewRequest */
         CoachCheckInReviewRequest: {
+            /** Publish To Relationship Id */
+            publish_to_relationship_id?: number | null;
             /** Response */
             response?: string | null;
             /** Follow Up Title */
@@ -32159,6 +32216,57 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RestSessionResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    my_trainer_feedback_api_v1_check_ins_trainer_feedback_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClientFeedbackItem"][];
+                };
+            };
+        };
+    };
+    complete_trainer_task_api_v1_check_ins_trainer_feedback__task_id__complete_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                task_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClientFeedbackItem"];
                 };
             };
             /** @description Validation Error */
