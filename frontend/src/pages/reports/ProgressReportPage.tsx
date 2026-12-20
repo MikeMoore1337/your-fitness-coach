@@ -138,6 +138,8 @@ function changeKindLabel(value: string): string {
   return (
     {
       assigned: 'Программа назначена',
+      program_lifecycle: 'Изменён статус программы',
+      program_restarted: 'Программа запущена заново',
       program_archived: 'Программа архивирована',
       plan_updated: 'План обновлён',
       block_created: 'Создан тренировочный блок',
@@ -151,6 +153,9 @@ function programStatusLabel(value: string): string {
   return (
     {
       active: 'активна',
+      scheduled: 'запланирована',
+      paused: 'приостановлена',
+      terminated: 'остановлена досрочно',
       planned: 'запланирована',
       completed: 'завершена',
       archived: 'архивирована',
@@ -604,8 +609,8 @@ function ReportContent({
               )}
               {report.program.changes.length > 0 && (
                 <ul>
-                  {report.program.changes.map((change) => (
-                    <li key={`${change.changed_on}-${change.change_kind}`}>
+                  {report.program.changes.map((change, index) => (
+                    <li key={`${change.changed_on}-${change.change_kind}-${index}`}>
                       {formatDate(change.changed_on)} — {changeKindLabel(change.change_kind)}
                     </li>
                   ))}

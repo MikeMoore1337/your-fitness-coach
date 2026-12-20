@@ -16,6 +16,7 @@ from fitminiapp_api.models.exercise import Exercise
 from fitminiapp_api.models.food_diary import FoodDiaryDayStatus, FoodDiaryEntry
 from fitminiapp_api.models.nutrition import NutritionTarget
 from fitminiapp_api.models.program import (
+    ProgramRevision,
     UserProgram,
     UserWorkout,
     UserWorkoutExercise,
@@ -830,3 +831,40 @@ def test_progress_report_pdf_keeps_api_numbers_and_excludes_screen_controls(
         evidence_path = Path(evidence_dir) / "server-progress-report-days-30.pdf"
         evidence_path.parent.mkdir(parents=True, exist_ok=True)
         evidence_path.write_bytes(downloaded.content)
+
+
+def test_coach_report_accepts_same_day_lifecycle_and_restart_revisions(client):
+    _auth(client, 67791)
+    coach = _auth(client, 67792, is_coach=True)
+    user_id = _user_id(67791)
+    coach_id = _user_id(67792)
+    _seed_report_data(user_id)
+    kinds = ["program_lifecycle", "program_restarted", "program_lifecycle"]
+    with get_session_context() as db:
+        db.add(CoachClient(coach_user_id=coach_id, client_user_id=user_id, status="active"))
+        program = db.query(UserProgram).filter_by(user_id=user_id).one()
+        for number, kind in enumerate(kinds, 1):
+            db.add(
+                ProgramRevision(
+                    user_program_id=program.id,
+                    revision_number=number,
+                    actor_role="trainer",
+                    change_kind=kind,
+                    snapshot={},
+                    reason="Служебное пояснение",
+                )
+            )
+    path = f"/api/v1/coach/clients/{user_id}/progress-report"
+    for period in ("days_7", "days_30", "days_90"):
+        result = client.get(path, headers=coach, params={"period": period})
+        assert result.status_code == 200, result.text
+        changes = result.json()["program"]["changes"]
+        assert sorted(row["change_kind"] for row in changes) == sorted(kinds)
+        assert all(set(row) == {"change_kind", "changed_on"} for row in changes)
+    link = client.post(
+        path + "/download-link", headers=coach, params={"period": "days_7", "include_trainer": True}
+    )
+    assert link.status_code == 200, link.text
+    pdf = client.get(link.json()["url"])
+    assert pdf.status_code == 200 and pdf.content.startswith(b"%PDF-")
+    assert "Служебное пояснение" not in extract_pdf_text(pdf.content)

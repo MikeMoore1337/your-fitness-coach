@@ -19150,7 +19150,7 @@ export interface components {
              * Status
              * @enum {string}
              */
-            status: "scheduled" | "active" | "completed" | "archived";
+            status: "scheduled" | "active" | "paused" | "completed" | "terminated" | "archived";
             /**
              * Start Date
              * Format: date
@@ -19173,7 +19173,7 @@ export interface components {
              * Change Kind
              * @enum {string}
              */
-            change_kind: "assigned" | "program_archived" | "plan_updated" | "block_created" | "block_updated" | "block_status_changed";
+            change_kind: "assigned" | "program_archived" | "plan_updated" | "block_created" | "block_updated" | "block_status_changed" | "program_lifecycle" | "program_restarted";
         };
         /** ProgressReportResponse */
         ProgressReportResponse: {
