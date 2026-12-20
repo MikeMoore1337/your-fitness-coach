@@ -26,6 +26,7 @@ from fitminiapp_api.models.program import UserProgram, UserWorkout
 from fitminiapp_api.models.user import User, UserProfile
 from fitminiapp_api.models.workout_history_import import ImportedWorkout
 from fitminiapp_api.schemas.acquisition import FirstTouchAttributionRequest
+from fitminiapp_api.schemas.coach_crm import ClientMeeting
 from fitminiapp_api.schemas.equipment_profiles import (
     EquipmentProfilesResponse,
     EquipmentProfilesUpdate,
@@ -101,6 +102,7 @@ from fitminiapp_api.services.coach_clients import (
     remove_current_trainer,
     trainer_nutrition_access,
 )
+from fitminiapp_api.services.coach_crm import client_meetings
 from fitminiapp_api.services.equipment_profiles import (
     EquipmentProfilesConflict,
     equipment_profiles_state,
@@ -842,6 +844,13 @@ def delete_own_account(
 def detach_trainer(db: Session = Depends(get_db), user=Depends(get_current_user)):
     remove_current_trainer(db, user)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.get("/trainer/meetings")
+def trainer_meetings(
+    db: Session = Depends(get_db), user: User = Depends(get_current_user)
+) -> list[ClientMeeting]:
+    return client_meetings(db, user)
 
 
 @router.get("/trainer/nutrition-access", response_model=TrainerNutritionAccess)

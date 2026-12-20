@@ -610,11 +610,23 @@ def test_coach_progress_report_download_rechecks_active_relationship(client) -> 
     )
     assert created.status_code == 200, created.text
     file_url = created.json()["url"]
+    with get_session_context() as db:
+        db.query(User).filter(User.id == coach_id).one().first_name = "Алексей"
+    assert "Алексей" not in extract_pdf_text(client.get(file_url).content)
+    signed = client.post(
+        f"/api/v1/coach/clients/{user_id}/progress-report/download-link",
+        params={"period": "days_7", "include_trainer": True, "trainer_name": "Подмена"},
+        headers=coach_headers,
+    )
+    signed_url = signed.json()["url"]
+    text = extract_pdf_text(client.get(signed_url).content)
+    assert "Алексей" in text and "Подмена" not in text
 
     with get_session_context() as db:
         relation = db.query(CoachClient).filter(CoachClient.client_user_id == user_id).one()
         relation.status = "ended"
 
+    assert client.get(signed_url).status_code == 404
     revoked = client.get(file_url)
     assert revoked.status_code == 404
 

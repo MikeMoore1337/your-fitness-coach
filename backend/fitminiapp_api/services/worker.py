@@ -40,6 +40,7 @@ from fitminiapp_api.services.notifications import (
     claim_due_notifications,
     claim_due_web_push_deliveries,
     enqueue_web_push_deliveries,
+    feedback_delivery_allowed,
     mark_delivery_failed,
     mark_delivery_succeeded,
     mark_web_push_delivery_failed,
@@ -515,6 +516,11 @@ def _prepare_delivery(
         row.last_error = "account_unavailable"
         row.processing_started_at = None
         return None
+    if not feedback_delivery_allowed(db, row):
+        row.status = "cancelled"
+        row.last_error = "account_unavailable"
+        row.processing_started_at = None
+        return None
     if row.channel != "telegram":
         mark_delivery_succeeded(db, row, user, commit=False)
         return None
@@ -554,6 +560,9 @@ def _prepare_web_push_delivery(
     subscription = db.get(WebPushSubscription, delivery.subscription_id)
     if notification is None:
         cancel_web_push_delivery(db, delivery, "notification_unavailable")
+        return None
+    if not feedback_delivery_allowed(db, notification):
+        cancel_web_push_delivery(db, delivery, "account_unavailable")
         return None
     if subscription is None:
         cancel_web_push_delivery(db, delivery, "subscription_unavailable")

@@ -56,7 +56,13 @@ export function CoachToday({
         </div>
       </header>
 
-      <CoachInbox onAction={onAttentionAction} />
+      <CoachInbox
+        onAction={onAttentionAction}
+        programs={programs.filter((p) =>
+          clients.some((c) => c.id === p.client_id && c.status === 'active'),
+        )}
+        loadingPrograms={clientsLoading || programsLoading}
+      />
       <CoachWorkflowAutomation />
 
       <section

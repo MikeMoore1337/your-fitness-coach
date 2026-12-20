@@ -18,9 +18,24 @@ afterEach(() => {
 });
 
 it('отзывает доступ только после успешного ответа сервера', async () => {
-  apiMock.mockImplementation((_path: string, options?: { method?: string }) =>
-    Promise.resolve({ relationship_id: 1, nutrition_access: options?.method !== 'PUT' }),
-  );
+  apiMock.mockImplementation((path: string, options?: { method?: string }) => {
+    if (path === '/api/v1/check-ins/trainer-feedback')
+      return Promise.resolve([
+        { id: 1, response: 'Ответ за неделю', created_at: '2026-12-19T13:00:00Z' },
+      ]);
+    if (path === '/api/v1/me/trainer/meetings')
+      return Promise.resolve([
+        {
+          id: 2,
+          starts_at: '2026-12-22T13:00:00Z',
+          duration_minutes: 60,
+          format: 'online',
+          status: 'scheduled',
+        },
+      ]);
+    if (path !== '/api/v1/me/trainer/nutrition-access') throw new Error(path);
+    return Promise.resolve({ relationship_id: 1, nutrition_access: options?.method !== 'PUT' });
+  });
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <QueryClientProvider client={queryClient}>
@@ -31,8 +46,12 @@ it('отзывает доступ только после успешного о�
     name: 'Разрешить тренеру доступ к питанию',
   });
   await waitFor(() => expect(control).toBeChecked());
+  expect(await screen.findByText(/Онлайн · 60 мин · Запланирована/)).toBeVisible();
+  expect(await screen.findByText('Ответ за неделю')).toBeVisible();
   fireEvent.click(control);
   await waitFor(() => expect(control).not.toBeChecked());
+  expect(screen.queryByText('Ответ за неделю')).not.toBeInTheDocument();
+  expect(screen.getByText(/Онлайн · 60 мин · Запланирована/)).toBeVisible();
   expect(apiMock).toHaveBeenCalledWith('/api/v1/me/trainer/nutrition-access', {
     method: 'PUT',
     body: { nutrition_access: false, relationship_id: 1 },

@@ -4,8 +4,9 @@ from collections import defaultdict
 from datetime import UTC, date, datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import func
+from sqlalchemy import exists, func, select
 from sqlalchemy.orm import Session
+from sqlalchemy.sql.selectable import Exists
 
 from fitminiapp_api.core.timezone import (
     get_user_timezone_name,
@@ -13,7 +14,6 @@ from fitminiapp_api.core.timezone import (
     local_naive_to_utc_naive_strict,
     now_msk_naive,
     today_in_timezone,
-    utc_naive_to_timezone_naive,
 )
 from fitminiapp_api.models.coach_crm import (
     CoachBusinessSession,
@@ -26,6 +26,7 @@ from fitminiapp_api.models.coach_crm import (
 from fitminiapp_api.models.program import UserProgram, UserWorkout
 from fitminiapp_api.models.user import CoachClient, User, UserProfile
 from fitminiapp_api.schemas.coach_crm import (
+    ClientMeeting,
     CoachPackageCreate,
     CoachPackageResponse,
     CoachPaymentCreate,
@@ -52,6 +53,50 @@ class CoachCrmError(Exception):
 def _client_name(user: User) -> str:
     profile_name = user.profile.full_name if user.profile else None
     return profile_name or user.username or f"Клиент #{user.id}"
+
+
+def current_relationship(model: type[CoachBusinessSession] | type[CoachTask]) -> Exists:
+    """Legacy rows have no link ID. Only the original relationship can read them."""
+    return exists(
+        select(CoachClient.id)
+        .join(User, User.id == CoachClient.client_user_id)
+        .where(
+            CoachClient.coach_user_id == model.coach_user_id,
+            CoachClient.client_user_id == model.client_user_id,
+            CoachClient.status == "active",
+            User.is_active.is_(True),
+            func.coalesce(CoachClient.accepted_at, CoachClient.created_at) <= model.created_at,
+        )
+        .correlate(model)
+    )
+
+
+def client_meetings(db: Session, user: User) -> list[ClientMeeting]:
+    now = datetime.now(UTC).replace(tzinfo=None)
+    rows = (
+        db.query(CoachBusinessSession)
+        .join(User, User.id == CoachBusinessSession.coach_user_id)
+        .filter(
+            CoachBusinessSession.client_user_id == user.id,
+            User.is_coach.is_(True),
+            User.is_active.is_(True),
+            current_relationship(CoachBusinessSession),
+            CoachBusinessSession.starts_at_utc >= now - timedelta(days=1),
+            CoachBusinessSession.starts_at_utc < now + timedelta(days=42),
+        )
+        .order_by(CoachBusinessSession.starts_at_utc, CoachBusinessSession.id)
+        .all()
+    )
+    return [
+        ClientMeeting(
+            id=r.id,
+            starts_at=r.starts_at_utc.replace(tzinfo=UTC),
+            duration_minutes=r.duration_minutes,
+            format=r.format,
+            status=r.status,
+        )
+        for r in rows
+    ]
 
 
 def _managed_client(db: Session, coach: User, client_id: int) -> User:
@@ -85,7 +130,7 @@ def _to_utc(value: datetime, timezone_name: str, fold: int) -> datetime:
 
 
 def _local_response(value: datetime, timezone_name: str) -> datetime:
-    return utc_naive_to_timezone_naive(value, timezone_name).replace(tzinfo=ZoneInfo(timezone_name))
+    return value.replace(tzinfo=UTC).astimezone(ZoneInfo(timezone_name))
 
 
 def _client_names(db: Session, client_ids: set[int]) -> dict[int, str]:
@@ -206,6 +251,8 @@ def _session_response(
     name: str,
     package_totals: dict[int, dict[str, int]],
     package_map: dict[int, CoachPackage],
+    client_timezone: str | None,
+    display_timezone: str | None,
 ) -> CoachSessionResponse:
     package = package_map.get(session.package_id) if session.package_id else None
     totals = package_totals.get(session.package_id or 0, {})
@@ -216,7 +263,8 @@ def _session_response(
         id=session.id,
         client_id=session.client_user_id,
         client_name=name,
-        starts_at=_local_response(session.starts_at_utc, session.timezone),
+        starts_at=_local_response(session.starts_at_utc, display_timezone or session.timezone),
+        client_timezone=client_timezone,
         starts_at_utc=session.starts_at_utc.replace(tzinfo=UTC),
         timezone=session.timezone,
         duration_minutes=session.duration_minutes,
@@ -234,8 +282,21 @@ def _session_response(
     )
 
 
-def _session_responses(db: Session, rows: list[CoachBusinessSession]) -> list[CoachSessionResponse]:
+def _session_responses(
+    db: Session, rows: list[CoachBusinessSession], display_timezone: str | None = None
+) -> list[CoachSessionResponse]:
     client_map = _client_names(db, {row.client_user_id for row in rows})
+    zones = (
+        {
+            uid: zone
+            for uid, zone in db.query(UserProfile.user_id, UserProfile.timezone)
+            .filter(UserProfile.user_id.in_(client_map.keys()))
+            .all()
+            if is_valid_timezone(zone)
+        }
+        if client_map
+        else {}
+    )
     package_ids = {row.package_id for row in rows if row.package_id is not None}
     package_map = {
         package.id: package
@@ -248,6 +309,8 @@ def _session_responses(db: Session, rows: list[CoachBusinessSession]) -> list[Co
             client_map.get(row.client_user_id, f"Клиент #{row.client_user_id}"),
             totals,
             package_map,
+            zones.get(row.client_user_id),
+            display_timezone,
         )
         for row in rows
     ]
@@ -486,8 +549,9 @@ def list_sessions(
         db.query(CoachBusinessSession)
         .filter(
             CoachBusinessSession.coach_user_id == coach.id,
+            current_relationship(CoachBusinessSession),
             CoachBusinessSession.starts_at_utc < end_utc,
-            CoachBusinessSession.starts_at_utc >= start_utc - timedelta(days=2),
+            CoachBusinessSession.starts_at_utc >= start_utc,
         )
         .order_by(CoachBusinessSession.starts_at_utc.asc(), CoachBusinessSession.id.asc())
         .all()
@@ -495,9 +559,33 @@ def list_sessions(
     rows = [
         row
         for row in rows
-        if date_from <= _local_response(row.starts_at_utc, row.timezone).date() <= date_to
+        if date_from <= _local_response(row.starts_at_utc, timezone_name).date() <= date_to
     ]
-    return _session_responses(db, rows)
+    return _session_responses(db, rows, timezone_name)
+
+
+def _lock_meeting_relationship(
+    db: Session, coach: User, client_id: int, session: CoachBusinessSession | None = None
+) -> None:
+    relation = (
+        db.query(CoachClient)
+        .filter_by(coach_user_id=coach.id, client_user_id=client_id, status="active")
+        .populate_existing()
+        .with_for_update()
+        .first()
+    )
+    if not relation or (
+        session and session.created_at < (relation.accepted_at or relation.created_at)
+    ):
+        raise CoachCrmError("Запись недоступна", 404)
+
+
+def _can_replay_sessions(db: Session, rows: list[CoachBusinessSession], client_id: int) -> bool:
+    return db.query(CoachBusinessSession.id).filter(
+        CoachBusinessSession.id.in_([r.id for r in rows]),
+        CoachBusinessSession.client_user_id == client_id,
+        current_relationship(CoachBusinessSession),
+    ).count() == len(rows)
 
 
 def create_sessions(
@@ -509,6 +597,7 @@ def create_sessions(
 ) -> list[CoachSessionResponse]:
     db.query(User.id).filter(User.id == coach.id).with_for_update().one()
     client = _managed_client(db, coach, payload.client_id)
+    _lock_meeting_relationship(db, coach, client.id)
     package = _get_package(db, coach, client.id, payload.package_id, lock=True)
     if payload.user_workout_id is not None:
         workout_exists = (
@@ -535,6 +624,12 @@ def create_sessions(
                 .order_by(CoachBusinessSession.starts_at_utc.asc())
                 .all()
             )
+            if (
+                not rows
+                or existing_series.client_user_id != client.id
+                or not _can_replay_sessions(db, rows, client.id)
+            ):
+                raise CoachCrmError("Запись относится к другому подключению", 409)
             return _session_responses(db, rows)
         existing_session = (
             db.query(CoachBusinessSession)
@@ -545,6 +640,8 @@ def create_sessions(
             .first()
         )
         if existing_session:
+            if not _can_replay_sessions(db, [existing_session], client.id):
+                raise CoachCrmError("Запись относится к другому подключению", 409)
             return _session_responses(db, [existing_session])
 
     occurrences, _ = _recurrence_occurrences(payload)
@@ -621,7 +718,9 @@ def update_session(
     row = (
         db.query(CoachBusinessSession)
         .filter(
-            CoachBusinessSession.id == session_id, CoachBusinessSession.coach_user_id == coach.id
+            CoachBusinessSession.id == session_id,
+            CoachBusinessSession.coach_user_id == coach.id,
+            current_relationship(CoachBusinessSession),
         )
         .with_for_update()
         .first()
@@ -629,6 +728,7 @@ def update_session(
     if row is None:
         raise CoachCrmError("Business-занятие не найдено", 404)
     client = _managed_client(db, coach, row.client_user_id)
+    _lock_meeting_relationship(db, coach, client.id, row)
     if payload.apply_to == "series" and row.series_id is not None:
         if payload.starts_at is not None:
             raise CoachCrmError("Перенос всей серии требует отдельного выбора дат", 422)
@@ -637,6 +737,7 @@ def update_session(
             .filter(
                 CoachBusinessSession.coach_user_id == coach.id,
                 CoachBusinessSession.series_id == row.series_id,
+                current_relationship(CoachBusinessSession),
                 CoachBusinessSession.status == "scheduled",
                 CoachBusinessSession.starts_at_utc >= row.starts_at_utc,
             )
@@ -942,7 +1043,9 @@ def list_tasks(
     client_id: int | None = None,
     state: str | None = None,
 ) -> list[CoachTaskResponse]:
-    query = db.query(CoachTask).filter(CoachTask.coach_user_id == coach.id)
+    query = db.query(CoachTask).filter(
+        CoachTask.coach_user_id == coach.id, current_relationship(CoachTask)
+    )
     if client_id is not None:
         _managed_client(db, coach, client_id)
         query = query.filter(CoachTask.client_user_id == client_id)
@@ -972,6 +1075,13 @@ def create_task(
             .first()
         )
         if existing:
+            if (
+                existing.client_user_id != client.id
+                or not db.query(CoachTask.id)
+                .filter(CoachTask.id == existing.id, current_relationship(CoachTask))
+                .first()
+            ):
+                raise CoachCrmError("Задача относится к другому подключению", 409)
             return _task_response(existing, _client_name(client))
     task = CoachTask(
         coach_user_id=coach.id,
@@ -1008,7 +1118,11 @@ def update_task_state(
 ) -> CoachTaskResponse:
     task = (
         db.query(CoachTask)
-        .filter(CoachTask.id == task_id, CoachTask.coach_user_id == coach.id)
+        .filter(
+            CoachTask.id == task_id,
+            CoachTask.coach_user_id == coach.id,
+            current_relationship(CoachTask),
+        )
         .with_for_update()
         .first()
     )
@@ -1047,6 +1161,7 @@ def operations_today(db: Session, coach: User) -> dict[str, object]:
         .filter(
             CoachTask.coach_user_id == coach.id,
             CoachTask.state == "open",
+            current_relationship(CoachTask),
             CoachTask.due_at_utc < day_end,
         )
         .order_by(CoachTask.due_at_utc.asc(), CoachTask.id.asc())

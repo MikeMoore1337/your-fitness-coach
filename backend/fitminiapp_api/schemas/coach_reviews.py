@@ -11,6 +11,7 @@ from fitminiapp_api.schemas.coach_crm import CoachTaskResponse
 class CoachCheckInReviewRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
+    publish_to_relationship_id: int | None = Field(default=None, gt=0)
     response: str | None = Field(default=None, max_length=2000)
     follow_up_title: str | None = Field(default=None, max_length=240)
     follow_up_due_at: datetime | None = None
@@ -29,10 +30,21 @@ class CoachCheckInReviewRequest(BaseModel):
         return self
 
 
+class ClientFeedbackItem(BaseModel):
+    id: int
+    response: str | None
+    task_title: str | None
+    due_at: datetime | None
+    created_at: datetime
+    completed_at: datetime | None
+
+
 class CoachCheckInReviewItem(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     id: int
+    shared_feedback: ClientFeedbackItem | None = None
+    relationship_id: int | None = None
     client_id: int = Field(gt=0)
     client_name: str = Field(min_length=1, max_length=128)
     check_in_id: int = Field(gt=0)

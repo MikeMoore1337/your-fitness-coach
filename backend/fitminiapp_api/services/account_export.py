@@ -27,7 +27,7 @@ from fitminiapp_api.models.coach_crm import (
     CoachTask,
 )
 from fitminiapp_api.models.coach_nutrition_proposal import CoachNutritionProposal
-from fitminiapp_api.models.coach_reviews import CoachCheckInReview
+from fitminiapp_api.models.coach_reviews import ClientCheckInFeedback, CoachCheckInReview
 from fitminiapp_api.models.daily_wellbeing import DailyWellbeingCheckIn
 from fitminiapp_api.models.exercise import (
     Exercise,
@@ -99,6 +99,7 @@ from fitminiapp_api.models.user import (
 from fitminiapp_api.models.weekly_digest import WeeklyDigestDelivery, WeeklyDigestPreference
 from fitminiapp_api.models.workout_history_import import ImportedWorkout
 from fitminiapp_api.models.workout_rest import WorkoutRestSession
+from fitminiapp_api.services.coach_reviews import current_weekly_record, visible_feedback_query
 from fitminiapp_api.services.profile import serialize_body_priority
 from fitminiapp_api.services.workout_sides import serialize_sides
 
@@ -187,6 +188,7 @@ ACCOUNT_EXPORT_DATA_INVENTORY: dict[str, str] = {
     "coach_payments": "coach_payments",
     "coach_tasks": "coach_tasks",
     "coach_check_in_reviews": "coach_check_in_reviews",
+    "client_check_in_feedback": "client_check_in_feedback",
     "coach_role_applications": "coach_role_applications",
     "workout_comments": "workout_comments",
     "workout_comment_revisions": "workout_comments",
@@ -1313,13 +1315,22 @@ def build_account_export(db: Session, user: User) -> dict[str, object]:
     )
     coach_tasks = (
         db.query(CoachTask)
-        .filter(CoachTask.coach_user_id == user.id)
+        .filter(
+            CoachTask.coach_user_id == user.id,
+            or_(
+                CoachTask.source_kind.is_distinct_from("weekly_check_in"),
+                current_weekly_record(CoachTask),
+            ),
+        )
         .order_by(CoachTask.created_at.asc(), CoachTask.id.asc())
         .all()
     )
+    client_feedback = visible_feedback_query(db, user).order_by(ClientCheckInFeedback.id).all()
     coach_check_in_reviews = (
         db.query(CoachCheckInReview)
-        .filter(CoachCheckInReview.coach_user_id == user.id)
+        .filter(
+            CoachCheckInReview.coach_user_id == user.id, current_weekly_record(CoachCheckInReview)
+        )
         .order_by(CoachCheckInReview.created_at.asc(), CoachCheckInReview.id.asc())
         .all()
     )
@@ -1991,6 +2002,21 @@ def build_account_export(db: Session, user: User) -> dict[str, object]:
                 ),
             )
             for task in coach_tasks
+        ],
+        "client_check_in_feedback": [
+            _fields(
+                row,
+                (
+                    "id",
+                    "check_in_id",
+                    "response",
+                    "task_title",
+                    "due_at",
+                    "created_at",
+                    "completed_at",
+                ),
+            )
+            for row in client_feedback
         ],
         "coach_check_in_reviews": [
             _fields(
