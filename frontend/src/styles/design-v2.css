@@ -1515,6 +1515,7 @@ body:has(.app-shell--design-v2) {
 }
 
 .today-dashboard--design-v2 .today-workout-actions {
+  gap: 12px;
   width: 100%;
 }
 

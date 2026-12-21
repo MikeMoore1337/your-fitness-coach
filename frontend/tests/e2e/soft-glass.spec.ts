@@ -98,6 +98,7 @@ for (const theme of ['light', 'dark'] as const) {
             ? 'rgba(28, 33, 33, 0.95)'
             : 'rgba(248, 250, 250, 0.96)',
       );
+      await page.getByRole('button', { name: 'Подробнее', exact: true }).click();
       const actionContrast = await page
         .getByRole('button', { name: 'Посмотреть упражнения', exact: true })
         .evaluate((element) => {

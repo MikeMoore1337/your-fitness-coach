@@ -696,6 +696,21 @@ function useProgressSummary() {
   });
 }
 
+function plannedCounts(exercises: number, sets: number) {
+  const rules = new Intl.PluralRules('ru');
+  const form = (count: number, one: string, few: string, many: string) =>
+    rules.select(count) === 'one' ? one : rules.select(count) === 'few' ? few : many;
+  return (
+    exercises +
+    ' ' +
+    form(exercises, 'упражнение', 'упражнения', 'упражнений') +
+    ' · ' +
+    sets +
+    ' ' +
+    form(sets, 'подход', 'подхода', 'подходов')
+  );
+}
+
 function WorkoutOverview({
   today,
   workout,
@@ -737,7 +752,13 @@ function WorkoutOverview({
   const completedToday = !workout && progress.data?.training.last_completed_workout_on === today;
   const nextWorkout = progress.data?.training.next_workout;
   const primaryActionKind = plan.primary.kind;
-  const secondaryActionKinds = plan.secondary.map((item) => item.kind).join('|');
+  const [expandedKey, setExpandedKey] = useState('');
+  const key = today + '-' + workout?.id + '-' + primaryActionKind;
+  const compact = workout?.status === 'planned' || workout?.status === 'in_progress';
+  const showActions = !compact || expandedKey === key;
+  const secondaryActionKinds = !showActions
+    ? ''
+    : plan.secondary.map((item) => item.kind).join('|');
 
   useEffect(() => {
     trackProductEvent(
@@ -873,24 +894,37 @@ function WorkoutOverview({
       {plan.primary.kind === 'active_workout' || plan.primary.kind === 'scheduled_workout'
         ? renderPrimaryWorkoutAction(plan.primary)
         : renderActionLink(plan.primary, 'primary')}
-      {plan.secondary.map((item) => renderActionLink(item, 'secondary'))}
-      {workout?.status === 'planned' && !plan.secondary.length && !detailsOpen && (
-        <Button fullWidth variant="secondary" type="button" onClick={onOpenDetails}>
-          Посмотреть упражнения
+      {!showActions ? (
+        <Button fullWidth variant="secondary" type="button" onClick={() => setExpandedKey(key)}>
+          Подробнее
         </Button>
-      )}
-      {workout?.status === 'planned' &&
-        (canMutateProgress ? (
-          <WorkoutAdaptation workout={workout} entryContext="today" />
-        ) : (
-          <p className="muted demo-capability-notice" role="status">
-            Изменение плана тренировки доступно после входа.
-          </p>
-        ))}
-      {!canMutateProgress && plan.secondary.some((item) => item.target.type === 'activity') && (
-        <p className="muted demo-capability-notice" role="status">
-          Добавление активности доступно после входа.
-        </p>
+      ) : (
+        <>
+          {plan.secondary.map((item) => renderActionLink(item, 'secondary'))}
+          {workout?.status === 'in_progress' && (
+            <p className="muted">
+              {workout.exercises.map((exercise) => exercise.exercise_title).join(' · ')}
+            </p>
+          )}
+          {workout?.status === 'planned' && !detailsOpen && (
+            <Button fullWidth variant="secondary" type="button" onClick={onOpenDetails}>
+              Посмотреть упражнения
+            </Button>
+          )}
+          {workout?.status === 'planned' &&
+            (canMutateProgress ? (
+              <WorkoutAdaptation workout={workout} entryContext="today" />
+            ) : (
+              <p className="muted demo-capability-notice" role="status">
+                Изменение плана тренировки доступно после входа.
+              </p>
+            ))}
+          {!canMutateProgress && plan.secondary.some((item) => item.target.type === 'activity') && (
+            <p className="muted demo-capability-notice" role="status">
+              Добавление активности доступно после входа.
+            </p>
+          )}
+        </>
       )}
     </div>
   );
@@ -914,12 +948,13 @@ function WorkoutOverview({
       <>
         <div className="today-workout-copy">
           <div className="today-workout-copy__status">
-            <Badge tone={started ? 'warning' : 'neutral'}>
-              {workoutStatusLabel(workout.status)}
-            </Badge>
             <span>
-              {workout.scheduled_time ? `${workout.scheduled_time.slice(0, 5)} · ` : ''}
-              День {workout.day_number}
+              {started
+                ? 'В процессе'
+                : workout.status === 'planned'
+                  ? 'По плану'
+                  : workoutStatusLabel(workout.status)}
+              {!started && workout.scheduled_time ? ' · ' + workout.scheduled_time.slice(0, 5) : ''}
             </span>
           </div>
           <img
@@ -933,7 +968,7 @@ function WorkoutOverview({
           <p>
             {started
               ? `${completedSets} из ${totalSets} подходов отмечено`
-              : `${workout.exercises.length} упражнений · ${totalSets} подходов`}
+              : plannedCounts(workout.exercises.length, totalSets)}
           </p>
         </div>
         {renderActions()}

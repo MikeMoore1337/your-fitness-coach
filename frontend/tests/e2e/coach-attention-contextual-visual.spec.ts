@@ -178,6 +178,7 @@ test('Task 284 exposes contextual entries on workout, nutrition, program and pro
   await enableAiCoach(page);
 
   await page.goto('/app?section=today');
+  await page.getByRole('button', { name: 'Подробнее', exact: true }).click();
   await page.getByRole('button', { name: 'Посмотреть упражнения' }).click();
   const primaryWorkoutAction = page.getByRole('button', { name: 'Начать тренировку', exact: true });
   await expect(primaryWorkoutAction).toBeVisible();
