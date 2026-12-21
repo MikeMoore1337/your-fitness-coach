@@ -1,6 +1,6 @@
 from datetime import datetime
 from decimal import Decimal
-from typing import Literal
+from typing import Annotated, Literal
 from uuid import UUID
 
 from pydantic import BaseModel, Field, field_validator, model_validator
@@ -45,6 +45,27 @@ class CardioSessionFields(BaseModel):
 
 
 class CardioSessionCreate(CardioSessionFields):
+    duration_minutes: int = Field(ge=0, le=600, strict=True)
+    # Alternating work/rest, ending at the last actual (possibly partial) stage.
+    interval_seconds: list[Annotated[int, Field(strict=True, ge=1, le=3600)]] | None = Field(
+        default=None, min_length=1, max_length=100
+    )
+
+    @model_validator(mode="after")
+    def validate_elapsed(self) -> CardioSessionCreate:
+        if self.interval_seconds is None:
+            if not self.duration_minutes:
+                raise ValueError("Укажите хотя бы одну минуту")
+        else:
+            elapsed = sum(self.interval_seconds)
+            if (
+                self.status != "completed"
+                or elapsed > 36000
+                or self.duration_minutes != elapsed // 60
+            ):
+                raise ValueError("Длительность должна соответствовать выполненным этапам")
+        return self
+
     client_request_id: UUID
 
 
@@ -79,8 +100,9 @@ class CardioSessionUpdate(BaseModel):
 
 
 class CardioSessionResponse(BaseModel):
+    interval_seconds: list[int] | None = None
     activity_type: CardioActivityType
-    duration_minutes: int = Field(ge=1, le=600)
+    duration_minutes: int = Field(ge=0, le=600)
     distance_km: float | None = Field(default=None, gt=0, le=1000, allow_inf_nan=False)
     average_heart_rate_bpm: int | None = Field(default=None, ge=30, le=250)
     heart_rate_zone: int | None = Field(default=None, ge=1, le=5)

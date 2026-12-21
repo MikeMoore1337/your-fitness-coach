@@ -267,3 +267,38 @@ def test_cardio_is_in_account_export_and_account_deletion(client) -> None:
     assert deleted.status_code == 204
     with get_session_context() as db:
         assert db.query(CardioSession).filter(CardioSession.user_id == user_id).count() == 0
+
+
+def test_interval_facts_are_owned_exact_and_retry_safe(client) -> None:
+    owner = _auth(client, 66041)
+    other = _auth(client, 66042)
+    url = "/api/v1/workouts/cardio"
+    payload = {
+        **_payload(request_id="00000000-0000-4000-8000-000000000075"),
+        "duration_minutes": 0,
+        "interval_seconds": [20, 10, 5],
+    }
+    for invalid in (None, [], [True], [-1], [1.5], [3601], [1] * 101, [60]):
+        assert (
+            client.post(
+                url, headers=owner, json={**payload, "interval_seconds": invalid}
+            ).status_code
+            == 422
+        )
+    assert client.post(url, headers=owner, json={**payload, "status": "planned"}).status_code == 422
+    created = client.post(url, headers=owner, json=payload)
+    assert created.status_code == 201
+    assert created.json()["interval_seconds"] == [20, 10, 5]
+    assert client.post(url, headers=owner, json=payload).json()["id"] == created.json()["id"]
+    resource = f"{url}/{created.json()['id']}"
+    assert client.patch(resource, headers=owner, json={"duration_minutes": 1}).status_code == 409
+    assert client.delete(resource, headers=other).status_code == 404
+    assert client.get("/api/v1/me/export", headers=other).json()["cardio_sessions"] == []
+    assert client.get("/api/v1/me/export", headers=owner).json()["cardio_sessions"][0][
+        "interval_seconds"
+    ] == [20, 10, 5]
+    summary = client.get("/api/v1/workouts/progress/summary?period_days=7", headers=owner).json()[
+        "cardio"
+    ]
+    assert summary["duration_minutes"] == 0.58
+    assert summary["zone_duration"] == [{"zone": 3, "duration_minutes": 0.58}]

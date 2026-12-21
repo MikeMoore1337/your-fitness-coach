@@ -46,6 +46,7 @@ def serialize_cardio_session(row: CardioSession, user: User) -> dict:
     return {
         "id": row.id,
         "activity_type": row.activity_type,
+        "interval_seconds": row.interval_seconds,
         "duration_minutes": row.duration_minutes,
         "distance_km": float(row.distance_km) if row.distance_km is not None else None,
         "average_heart_rate_bpm": row.average_heart_rate_bpm,
@@ -121,6 +122,7 @@ def create_cardio_session(
         user_id=user.id,
         client_request_id=request_id,
         activity_type=payload.activity_type,
+        interval_seconds=payload.interval_seconds,
         duration_minutes=payload.duration_minutes,
         distance_km=(
             Decimal(str(payload.distance_km)) if payload.distance_km is not None else None
@@ -162,6 +164,8 @@ def update_cardio_session(
     payload: CardioSessionUpdate,
 ) -> CardioSession:
     row = _owned_session(db, user, session_id)
+    if row.interval_seconds is not None:
+        raise CardioSessionError("Выполненные интервалы нельзя изменить", 409)
     changes = payload.model_dump(exclude_unset=True)
     if "scheduled_at" in changes:
         changes["scheduled_at"] = _utc_from_user_local(changes["scheduled_at"], user)
