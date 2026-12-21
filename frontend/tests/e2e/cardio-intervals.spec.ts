@@ -76,3 +76,34 @@ for (const theme of ['dark', 'light'] as const) {
     );
   }
 }
+
+test('Пауза переживает закрытие вкладки, устаревшая вкладка не отменяет продолжение', async ({
+  context,
+}) => {
+  async function visit() {
+    const page = await context.newPage();
+    await installPlatformApi(page, {
+      browserSession: true,
+      fixedDate: '2026-09-06',
+      cardioState: 'empty',
+    });
+    await page.goto('/app?section=today&cardio=1');
+    return page;
+  }
+  const first = await visit();
+  await first.getByRole('button', { name: 'Интервальное кардио', exact: true }).click();
+  const region = (page: typeof first) => page.getByRole('region', { name: 'Интервальное кардио' });
+  await region(first).getByRole('button', { name: 'Начать', exact: true }).click();
+  await region(first).getByRole('button', { name: 'Пауза' }).click();
+  await expect(region(first).getByRole('button', { name: 'Продолжить' })).toBeVisible();
+  await first.close();
+  const next = await visit();
+  const stale = await visit();
+  await expect(region(stale).getByRole('button', { name: 'Продолжить' })).toBeVisible();
+  await region(next).getByRole('button', { name: 'Продолжить' }).click();
+  await expect(region(next).getByRole('button', { name: 'Пауза' })).toBeVisible();
+  await region(stale).getByRole('button', { name: 'Отмена' }).click();
+  await expect(region(stale).getByRole('alert')).toContainText('другой вкладке');
+  await next.reload();
+  await expect(region(next).getByRole('button', { name: 'Пауза' })).toBeVisible();
+});

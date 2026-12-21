@@ -11,6 +11,9 @@ export const HYDRATION_PENDING_STORAGE_PREFIX = 'fit_hydration_pending_v2_';
 export const NUTRITION_IMPORT_RECOVERY_SESSION_KEY = 'nutrition-import-confirm-v1';
 export const NUTRITION_HISTORY_RECOVERY_SESSION_KEY = 'nutrition-history-confirm-v1';
 
+export const LEGACY_INTERVAL_PREFIX = 'yfc:cardio:interval:v1:';
+export const INTERVAL_STORAGE_PREFIX = 'yfc:cardio:interval:v2:';
+
 export const ACTIVE_WORKOUT_STORAGE_PREFIXES = {
   queue: 'fit_active_workout_v1_',
   protectedQueue: 'fit_active_workout_queue_v4_',
@@ -29,6 +32,7 @@ export const USER_SCOPED_PERSISTENT_STORAGE_REGISTRY = [
   {
     domain: 'active_workout',
     prefixes: [
+      INTERVAL_STORAGE_PREFIX,
       ACTIVE_WORKOUT_STORAGE_PREFIXES.queue,
       ACTIVE_WORKOUT_STORAGE_PREFIXES.protectedQueue,
       ACTIVE_WORKOUT_STORAGE_PREFIXES.rest,
@@ -282,6 +286,8 @@ export function clearSensitiveUserScopedStorage(
         !pendingKeys.has(key) &&
         key !== LEGACY_AUTH_CANARY_KEY &&
         key !== retainedHydrationKey &&
+        key !== (preserveId ? INTERVAL_STORAGE_PREFIX + preserveId : null) &&
+        key !== (pendingUserId ? INTERVAL_STORAGE_PREFIX + pendingUserId : null) &&
         key !== (preserveId ? activeWorkoutPointerStorageKey(preserveId) : null) &&
         key !== (preserveId ? protectedWorkoutPointerStorageKey(preserveId) : null) &&
         !preservedPrefixes.some((prefix) => key.startsWith(prefix)) &&
@@ -305,6 +311,12 @@ export function clearSensitiveUserScopedStorage(
       sessionStorage.key(index),
     );
     for (const key of keys) {
+      if (
+        key?.startsWith(LEGACY_INTERVAL_PREFIX) &&
+        key !== LEGACY_INTERVAL_PREFIX + pendingUserId
+      ) {
+        sessionStorage.removeItem(key);
+      }
       if (key?.startsWith(HYDRATION_PENDING_SESSION_PREFIX) && key !== retainedKey) {
         sessionStorage.removeItem(key);
       }

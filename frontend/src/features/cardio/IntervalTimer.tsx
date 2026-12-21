@@ -1,3 +1,5 @@
+import { INTERVAL_STORAGE_PREFIX, LEGACY_INTERVAL_PREFIX } from '../../shared/userScopedStorage';
+import { getApiRuntime } from '../../shared/runtime/runtime';
 import { useEffect, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../shared/api/client';
@@ -17,9 +19,9 @@ type Run = {
   finished: boolean;
 };
 
-function restore(key: string): Run | null {
+function decode(raw: string | null): Run | null {
   try {
-    const value: Run | null = JSON.parse(sessionStorage.getItem(key) ?? 'null');
+    const value: Run | null = JSON.parse(raw ?? 'null');
     if (
       value &&
       typeof value.id === 'string' &&
@@ -62,25 +64,58 @@ export function IntervalTimer({
   timeZone: string;
   requestId: () => string;
 }) {
-  const key = 'yfc:cardio:interval:v1:' + userId;
-  const [run, setRun] = useState(() => restore(key));
+  const runtime = getApiRuntime();
+  const key =
+    (runtime.kind === 'demo' ? 'fit-demo:' + runtime.sessionToken + ':' : '') +
+    INTERVAL_STORAGE_PREFIX +
+    userId;
+  const legacy = LEGACY_INTERVAL_PREFIX + userId;
+  const storage = () => (runtime.kind === 'demo' ? sessionStorage : localStorage);
+  function readCurrent() {
+    return (
+      decode(storage().getItem(key)) ??
+      (runtime.kind === 'demo' ? null : decode(sessionStorage.getItem(legacy)))
+    );
+  }
+  function restore() {
+    try {
+      return readCurrent();
+    } catch {
+      return null;
+    }
+  }
+  const [run, setRun] = useState(restore);
   const [open, setOpen] = useState(Boolean(run));
   const [work, setWork] = useState('30');
   const [rest, setRest] = useState('15');
+  const [conflict, setConflict] = useState(false);
   const [warning, setWarning] = useState(false);
   const [now, setNow] = useState(clock);
   const { toast } = useFeedback();
   const client = useQueryClient();
-  function persist(next: Run | null) {
-    try {
-      if (next) sessionStorage.setItem(key, JSON.stringify(next));
-      else sessionStorage.removeItem(key);
+  async function persist(next: Run | null, expected = run) {
+    function write() {
+      const current = readCurrent();
+      if ((!warning || current) && JSON.stringify(current) !== JSON.stringify(expected)) {
+        setRun(current);
+        setConflict(true);
+        return false;
+      }
+      if (next) storage().setItem(key, JSON.stringify(next));
+      else storage().removeItem(key);
+      if (runtime.kind !== 'demo') sessionStorage.removeItem(legacy);
+      setConflict(false);
       setWarning(false);
+      setRun(next);
+      return true;
+    }
+    try {
+      return navigator.locks ? await navigator.locks.request(key, write) : write();
     } catch {
       setWarning(true);
+      setRun(next);
+      return true;
     }
-    setRun(next);
-    setNow(clock());
   }
   useEffect(() => {
     if (!run || run.since === null) return;
@@ -96,7 +131,7 @@ export function IntervalTimer({
     mutationFn: (body: CardioSessionCreate) =>
       api<CardioSession>('/api/v1/workouts/cardio', { method: 'POST', body }),
     onSuccess: async () => {
-      persist(null);
+      if (!(await persist(null))) return;
       setOpen(false);
       trackProductEvent({ name: 'cardio_logged', surface: productEventSurface() });
       toast('Интервалы записаны');
@@ -115,8 +150,8 @@ export function IntervalTimer({
   const valid = [work, rest].every(
     (v) => Number.isInteger(Number(v)) && Number(v) > 0 && Number(v) <= 3600,
   );
-  function cancel() {
-    persist(null);
+  async function cancel() {
+    if (!(await persist(null))) return;
     setOpen(false);
     save.reset();
   }
@@ -144,12 +179,12 @@ export function IntervalTimer({
     remaining -= run.stages[index] ?? 0;
     index++;
   }
-  function finish() {
+  async function finish() {
     if (!run) return;
     const accumulated = Math.min(total * 1000, elapsedAt(clock()));
     const interval_seconds = intervalFacts(run.stages, accumulated);
     if (!interval_seconds.length) return;
-    persist({ ...run, since: null, accumulated, finished: true });
+    if (!(await persist({ ...run, since: null, accumulated, finished: true }))) return;
     save.mutate({
       client_request_id: run.id,
       scheduled_at: run.scheduled,
@@ -209,6 +244,9 @@ export function IntervalTimer({
           </strong>
           <progress aria-label="Выполнено секунд" max={total} value={seconds} />
         </>
+      )}
+      {conflict && (
+        <p role="alert">Таймер изменён в другой вкладке. Проверьте текущее состояние.</p>
       )}
       {warning && <p role="alert">Таймер недоступен после перезагрузки.</p>}
       {save.isError && <p role="alert">Не удалось подтвердить запись. Повторите сохранение.</p>}
