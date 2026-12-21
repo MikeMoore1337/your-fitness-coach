@@ -988,10 +988,12 @@ def lifecycle_funnel_report(db: Session, *, period_days: int) -> dict[str, objec
         for row in rows
         if row.milestone_type == "workout_started"
     }
+    identified_completions: dict[int, list[tuple[int, datetime]]] = defaultdict(list)
     workout_completion_times: dict[tuple[int, int], list[datetime]] = defaultdict(list)
     for row in rows:
         if row.milestone_type == "workout_completed" and row.workout_id is not None:
             workout_completion_times[(row.user_id, row.workout_id)].append(row.occurred_at)
+            identified_completions[row.user_id].append((row.workout_id, row.occurred_at))
 
     # Read only timing metadata, not check-in summaries, notes or health fields.
     check_ins: dict[int, list[tuple[datetime, str, datetime | None]]] = defaultdict(list)
@@ -1021,6 +1023,7 @@ def lifecycle_funnel_report(db: Session, *, period_days: int) -> dict[str, objec
     first_useful_times: list[float] = []
     first_useful_users: set[int] = set()
     first_workout_completed = 0
+    one_or_more = two_or_more = 0
     legacy_first_workout_unattributed = 0
     first_week_users: list[int] = []
     first_week_value = 0
@@ -1088,6 +1091,13 @@ def lifecycle_funnel_report(db: Session, *, period_days: int) -> dict[str, objec
             first_week_users.append(user.id)
             complete_week_starts.add(registration_day - timedelta(days=registration_day.weekday()))
             week_end = registration_at + timedelta(days=7)
+            distinct_workouts = {
+                workout_id
+                for workout_id, occurred in identified_completions[user.id]
+                if registration_at <= occurred < week_end
+            }
+            one_or_more += int(bool(distinct_workouts))
+            two_or_more += int(len(distinct_workouts) >= 2)
             completed_workout = any(
                 _in_window(value, registration_at, week_end)
                 for value in user_events["workout_completed"]
@@ -1374,6 +1384,14 @@ def lifecycle_funnel_report(db: Session, *, period_days: int) -> dict[str, objec
         "recovery_eligible_real_account_count": len(recovery_accounts),
         "nutrition_repeat_metrics": repeat_metrics,
         "weekly_activity": weekly_activity,
+        "first_week_workouts": {
+            "eligible_accounts": len(first_week_users),
+            "completed_one_or_more": one_or_more if first_week_users else None,
+            "completed_two_or_more": two_or_more if first_week_users else None,
+            "second_among_first_percent": round(100 * two_or_more / one_or_more, 1)
+            if one_or_more
+            else None,
+        },
         "program_import_metrics": _program_import_metrics(
             db, period_start=cohort_since_msk, as_of=cohort_until_msk
         ),

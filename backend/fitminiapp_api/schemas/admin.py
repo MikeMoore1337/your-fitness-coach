@@ -146,6 +146,15 @@ class AdminNutritionRepeatMetrics(BaseModel):
     duplicate_prevention_count: int
 
 
+class AdminFirstWeekWorkouts(BaseModel):
+    """Distinct identified workouts in [registration, registration + 168 hours)."""
+
+    eligible_accounts: int = Field(ge=0)
+    completed_one_or_more: int | None = Field(ge=0)
+    completed_two_or_more: int | None = Field(ge=0)
+    second_among_first_percent: float | None = Field(ge=0, le=100)
+
+
 class AdminWeeklyActivity(BaseModel):
     window: Literal["seven_completed_account_local_days"]
     meaningful_active_users: int = Field(ge=0)
@@ -203,6 +212,7 @@ class AdminFunnelResponse(BaseModel):
     recovery_eligible_real_account_count: int
     nutrition_repeat_metrics: AdminNutritionRepeatMetrics
     weekly_activity: AdminWeeklyActivity
+    first_week_workouts: AdminFirstWeekWorkouts
     program_import_metrics: AdminProgramImportMetrics
     observed_import_metrics: AdminObservedImportMetrics
     analytics_provider_status: Literal["not_connected"]

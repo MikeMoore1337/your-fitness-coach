@@ -7407,6 +7407,20 @@ export interface components {
              */
             created_at: string;
         };
+        /**
+         * AdminFirstWeekWorkouts
+         * @description Distinct identified workouts in [registration, registration + 168 hours).
+         */
+        AdminFirstWeekWorkouts: {
+            /** Eligible Accounts */
+            eligible_accounts: number;
+            /** Completed One Or More */
+            completed_one_or_more: number | null;
+            /** Completed Two Or More */
+            completed_two_or_more: number | null;
+            /** Second Among First Percent */
+            second_among_first_percent: number | null;
+        };
         /** AdminFunnelResponse */
         AdminFunnelResponse: {
             /** Period Days */
@@ -7453,6 +7467,7 @@ export interface components {
             recovery_eligible_real_account_count: number;
             nutrition_repeat_metrics: components["schemas"]["AdminNutritionRepeatMetrics"];
             weekly_activity: components["schemas"]["AdminWeeklyActivity"];
+            first_week_workouts: components["schemas"]["AdminFirstWeekWorkouts"];
             program_import_metrics: components["schemas"]["AdminProgramImportMetrics"];
             observed_import_metrics: components["schemas"]["AdminObservedImportMetrics"];
             /**

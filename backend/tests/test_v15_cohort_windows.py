@@ -692,3 +692,41 @@ def test_activity_ratio_uses_unique_users_and_completed_local_days():
         outside = activity(users, [event(user, "2026-02-27T14:59:59")], now=now)
         assert outside["monthly_active_users"] == 0
         assert outside["wau_mau_percent"] is None
+
+
+@pytest.mark.parametrize(
+    "age_hours,second_hour,expected", [(167, 120, None), (168, 168, 0), (169, 167, 1)]
+)
+def test_first_week_distinct_completions(monkeypatch, age_hours, second_hour, expected):
+    now = datetime(2026, 3, 30, 12, tzinfo=UTC)
+    _clock(monkeypatch, now)
+    registration = now - timedelta(hours=age_hours)
+    with get_session_context() as db:
+
+        def report():
+            return lifecycle_reporting.lifecycle_funnel_report(db, period_days=60)[
+                "first_week_workouts"
+            ]
+
+        before = report()
+        account = _user(db, registration)
+        program, workouts = _workouts(db, account)
+        for workout, hour in ((workouts[0], 5), (workouts[0], 6), (workouts[1], second_hour)):
+            record_lifecycle_milestone(
+                db,
+                account,
+                "workout_completed",
+                occurred_at=registration.replace(tzinfo=None) + timedelta(hours=hour),
+                workout_id=workout.id,
+                program_id=program.id,
+            )
+        after = report()
+        if expected is None:
+            assert after == before
+            return
+        assert after["eligible_accounts"] == before["eligible_accounts"] + 1
+        assert after["completed_one_or_more"] == (before["completed_one_or_more"] or 0) + 1
+        assert after["completed_two_or_more"] == (before["completed_two_or_more"] or 0) + expected
+        assert after["second_among_first_percent"] == round(
+            100 * after["completed_two_or_more"] / after["completed_one_or_more"], 1
+        )
