@@ -1059,6 +1059,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/trainer/meetings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Trainer Meetings */
+        get: operations["trainer_meetings_api_v1_me_trainer_meetings_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/trainer/nutrition-access": {
         parameters: {
             query?: never;
@@ -4181,6 +4198,40 @@ export interface paths {
         put?: never;
         /** Mutate Rest Session */
         post: operations["mutate_rest_session_api_v1_workouts_rest_sessions__session_id__actions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/check-ins/trainer-feedback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My Trainer Feedback */
+        get: operations["my_trainer_feedback_api_v1_check_ins_trainer_feedback_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/check-ins/trainer-feedback/{task_id}/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Complete Trainer Task */
+        post: operations["complete_trainer_task_api_v1_check_ins_trainer_feedback__task_id__complete_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -9822,6 +9873,46 @@ export interface components {
              */
             created_at: string;
         };
+        /** ClientFeedbackItem */
+        ClientFeedbackItem: {
+            /** Id */
+            id: number;
+            /** Response */
+            response: string | null;
+            /** Task Title */
+            task_title: string | null;
+            /** Due At */
+            due_at: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Completed At */
+            completed_at: string | null;
+        };
+        /** ClientMeeting */
+        ClientMeeting: {
+            /** Id */
+            id: number;
+            /**
+             * Starts At
+             * Format: date-time
+             */
+            starts_at: string;
+            /** Duration Minutes */
+            duration_minutes: number;
+            /**
+             * Format
+             * @enum {string}
+             */
+            format: "gym" | "online" | "other";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "scheduled" | "completed" | "cancelled" | "no_show";
+        };
         /** ClientResponse */
         ClientResponse: {
             /** Id */
@@ -10075,6 +10166,9 @@ export interface components {
         CoachCheckInReviewItem: {
             /** Id */
             id: number;
+            shared_feedback?: components["schemas"]["ClientFeedbackItem"] | null;
+            /** Relationship Id */
+            relationship_id?: number | null;
             /** Client Id */
             client_id: number;
             /** Client Name */
@@ -10144,6 +10238,8 @@ export interface components {
         };
         /** CoachCheckInReviewRequest */
         CoachCheckInReviewRequest: {
+            /** Publish To Relationship Id */
+            publish_to_relationship_id?: number | null;
             /** Response */
             response?: string | null;
             /** Follow Up Title */
@@ -11059,6 +11155,8 @@ export interface components {
              * Format: date-time
              */
             starts_at_utc: string;
+            /** Client Timezone */
+            client_timezone?: string | null;
             /** Timezone */
             timezone: string;
             /** Duration Minutes */
@@ -19052,7 +19150,7 @@ export interface components {
              * Status
              * @enum {string}
              */
-            status: "scheduled" | "active" | "completed" | "archived";
+            status: "scheduled" | "active" | "paused" | "completed" | "terminated" | "archived";
             /**
              * Start Date
              * Format: date
@@ -19075,7 +19173,7 @@ export interface components {
              * Change Kind
              * @enum {string}
              */
-            change_kind: "assigned" | "program_archived" | "plan_updated" | "block_created" | "block_updated" | "block_status_changed";
+            change_kind: "assigned" | "program_archived" | "plan_updated" | "block_created" | "block_updated" | "block_status_changed" | "program_lifecycle" | "program_restarted";
         };
         /** ProgressReportResponse */
         ProgressReportResponse: {
@@ -19371,7 +19469,7 @@ export interface components {
              * Decision
              * @enum {string}
              */
-            decision: "confirm" | "reject" | "adjust";
+            decision: "confirm" | "reject" | "adjust" | "discuss";
             /** Workout Id */
             workout_id: number;
             /** Exercise Id */
@@ -19393,7 +19491,7 @@ export interface components {
              * Decision
              * @enum {string}
              */
-            decision: "confirm" | "reject" | "adjust";
+            decision: "confirm" | "reject" | "adjust" | "discuss";
             /** Applied Set Ids */
             applied_set_ids: number[];
             /** Current Revision Number */
@@ -25405,6 +25503,26 @@ export interface operations {
             };
         };
     };
+    trainer_meetings_api_v1_me_trainer_meetings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClientMeeting"][];
+                };
+            };
+        };
+    };
     read_trainer_nutrition_access_api_v1_me_trainer_nutrition_access_get: {
         parameters: {
             query?: never;
@@ -29055,6 +29173,7 @@ export interface operations {
     coach_client_progress_report_download_link_api_v1_coach_clients__client_id__progress_report_download_link_post: {
         parameters: {
             query?: {
+                include_trainer?: boolean;
                 period?: components["schemas"]["NutritionReportPeriod"];
                 date_from?: string | null;
                 date_to?: string | null;
@@ -29521,7 +29640,9 @@ export interface operations {
     assign_template_to_coach_client_api_v1_coach_clients__client_id__templates__template_id__assign_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
             path: {
                 client_id: number;
                 template_id: number;
@@ -32159,6 +32280,57 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RestSessionResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    my_trainer_feedback_api_v1_check_ins_trainer_feedback_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClientFeedbackItem"][];
+                };
+            };
+        };
+    };
+    complete_trainer_task_api_v1_check_ins_trainer_feedback__task_id__complete_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                task_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClientFeedbackItem"];
                 };
             };
             /** @description Validation Error */

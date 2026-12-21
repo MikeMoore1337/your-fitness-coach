@@ -201,6 +201,28 @@ def neutral_telegram_text(notification: Notification) -> str:
     )
 
 
+def feedback_delivery_allowed(db: Session, notification: Notification) -> bool:
+    if notification.category != "coach_feedback":
+        return True
+    parts = (notification.dedupe_key or "").split(":")
+    if len(parts) != 3 or parts[0] != "coach_feedback" or not parts[1].isdigit():
+        return False
+    return (
+        db.query(CoachClient.id)
+        .join(User, User.id == CoachClient.coach_user_id)
+        .filter(
+            CoachClient.id == int(parts[1]),
+            CoachClient.client_user_id == notification.user_id,
+            CoachClient.status == "active",
+            CoachClient.nutrition_access.is_not(False),
+            User.is_active.is_(True),
+            User.is_coach.is_(True),
+        )
+        .first()
+        is not None
+    )
+
+
 def reminder_category_enabled(
     notification: Notification,
     setting: NotificationSetting,

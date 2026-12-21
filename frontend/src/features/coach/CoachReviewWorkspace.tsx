@@ -368,6 +368,10 @@ export function CoachReviewWorkspace({
             <div className="coach-review-workspace__action-form">
               <label className="field">
                 <span>Ответ тренера</span>
+                <small>
+                  Запись останется у тренера. Для отправки клиенту откройте проверку недельных
+                  итогов.
+                </small>
                 <textarea
                   className="ui-input"
                   maxLength={2000}

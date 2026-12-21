@@ -73,6 +73,8 @@ def _label(value: Any) -> str:
         "endurance": "Развитие выносливости",
         "active": "активна",
         "scheduled": "запланирована",
+        "paused": "приостановлена",
+        "terminated": "остановлена досрочно",
         "completed": "завершена",
         "archived": "в архиве",
         "skipped": "пропущен",
@@ -187,6 +189,8 @@ def build_progress_report_pdf(report: dict[str, Any]) -> bytes:
             body,
         ),
     ]
+    if report.get("trainer_name"):
+        story.append(Paragraph(f"Тренер: {_safe(report['trainer_name'])}", muted))
     if report["subject"].get("goal"):
         story.append(Paragraph(f"Цель: {_safe(_label(report['subject']['goal']))}", muted))
 

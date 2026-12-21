@@ -441,3 +441,72 @@ def test_crm_records_are_removed_with_account(client) -> None:
         assert db.query(CoachPackage).filter_by(coach_user_id=coach_id).count() == 0
         assert db.query(CoachPayment).filter_by(coach_user_id=coach_id).count() == 0
         assert db.query(CoachTask).filter_by(coach_user_id=coach_id).count() == 0
+
+
+def test_private_session_is_scoped_to_one_accepted_relationship(client):
+    coach = _auth(client, 29251, is_coach=True)
+    athlete = _auth(client, 29252)
+    coach_id, client_id = _link(29251, 29252)
+    day = today_msk().isoformat()
+    endpoint = "/api/v1/coach/sessions"
+    headers = {**coach, "Idempotency-Key": "v17-session-replay"}
+    body = {
+        "client_id": client_id,
+        "starts_at": day + "T16:30:00",
+        "timezone": "Europe/Moscow",
+        "duration_minutes": 50,
+        "format": "online",
+        "private_note": "Только тренеру",
+    }
+    created = client.post(endpoint, headers=headers, json=body)
+    assert created.status_code == 201, created.text
+    session_id = created.json()[0]["id"]
+    agenda = f"/api/v1/coach/agenda?date_from={day}&date_to={day}"
+    assert client.get(agenda, headers=coach).json()["items"][0]["private_note"] == "Только тренеру"
+    meetings = "/api/v1/me/trainer/meetings"
+    visible = client.get(meetings, headers=athlete).json()
+    assert visible == [
+        {
+            "id": session_id,
+            "starts_at": day + "T13:30:00Z",
+            "duration_minutes": 50,
+            "format": "online",
+            "status": "scheduled",
+        }
+    ]
+    moved = client.patch(
+        f"{endpoint}/{session_id}",
+        headers=coach,
+        json={
+            "starts_at": day + "T17:15:00",
+            "timezone": "Europe/Moscow",
+            "apply_to": "occurrence",
+        },
+    )
+    assert moved.status_code == 200, moved.text
+    assert client.get(meetings, headers=athlete).json()[0]["starts_at"] == day + "T14:15:00Z"
+    assert client.delete("/api/v1/me/trainer", headers=athlete).is_success
+    assert client.get(meetings, headers=athlete).json() == []
+    assert client.get(agenda, headers=coach).json()["items"] == []
+    with get_session_context() as db:
+        db.add(CoachClient(coach_user_id=coach_id, client_user_id=client_id))
+    assert client.get(agenda, headers=coach).json()["items"] == []
+    assert client.get(meetings, headers=athlete).json() == []
+    assert (
+        client.patch(
+            f"{endpoint}/{session_id}", headers=coach, json={"private_note": "Новая"}
+        ).status_code
+        == 404
+    )
+    assert client.post(endpoint, headers=headers, json=body).status_code == 409
+    workspace = client.get(f"/api/v1/coach/clients/{client_id}/review-workspace", headers=coach)
+    assert workspace.status_code == 200 and workspace.json()["private_notes"] == []
+    with get_session_context() as db:
+        assert db.get(CoachBusinessSession, session_id).private_note == "Только тренеру"
+
+
+def test_second_occurrence_of_ambiguous_time_keeps_utc_offset():
+    from fitminiapp_api.services.coach_crm import _local_response
+
+    value = _local_response(datetime(2026, 10, 25, 1, 30), "Europe/Berlin")
+    assert value.isoformat() == "2026-10-25T02:30:00+01:00"

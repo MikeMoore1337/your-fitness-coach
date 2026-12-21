@@ -6,7 +6,7 @@ import type { CoachInvitePreview } from '../../shared/api/types';
 import { useAuth } from '../../app/AuthProvider';
 import { trackGrowthEvent } from '../../shared/analytics/productEvents';
 import { useFeedback } from '../../shared/ui/FeedbackProvider';
-import { Badge, Card } from '../../shared/ui/common';
+import { Badge, Button, Card, ErrorState, LoadingState } from '../../shared/ui/common';
 
 type TrainerNutritionAccess = components['schemas']['TrainerNutritionAccess'];
 
@@ -118,10 +118,18 @@ export function CoachInvites({
       </div>
       {user?.trainer && (
         <div className="top-gap">
+          {nutritionAccess.data?.nutrition_access &&
+            !nutritionAccess.isError &&
+            !nutritionAccess.isFetching && (
+              <TrainerFeedback relationshipId={nutritionAccess.data.relationship_id} />
+            )}
+          {nutritionAccess.data && !nutritionAccess.isFetching && !nutritionAccess.isError && (
+            <TrainerMeetings relationshipId={nutritionAccess.data.relationship_id} />
+          )}
           {nutritionAccess.isError ? (
             <p role="alert">Не удалось загрузить доступ к питанию.</p>
           ) : (
-            <label>
+            <label className="checkbox-row">
               <input
                 type="checkbox"
                 checked={nutritionAccess.data?.nutrition_access ?? false}
@@ -249,5 +257,99 @@ export function CoachInvites({
         </div>
       )}
     </Card>
+  );
+}
+
+function TrainerFeedback({ relationshipId }: { relationshipId: number }) {
+  const key = ['trainer-feedback', relationshipId];
+  const cache = useQueryClient();
+  const path = '/api/v1/check-ins/trainer-feedback';
+  const list = useQuery({
+    queryKey: key,
+    queryFn: () => api<components['schemas']['ClientFeedbackItem'][]>(path),
+    retry: false,
+    gcTime: 0,
+  });
+  const complete = useMutation({
+    mutationFn: (id: number) => api(path + '/' + id + '/complete', { method: 'POST' }),
+    onSettled: () => cache.invalidateQueries({ queryKey: key }),
+  });
+  if (list.isFetching || list.isPending) return <LoadingState label="Загружаем задания…" />;
+  if (list.error)
+    return <ErrorState message="Задания недоступны" retry={() => void list.refetch()} />;
+  const date = (value: string) =>
+    new Date(value).toLocaleString('ru-RU', { dateStyle: 'medium', timeStyle: 'short' });
+  return (
+    <section className="stack top-gap" aria-label="Мои задачи">
+      <h3>Мои задачи</h3>
+      {complete.error && (
+        <p role="alert">Не удалось сохранить отметку. Проверьте доступ и повторите.</p>
+      )}
+      {!list.data.length && <p>Пока нет ответов и заданий.</p>}
+      {list.data.map((item) => (
+        <article key={item.id} className="stack metric">
+          <p>Ответ тренера · {date(item.created_at)}</p>
+          {item.response && <p>{item.response}</p>}
+          {item.task_title && (
+            <>
+              <strong>{item.task_title}</strong>
+              {item.due_at && <p>Срок · {date(item.due_at)}</p>}
+              {item.completed_at ? (
+                <p>Выполнено · {date(item.completed_at)}</p>
+              ) : (
+                <Button disabled={complete.isPending} onClick={() => complete.mutate(item.id)}>
+                  Отметить выполненной
+                </Button>
+              )}
+            </>
+          )}
+        </article>
+      ))}
+    </section>
+  );
+}
+
+function TrainerMeetings({ relationshipId }: { relationshipId: number }) {
+  const meetings = useQuery({
+    queryKey: ['trainer-meetings', relationshipId],
+    queryFn: () => api<components['schemas']['ClientMeeting'][]>('/api/v1/me/trainer/meetings'),
+    retry: false,
+    gcTime: 0,
+  });
+  if (meetings.isPending || meetings.isFetching) return <p role="status">Загружаем встречи…</p>;
+  if (meetings.error)
+    return (
+      <button type="button" onClick={() => void meetings.refetch()}>
+        Загрузить встречи ещё раз
+      </button>
+    );
+  const statuses = {
+    scheduled: 'Запланирована',
+    cancelled: 'Отменена',
+    completed: 'Состоялась',
+    no_show: 'Пропущена',
+  };
+  const formats = { online: 'Онлайн', gym: 'В зале', other: 'Другой формат' };
+  return (
+    <section aria-label="Встречи с тренером">
+      <h3>Встречи с тренером</h3>
+      {!meetings.data.length && <p>На ближайшие шесть недель встреч нет.</p>}
+      {meetings.data.map((item) => (
+        <article key={item.id} className="metric top-gap">
+          <strong>
+            {new Intl.DateTimeFormat('ru-RU', {
+              day: 'numeric',
+              month: 'long',
+              hour: '2-digit',
+              minute: '2-digit',
+              timeZoneName: 'short',
+            }).format(new Date(item.starts_at))}
+          </strong>
+          <p>
+            {formats[item.format]} · {item.duration_minutes} мин · {statuses[item.status]}
+          </p>
+        </article>
+      ))}
+    </section>
   );
 }

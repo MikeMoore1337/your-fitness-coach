@@ -109,17 +109,21 @@ def test_rollout_preview_apply_is_idempotent_and_auditable(client):
     assert created.status_code == 200, created.text
     base_template_id = created.json()["template"]["id"]
     client_two_id = clients[1][0]
-    assigned = client.post(
-        f"/api/v1/coach/clients/{client_two_id}/templates/{base_template_id}/assign",
-        headers=coach_headers,
-        json={
-            "start_date": start.isoformat(),
-            "duration_weeks": 1,
-            "schedule_weekdays": [start.weekday()],
-            "replace_active": False,
-        },
-    )
+    url = f"/api/v1/coach/clients/{client_two_id}/templates/{base_template_id}/assign"
+    headers = {**coach_headers, "Idempotency-Key": "assignment-retry-1670"}
+    body = {
+        "start_date": start.isoformat(),
+        "duration_weeks": 1,
+        "schedule_weekdays": [start.weekday()],
+        "replace_active": False,
+    }
+    assigned = client.post(url, headers=headers, json=body)
     assert assigned.status_code == 200, assigned.text
+    replay = client.post(url, headers=headers, json=body)
+    assert replay.status_code == 200
+    assert replay.json() == assigned.json()
+    conflict = client.post(url, headers=headers, json={**body, "duration_weeks": 2})
+    assert conflict.status_code == 409
 
     rollout_template = client.post(
         "/api/v1/programs/templates",
@@ -231,6 +235,14 @@ def test_rollout_preview_apply_is_idempotent_and_auditable(client):
         )
         assert len(failed_audits) == 1
         assert failed_audits[0].details["rollout_id"] == applied.json()["rollout_id"]
+
+        relation = db.query(CoachClient).filter_by(client_user_id=client_two_id).one()
+        relation.status = "revoked"
+    assert client.post(url, headers=headers, json=body).status_code == 404
+    denied = client.post(
+        "/api/v1/coach/program-rollouts/apply", headers=coach_headers, json=apply_body
+    )
+    assert denied.status_code == 404
 
 
 def test_rollout_rejects_cross_account_targets_and_reports_stale_client(client):

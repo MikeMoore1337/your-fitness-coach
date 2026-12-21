@@ -311,6 +311,23 @@ test('Task 284 attention center renders a compact deterministic trainer surface'
   await expect(center).toContainText('Анна Петрова');
   await expect(center).toContainText('Новый недельный итог');
   await expectNoHorizontalOverflow(page);
+  const filter = center.getByLabel('События клиентов');
+  await filter.selectOption('feedback');
+  await expect(center).not.toContainText('Новый недельный итог');
+  await expect(center.getByRole('link', { name: /Открыть тренировку/ })).toHaveAttribute(
+    'href',
+    /client_id=11.*workout_id=43/,
+  );
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
+  await filter.selectOption('reviews');
+  await expect(center).toContainText('Новый недельный итог');
+  await expect(center).not.toContainText('Новая обратная связь по тренировке');
+  await filter.selectOption('missing');
+  await expect(center).toContainText('В этом фильтре пусто');
+  await filter.selectOption('all');
+  await expect(center).toContainText('Новая обратная связь по тренировке');
+  await expectNoHorizontalOverflow(page);
 });
 
 test('Task 284 keeps contextual entry usable in dark mocked TMA', async ({ page }) => {

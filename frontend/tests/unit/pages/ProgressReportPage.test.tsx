@@ -70,6 +70,21 @@ describe('ProgressReportPage', () => {
     },
   );
 
+  it('показывает все изменения программы за один день', async () => {
+    const report = makeProgressReportFixture();
+    report.program!.status = 'paused';
+    report.program!.changes = [
+      { changed_on: '2026-08-08', change_kind: 'program_lifecycle' },
+      { changed_on: '2026-08-08', change_kind: 'program_restarted' },
+      { changed_on: '2026-08-08', change_kind: 'program_lifecycle' },
+    ];
+    installApi(report);
+    renderPage();
+    expect(await screen.findByText(/Программа запущена заново/)).toBeVisible();
+    expect(screen.getAllByText(/Изменён статус программы/)).toHaveLength(2);
+    expect(screen.getByText(/приостановлена/)).toBeVisible();
+  });
+
   it('shows factual report sections and invokes browser print outside TMA', async () => {
     installApi();
     const print = vi.spyOn(window, 'print').mockImplementation(() => undefined);

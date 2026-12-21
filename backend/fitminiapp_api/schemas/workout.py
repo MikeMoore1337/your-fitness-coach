@@ -405,7 +405,7 @@ class ProgressionProposal(BaseModel):
 
 
 class ProgressionProposalReviewRequest(BaseModel):
-    decision: Literal["confirm", "reject", "adjust"]
+    decision: Literal["confirm", "reject", "adjust", "discuss"]
     workout_id: int = Field(ge=1)
     exercise_id: int = Field(ge=1)
     expected_revision_number: int = Field(ge=0)
@@ -421,7 +421,7 @@ class ProgressionProposalReviewRequest(BaseModel):
 
 class ProgressionProposalReviewResponse(BaseModel):
     proposal_id: str
-    decision: Literal["confirm", "reject", "adjust"]
+    decision: Literal["confirm", "reject", "adjust", "discuss"]
     applied_set_ids: list[int]
     current_revision_number: int = Field(ge=0)
 

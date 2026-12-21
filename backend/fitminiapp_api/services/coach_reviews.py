@@ -4,8 +4,9 @@ from datetime import UTC, datetime
 from typing import Literal, cast
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import and_
-from sqlalchemy.orm import Session
+from sqlalchemy import and_, exists, func, or_, select
+from sqlalchemy.orm import Query, Session
+from sqlalchemy.sql.selectable import Exists
 
 from fitminiapp_api.core.timezone import (
     local_naive_to_utc_naive_strict,
@@ -13,7 +14,7 @@ from fitminiapp_api.core.timezone import (
 )
 from fitminiapp_api.models.check_in import WeeklyCheckIn
 from fitminiapp_api.models.coach_crm import CoachTask
-from fitminiapp_api.models.coach_reviews import CoachCheckInReview
+from fitminiapp_api.models.coach_reviews import ClientCheckInFeedback, CoachCheckInReview
 from fitminiapp_api.models.user import CoachClient, User, UserProfile
 from fitminiapp_api.schemas.coach_crm import (
     CoachTaskKind,
@@ -21,11 +22,13 @@ from fitminiapp_api.schemas.coach_crm import (
     CoachTaskSourceKind,
 )
 from fitminiapp_api.schemas.coach_reviews import (
+    ClientFeedbackItem,
     CoachCheckInReviewItem,
     CoachCheckInReviewRequest,
 )
 from fitminiapp_api.services.audit import record_audit_event
 from fitminiapp_api.services.coach_clients import get_client_with_nutrition_access
+from fitminiapp_api.services.notifications import queue_notification
 from fitminiapp_api.services.program_common import ProgramError
 
 
@@ -80,10 +83,14 @@ def _item(
     profile: UserProfile | None,
     review: CoachCheckInReview | None,
     follow_up: CoachTask | None,
+    relationship_id: int | None = None,
+    shared: ClientCheckInFeedback | None = None,
 ) -> CoachCheckInReviewItem:
     client_name = _client_name(client, private_name, profile)
     return CoachCheckInReviewItem(
         id=check_in.id,
+        relationship_id=relationship_id,
+        shared_feedback=_feedback_item(shared) if shared else None,
         client_id=client.id,
         client_name=client_name,
         check_in_id=check_in.id,
@@ -105,6 +112,23 @@ def _item(
     )
 
 
+def current_weekly_record(model: type[CoachCheckInReview] | type[CoachTask]) -> Exists:
+    """Legacy reviews have no relationship key. Do not reopen them on a new invitation."""
+    return exists(
+        select(CoachClient.id)
+        .join(User, User.id == CoachClient.client_user_id)
+        .where(
+            CoachClient.coach_user_id == model.coach_user_id,
+            CoachClient.client_user_id == model.client_user_id,
+            CoachClient.status == "active",
+            CoachClient.nutrition_access.is_not(False),
+            User.is_active.is_(True),
+            func.coalesce(CoachClient.accepted_at, CoachClient.created_at) <= model.created_at,
+        )
+        .correlate(model)
+    )
+
+
 def list_coach_check_in_reviews(
     db: Session,
     coach: User,
@@ -118,7 +142,15 @@ def list_coach_check_in_reviews(
         CoachCheckInReview.coach_user_id == coach.id,
     )
     query = (
-        db.query(WeeklyCheckIn, User, UserProfile, CoachClient.private_name, CoachCheckInReview)
+        db.query(
+            WeeklyCheckIn,
+            User,
+            UserProfile,
+            CoachClient.private_name,
+            CoachClient.id,
+            ClientCheckInFeedback,
+            CoachCheckInReview,
+        )
         .join(User, User.id == WeeklyCheckIn.user_id)
         .join(
             CoachClient,
@@ -131,7 +163,18 @@ def list_coach_check_in_reviews(
         )
         .outerjoin(UserProfile, UserProfile.user_id == User.id)
         .outerjoin(CoachCheckInReview, review_join)
-        .filter(WeeklyCheckIn.status == "completed", User.is_active.is_(True))
+        .outerjoin(
+            ClientCheckInFeedback,
+            and_(
+                ClientCheckInFeedback.relationship_id == CoachClient.id,
+                ClientCheckInFeedback.check_in_id == WeeklyCheckIn.id,
+            ),
+        )
+        .filter(
+            WeeklyCheckIn.status == "completed",
+            User.is_active.is_(True),
+            or_(CoachCheckInReview.id.is_(None), current_weekly_record(CoachCheckInReview)),
+        )
     )
     if status == "pending":
         query = query.filter(CoachCheckInReview.id.is_(None))
@@ -164,8 +207,10 @@ def list_coach_check_in_reviews(
                 _profile,
                 review,
                 tasks.get(review.follow_up_task_id) if review else None,
+                relationship_id,
+                shared,
             ).model_dump(mode="json")
-            for check_in, client, _profile, private_name, review in rows
+            for check_in, client, _profile, private_name, relationship_id, shared, review in rows
         ],
         "total": total,
         "limit": limit,
@@ -192,15 +237,24 @@ def review_coach_check_in(
     except ProgramError as exc:
         raise CoachReviewError("Недельный итог не найден", 404) from exc
 
-    private_name = (
-        db.query(CoachClient.private_name)
+    relation = (
+        db.query(CoachClient)
         .filter(
             CoachClient.coach_user_id == coach.id,
             CoachClient.client_user_id == client.id,
             CoachClient.status == "active",
         )
-        .scalar()
+        .populate_existing()
+        .with_for_update()
+        .first()
     )
+    if (
+        not relation
+        or relation.nutrition_access is False
+        or payload.publish_to_relationship_id not in (None, relation.id)
+    ):
+        raise CoachReviewError("Связь с клиентом изменилась", 404)
+    private_name = relation.private_name
     review = (
         db.query(CoachCheckInReview)
         .filter(
@@ -210,6 +264,11 @@ def review_coach_check_in(
         .with_for_update()
         .first()
     )
+    if review is not None and review.created_at < (relation.accepted_at or relation.created_at):
+        raise CoachReviewError("Запись недоступна", 404)
+    if payload.publish_to_relationship_id is not None:
+        _publish_feedback(db, client, relation, check_in, payload)
+        payload = CoachCheckInReviewRequest(response=review.response if review else None)
     now = now_msk_naive()
     if review is None:
         review = CoachCheckInReview(
@@ -233,7 +292,7 @@ def review_coach_check_in(
     follow_up = None
     if payload.follow_up_title and review.follow_up_task_id is None:
         if payload.follow_up_due_at is None or payload.follow_up_timezone is None:
-            raise CoachReviewError("Для follow-up укажите название, срок и timezone", 422)
+            raise CoachReviewError("Для задачи укажите название, срок и часовой пояс", 422)
         try:
             follow_up_due_at = local_naive_to_utc_naive_strict(
                 payload.follow_up_due_at.replace(tzinfo=None),
@@ -241,9 +300,7 @@ def review_coach_check_in(
                 fold=payload.fold,
             )
         except (AttributeError, ValueError) as exc:
-            raise CoachReviewError(
-                "Срок follow-up не существует в выбранной timezone", 422
-            ) from exc
+            raise CoachReviewError("Такого времени нет в выбранном часовом поясе", 422) from exc
         follow_up = CoachTask(
             coach_user_id=coach.id,
             client_user_id=client.id,
@@ -254,7 +311,7 @@ def review_coach_check_in(
             kind="schedule_follow_up",
             source_kind="weekly_check_in",
             source_id=check_in.id,
-            reason="Follow-up создан после проверки недельного итога.",
+            reason="Задача создана после проверки недельного итога.",
         )
         db.add(follow_up)
         db.flush()
@@ -271,7 +328,7 @@ def review_coach_check_in(
     )
     db.commit()
     db.refresh(review)
-    return _item(check_in, client, private_name, client.profile, review, follow_up)
+    return _item(check_in, client, private_name, client.profile, review, follow_up, relation.id)
 
 
 __all__ = [
@@ -279,3 +336,109 @@ __all__ = [
     "list_coach_check_in_reviews",
     "review_coach_check_in",
 ]
+
+
+def _publish_feedback(
+    db: Session,
+    client: User,
+    relation: CoachClient,
+    check_in: WeeklyCheckIn,
+    payload: CoachCheckInReviewRequest,
+) -> None:
+    response = (payload.response or "").strip() or None
+    title = (payload.follow_up_title or "").strip() or None
+    if not response and not title:
+        raise CoachReviewError("Введите ответ или задание", 422)
+    due = None
+    if title:
+        if not payload.follow_up_due_at or not payload.follow_up_timezone:
+            raise CoachReviewError("Укажите срок", 422)
+        try:
+            due = local_naive_to_utc_naive_strict(
+                payload.follow_up_due_at.replace(tzinfo=None),
+                payload.follow_up_timezone,
+                fold=payload.fold,
+            )
+        except (ValueError, KeyError) as exc:
+            raise CoachReviewError("Проверьте время задания", 422) from exc
+    existing = (
+        db.query(ClientCheckInFeedback)
+        .filter_by(relationship_id=relation.id, check_in_id=check_in.id)
+        .first()
+    )
+    if existing:
+        if (existing.response, existing.task_title, existing.due_at) != (response, title, due):
+            raise CoachReviewError("Ответ уже отправлен. Обновите список.", 409)
+        return
+    row = ClientCheckInFeedback(
+        relationship_id=relation.id,
+        check_in_id=check_in.id,
+        response=response,
+        task_title=title,
+        due_at=due,
+        created_at=datetime.now(UTC).replace(tzinfo=None),
+    )
+    db.add(row)
+    db.flush()
+    queue_notification(
+        db,
+        client,
+        category="coach_feedback",
+        title="Ответ тренера",
+        body="Откройте раздел «Мой тренер» в профиле.",
+        dedupe_key=f"coach_feedback:{relation.id}:{row.id}",
+        action_url="/app?section=profile",
+    )
+
+
+def _feedback_item(row: ClientCheckInFeedback) -> ClientFeedbackItem:
+    return ClientFeedbackItem(
+        id=row.id,
+        response=row.response,
+        task_title=row.task_title,
+        due_at=row.due_at.replace(tzinfo=UTC) if row.due_at else None,
+        created_at=row.created_at.replace(tzinfo=UTC),
+        completed_at=row.completed_at.replace(tzinfo=UTC) if row.completed_at else None,
+    )
+
+
+def visible_feedback_query(db: Session, client: User) -> Query[ClientCheckInFeedback]:
+    return (
+        db.query(ClientCheckInFeedback)
+        .join(CoachClient, CoachClient.id == ClientCheckInFeedback.relationship_id)
+        .join(WeeklyCheckIn, WeeklyCheckIn.id == ClientCheckInFeedback.check_in_id)
+        .join(User, User.id == CoachClient.coach_user_id)
+        .filter(
+            CoachClient.status == "active",
+            CoachClient.client_user_id == client.id,
+            CoachClient.nutrition_access.is_not(False),
+            WeeklyCheckIn.user_id == client.id,
+            User.is_active.is_(True),
+            User.is_coach.is_(True),
+        )
+    )
+
+
+def client_feedback(
+    db: Session, client: User, complete_id: int | None = None
+) -> list[ClientFeedbackItem]:
+    query = visible_feedback_query(db, client)
+    if complete_id is not None:
+        row = (
+            query.filter(
+                ClientCheckInFeedback.id == complete_id,
+                ClientCheckInFeedback.task_title.is_not(None),
+            )
+            .with_for_update()
+            .first()
+        )
+        if row is None:
+            raise CoachReviewError("Задание недоступно", 404)
+        if row.completed_at is None:
+            row.completed_at = datetime.now(UTC).replace(tzinfo=None)
+        result = _feedback_item(row)
+        db.commit()
+        return [result]
+    return [
+        _feedback_item(row) for row in query.order_by(ClientCheckInFeedback.id.desc()).limit(100)
+    ]

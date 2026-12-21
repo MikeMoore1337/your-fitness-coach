@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError } from '../../shared/api/client';
 import type { Client, CoachAssignedProgram, ProgramTemplate } from '../../shared/api/types';
@@ -16,6 +16,8 @@ import {
 } from '../../shared/ui/common';
 import { ProgramImportPanel } from '../programs/ProgramImportPanel';
 import { CoachProgramBulkOperations } from './CoachProgramBulkOperations';
+
+import { createIdempotencyKey } from './assignmentKey';
 
 type AssignmentOutcome = {
   clientId: number;
@@ -53,6 +55,7 @@ export function CoachProgramOperations({
 }) {
   const { confirm, toast } = useFeedback();
   const queryClient = useQueryClient();
+  const attempts = useRef(new Map<string, string>());
   const [templateId, setTemplateId] = useState('');
   const [selectedClientIds, setSelectedClientIds] = useState<number[]>([]);
   const [outcomes, setOutcomes] = useState<AssignmentOutcome[]>([]);
@@ -86,14 +89,21 @@ export function CoachProgramOperations({
             return { clientId: id, clientName: clientName(client), status: 'already_assigned' };
           }
 
+          const scope = [id, selectedTemplate.id, selectedTemplate.default_duration_weeks].join(
+            ':',
+          );
+          const attempt = attempts.current.get(scope) ?? createIdempotencyKey();
+          attempts.current.set(scope, attempt);
           try {
             await api<void>(`/api/v1/coach/clients/${id}/templates/${selectedTemplate.id}/assign`, {
               method: 'POST',
+              headers: { 'Idempotency-Key': attempt },
               body: {
                 duration_weeks: selectedTemplate.default_duration_weeks,
                 replace_active: false,
               },
             });
+            attempts.current.delete(scope);
             return { clientId: id, clientName: clientName(client), status: 'assigned' };
           } catch (error) {
             return {
@@ -115,6 +125,8 @@ export function CoachProgramOperations({
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ['coach', 'programs'] }),
         queryClient.invalidateQueries({ queryKey: queryKeys.trainer.clientSummaries }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.trainer.inbox }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.trainer.attention }),
       ]);
       const assignedCount = result.filter((item) => item.status === 'assigned').length;
       const failedCount = failedIds.length;
@@ -159,11 +171,21 @@ export function CoachProgramOperations({
 
   const assignSelected = async () => {
     if (!selectedTemplate || selectedClients.length === 0) return;
-    const clientList = selectedClients.map(clientName).join(', ');
+    const clientList = selectedClients
+      .map((client) => {
+        const active = programs.find((p) => p.is_active && p.client_id === client.id);
+        const action = !active
+          ? 'новое назначение'
+          : active.template_id === selectedTemplate.id
+            ? 'уже назначена'
+            : 'активная программа сохранится';
+        return clientName(client) + ' — ' + action;
+      })
+      .join('\n');
     const approved = await confirm({
       title: 'Назначить один шаблон клиентам?',
       message:
-        `«${selectedTemplate.title}» будет назначен отдельно: ${clientList}. ` +
+        `«${selectedTemplate.title}» · недель: ${selectedTemplate.default_duration_weeks}.\n${clientList}\n` +
         'У существующих программ не будут отменены будущие тренировки или история.',
       confirmText: `Назначить ${selectedClients.length}`,
     });

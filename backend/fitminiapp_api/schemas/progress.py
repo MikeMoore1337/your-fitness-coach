@@ -6,6 +6,7 @@ from pydantic import BaseModel, Field
 
 from fitminiapp_api.schemas.daily_wellbeing import DailyWellbeingReport
 from fitminiapp_api.schemas.data_quality import ProgressDataSufficiency
+from fitminiapp_api.schemas.program import ProgramLifecycleStatus, ProgramRevisionChangeKind
 from fitminiapp_api.schemas.user import BodyPriorityPreference
 
 
@@ -341,14 +342,7 @@ class ProgressReportTraining(BaseModel):
 
 class ProgressReportProgramChange(BaseModel):
     changed_on: date
-    change_kind: Literal[
-        "assigned",
-        "program_archived",
-        "plan_updated",
-        "block_created",
-        "block_updated",
-        "block_status_changed",
-    ]
+    change_kind: ProgramRevisionChangeKind
 
 
 class ProgressReportTrainingBlock(BaseModel):
@@ -362,7 +356,7 @@ class ProgressReportTrainingBlock(BaseModel):
 
 class ProgressReportProgram(BaseModel):
     title: str
-    status: Literal["scheduled", "active", "completed", "archived"]
+    status: ProgramLifecycleStatus
     start_date: date
     duration_weeks: int = Field(ge=1)
     active_block: ProgressReportTrainingBlock | None = None

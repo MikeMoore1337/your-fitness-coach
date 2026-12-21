@@ -1,9 +1,11 @@
+import { useState } from 'react';
+import { CoachProgressionInbox } from './CoachProgressionInbox';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../../shared/api/client';
-import type { CoachInbox, CoachInboxItem } from '../../shared/api/types';
+import type { CoachAssignedProgram, CoachInbox, CoachInboxItem } from '../../shared/api/types';
 import { queryKeys } from '../../shared/queryKeys';
 import { AppLink } from '../../shared/navigation/router';
-import { Badge, EmptyState, ErrorState, LoadingState } from '../../shared/ui/common';
+import { Badge, Field, Select, EmptyState, ErrorState, LoadingState } from '../../shared/ui/common';
 import { Icon } from '../../shared/ui/Icon';
 
 const actionLabels: Record<CoachInboxItem['action'], string> = {
@@ -31,7 +33,16 @@ const priorityLabels: Record<CoachInboxItem['priority'], string> = {
   normal: 'Планово',
 };
 
-export function CoachInbox({ onAction }: { onAction?: () => void }) {
+export function CoachInbox({
+  onAction,
+  programs = [],
+  loadingPrograms = false,
+}: {
+  onAction?: () => void;
+  programs?: CoachAssignedProgram[];
+  loadingPrograms?: boolean;
+}) {
+  const [filter, setFilter] = useState('all');
   const inbox = useQuery<CoachInbox>({
     queryKey: queryKeys.trainer.inbox,
     queryFn: () => api<CoachInbox>('/api/v1/coach/inbox?limit=50'),
@@ -39,22 +50,46 @@ export function CoachInbox({ onAction }: { onAction?: () => void }) {
     refetchOnWindowFocus: true,
     retry: false,
   });
-  const items = inbox.data?.items ?? [];
+  const items = (inbox.data?.items ?? []).filter((item) => {
+    if (filter === 'reviews') return item.action === 'review_check_in';
+    if (filter === 'feedback') return item.key.startsWith('attention:workout_feedback:');
+    if (filter === 'missing')
+      return (
+        item.key.startsWith('attention:missed_workout:') ||
+        item.key.startsWith('attention:skipped_workout:')
+      );
+    return filter === 'all' || item.kind === filter;
+  });
 
   return (
     <section className="coach-inbox" data-testid="coach-inbox" aria-labelledby="coach-inbox-title">
       <header className="coach-inbox__heading">
         <div>
-          <span className="eyebrow">Coach OS · единый рабочий список</span>
+          <span className="eyebrow">Центр внимания</span>
           <h2 id="coach-inbox-title">Следующий шаг по клиентам</h2>
           <p>Сигналы, итоги, задачи и операции собраны из текущих источников.</p>
         </div>
-        {inbox.data && (
+        {!inbox.error && inbox.data && (
           <Badge tone={inbox.data.total ? 'warning' : 'success'}>{inbox.data.total}</Badge>
         )}
       </header>
 
-      {inbox.data && <InboxCounts counts={inbox.data.counts} />}
+      {!inbox.error && inbox.data && <InboxCounts counts={inbox.data.counts} />}
+      <Field labelFor="coach-events" label="События клиентов">
+        <Select
+          id="coach-events"
+          value={filter}
+          onChange={(event) => setFilter(event.target.value)}
+        >
+          <option value="all">Все события</option>
+          <option value="feedback">Ждут ответа</option>
+          <option value="reviews">Анкеты за неделю</option>
+          <option value="missing">Пропуски и незавершённые тренировки</option>
+          <option value="progression">Прогрессия нагрузки</option>
+          <option value="task">Открытые задачи</option>
+          <option value="session">Ближайшие встречи</option>
+        </Select>
+      </Field>
       {inbox.isPending ? (
         <LoadingState label="Собираем рабочие факты клиентов…" />
       ) : inbox.error ? (
@@ -62,6 +97,14 @@ export function CoachInbox({ onAction }: { onAction?: () => void }) {
           message="Не удалось загрузить единый рабочий список. Остальные разделы кабинета доступны."
           retry={() => void inbox.refetch()}
         />
+      ) : filter === 'progression' ? (
+        loadingPrograms ? (
+          <LoadingState label="Загружаем программы…" />
+        ) : (
+          <CoachProgressionInbox programs={programs} />
+        )
+      ) : !items.length && filter !== 'all' ? (
+        <EmptyState title="В этом фильтре пусто" text="Выберите другой тип события." />
       ) : !items.length ? (
         <EmptyState
           title="Новых действий нет"
@@ -69,7 +112,7 @@ export function CoachInbox({ onAction }: { onAction?: () => void }) {
         />
       ) : (
         <ul className="coach-inbox__list">
-          {items.map((item) => (
+          {items.map((item, index) => (
             <li className="coach-inbox__item" key={item.key}>
               <div className="coach-inbox__copy">
                 <div className="coach-inbox__meta">
@@ -93,7 +136,7 @@ export function CoachInbox({ onAction }: { onAction?: () => void }) {
                 ) : null}
               </div>
               <AppLink
-                className="button-link secondary-link"
+                className={index === 0 ? 'button-link' : 'button-link secondary-link'}
                 to={item.destination}
                 onClick={() => onAction?.()}
               >
