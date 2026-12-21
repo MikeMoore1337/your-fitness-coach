@@ -57,6 +57,18 @@ for (const theme of ['dark', 'light'] as const) {
         expect(payload.interval_seconds[0]).toBeLessThan(30);
         await expect(timer.getByRole('alert')).toBeVisible();
         await capture('retry');
+        await page.route(
+          '**/api/v1/workouts/cardio',
+          async (route) => {
+            if (route.request().method() !== 'POST') return route.fallback();
+            await route.fulfill({ status: 409, json: { detail: 'Конфликт' } });
+          },
+          { times: 1 },
+        );
+        await timer.getByRole('button', { name: 'Сохранить' }).click();
+        await expect(timer.getByRole('alert')).toContainText('Уже сохранены другие интервалы');
+        await page.reload();
+        await expect(timer.getByRole('button', { name: 'Сохранить' })).toBeVisible();
         const second = submitted();
         await timer.getByRole('button', { name: 'Сохранить' }).click();
         expect((await second).postDataJSON()).toEqual(payload);

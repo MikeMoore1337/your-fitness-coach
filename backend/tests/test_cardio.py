@@ -290,6 +290,15 @@ def test_interval_facts_are_owned_exact_and_retry_safe(client) -> None:
     assert created.status_code == 201
     assert created.json()["interval_seconds"] == [20, 10, 5]
     assert client.post(url, headers=owner, json=payload).json()["id"] == created.json()["id"]
+    conflict = client.post(url, headers=owner, json={**payload, "interval_seconds": [15, 15, 5]})
+    assert conflict.status_code == 409
+    assert client.post(url, headers=owner, json=payload).json()["interval_seconds"] == [20, 10, 5]
+    with get_session_context() as db:
+        saved = (
+            db.query(CardioSession).filter_by(client_request_id=payload["client_request_id"]).one()
+        )
+        assert saved.id == created.json()["id"]
+        assert saved.interval_seconds == [20, 10, 5]
     resource = f"{url}/{created.json()['id']}"
     assert client.patch(resource, headers=owner, json={"duration_minutes": 1}).status_code == 409
     assert client.delete(resource, headers=other).status_code == 404

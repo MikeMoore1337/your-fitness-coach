@@ -2,7 +2,7 @@ import { INTERVAL_STORAGE_PREFIX, LEGACY_INTERVAL_PREFIX } from '../../shared/us
 import { getApiRuntime } from '../../shared/runtime/runtime';
 import { useEffect, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { api } from '../../shared/api/client';
+import { api, ApiError } from '../../shared/api/client';
 import type { CardioSession, CardioSessionCreate } from '../../shared/api/types';
 import { queryKeys } from '../../shared/queryKeys';
 import { dateTimeInputValue } from '../../shared/dateTime';
@@ -249,7 +249,13 @@ export function IntervalTimer({
         <p role="alert">Таймер изменён в другой вкладке. Проверьте текущее состояние.</p>
       )}
       {warning && <p role="alert">Таймер недоступен после перезагрузки.</p>}
-      {save.isError && <p role="alert">Не удалось подтвердить запись. Повторите сохранение.</p>}
+      {save.isError && (
+        <p role="alert">
+          {save.error instanceof ApiError && save.error.status === 409
+            ? 'Уже сохранены другие интервалы. Проверьте историю кардио перед отменой черновика.'
+            : 'Не удалось подтвердить запись. Повторите сохранение.'}
+        </p>
+      )}
       <div className="cardio-form__actions">
         {!run ? (
           <Button type="button" disabled={!valid} onClick={start}>
