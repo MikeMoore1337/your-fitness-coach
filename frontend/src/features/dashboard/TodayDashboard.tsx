@@ -696,19 +696,15 @@ function useProgressSummary() {
   });
 }
 
+function countLabel(count: number, one: string, few: string, many: string) {
+  const form = new Intl.PluralRules('ru').select(count);
+  return count + ' ' + (form === 'one' ? one : form === 'few' ? few : many);
+}
+function setCount(sets: number) {
+  return countLabel(sets, 'подход', 'подхода', 'подходов');
+}
 function plannedCounts(exercises: number, sets: number) {
-  const rules = new Intl.PluralRules('ru');
-  const form = (count: number, one: string, few: string, many: string) =>
-    rules.select(count) === 'one' ? one : rules.select(count) === 'few' ? few : many;
-  return (
-    exercises +
-    ' ' +
-    form(exercises, 'упражнение', 'упражнения', 'упражнений') +
-    ' · ' +
-    sets +
-    ' ' +
-    form(sets, 'подход', 'подхода', 'подходов')
-  );
+  return countLabel(exercises, 'упражнение', 'упражнения', 'упражнений') + ' · ' + setCount(sets);
 }
 
 function WorkoutOverview({
@@ -933,15 +929,34 @@ function WorkoutOverview({
     return (
       <>
         <div className="today-workout-copy">
-          <Badge tone="success">Готово</Badge>
+          <span>Готово</span>
           <h2 id="today-workout-title">Тренировка завершена</h2>
-          <p>Результат сохранён. Следующее действие — восстановиться и продолжить план.</p>
+          <p>
+            {workout.completion_summary
+              ? setCount(workout.completion_summary.completed_sets) +
+                (workout.completion_summary.duration_seconds != null
+                  ? ' · ' + Math.ceil(workout.completion_summary.duration_seconds / 60) + ' мин'
+                  : '')
+              : 'Результат сохранён.'}
+          </p>
         </div>
         {renderActions()}
       </>
     );
   }
 
+  if (workout?.status === 'planned' && plan.primary.kind === 'trainer_feedback') {
+    return (
+      <>
+        <div className="today-workout-copy">
+          <span>Тренер</span>
+          <h2 id="today-workout-title">Новый комментарий</h2>
+          <p>К тренировке «{workout.title}»</p>
+        </div>
+        {renderActions()}
+      </>
+    );
+  }
   if (workout) {
     const started = workout.status === 'in_progress';
     return (
@@ -952,9 +967,13 @@ function WorkoutOverview({
               {started
                 ? 'В процессе'
                 : workout.status === 'planned'
-                  ? 'По плану'
+                  ? workout.assigned_by_coach
+                    ? 'Назначил тренер'
+                    : 'По плану'
                   : workoutStatusLabel(workout.status)}
-              {!started && workout.scheduled_time ? ' · ' + workout.scheduled_time.slice(0, 5) : ''}
+              {!started && !workout.assigned_by_coach && workout.scheduled_time
+                ? ' · ' + workout.scheduled_time.slice(0, 5)
+                : ''}
             </span>
           </div>
           <img
@@ -980,7 +999,7 @@ function WorkoutOverview({
     return (
       <>
         <div className="today-workout-copy">
-          <Badge tone="success">Готово</Badge>
+          <span>Готово</span>
           <h2 id="today-workout-title">Тренировка завершена</h2>
           <p>
             {nextWorkout
@@ -1049,11 +1068,9 @@ function WorkoutOverview({
     return (
       <>
         <div className="today-workout-copy">
-          <span className="today-workout-copy__marker" aria-hidden="true">
-            01
-          </span>
+          <span>Нет плана</span>
           <h2 id="today-workout-title">С чего начнём?</h2>
-          <p>Настройки можно заполнить позже. Выберите полезное действие прямо сейчас.</p>
+          <p>Выберите занятие на сегодня</p>
         </div>
         {renderActions('today-workout-actions today-workout-actions--quick-start')}
       </>
@@ -1063,8 +1080,8 @@ function WorkoutOverview({
   return (
     <>
       <div className="today-workout-copy">
-        <Badge>Восстановление</Badge>
-        <h2 id="today-workout-title">Сегодня без тренировки</h2>
+        <span>Отдых</span>
+        <h2 id="today-workout-title">День восстановления</h2>
         <p>
           {nextWorkout
             ? `Ближайшая — ${formatWorkoutDate(nextWorkout.scheduled_date, today)}${nextWorkout.scheduled_time ? ` в ${nextWorkout.scheduled_time.slice(0, 5)}` : ''}: ${nextWorkout.title}.`
@@ -1732,27 +1749,21 @@ export function TodayDashboard({
             ) : workout.isLoading ||
               priorityContextLoading ||
               (noTodayWorkout && progress.isLoading && user?.has_active_program) ? (
-              <div
-                className="today-summary-skeleton"
-                aria-label="Проверяем план на сегодня"
-                role="status"
-              >
-                <Skeleton height="34px" width="62%" />
-                <Skeleton height="20px" width="44%" />
-                <Skeleton height="48px" width="100%" />
+              <div className="today-workout-copy" role="status">
+                <span>Обновление</span>
+                <h2 id="today-workout-title">Загружаем план…</h2>
               </div>
             ) : workoutFailed ? (
-              <div className="today-inline-state" role="alert">
-                <strong id="today-workout-title">Не удалось проверить тренировку</strong>
-                <span>Остальные данные на экране доступны.</span>
-                <button
-                  className="today-text-link"
-                  type="button"
-                  onClick={() => void workout.refetch()}
-                >
+              <>
+                <div className="today-workout-copy" role="alert">
+                  <span>{navigator.onLine ? 'Ошибка загрузки' : 'Нет связи'}</span>
+                  <h2 id="today-workout-title">План не загрузился</h2>
+                  <p>Проверьте соединение и попробуйте снова</p>
+                </div>
+                <Button fullWidth type="button" onClick={() => void workout.refetch()}>
                   Повторить
-                </button>
-              </div>
+                </Button>
+              </>
             ) : (
               <WorkoutOverview
                 today={today}

@@ -12339,3 +12339,27 @@ body.public-shell-mode:has(.public-shell.public-shell--design-v2) {
     font-size: 10pt;
   }
 }
+
+.today-dashboard--design-v2
+  .today-workout-spotlight
+  .today-workout-copy:not(:has(.today-workout-photo)) {
+  display: grid;
+  gap: 10px;
+  padding: 20px;
+  border-radius: 22px;
+  background: var(--v2-surface);
+  overflow-wrap: anywhere;
+}
+.today-dashboard--design-v2 .today-workout-copy:not(:has(.today-workout-photo)) > span:first-child {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--v2-text-secondary);
+}
+.today-dashboard--design-v2 .today-workout-copy:not(:has(.today-workout-photo)) h2 {
+  font: 600 30px/1.15 var(--font-display);
+  margin: 0;
+}
+.today-dashboard--design-v2 .today-workout-copy:not(:has(.today-workout-photo)) p {
+  margin: 0;
+  color: var(--v2-text-primary);
+}
