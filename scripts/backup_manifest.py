@@ -113,8 +113,8 @@ def require_archive_metadata(value: Mapping[str, Any]) -> None:
     if value.get("archive_format") != ARCHIVE_FORMAT:
         raise BackupManifestError("unsupported archive format")
     name = _require_filename(value.get("archive_name"), field="archive_name")
-    if not re.fullmatch(r"backup-[0-9]{4}-[0-9]{2}-[0-9]{2}\.tar\.gz", name):
-        raise BackupManifestError("archive_name must be backup-YYYY-MM-DD.tar.gz")
+    if not re.fullmatch(r"backup-[0-9]{4}-[0-9]{2}-[0-9]{2}(?:-pm)?\.tar\.gz", name):
+        raise BackupManifestError("archive_name must be backup-YYYY-MM-DD[-pm].tar.gz")
     try:
         datetime.strptime(name[7:17], "%Y-%m-%d")
     except ValueError as exc:
