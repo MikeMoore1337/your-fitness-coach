@@ -853,6 +853,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/app-focus": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Patch App Focus */
+        patch: operations["patch_app_focus_api_v1_me_app_focus_patch"];
+        trace?: never;
+    };
     "/api/v1/me/profile": {
         parameters: {
             query?: never;
@@ -8535,6 +8552,14 @@ export interface components {
             generic_available: boolean;
             /** Personal Available */
             personal_available: boolean;
+        };
+        /** AppFocusUpdate */
+        AppFocusUpdate: {
+            /**
+             * App Focus
+             * @enum {string}
+             */
+            app_focus: "training" | "nutrition" | "both" | "guided" | "coaching" | "skipped";
         };
         /** ArticleBodySection */
         ArticleBodySection: {
@@ -21560,6 +21585,8 @@ export interface components {
         };
         /** UserResponse */
         UserResponse: {
+            /** App Focus */
+            app_focus?: ("training" | "nutrition" | "both" | "guided" | "coaching" | "skipped") | "pending" | null;
             /** Id */
             id: number;
             /** Telegram User Id */
@@ -25128,6 +25155,39 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    patch_app_focus_api_v1_me_app_focus_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AppFocusUpdate"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {

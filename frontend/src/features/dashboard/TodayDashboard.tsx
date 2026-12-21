@@ -805,6 +805,24 @@ function WorkoutOverview({
   };
 
   const renderActionLink = (item: NextAction, position: 'primary' | 'secondary') => {
+    if (item.target.type === 'today_workout' && item.kind === 'scheduled_workout') {
+      const id = item.target.workoutId;
+      return (
+        <Button
+          key={item.kind}
+          fullWidth
+          type="button"
+          disabled={startPending}
+          variant="secondary"
+          onClick={() => {
+            trackNextActionClick(item, position);
+            onStart(id);
+          }}
+        >
+          {item.title}
+        </Button>
+      );
+    }
     if (item.target.type === 'workout_recovery') {
       return (
         <Button
@@ -896,6 +914,19 @@ function WorkoutOverview({
       )}
     </div>
   );
+
+  if (!hasActiveProgram && plan.primary.kind === 'nutrition') {
+    return (
+      <>
+        <div className="today-workout-copy">
+          <Badge>Питание</Badge>
+          <h2 id="today-workout-title">Дневник питания</h2>
+          <p>{plan.primary.context}</p>
+        </div>
+        {renderActions()}
+      </>
+    );
+  }
 
   if (workout?.status === 'completed') {
     return (
@@ -1387,6 +1418,7 @@ export function TodayDashboard({
   const hasActiveProgram =
     Boolean(user?.has_active_program) && recovery.data?.status !== 'no_active_program';
   const nextActionPlan = selectNextAction({
+    appFocus: user?.app_focus,
     today,
     hasActiveProgram,
     workout: visibleWorkout,
