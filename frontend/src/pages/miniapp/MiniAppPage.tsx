@@ -1,3 +1,4 @@
+import { AppFocus } from '../../features/profile/AppFocus';
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { AppShell, type AppSection, type DemoAppShellConfig } from '../../app/AppShell';
 import '../../styles/react.css';
@@ -579,6 +580,12 @@ export default function MiniAppPage({
       data-motion-surface={section === 'progress' ? 'progress' : undefined}
       onAnimationEnd={sectionMotion.onMotionAnimationEnd}
     >
+      {user &&
+        runtime.kind !== 'demo' &&
+        section === 'today' &&
+        !focusCardio &&
+        !focusDailyWellbeing &&
+        user.app_focus === 'pending' && <AppFocus key={user.id} user={user} settings={false} />}
       {section !== 'today' && <ActiveWorkoutSyncNotice />}
       {showSectionHero && (
         <header className="card hero-card">
@@ -807,7 +814,11 @@ export default function MiniAppPage({
                   </section>
                 )}
 
-                <ProfileForm key={profileFormKey} />
+                <ProfileForm key={profileFormKey}>
+                  {user && runtime.kind !== 'demo' && (
+                    <AppFocus key={user.id} user={user} settings />
+                  )}
+                </ProfileForm>
                 <Card
                   className="profile-settings-group"
                   defaultOpen={Boolean(inviteToken)}

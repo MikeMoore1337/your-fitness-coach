@@ -6,8 +6,8 @@ from statistics import median
 from typing import TypedDict
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import case, func
-from sqlalchemy.orm import Session, joinedload
+from sqlalchemy import case, func, select
+from sqlalchemy.orm import Session, aliased, joinedload
 
 from fitminiapp_api.core.config import settings
 from fitminiapp_api.core.timezone import (
@@ -27,7 +27,7 @@ from fitminiapp_api.models.lifecycle_milestone import (
 )
 from fitminiapp_api.models.program import UserProgram, UserWorkout
 from fitminiapp_api.models.program_import import ProgramImport
-from fitminiapp_api.models.user import User
+from fitminiapp_api.models.user import CoachClient, User
 from fitminiapp_api.services.lifecycle_milestones import (
     MEANINGFUL_MILESTONE_TYPES,
 )
@@ -191,9 +191,13 @@ def _kpi(
 
 
 def _weekly_activity(
-    users: list[User], rows: list[LifecycleMilestone], *, now: datetime
+    users: list[User],
+    rows: list[LifecycleMilestone],
+    *,
+    now: datetime,
+    coached: frozenset[int] = frozenset(),
 ) -> dict[str, object]:
-    """Aggregate seven completed account-local days without exposing identities."""
+    """Aggregate seven and thirty completed account-local days without exposing identities."""
     user_by_id = {user.id: user for user in users}
     bounds = {}
     for user in users:
@@ -202,6 +206,9 @@ def _weekly_activity(
         registration_day = _local_date(_registration_at_utc(user), zone)
         bounds[user.id] = (zone, today - timedelta(days=7), today, registration_day)
     active: set[int] = set()
+    monthly: set[int] = set()
+    training: set[int] = set()
+    progress: set[int] = set()
     nutrition_days: dict[int, set[date]] = defaultdict(set)
     completions: dict[tuple[int, int], list[datetime]] = defaultdict(list)
     for row in rows:
@@ -215,9 +222,15 @@ def _weekly_activity(
             continue
         zone, start, end, registration_day = bounds[row.user_id]
         day = _local_date(row.occurred_at, zone)
+        if max(registration_day, end - timedelta(days=30)) <= day < end:
+            monthly.add(row.user_id)
         if not (start <= day < end and day >= registration_day):
             continue
         active.add(row.user_id)
+        if row.milestone_type in {"workout_started", "workout_completed"}:
+            training.add(row.user_id)
+        if row.milestone_type in {"weekly_review_completed", "progress_next_action_completed"}:
+            progress.add(row.user_id)
         if row.milestone_type == "nutrition_entry_confirmed":
             nutrition_days[row.user_id].add(day)
         if (
@@ -241,6 +254,12 @@ def _weekly_activity(
     return {
         "window": "seven_completed_account_local_days",
         "meaningful_active_users": len(active),
+        "training_action_users": len(training) if users else None,
+        "progress_action_users": len(progress) if users else None,
+        "coached_clients": len(coached) if users else None,
+        "active_coached_clients": len(active & coached) if coached else None,
+        "monthly_active_users": len(monthly) if users else None,
+        "wau_mau_percent": round(100 * len(active) / len(monthly), 1) if monthly else None,
         "workout_starts_evaluable": len(starts),
         "workout_starts_without_identity": starts_without_identity,
         "workouts_completed_within_72h": completed_workouts,
@@ -935,8 +954,27 @@ def lifecycle_funnel_report(db: Session, *, period_days: int) -> dict[str, objec
         else []
     )
     user_ids = [user.id for user in users]
-    recovery_accounts = (
-        db.query(User)
+    coach = aliased(User)
+    linked = (
+        select(CoachClient.id)
+        .join(coach, coach.id == CoachClient.coach_user_id)
+        .where(
+            CoachClient.client_user_id == User.id,
+            CoachClient.status == "active",
+            func.coalesce(CoachClient.operational_status, "active") == "active",
+            CoachClient.ended_at.is_(None),
+            coach.is_coach.is_(True),
+            coach.is_active.is_(True),
+            coach.is_admin.is_(False),
+            coach.measurement_eligibility == "real_client",
+            coach.telegram_user_id.is_(None)
+            | coach.telegram_user_id.notin_(settings.admin_telegram_id_set),
+        )
+        .correlate(User)
+        .exists()
+    )
+    recovery_rows = (
+        db.query(User, linked)
         .options(joinedload(User.profile))
         .filter(
             User.created_at <= cohort_until_msk,
@@ -952,6 +990,10 @@ def lifecycle_funnel_report(db: Session, *, period_days: int) -> dict[str, objec
         .all()
         if settings.app_env == "prod"
         else []
+    )
+    recovery_accounts = [account for account, _ in recovery_rows]
+    coached = frozenset(
+        account.id for account, linked_now in recovery_rows if linked_now and account.is_active
     )
     all_rows = (
         db.query(LifecycleMilestone)
@@ -983,10 +1025,12 @@ def lifecycle_funnel_report(db: Session, *, period_days: int) -> dict[str, objec
         for row in rows
         if row.milestone_type == "workout_started"
     }
+    identified_completions: dict[int, list[tuple[int, datetime]]] = defaultdict(list)
     workout_completion_times: dict[tuple[int, int], list[datetime]] = defaultdict(list)
     for row in rows:
         if row.milestone_type == "workout_completed" and row.workout_id is not None:
             workout_completion_times[(row.user_id, row.workout_id)].append(row.occurred_at)
+            identified_completions[row.user_id].append((row.workout_id, row.occurred_at))
 
     # Read only timing metadata, not check-in summaries, notes or health fields.
     check_ins: dict[int, list[tuple[datetime, str, datetime | None]]] = defaultdict(list)
@@ -1016,6 +1060,7 @@ def lifecycle_funnel_report(db: Session, *, period_days: int) -> dict[str, objec
     first_useful_times: list[float] = []
     first_useful_users: set[int] = set()
     first_workout_completed = 0
+    one_or_more = two_or_more = 0
     legacy_first_workout_unattributed = 0
     first_week_users: list[int] = []
     first_week_value = 0
@@ -1083,6 +1128,13 @@ def lifecycle_funnel_report(db: Session, *, period_days: int) -> dict[str, objec
             first_week_users.append(user.id)
             complete_week_starts.add(registration_day - timedelta(days=registration_day.weekday()))
             week_end = registration_at + timedelta(days=7)
+            distinct_workouts = {
+                workout_id
+                for workout_id, occurred in identified_completions[user.id]
+                if registration_at <= occurred < week_end
+            }
+            one_or_more += int(bool(distinct_workouts))
+            two_or_more += int(len(distinct_workouts) >= 2)
             completed_workout = any(
                 _in_window(value, registration_at, week_end)
                 for value in user_events["workout_completed"]
@@ -1199,6 +1251,7 @@ def lifecycle_funnel_report(db: Session, *, period_days: int) -> dict[str, objec
         recovery_accounts,
         [row for row in all_rows if row.id in authoritative_row_ids],
         now=now_aware,
+        coached=coached,
     )
     quality = _quality_report(
         db,
@@ -1369,6 +1422,14 @@ def lifecycle_funnel_report(db: Session, *, period_days: int) -> dict[str, objec
         "recovery_eligible_real_account_count": len(recovery_accounts),
         "nutrition_repeat_metrics": repeat_metrics,
         "weekly_activity": weekly_activity,
+        "first_week_workouts": {
+            "eligible_accounts": len(first_week_users),
+            "completed_one_or_more": one_or_more if first_week_users else None,
+            "completed_two_or_more": two_or_more if first_week_users else None,
+            "second_among_first_percent": round(100 * two_or_more / one_or_more, 1)
+            if one_or_more
+            else None,
+        },
         "program_import_metrics": _program_import_metrics(
             db, period_start=cohort_since_msk, as_of=cohort_until_msk
         ),

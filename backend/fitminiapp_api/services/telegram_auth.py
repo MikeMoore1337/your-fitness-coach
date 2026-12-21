@@ -141,6 +141,7 @@ def get_or_insert_telegram_user(
     photo_url: str | None,
 ) -> User:
     values = {
+        "app_focus": "pending",
         "telegram_user_id": telegram_user_id,
         "username": username,
         "first_name": first_name,

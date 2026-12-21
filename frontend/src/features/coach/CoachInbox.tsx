@@ -1,3 +1,6 @@
+import { createPortal } from 'react-dom';
+import { useModalA11y } from '../../shared/ui/useModalA11y';
+import '../cardio/FastEntry.css';
 import { useState } from 'react';
 import { CoachProgressionInbox } from './CoachProgressionInbox';
 import { useQuery } from '@tanstack/react-query';
@@ -152,6 +155,12 @@ export function CoachInbox({
 }
 
 function InboxCounts({ counts }: { counts: CoachInbox['counts'] }) {
+  const [open, setOpen] = useState(false);
+  const close = () => setOpen(false);
+  const pending = counts.pending_reviews;
+  const show = open && pending > 0;
+  const panel = useModalA11y<HTMLDivElement>(show, close, '#pending-reports-title');
+  const form = new Intl.PluralRules('ru').select(pending);
   const values = [
     ['Сигналы', counts.attention],
     ['Итоги', counts.pending_reviews],
@@ -162,12 +171,57 @@ function InboxCounts({ counts }: { counts: CoachInbox['counts'] }) {
   ] as const;
   return (
     <div className="coach-inbox__counts" aria-label="Сводка рабочего списка">
-      {values.map(([label, value]) => (
-        <div key={label}>
-          <span>{label}</span>
-          <strong>{value}</strong>
-        </div>
-      ))}
+      {values.map(([label, value]) =>
+        label === 'Итоги' && pending > 0 ? (
+          <button
+            type="button"
+            className="coach-inbox__pending"
+            aria-haspopup="dialog"
+            key={label}
+            onClick={() => setOpen(true)}
+          >
+            <span>{label}</span>
+            <strong>{value}</strong>
+          </button>
+        ) : (
+          <div key={label}>
+            <span>{label}</span>
+            <strong>{value}</strong>
+          </div>
+        ),
+      )}
+      {show &&
+        createPortal(
+          <div
+            className="fast-entry-overlay"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) close();
+            }}
+          >
+            <div
+              className="fast-entry-panel"
+              ref={panel}
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="pending-reports-title"
+            >
+              <header>
+                <span>Кабинет тренера</span>
+                <h2 id="pending-reports-title" tabIndex={-1}>
+                  {pending === 1 ? 'Ждёт ответа' : 'Ждут ответа'}
+                </h2>
+                <p>
+                  {pending} {form === 'one' ? 'отчёт' : form === 'few' ? 'отчёта' : 'отчётов'} за
+                  неделю
+                </p>
+              </header>
+              <AppLink className="button-link" to="/coach?tab=tools&tool=reviews" onClick={close}>
+                Посмотреть отчёты
+              </AppLink>
+            </div>
+          </div>,
+          document.body,
+        )}
     </div>
   );
 }

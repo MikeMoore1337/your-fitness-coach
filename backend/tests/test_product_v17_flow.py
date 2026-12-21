@@ -23,6 +23,7 @@ def test_v17_from_invitation_to_report(client):
         {key: plan[key] for key in ["start_date", "duration_weeks", "schedule_weekdays"]},
     )
     workout = client.get("/api/v1/workouts/today", headers=athlete).json()
+    assert workout["assigned_by_coach"] is True
     post(f"workouts/{workout['id']}/start", athlete)
     set_id = workout["exercises"][0]["sets"][0]["id"]
     assert client.patch(
