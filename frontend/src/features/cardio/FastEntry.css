@@ -60,3 +60,39 @@
   flex-wrap: wrap;
   gap: 12px;
 }
+
+.previous-set-result {
+  background: transparent;
+  border: 0;
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  min-height: 44px;
+}
+.fast-entry-panel .button-link {
+  min-height: 44px;
+  border-radius: 14px;
+}
+
+.today-dashboard--design-v2 .today-workout-spotlight .breakfast-summary {
+  display: grid;
+  padding: 20px;
+  border-radius: 22px;
+  gap: 10px;
+  background: var(--v2-surface);
+  overflow-wrap: anywhere;
+}
+.today-dashboard--design-v2 .today-workout-spotlight .breakfast-summary h2 {
+  margin: 0;
+  font: 600 30px/1.15 var(--font-display);
+}
+.today-dashboard--design-v2 .breakfast-summary > span {
+  color: var(--v2-text-secondary);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.today-dashboard--design-v2 .breakfast-summary + .today-workout-actions .secondary-link {
+  border: 1px solid var(--v2-text-secondary);
+  border-radius: 14px;
+}

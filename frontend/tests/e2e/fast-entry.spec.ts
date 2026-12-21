@@ -104,3 +104,95 @@ test('Favorite belongs to the account and opens an editable copy', async ({ page
   await page.keyboard.press('Escape');
   await expect(dialog).toHaveCount(0);
 });
+
+for (const theme of ['dark', 'light'] as const)
+  for (const mobile of [true, false]) {
+    test('Breakfast ' + theme + ' ' + (mobile ? 'TMA' : 'Web'), async ({ page }, info) => {
+      await page.setViewportSize(
+        mobile ? { width: 390, height: 844 } : { width: 1440, height: 900 },
+      );
+      await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' });
+      await page.addInitScript((t) => localStorage.setItem('app-theme', t), theme);
+      if (mobile)
+        await installTelegramHarness(page, {
+          colorScheme: theme,
+          viewportHeight: 844,
+          viewportStableHeight: 844,
+        });
+
+      await installPlatformApi(page, {
+        browserSession: !mobile,
+        workoutStatus: 'none',
+        nutritionRepeatCandidate: true,
+      });
+      const keys: string[] = [];
+      await page.route('**/nutrition/diary/copy/meal/preview', (r) =>
+        r.fulfill({
+          json: {
+            entries: [{ food_name: 'Каша с ягодами' }, { food_name: 'йогурт' }],
+            preview_token: 'synthetic',
+          },
+        }),
+      );
+      await page.route('**/nutrition/diary/copy/meal', async (r) => {
+        const req = r.request();
+        keys.push(req.headers()['idempotency-key'] ?? '');
+        expect(req.headers()['x-require-empty-meal']).toBe('true');
+        expect(req.postDataJSON()).toMatchObject({
+          preview_token: 'synthetic~quick',
+          target_meal_type: 'breakfast',
+        });
+        return keys.length === 1
+          ? r.fulfill({ status: 503, json: { detail: 'Ошибка' } })
+          : r.fulfill({ json: { entries: [{ id: 10 }] } });
+      });
+      await page.goto('/app?section=today');
+      const hero = page.locator('.today-workout-spotlight');
+      const repeat = hero.getByRole('button', { name: 'Повторить завтрак' });
+      await expect(repeat).toBeVisible();
+      await expect(hero.getByText('Вчера · Каша с ягодами, йогурт')).toBeVisible();
+      await page.evaluate(() => document.fonts.ready.then(() => true));
+      await page.screenshot({ path: info.outputPath('food.png') });
+      await repeat.click();
+      await expect(hero.getByRole('alert')).toBeVisible();
+      await repeat.click();
+      await expect(hero.getByText('Завтрак добавлен')).toBeVisible();
+      await page.screenshot({ path: info.outputPath('saved.png') });
+      expect(keys).toHaveLength(2);
+      expect(keys[0]).toBeTruthy();
+      expect(keys[0]).toBe(keys[1]);
+    });
+  }
+
+for (const theme of ['dark', 'light'] as const)
+  for (const width of [390, 1440]) {
+    test('Pending coach reports ' + theme + ' ' + width, async ({ page }, info) => {
+      await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+      await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' });
+      await page.addInitScript((value) => localStorage.setItem('app-theme', value), theme);
+      await installPlatformApi(page, { browserSession: true, trainerActive: true });
+      await page.route('**/coach/inbox**', (r) =>
+        r.fulfill({
+          json: {
+            total: 3,
+            counts: {
+              attention: 0,
+              pending_reviews: 3,
+              tasks: 0,
+              sessions: 0,
+              packages: 0,
+              payments: 0,
+            },
+            items: [],
+          },
+        }),
+      );
+      await page.goto('/coach');
+      await page.getByRole('button', { name: /Итоги 3/ }).click({ timeout: 5000 });
+      const dialog = page.getByRole('dialog', { name: 'Ждут ответа' });
+      await expect(dialog.getByText('3 отчёта за неделю')).toBeVisible();
+      await page.screenshot({ path: info.outputPath('coach.png') });
+      await dialog.getByRole('link', { name: 'Посмотреть отчёты' }).click();
+      await expect(page).toHaveURL(/tool=reviews/);
+    });
+  }

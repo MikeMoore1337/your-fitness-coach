@@ -1,3 +1,4 @@
+import { repeatMealBody, previewMeal, confirmMeal } from './repeatMeal';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -10,8 +11,6 @@ import { Icon } from '../../shared/ui/Icon';
 import { useSemanticMotion } from '../../shared/ui/useSemanticMotion';
 import type {
   FoodDiaryDay,
-  FoodDiaryCopyPreviewResponse,
-  FoodDiaryCopyResponse,
   FoodDiaryEntry,
   FoodDiaryMeal,
   FoodDiaryNutrition,
@@ -1011,24 +1010,12 @@ export function NutritionDiary({
   };
   const repeat = useMutation({
     mutationFn: async (request: RepeatRequest) => {
-      const body = {
-        source_date: request.candidate.source_date,
-        source_meal_type: request.candidate.source_meal_type,
-        target_date: request.date,
-        target_meal_type: request.candidate.source_meal_type,
-      };
+      const body = repeatMealBody(request.candidate, request.date);
       if (!repeatTokens.current[request.key]) {
-        const preview = await api<FoodDiaryCopyPreviewResponse>(
-          '/api/v1/nutrition/diary/copy/meal/preview',
-          { method: 'POST', body },
-        );
+        const preview = await previewMeal(body);
         repeatTokens.current[request.key] = preview.preview_token;
       }
-      return api<FoodDiaryCopyResponse>('/api/v1/nutrition/diary/copy/meal', {
-        method: 'POST',
-        headers: { 'Idempotency-Key': request.key, 'X-Require-Empty-Meal': 'true' },
-        body: { ...body, preview_token: `${repeatTokens.current[request.key]}~quick` },
-      });
+      return confirmMeal(body, request.key, repeatTokens.current[request.key]!);
     },
     onSuccess: async (result, request) => {
       const meal = request.candidate.source_meal_type;
