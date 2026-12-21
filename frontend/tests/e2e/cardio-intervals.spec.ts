@@ -1,0 +1,78 @@
+import { test, expect } from '@playwright/test';
+import { installPlatformApi } from './fixtures/platform-api';
+import { installTelegramHarness } from './fixtures/mobile-tma';
+
+for (const theme of ['dark', 'light'] as const) {
+  for (const telegram of [true, false]) {
+    test(
+      'Интервальное кардио ' + theme + (telegram ? ' Telegram' : ' Web'),
+      async ({ page }, info) => {
+        await page.setViewportSize(
+          telegram ? { width: 390, height: 844 } : { width: 1440, height: 900 },
+        );
+        await page.clock.setFixedTime(new Date('2026-09-06T12:00:00+03:00'));
+        await page.addInitScript((t) => localStorage.setItem('app-theme', t), theme);
+        await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' });
+        if (telegram)
+          await installTelegramHarness(page, {
+            colorScheme: theme,
+            viewportHeight: 844,
+            viewportStableHeight: 844,
+          });
+        const api = await installPlatformApi(page, {
+          browserSession: !telegram,
+          fixedDate: '2026-09-06',
+          cardioState: 'empty',
+        });
+        await page.goto('/app?section=today&cardio=1');
+        const button = (name: string) => page.getByRole('button', { name, exact: true });
+        const timer = page.getByRole('region', { name: 'Интервальное кардио' });
+        await button('Интервальное кардио').click();
+        await expect(timer).toBeVisible();
+        const capture = async (name: string) => {
+          await expect
+            .poll(() => timer.evaluate((el) => el.scrollWidth <= el.clientWidth))
+            .toBe(true);
+          await timer.screenshot({ path: info.outputPath(name + '.png'), animations: 'disabled' });
+        };
+        await capture('setup');
+        await timer.getByLabel('Работа, с').fill('0');
+        await expect(timer.getByRole('button', { name: 'Начать' })).toBeDisabled();
+        await timer.getByLabel('Работа, с').fill('30');
+        await timer.getByRole('button', { name: 'Начать' }).click();
+        await capture('work');
+        await expect(timer.getByRole('button', { name: 'Завершить' })).toBeEnabled();
+        await timer.getByRole('button', { name: 'Пауза' }).click();
+        await capture('paused');
+        await page.reload();
+        await expect(timer.getByRole('button', { name: 'Продолжить' })).toBeVisible();
+        await timer.getByRole('button', { name: 'Продолжить' }).click();
+        api.failNextCardioSave();
+        const submitted = () =>
+          page.waitForRequest((r) => r.method() === 'POST' && r.url().endsWith('/workouts/cardio'));
+        const first = submitted();
+        await timer.getByRole('button', { name: 'Завершить' }).click();
+        const payload = (await first).postDataJSON();
+        expect(payload.interval_seconds[0]).toBeGreaterThan(0);
+        expect(payload.interval_seconds[0]).toBeLessThan(30);
+        await expect(timer.getByRole('alert')).toBeVisible();
+        await capture('retry');
+        const second = submitted();
+        await timer.getByRole('button', { name: 'Сохранить' }).click();
+        expect((await second).postDataJSON()).toEqual(payload);
+        await expect(page.getByText(/Работа и отдых по порядку/).first()).toBeVisible();
+        await page
+          .locator('.cardio-session-row')
+          .first()
+          .screenshot({ path: info.outputPath('logged.png') });
+        await button('Интервальное кардио').click();
+        await timer.getByLabel('Работа, с').fill('1');
+        await timer.getByRole('button', { name: 'Начать' }).click();
+        await expect(timer.getByText('Отдых · 1 из 3')).toBeVisible();
+        await capture('rest');
+        await timer.getByRole('button', { name: 'Отмена' }).click();
+        expect(api.cardioSaveCalls()).toBe(2);
+      },
+    );
+  }
+}

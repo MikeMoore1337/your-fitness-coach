@@ -53,6 +53,8 @@ def test_activity_and_cycle_migrations_converge_without_rewriting_facts(starting
             "CREATE TABLE foods (id INTEGER PRIMARY KEY, catalog_identity VARCHAR(512), food_type TEXT, source_name TEXT, status TEXT NOT NULL, energy_kcal_per_100g NUMERIC, protein_g_per_100g NUMERIC, fat_g_per_100g NUMERIC, carbs_g_per_100g NUMERIC, canonical_complete BOOLEAN, canonical_facts JSON, nutrition_basis_kind TEXT, standard_serving_amount NUMERIC, standard_serving_unit TEXT, CONSTRAINT ck_foods_active_nutrients CHECK (status <> 'active' OR (energy_kcal_per_100g IS NOT NULL AND protein_g_per_100g IS NOT NULL AND fat_g_per_100g IS NOT NULL AND carbs_g_per_100g IS NOT NULL)))",
             "CREATE TABLE user_workouts (id INTEGER PRIMARY KEY, user_program_id INTEGER NOT NULL, week_number INTEGER NOT NULL, day_number INTEGER NOT NULL, status TEXT, completed_at TEXT)",
             "CREATE TABLE user_workout_exercises (id INTEGER PRIMARY KEY, prescribed_sets INTEGER NOT NULL, prescribed_reps VARCHAR(32) NOT NULL, rest_seconds INTEGER NOT NULL)",
+            "CREATE TABLE cardio_sessions (id INTEGER PRIMARY KEY, status TEXT NOT NULL, duration_minutes INTEGER NOT NULL, CONSTRAINT ck_cardio_sessions_duration_minutes CHECK (duration_minutes BETWEEN 1 AND 600))",
+            "INSERT INTO cardio_sessions VALUES (1, 'completed', 35)",
             "CREATE TABLE users (id INTEGER PRIMARY KEY)",
             "CREATE TABLE coach_clients (id INTEGER PRIMARY KEY)",
             "CREATE TABLE user_workout_sets (id INTEGER PRIMARY KEY, actual_weight NUMERIC, actual_reps INTEGER, is_completed BOOLEAN)",
@@ -86,8 +88,11 @@ def test_activity_and_cycle_migrations_converge_without_rewriting_facts(starting
         command.upgrade(config, "head")
         connection.commit()
         assert connection.exec_driver_sql("SELECT version_num FROM alembic_version").all() == [
-            ("0160_client_feedback",)
+            ("0162_cardio_duration",)
         ]
+        assert connection.exec_driver_sql(
+            "SELECT duration_minutes, interval_seconds FROM cardio_sessions"
+        ).one() == (35, None)
         assert connection.exec_driver_sql(
             "SELECT status, self_assigned_program_id, self_assignment_request_hash FROM program_imports"
         ).one() == ("confirmed", None, None)

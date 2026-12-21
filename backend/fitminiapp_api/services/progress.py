@@ -383,6 +383,14 @@ def build_trainer_client_summaries(
     }
 
 
+def _elapsed_seconds(row: CardioSession) -> int:
+    return sum(row.interval_seconds) if row.interval_seconds else row.duration_minutes * 60
+
+
+def _cardio_minutes(seconds: int) -> int | float:
+    return seconds // 60 if seconds % 60 == 0 else round(seconds / 60, 2)
+
+
 def build_progress_summary(db: Session, user: User, period_days: int) -> dict:
     bounds = resolve_progress_bounds(user, period_days)
     return build_progress_summaries(
@@ -1075,7 +1083,8 @@ def build_progress_summaries(
             None,
         )
         training_sufficiency = build_training_data_sufficiency(training_counts_by_user[user.id])
-        cardio_duration = sum(row.duration_minutes for row in completed_cardio)
+
+        cardio_duration = sum(_elapsed_seconds(row) for row in completed_cardio)
         cardio_distance = sum(
             (row.distance_km for row in completed_cardio if row.distance_km is not None),
             Decimal("0"),
@@ -1083,7 +1092,7 @@ def build_progress_summaries(
         zone_duration: dict[int, int] = defaultdict(int)
         for row in completed_cardio:
             if row.heart_rate_zone is not None:
-                zone_duration[row.heart_rate_zone] += row.duration_minutes
+                zone_duration[row.heart_rate_zone] += _elapsed_seconds(row)
         summary = {
             "user_id": user.id,
             "period_days": period_days,
@@ -1106,10 +1115,10 @@ def build_progress_summaries(
                 "completed_sessions": len(completed_cardio),
                 "planned_sessions": len(planned_cardio),
                 "frequency_per_week": round(len(completed_cardio) * 7 / period_days, 2),
-                "duration_minutes": cardio_duration,
+                "duration_minutes": _cardio_minutes(cardio_duration),
                 "distance_km": round(float(cardio_distance), 2) if cardio_distance else None,
                 "zone_duration": [
-                    {"zone": zone, "duration_minutes": duration}
+                    {"zone": zone, "duration_minutes": _cardio_minutes(duration)}
                     for zone, duration in sorted(zone_duration.items())
                 ],
             },
