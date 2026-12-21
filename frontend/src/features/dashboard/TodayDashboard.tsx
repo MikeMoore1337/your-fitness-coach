@@ -1723,7 +1723,7 @@ export function TodayDashboard({
             ) : (
               <BreakfastAction
                 userId={user?.id}
-                key={String(user?.id) + '-' + today + '-' + (visibleWorkout?.id ?? '')}
+                key={[user?.id, today, visibleWorkout?.id, nextActionPlan.primary.kind].join('-')}
                 today={today}
                 timeZone={timeZone}
                 candidate={

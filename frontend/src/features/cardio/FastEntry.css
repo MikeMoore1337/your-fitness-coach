@@ -62,9 +62,16 @@
 }
 
 .previous-set-result {
+  /* Keep the same line box as the former strong element with a full touch target. */
+  margin-block: calc((1lh - 44px) / 2);
+  padding: 0;
   background: transparent;
   border: 0;
-  color: inherit;
+  color: var(--text);
+  font: inherit;
+  font-weight: bold;
+  overflow-wrap: anywhere;
+  text-align: right;
   text-decoration: underline;
   text-underline-offset: 3px;
   cursor: pointer;

@@ -69,6 +69,7 @@ for (const theme of ['dark', 'light'] as const)
         weight_kg: 74.2,
       });
       await expect(input).toHaveCount(0);
+      await expect(page.getByText('Вес сохранён', { exact: true })).toBeHidden({ timeout: 10000 });
       await button('Любимое кардио').click();
       await expect(button('Записать 25 минут')).toBeVisible();
       await page.screenshot({ path: info.outputPath('cardio.png') });
