@@ -1,3 +1,5 @@
+import { BreakfastAction } from './BreakfastAction';
+import { FastEntry } from '../cardio/FastEntry';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -1719,22 +1721,38 @@ export function TodayDashboard({
                 </button>
               </div>
             ) : (
-              <WorkoutOverview
+              <BreakfastAction
+                userId={user?.id}
+                key={[user?.id, today, visibleWorkout?.id, nextActionPlan.primary.kind].join('-')}
                 today={today}
-                workout={visibleWorkout}
-                todayScheduleItem={todayScheduleItem}
-                trainerComment={trainerComment}
-                progress={progress}
-                detailsOpen={detailsOpen}
-                startPending={start.isPending}
-                onOpenDetails={() => setDetailsOpen(true)}
-                onAddActivity={() => setCardioOpenRequest((request) => request + 1)}
-                onStart={(workoutId) => start.mutate(workoutId)}
-                canMutateProgress={capabilities.canMutateProgress}
-                hasActiveProgram={hasActiveProgram}
-                plan={nextActionPlan}
-                onOpenRecovery={() => setRecoveryDialogOpen(true)}
-              />
+                timeZone={timeZone}
+                candidate={
+                  user &&
+                  capabilities.canMutateNutritionEntries &&
+                  !visibleWorkout &&
+                  nextActionPlan.primary.kind === 'nutrition' &&
+                  nutrition.diary.data?.status !== 'fasted'
+                    ? nutrition.diary.data?.repeat_candidate
+                    : null
+                }
+              >
+                <WorkoutOverview
+                  today={today}
+                  workout={visibleWorkout}
+                  todayScheduleItem={todayScheduleItem}
+                  trainerComment={trainerComment}
+                  progress={progress}
+                  detailsOpen={detailsOpen}
+                  startPending={start.isPending}
+                  onOpenDetails={() => setDetailsOpen(true)}
+                  onAddActivity={() => setCardioOpenRequest((request) => request + 1)}
+                  onStart={(workoutId) => start.mutate(workoutId)}
+                  canMutateProgress={capabilities.canMutateProgress}
+                  hasActiveProgram={hasActiveProgram}
+                  plan={nextActionPlan}
+                  onOpenRecovery={() => setRecoveryDialogOpen(true)}
+                />
+              </BreakfastAction>
             )}
           </section>
 
@@ -1781,6 +1799,14 @@ export function TodayDashboard({
               selectedDate !== today || !planUsesTodayDestination(nextActionPlan, 'progress')
             }
           />
+          {user && capabilities.canMutateProgress && selectedDate === today && (
+            <FastEntry
+              key={user.id + '-' + today}
+              userId={user.id}
+              today={today}
+              timeZone={timeZone}
+            />
+          )}
           {user && wellbeingRequested && (
             <>
               {!capabilities.canMutateProgress && (
