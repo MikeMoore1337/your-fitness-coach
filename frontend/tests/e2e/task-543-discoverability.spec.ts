@@ -25,7 +25,7 @@ test('Task 543 keeps one Today action for the current rest-day state', async ({ 
   });
   await page.goto('/app?section=today');
 
-  await expect(page.getByRole('heading', { name: 'Сегодня без тренировки' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'День восстановления' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Добавить питание', exact: true })).toHaveCount(1);
   await expect(page.getByRole('link', { name: 'Открыть дневник питания' })).toHaveCount(0);
   await expectNoHorizontalOverflow(page);

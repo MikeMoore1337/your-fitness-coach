@@ -23344,6 +23344,8 @@ export interface components {
         };
         /** WorkoutTodayResponse */
         WorkoutTodayResponse: {
+            /** Assigned By Coach */
+            assigned_by_coach?: boolean | null;
             /** Id */
             id: number;
             /**

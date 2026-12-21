@@ -1766,6 +1766,8 @@ test('workout adaptation keeps preview, cancel, apply and conflict recovery in M
   await expect(tmaPage.getByRole('dialog', { name: 'Подстроить тренировку' })).toHaveCount(0);
   expect(mobileApi.adaptationApplyCalls()).toBe(0);
   expect(tmaApi.adaptationApplyCalls()).toBe(0);
+  await mobilePage.getByRole('button', { name: 'Подробнее', exact: true }).click();
+  await tmaPage.getByRole('button', { name: 'Подробнее', exact: true }).click();
   await expect(mobilePage.getByRole('button', { name: 'Адаптировать тренировку' })).toBeVisible();
   await expect(tmaPage.getByRole('button', { name: 'Адаптировать тренировку' })).toBeVisible();
 

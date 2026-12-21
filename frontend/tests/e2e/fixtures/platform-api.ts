@@ -10,6 +10,8 @@ export interface PlatformApiOptions {
   appFocus?: string;
   fixedDate?: string;
   workoutStatus?: WorkoutStatus;
+  assignedByCoach?: boolean;
+  plannedTitle?: string;
   activeProgram?: boolean;
   weeklyReviewAvailable?: boolean;
   weeklyCalibration?: 'insufficient' | 'pending';
@@ -607,7 +609,8 @@ export async function installPlatformApi(
     id: 42,
     scheduled_date: today,
     scheduled_time: '18:30:00',
-    title: 'Силовая база',
+    title: options.plannedTitle ?? 'Силовая база',
+    assigned_by_coach: options.assignedByCoach,
     status: workoutStatus,
     day_number: 1,
     week_number: 1,

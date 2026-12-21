@@ -898,9 +898,7 @@ describe('TodayDashboard', () => {
     });
     renderDashboard();
 
-    expect(
-      await screen.findByRole('heading', { name: 'Сегодня без тренировки' }),
-    ).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'День восстановления' })).toBeInTheDocument();
     expect(document.querySelector('.ui-semantic-artwork--current-action')).not.toBeInTheDocument();
     expect(screen.getByText(/Ближайшая .*Верх тела/)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Добавить питание' })).toHaveAttribute(

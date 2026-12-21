@@ -1332,6 +1332,7 @@ def test_create_program_and_today_workout(client):
     assert create_res.status_code == 200
     today = client.get("/api/v1/workouts/today", headers=headers)
     assert today.status_code == 200
+    assert today.json()["assigned_by_coach"] is False
     assert today.json()["title"] == "День 1"
 
 
