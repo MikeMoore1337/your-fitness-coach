@@ -39,7 +39,7 @@ export function CoachZeroState({
             <small>
               {pendingCount
                 ? 'Приглашение ожидает подтверждения'
-                : 'Ссылка работает в Web и Telegram'}
+                : 'Ссылка работает в браузере и Telegram'}
             </small>
           </div>
         </li>

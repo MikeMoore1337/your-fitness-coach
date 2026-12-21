@@ -7,7 +7,7 @@ import {
   type WeekStripDayMeta,
   type WeekStripStatus,
 } from '../../shared/ui/WeekStrip';
-const weekStatusPriority = ['in_progress', 'completed', 'planned', 'skipped'] as const;
+const weekStatusPriority = { in_progress: 0, completed: 1, planned: 2, skipped: 3 } as const;
 
 export function weekWorkoutForDate(
   workouts: WorkoutScheduleItem[] | undefined,
@@ -15,8 +15,9 @@ export function weekWorkoutForDate(
 ): WorkoutScheduleItem | undefined {
   const matches = workouts?.filter((item) => item.scheduled_date === value) ?? [];
   const priority = (status: string) => {
-    const index = weekStatusPriority.indexOf(status as (typeof weekStatusPriority)[number]);
-    return index === -1 ? weekStatusPriority.length : index;
+    return Object.hasOwn(weekStatusPriority, status)
+      ? weekStatusPriority[status as keyof typeof weekStatusPriority]
+      : 4;
   };
   return matches.sort((left, right) => priority(left.status) - priority(right.status))[0];
 }
