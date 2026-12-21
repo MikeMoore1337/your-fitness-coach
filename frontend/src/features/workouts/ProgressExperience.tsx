@@ -703,7 +703,7 @@ function SummaryOverview({
               }
             />
             <ProgressMetricCard
-              detail={`${formatNumber(summary.cardio.duration_minutes, 0)} мин · ${progressPercent(summary.adherence.cardio)}`}
+              detail={`${formatNumber(summary.cardio.duration_minutes, 2)} мин · ${progressPercent(summary.adherence.cardio)}`}
               label="Кардио"
               state={cardioState}
               to={progressViewPath(search, 'cardio')}

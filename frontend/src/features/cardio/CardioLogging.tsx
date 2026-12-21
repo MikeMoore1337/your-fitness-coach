@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { IntervalTimer } from './IntervalTimer';
 import { useAuth } from '../../app/AuthProvider';
 import { api } from '../../shared/api/client';
 import type {
@@ -547,11 +548,18 @@ function SessionList({
               )}
             </div>
 
+            {session.interval_seconds && (
+              <p>Работа и отдых по порядку, с · {session.interval_seconds.join(' / ')}</p>
+            )}
             {compact ? (
               <dl className="cardio-session-row__facts cardio-session-row__facts--compact">
                 <div>
                   <dt>Длительность</dt>
-                  <dd>{session.duration_minutes} мин</dd>
+                  <dd>
+                    {session.interval_seconds
+                      ? session.interval_seconds.reduce((a, b) => a + b, 0) + ' с'
+                      : session.duration_minutes + ' мин'}
+                  </dd>
                 </div>
                 {session.average_heart_rate_bpm != null && (
                   <div>
@@ -564,7 +572,11 @@ function SessionList({
               <dl className="cardio-session-row__facts">
                 <div>
                   <dt>Длительность</dt>
-                  <dd>{session.duration_minutes} мин</dd>
+                  <dd>
+                    {session.interval_seconds
+                      ? session.interval_seconds.reduce((a, b) => a + b, 0) + ' с'
+                      : session.duration_minutes + ' мин'}
+                  </dd>
                 </div>
                 {session.distance_km != null && (
                   <div>
@@ -630,9 +642,11 @@ function SessionList({
                   <DisclosureIcon />
                 </summary>
                 <div className="cardio-session-row__menu-actions">
-                  <Button onClick={() => setEditing(session)} type="button" variant="secondary">
-                    Изменить
-                  </Button>
+                  {!session.interval_seconds && (
+                    <Button onClick={() => setEditing(session)} type="button" variant="secondary">
+                      Изменить
+                    </Button>
+                  )}
                   <Button
                     disabled={remove.isPending}
                     onClick={async () => {
@@ -743,6 +757,9 @@ export function CardioQuickLog({
           <Badge>{`${daySessions.length} ${isToday ? 'сегодня' : 'за день'}`}</Badge>
         )}
       </header>
+      {isToday && user?.id && (
+        <IntervalTimer key={user.id} userId={user.id} timeZone={timeZone} requestId={requestId} />
+      )}
       {completedSessions.length > 0 && (
         <div className="cardio-log__today">
           <h3>Результат кардио</h3>

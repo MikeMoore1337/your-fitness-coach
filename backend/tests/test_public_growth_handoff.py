@@ -191,3 +191,63 @@ def test_capability_paths_are_redacted_for_older_clients() -> None:
     )
     assert data.first_landing_path == "/share"
     assert data.first_referrer == f"{_APP}/join"
+
+
+def test_public_program_copy_requires_activation_and_is_private(client) -> None:
+    public_url = f"{_PUBLIC}/api/v1/public/programs/full-body-3-days"
+    preview = client.get(public_url)
+    assert preview.status_code == 200
+    assert len(preview.json()["days"]) == 3
+    owner = _login(client, 9_825_051)
+    other = _login(client, 9_825_052)
+    templates = f"{_APP}/api/v1/programs/templates"
+
+    def source(headers):
+        rows = client.get(f"{templates}/mine", headers=headers).json()
+        return next(row for row in rows if row["slug"] == PUBLIC_PROGRAM_TEMPLATE_SLUG)
+
+    original = source(owner)
+    other_before = source(other)
+    fields = ("exercise_id", "prescribed_sets", "prescribed_reps", "rest_seconds")
+    days = [
+        {
+            "title": day["title"],
+            "exercises": [
+                {field: exercise[field] for field in fields} for exercise in day["exercises"]
+            ],
+        }
+        for day in original["days"]
+    ]
+    assert [day["title"] for day in days] == [day["title"] for day in preview.json()["days"]]
+    days[0]["title"] = "Мой первый день"
+    result = client.post(
+        templates,
+        headers=owner,
+        json={
+            "title": "Моя копия",
+            "mode": "self",
+            "level": original["level"],
+            "goal": original["goal"],
+            "days": days,
+            "assign_after_create": False,
+        },
+    )
+    assert result.status_code == 200, result.text
+    copy = result.json()
+    assert copy["assigned_program_id"] is None and copy["workouts_created"] == 0
+    assert copy["template"]["days"][0]["title"] == "Мой первый день"
+    copy_id = copy["template"]["id"]
+    assert copy_id != original["id"]
+    assert client.get(f"{templates}/{copy_id}", headers=other).status_code in (403, 404)
+    assert client.get(f"{_APP}/api/v1/workouts/today", headers=owner).status_code == 404
+    assigned = client.post(f"{templates}/{copy_id}/assign-to-me", headers=owner, json={})
+    assert assigned.status_code == 200, assigned.text
+    assert assigned.json()["workouts_created"] == 3
+    workout = client.get(f"{_APP}/api/v1/workouts/today", headers=owner)
+    assert workout.status_code == 200
+    start = f"{_APP}/api/v1/workouts/{workout.json()['id']}/start"
+    assert client.post(start, headers=other).status_code in (403, 404)
+    assert client.post(start, headers=owner).status_code == 200
+    assert source(owner) == original
+    assert source(other) == other_before
+    assert client.get(public_url).json() == preview.json()
