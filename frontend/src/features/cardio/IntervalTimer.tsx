@@ -1,6 +1,6 @@
 import { INTERVAL_STORAGE_PREFIX, LEGACY_INTERVAL_PREFIX } from '../../shared/userScopedStorage';
 import { getApiRuntime } from '../../shared/runtime/runtime';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError } from '../../shared/api/client';
 import type { CardioSession, CardioSessionCreate } from '../../shared/api/types';
@@ -85,6 +85,8 @@ export function IntervalTimer({
     }
   }
   const [run, setRun] = useState(restore);
+  // The in-memory timer can advance even when storage rejects a write.
+  const storedRun = useRef(run);
   const [open, setOpen] = useState(Boolean(run));
   const [work, setWork] = useState('30');
   const [rest, setRest] = useState('15');
@@ -93,16 +95,18 @@ export function IntervalTimer({
   const [now, setNow] = useState(clock);
   const { toast } = useFeedback();
   const client = useQueryClient();
-  async function persist(next: Run | null, expected = run) {
+  async function persist(next: Run | null, expected = storedRun.current) {
     function write() {
       const current = readCurrent();
-      if ((!warning || current) && JSON.stringify(current) !== JSON.stringify(expected)) {
+      if (JSON.stringify(current) !== JSON.stringify(expected)) {
+        storedRun.current = current;
         setRun(current);
         setConflict(true);
         return false;
       }
       if (next) storage().setItem(key, JSON.stringify(next));
       else storage().removeItem(key);
+      storedRun.current = next;
       if (runtime.kind !== 'demo') sessionStorage.removeItem(legacy);
       setConflict(false);
       setWarning(false);
@@ -131,8 +135,7 @@ export function IntervalTimer({
     mutationFn: (body: CardioSessionCreate) =>
       api<CardioSession>('/api/v1/workouts/cardio', { method: 'POST', body }),
     onSuccess: async () => {
-      if (!(await persist(null))) return;
-      setOpen(false);
+      if (await persist(null)) setOpen(false);
       trackProductEvent({ name: 'cardio_logged', surface: productEventSurface() });
       toast('Интервалы записаны');
       await Promise.all([
