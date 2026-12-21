@@ -9497,6 +9497,16 @@ body.public-shell-mode:has(.public-shell.public-shell--design-v2) {
   justify-content: flex-end;
 }
 
+.cardio-interval-time {
+  font: 700 clamp(2rem, 8vw, 4rem) var(--font-display);
+  font-variant-numeric: tabular-nums;
+}
+
+.cardio-form progress {
+  width: 100%;
+  accent-color: var(--color-accent);
+}
+
 .cardio-form__actions .ui-button {
   min-height: 48px;
 }

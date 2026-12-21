@@ -596,20 +596,31 @@ function ActivitySummary({
   today: string;
 }) {
   if (loading || error) return null;
+  const elapsedSeconds = (session: CardioSession) =>
+    session.interval_seconds?.reduce((sum, stage) => sum + stage, 0) ??
+    (finiteAmount(session.duration_minutes) ?? 0) * 60;
   const completedSessions = weekCardioForDate(cardio, date, timeZone).filter(
-    (session) =>
-      session.status === 'completed' && (finiteAmount(session.duration_minutes) ?? 0) > 0,
+    (session) => session.status === 'completed' && elapsedSeconds(session) > 0,
   );
   if (completedSessions.length === 0) return null;
 
   const totalDuration = completedSessions.reduce(
-    (total, session) => total + (finiteAmount(session.duration_minutes) ?? 0),
+    (total, session) => total + elapsedSeconds(session),
     0,
   );
+  const durationLabel =
+    totalDuration % 60
+      ? [
+          totalDuration >= 60 ? Math.floor(totalDuration / 60) + ' мин' : '',
+          (totalDuration % 60) + ' с',
+        ]
+          .filter(Boolean)
+          .join(' ')
+      : formatAmount(totalDuration / 60) + ' мин';
   const summary =
     completedSessions.length === 1
-      ? `Кардио · ${cardioActivityLabels[completedSessions[0]!.activity_type]} · ${formatAmount(totalDuration)} мин`
-      : `${cardioSessionsCountLabel(completedSessions.length)} · ${formatAmount(totalDuration)} мин`;
+      ? `Кардио · ${cardioActivityLabels[completedSessions[0]!.activity_type]} · ${durationLabel}`
+      : `${cardioSessionsCountLabel(completedSessions.length)} · ${durationLabel}`;
   const dateLabel = date === today ? 'сегодня' : formatNutritionDateLabel(date, today);
 
   return (

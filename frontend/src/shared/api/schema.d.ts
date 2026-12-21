@@ -9352,6 +9352,8 @@ export interface components {
              * @enum {string}
              */
             status: "planned" | "completed";
+            /** Interval Seconds */
+            interval_seconds?: number[] | null;
             /**
              * Client Request Id
              * Format: uuid
@@ -9360,6 +9362,8 @@ export interface components {
         };
         /** CardioSessionResponse */
         CardioSessionResponse: {
+            /** Interval Seconds */
+            interval_seconds?: number[] | null;
             /**
              * Activity Type
              * @enum {string}
