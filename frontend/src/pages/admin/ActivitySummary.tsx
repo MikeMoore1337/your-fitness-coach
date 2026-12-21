@@ -14,6 +14,8 @@ export function ActivitySummary({ data }: { data: AdminFunnel }) {
   const [expanded, setExpanded] = useState(false);
   const close = () => setOpen(false);
   const panel = useModalA11y<HTMLDivElement>(open, close, '#activity-title');
+  const previews = data.program_import_metrics;
+  const attempts = data.observed_import_metrics;
   const w = data.weekly_activity;
   const f = data.first_week_workouts;
   if (!w || !f) return null;
@@ -85,7 +87,41 @@ export function ActivitySummary({ data }: { data: AdminFunnel }) {
                     {metric(f.completed_two_or_more)}. Доля среди завершивших первую ·{' '}
                     {metric(f.second_among_first_percent, ' %')}.
                   </p>
-                  <p>Долю регистраций и путь от посещения до регистрации пока нельзя рассчитать.</p>
+                  <p>
+                    Импорт программ ·{' '}
+                    {previews?.mature_previews ? (
+                      <>
+                        Подтверждено {metric(previews.confirmed_previews)} из{' '}
+                        {metric(previews.mature_previews)} (
+                        {metric(previews.confirmation_rate_percent, ' %')}).
+                      </>
+                    ) : (
+                      'Нет данных.'
+                    )}{' '}
+                    Учитываются корректные файлы после окончания срока предпросмотра. Отклонённые
+                    загрузки не входят в расчёт.
+                  </p>
+                  <p>
+                    Импорт за 24 часа ·{' '}
+                    {attempts?.mature_attempts ? (
+                      <>
+                        Завершено {metric(attempts.completed_attempts)} из{' '}
+                        {metric(attempts.mature_attempts)} (
+                        {metric(attempts.observed_completion_percent, ' %')}).
+                      </>
+                    ) : (
+                      'Нет данных.'
+                    )}{' '}
+                    Видны только попытки с идентификатором, для которых прошли полные сутки. Охват
+                    неполный.
+                    {attempts?.sample_status === 'NOT_ENOUGH_DATA' &&
+                      ' Для выводов пока мало наблюдений.'}
+                  </p>
+                  <p>
+                    Зарегистрировались за {metric(data.period_days)} дн. ·{' '}
+                    {metric(data.cohort_size)}. В выборке только клиенты без служебных и тестовых
+                    аккаунтов. Конверсия из посещений в регистрации пока недоступна.
+                  </p>
                   <Button variant="secondary" onClick={close}>
                     Закрыть
                   </Button>

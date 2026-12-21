@@ -135,6 +135,17 @@ async function mockAdminApi(page: Page, { root = true, coach = false } = {}) {
       return route.fulfill({
         json: {
           period_days: 30,
+          program_import_metrics: {
+            mature_previews: 4,
+            confirmed_previews: 3,
+            confirmation_rate_percent: 75,
+          },
+          observed_import_metrics: {
+            mature_attempts: 0,
+            completed_attempts: 0,
+            observed_completion_percent: null,
+            sample_status: 'NOT_ENOUGH_DATA',
+          },
           weekly_activity: {
             meaningful_active_users: 42,
             monthly_active_users: 84,
@@ -611,6 +622,11 @@ for (const theme of ['dark', 'light'] as const)
       await page.screenshot({ path: info.outputPath('activity.png') });
       await dialog.getByText('Посмотреть формулы').click();
       await expect(dialog.getByText(/Тренировки · 0. Прогресс · Нет данных/)).toBeVisible();
+      await expect(dialog.getByText(/Импорт программ · Подтверждено 3 из 4 .*75 %/)).toBeVisible();
+      await expect(dialog.getByText(/Импорт за 24 часа · Нет данных/)).toBeVisible();
+      await expect(dialog.getByText(/Зарегистрировались за 30 дн. · 120/)).toBeVisible();
+      await expect(dialog.getByText(/Для выводов пока мало наблюдений/)).toBeVisible();
+      await expectNoHorizontalOverflow(page);
       await dialog.getByText('Закрыть').click();
       await expect(dialog).toBeHidden();
     });
