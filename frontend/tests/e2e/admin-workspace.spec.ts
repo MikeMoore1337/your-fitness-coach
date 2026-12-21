@@ -135,6 +135,20 @@ async function mockAdminApi(page: Page, { root = true, coach = false } = {}) {
       return route.fulfill({
         json: {
           period_days: 30,
+          weekly_activity: {
+            meaningful_active_users: 42,
+            monthly_active_users: 84,
+            wau_mau_percent: 50,
+            training_action_users: 0,
+            progress_action_users: null,
+            nutrition_logging_users: 42,
+          },
+          first_week_workouts: {
+            eligible_accounts: 12,
+            completed_one_or_more: 6,
+            completed_two_or_more: 3,
+            second_among_first_percent: 50,
+          },
           cohort_since: '2030-01-01T00:00:00Z',
           cohort_until: '2030-01-31T00:00:00Z',
           as_of: '2030-01-31T00:00:00Z',
@@ -581,3 +595,23 @@ test('Telegram Mini App has no admin entry and redirects the direct route', asyn
   ).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'Войти и продолжить' })).toBeVisible();
 });
+
+for (const theme of ['dark', 'light'] as const)
+  for (const width of [390, 1440]) {
+    test('activity ' + theme + ' ' + width, async ({ page }, info) => {
+      await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+      await setTheme(page, theme);
+      await mockAdminApi(page);
+      await page.goto('/admin');
+      await page.getByRole('tab', { name: 'Агрегаты' }).click();
+      await page.getByRole('button', { name: 'Активность клиентов' }).click();
+      const dialog = page.getByRole('dialog', { name: 'Активность клиентов' });
+      await expect(dialog.getByText('Доля активных за неделю · 50 %')).toBeVisible();
+      await page.evaluate(() => document.fonts.ready.then(() => true));
+      await page.screenshot({ path: info.outputPath('activity.png') });
+      await dialog.getByText('Посмотреть формулы').click();
+      await expect(dialog.getByText(/Тренировки · 0. Прогресс · Нет данных/)).toBeVisible();
+      await dialog.getByText('Закрыть').click();
+      await expect(dialog).toBeHidden();
+    });
+  }
