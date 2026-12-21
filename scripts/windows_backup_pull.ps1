@@ -126,8 +126,8 @@ function Get-Sha256 {
 function Assert-ArchiveMetadata {
     param([object]$Value)
     if ((Get-PropertyValue $Value "archive_format") -cne "tar-gzip-pg-custom" -or
-        [string](Get-PropertyValue $Value "archive_name") -cnotmatch '^backup-[0-9]{4}-[0-9]{2}-[0-9]{2}\.tar\.gz$') {
-        Throw-BackupPullError "CORRUPTED" "expected backup-YYYY-MM-DD.tar.gz"
+        [string](Get-PropertyValue $Value "archive_name") -cnotmatch '^backup-[0-9]{4}-[0-9]{2}-[0-9]{2}(?:-pm)?\.tar\.gz$') {
+        Throw-BackupPullError "CORRUPTED" "expected backup-YYYY-MM-DD[-pm].tar.gz"
     }
     $size = Get-PropertyValue $Value "archive_size_bytes"
     if (($size -isnot [int] -and $size -isnot [long]) -or $size -le 0) {
@@ -548,7 +548,7 @@ function Get-LocalSnapshot {
     )
     $valid = New-Object Collections.ArrayList
     $invalid = New-Object Collections.ArrayList
-    $files = @(Get-ChildItem -LiteralPath $Config.LocalRoot -Filter "backup-????-??-??.tar.gz.manifest.json" -File -ErrorAction SilentlyContinue)
+    $files = @(Get-ChildItem -LiteralPath $Config.LocalRoot -Filter "backup-????-??-??*.tar.gz.manifest.json" -File -ErrorAction SilentlyContinue)
     foreach ($file in $files) {
         try {
             $manifest = Read-JsonObject $file.FullName
