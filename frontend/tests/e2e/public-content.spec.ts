@@ -553,6 +553,11 @@ pwaTest(programTestTitle, async ({ page, baseURL }) => {
   for (const state of states) {
     await page.setViewportSize({ width: state.width, height: state.height });
     await page.goto('/programs/full-body-3-days');
+    // Reloading during the initial worker installation aborts sw.js in WebKit.
+    await expect(page.locator('.public-program-day')).toHaveCount(3);
+    await page.evaluate(async () => {
+      await navigator.serviceWorker.ready;
+    });
     await page.evaluate((colorScheme) => {
       window.localStorage.setItem('app-theme', colorScheme);
     }, state.colorScheme);
