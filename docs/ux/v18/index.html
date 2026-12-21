@@ -1,0 +1,62 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>YFC · Макет V18</title>
+<style>
+@font-face{font-family:Oswald;src:url(../../../frontend/public/assets/fonts/oswald-cyrillic.woff2)}
+@font-face{font-family:Inter;src:url(../../../frontend/public/assets/fonts/inter-cyrillic.woff2)}
+*{box-sizing:border-box}body{--paper:#191c1a;--ink:#f4f5f1;--line:#525851;--mark:#b8ef5f;background:#0c0e0d;color:var(--ink);font:16px/1.5 Inter,Arial;margin:auto;padding:16px 16px max(24px,env(safe-area-inset-bottom));max-width:980px}
+body.light{background:#f5f5f2;--paper:white;--ink:#191c1a;--line:#858c80;--mark:#385808}
+nav,footer,section{display:flex;gap:8px;flex-wrap:wrap;align-items:center}nav{padding-bottom:16px;border-bottom:1px solid var(--line)}
+button,select,input{font:inherit;background:var(--paper);color:inherit;border:1px solid var(--line);border-radius:12px;min-height:46px;padding:8px 12px;max-width:100%}input{width:84px}button{cursor:pointer;font-weight:bold}button:first-child{background:#b8ef5f;color:#101310;border-color:transparent} :focus-visible{outline:3px solid var(--mark);outline-offset:3px}
+h1,h2{font:600 clamp(32px,5vw,50px)/1.13 Oswald;text-transform:uppercase;margin:14px 0 24px}h2{font-size:26px}small{color:var(--mark);font-weight:bold;letter-spacing:.07em}
+main{margin-top:32px;display:grid;grid-template-columns:2fr 1fr;gap:24px}article{background:var(--paper);border-radius:22px;padding:22px}aside{padding:16px 0}p{margin:12px 0 20px}strong{display:block;font:700 clamp(46px,8vw,82px)/1.2 Arial;font-variant-numeric:tabular-nums;letter-spacing:-.05em}footer{margin-top:24px}label{display:block;margin:10px 0}progress{width:100%;accent-color:var(--mark)}
+@media(max-width:680px){main{grid-template-columns:1fr;gap:4px;margin-top:18px}article{padding:18px}nav{font-size:14px}}
+</style>
+<nav aria-label="Просмотр макета"><select id="page" aria-label="Сценарий"></select><select id="state" aria-label="Состояние"><option>Данные</option><option>Загрузка</option><option>Пусто</option><option>Ошибка</option><option>Успех</option></select><button onclick="document.body.classList.toggle('light')">Сменить тему</button></nav>
+<main><article id="view"></article><aside><small>YOUR FITNESS COACH</small><h2 id="side"></h2><p id="note"></p>Макет V18 · Учебные данные</aside></main>
+<script>
+const rows=[
+['Импорт','История тренировок','Hevy · 2 строки','<label>Дата <select><option>start_time</option><option>Не выбрано</option></select></label><label>Вес, кг <select><option>weight_kg</option><option>Не выбрано</option></select></label><label>Bench Press <select><option>Жим лёжа</option><option>Не выбрано</option></select></label>','Проверить строки','Выберите файл CSV','Не удалось прочитать заголовки. Проверьте формат файла.','История добавлена','Сопоставление','Проверьте единицы и название упражнения. До подтверждения история не изменится.'],
+['Предпросмотр','Проверка строк','1 новая · 1 повтор','12 мая · Жим лёжа<br>8 повторений × 42,5 кг<hr>Строка 2 уже есть в истории. Пропустим её.','Добавить 1 строку','Новых строк нет','Строка 1 · Уточните единицу веса.','Добавлена 1 строка','Повторы','Ранее записанные подходы останутся без изменений.'],
+['Библиотека','Программы','Начальный уровень','<h2>Всё тело · 3 дня</h2>Силовые тренировки в зале','Посмотреть программу','Программы не найдены','Не удалось загрузить список.','Программа открыта','Выбор программы','Сверьте расписание и доступное оборудование.'],
+['Программа','Всё тело · 3 дня','Для начинающих','<h2>День 1 · Всё тело А</h2>Три тренировки в неделю. Сохраните копию, чтобы изменить программу под себя.','Создать личную копию','Нет тренировок','Не удалось создать копию.','Личная копия готова','Личная программа','Запуск отдельным шагом. Изменения видны только вам.'],
+['Дневник','Мои замеры','12 мая · Вес','<strong>72,4 кг</strong>Для сравнения нужен ещё один замер.','Добавить замер','Пока нет замеров','Проверьте дату и значение.','Замер сохранён','Личные записи','Одна точка не показывает динамику. Сравнение фото можно пропустить.'],
+['Фото · концепция','Сравнение фото','Только для меня','<section><div>12 мая<br>▧ Снимок 1</div><div>26 мая<br>▧ Снимок 2</div></section>','Удалить снимок','Фото не добавлены','Не удалось открыть снимок.','Снимок удалён','По желанию','Гипотеза без загрузки файлов. Хранение и согласие требуют отдельного решения.'],
+['Питание','Проверка этикетки','На 100 г','Белки · 6 г<br>Жиры · 3 г<br>Углеводы · неизвестно<label>Уточните, г <input type=number min=0></label>','Проверить','Выберите этикетку','Не удалось определить порцию. Уточните вес.','Данные проверены','Перед добавлением','Неизвестные значения не считаются нулём. Запись в дневник требует подтверждения.'],
+['План · концепция','План на завтра','13 мая · Завтрак','<h2>Овсяная каша</h2>1 порция · 220 г','Посмотреть состав','Нет запланированных блюд','Рецепт недоступен.','Состав проверен','Шаблон блюда','Запланированные порции не входят в фактическое питание.'],
+['Интервалы','Интервальное кардио','Бег · 3 круга','<label>Работа, с <input type=number min=1 value=30></label><label>Отдых, с <input type=number min=1 value=15></label>','Начать','Добавьте первый этап','Укажите целые секунды больше нуля.','Интервалы завершены','Как считать время','Пауза не входит в тренировку. В журнал попадёт только выполненное время.']]
+rows.forEach(r=>page.add(new Option(r[0])))
+let timer,elapsed,start,limits,paused
+function render(){
+clearInterval(timer)
+const i=page.selectedIndex,r=rows[i],s=state.selectedIndex
+side.textContent=r[8];note.textContent=r[9]
+view.innerHTML='<small>'+r[2]+'</small><h1>'+r[1]+'</h1><div role="status">'+(s?[null,'Загрузка…',r[5],r[6],r[7]][s]:r[3])+'</div><footer></footer>'
+if(s===1)return
+const foot=view.querySelector('footer')
+function add(label,fn){let b=document.createElement('button');b.textContent=label;b.onclick=fn;foot.append(b)}
+add(s===4&&i===3?'Запустить программу':s===4&&i===6?'Подтвердить':s?'Вернуться':r[4],()=>{
+if(s===4&&[3,6].includes(i)){view.querySelector('div').textContent=i===3?'Можно начать первую тренировку':'Добавлено в дневник';foot.replaceChildren();return}
+if(s){state.selectedIndex=0;render();return}
+if(i===8)return run()
+if(i===0&&[...view.querySelectorAll('select')].some(x=>x.selectedIndex)){view.querySelector('small').textContent='Выберите все поля';return}
+if(i===6&&!view.querySelector('input').value){view.querySelector('small').textContent='Уточните углеводы';return}
+if(i===0||i===2)page.selectedIndex++;else if(i===4){view.querySelector('div').innerHTML='<label>Вес, кг <input type=number min=1></label>';foot.firstChild.textContent='Сохранить';foot.firstChild.onclick=()=>{if(+view.querySelector('input').value>0){state.selectedIndex=4;render()}};return}else state.selectedIndex=4
+render()})
+if(!s)add('Отмена',()=>{state.selectedIndex=2;render()})
+}
+function run(){
+limits=[...view.querySelectorAll('input')].map(e=>+e.value)
+if(limits.some(n=>!Number.isInteger(n)||n<1)){state.selectedIndex=3;render();return}
+elapsed=0;start=performance.now();paused=false
+view.innerHTML='<small>БЕГ</small><h1 aria-live="polite" id="phase"></h1><strong id="clock"></strong><progress id="bar"></progress><footer><button id="pause">Пауза</button><button onclick="finish()">Завершить</button><button onclick="render()">Отмена</button></footer>'
+pause.onclick=()=>{if(!paused)elapsed+=performance.now()-start;else start=performance.now();paused=!paused;pause.textContent=paused?'Продолжить':'Пауза';tick()}
+timer=setInterval(tick,200);tick()
+}
+function seconds(){return Math.floor((elapsed+(paused?0:performance.now()-start))/1000)}
+function tick(){let [w,r]=limits,t=seconds(),k=t%(w+r),n=Math.floor(t/(w+r))
+if(n>=3)return finish()
+let title=(paused?'Пауза':k<w?'Работа':'Отдых')+' · '+(n+1)+' из 3'
+if(phase.textContent!==title)phase.textContent=title
+clock.textContent=((k<w?w:w+r)-k)+' с';bar.max=3*(w+r);bar.value=t}
+function finish(){let t=Math.min(seconds(),3*(limits[0]+limits[1]));state.selectedIndex=4;render();view.querySelector('div').textContent='Фактически выполнено · '+t+' с'}
+page.onchange=()=>{state.selectedIndex=0;render()};state.onchange=render;render()
+</script></html>
