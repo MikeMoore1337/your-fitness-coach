@@ -2,6 +2,7 @@ from datetime import UTC, datetime
 from decimal import Decimal
 
 from sqlalchemy import (
+    JSON,
     CheckConstraint,
     DateTime,
     ForeignKey,
@@ -30,7 +31,7 @@ class CardioSession(Base):
             name="ck_cardio_sessions_activity_type",
         ),
         CheckConstraint(
-            "duration_minutes BETWEEN 1 AND 600",
+            "(interval_seconds IS NULL AND duration_minutes BETWEEN 1 AND 600) OR (interval_seconds IS NOT NULL AND duration_minutes BETWEEN 0 AND 600 AND status = 'completed')",
             name="ck_cardio_sessions_duration_minutes",
         ),
         CheckConstraint(
@@ -61,6 +62,7 @@ class CardioSession(Base):
     )
     client_request_id: Mapped[str] = mapped_column(String(36), nullable=False)
     activity_type: Mapped[str] = mapped_column(String(32), nullable=False)
+    interval_seconds: Mapped[list[int] | None] = mapped_column(JSON(none_as_null=True))
     duration_minutes: Mapped[int] = mapped_column(Integer, nullable=False)
     distance_km: Mapped[Decimal | None] = mapped_column(Numeric(7, 2), nullable=True)
     average_heart_rate_bpm: Mapped[int | None] = mapped_column(Integer, nullable=True)
