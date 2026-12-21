@@ -21,6 +21,7 @@ for (const theme of ['dark', 'light'] as const)
         timeZone: 'Europe/Moscow',
       });
       const cardio: Record<string, unknown>[] = [];
+      const committed = new Set<string>();
       await page.route('**/api/v1/workouts/cardio**', async (route) => {
         const r = route.request();
         if (r.method() === 'GET' && r.url().includes('date_from=' + yesterday))
@@ -39,8 +40,11 @@ for (const theme of ['dark', 'light'] as const)
           });
         if (r.method() === 'POST') {
           cardio.push(r.postDataJSON());
-          if (cardio.length === 1)
+          committed.add(r.postDataJSON().client_request_id);
+          if (cardio.length === 1) {
+            if (mobile) return route.abort('failed');
             return route.fulfill({ status: 503, json: { detail: 'Ошибка' } });
+          }
         }
         return route.fallback();
       });
@@ -75,9 +79,13 @@ for (const theme of ['dark', 'light'] as const)
       await page.screenshot({ path: info.outputPath('cardio.png') });
       await button('Записать 25 минут').click();
       await expect(page.getByText(/Не удалось подтвердить запись/)).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(button('Записать 25 минут')).toHaveCount(0);
+      await button('Любимое кардио').click();
       await button('Записать 25 минут').click();
       await expect(button('Записать 25 минут')).toHaveCount(0);
       expect(cardio).toHaveLength(2);
+      expect(committed.size).toBe(1);
       expect(cardio[0]).toEqual(cardio[1]);
       expect(cardio[0]).toMatchObject({
         duration_minutes: 25,

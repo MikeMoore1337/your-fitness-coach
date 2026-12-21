@@ -44,9 +44,21 @@ export function FastEntry({
   const [opened, setOpened] = useState<'weight' | CardioSession | null>(null);
   const [editing, setEditing] = useState(false);
   const [value, setValue] = useState('');
-  const [retry, setRetry] = useState<CardioSessionCreate | null>(null);
+  const retryKey = [
+    'favorite-cardio-attempt',
+    userId,
+    today,
+    opened && opened !== 'weight' ? opened.id : null,
+  ] as const;
   const { toast } = useFeedback();
   const client = useQueryClient();
+  // Keep the original payload across dialog dismissal and navigation in this session.
+  const { data: retry } = useQuery<CardioSessionCreate | null>({
+    queryKey: retryKey,
+    queryFn: () => null,
+    enabled: false,
+    gcTime: Infinity,
+  });
   const save = useMutation({
     mutationFn: async (payload: number | CardioSessionCreate) => {
       if (today !== dateInputValue(new Date(), timeZone))
@@ -61,6 +73,7 @@ export function FastEntry({
     onSuccess: async (_, payload) => {
       if (typeof payload === 'number') await invalidateMeasurementMutation(client);
       else {
+        client.setQueryData(retryKey, null);
         trackProductEvent({ name: 'cardio_logged', surface: productEventSurface() });
         await Promise.all([
           client.invalidateQueries({ queryKey: queryKeys.cardio.all }),
@@ -68,7 +81,6 @@ export function FastEntry({
         ]);
       }
       toast(typeof payload === 'number' ? 'Вес сохранён' : 'Кардио записано');
-      setRetry(null);
       setOpened(null);
       setValue('');
     },
@@ -91,7 +103,6 @@ export function FastEntry({
         <Button
           variant="secondary"
           onClick={() => {
-            setRetry(null);
             setOpened(source);
           }}
         >
@@ -181,7 +192,7 @@ export function FastEntry({
                               activityType: opened.activity_type,
                               duration: String(opened.duration_minutes),
                             });
-                          setRetry(payload);
+                          client.setQueryData(retryKey, payload);
                           save.mutate(payload);
                         }}
                       >
