@@ -7,7 +7,7 @@ from fitminiapp_api.core.config import settings
 from fitminiapp_api.db.session import get_session_context
 from fitminiapp_api.models.check_in import WeeklyCheckIn
 from fitminiapp_api.models.program import UserProgram, UserWorkout
-from fitminiapp_api.models.user import User, UserProfile
+from fitminiapp_api.models.user import CoachClient, User, UserProfile
 from fitminiapp_api.services import lifecycle_reporting
 from fitminiapp_api.services.lifecycle_milestones import record_lifecycle_milestone
 
@@ -730,3 +730,53 @@ def test_first_week_distinct_completions(monkeypatch, age_hours, second_hour, ex
         assert after["second_among_first_percent"] == round(
             100 * after["completed_two_or_more"] / after["completed_one_or_more"], 1
         )
+
+
+def test_active_coached_client_requires_eligible_current_relationship(monkeypatch):
+    now = datetime(2026, 3, 30, 12, tzinfo=UTC)
+    _clock(monkeypatch, now)
+    with get_session_context() as db:
+
+        def activity():
+            db.flush()
+            return lifecycle_reporting.lifecycle_funnel_report(db, period_days=60)[
+                "weekly_activity"
+            ]
+
+        client = _user(db, now - timedelta(days=40))
+        coach = User(
+            telegram_user_id=988123456,
+            is_coach=True,
+            is_admin=False,
+            measurement_eligibility="real_client",
+        )
+        db.add(coach)
+        db.flush()
+        link = CoachClient(
+            coach_user_id=coach.id,
+            client_user_id=client.id,
+            status="active",
+            operational_status="active",
+        )
+        db.add(link)
+        before = activity()
+        assert before["coached_clients"] == 1
+        assert before["active_coached_clients"] == 0
+        for day in (27, 28):
+            assert record_lifecycle_milestone(
+                db, client, "weekly_review_completed", occurred_at=datetime(2026, 3, day, 12)
+            )
+        current = activity()
+        assert current["active_coached_clients"] == 1
+        assert current["progress_action_users"] == 1
+        assert current["training_action_users"] == 0
+        link.operational_status = None
+        assert activity()["active_coached_clients"] == 1
+        link.ended_at = now.replace(tzinfo=None)
+        assert activity()["coached_clients"] == 0
+        link.ended_at = None
+        link.operational_status = "paused"
+        assert activity()["active_coached_clients"] is None
+        link.operational_status = "active"
+        coach.is_admin = True
+        assert activity()["coached_clients"] == 0

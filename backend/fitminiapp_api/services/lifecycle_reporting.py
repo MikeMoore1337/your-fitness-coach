@@ -6,8 +6,8 @@ from statistics import median
 from typing import TypedDict
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import case, func
-from sqlalchemy.orm import Session, joinedload
+from sqlalchemy import case, func, select
+from sqlalchemy.orm import Session, aliased, joinedload
 
 from fitminiapp_api.core.config import settings
 from fitminiapp_api.core.timezone import (
@@ -27,7 +27,7 @@ from fitminiapp_api.models.lifecycle_milestone import (
 )
 from fitminiapp_api.models.program import UserProgram, UserWorkout
 from fitminiapp_api.models.program_import import ProgramImport
-from fitminiapp_api.models.user import User
+from fitminiapp_api.models.user import CoachClient, User
 from fitminiapp_api.services.lifecycle_milestones import (
     MEANINGFUL_MILESTONE_TYPES,
 )
@@ -191,7 +191,11 @@ def _kpi(
 
 
 def _weekly_activity(
-    users: list[User], rows: list[LifecycleMilestone], *, now: datetime
+    users: list[User],
+    rows: list[LifecycleMilestone],
+    *,
+    now: datetime,
+    coached: frozenset[int] = frozenset(),
 ) -> dict[str, object]:
     """Aggregate seven and thirty completed account-local days without exposing identities."""
     user_by_id = {user.id: user for user in users}
@@ -203,6 +207,8 @@ def _weekly_activity(
         bounds[user.id] = (zone, today - timedelta(days=7), today, registration_day)
     active: set[int] = set()
     monthly: set[int] = set()
+    training: set[int] = set()
+    progress: set[int] = set()
     nutrition_days: dict[int, set[date]] = defaultdict(set)
     completions: dict[tuple[int, int], list[datetime]] = defaultdict(list)
     for row in rows:
@@ -221,6 +227,10 @@ def _weekly_activity(
         if not (start <= day < end and day >= registration_day):
             continue
         active.add(row.user_id)
+        if row.milestone_type in {"workout_started", "workout_completed"}:
+            training.add(row.user_id)
+        if row.milestone_type in {"weekly_review_completed", "progress_next_action_completed"}:
+            progress.add(row.user_id)
         if row.milestone_type == "nutrition_entry_confirmed":
             nutrition_days[row.user_id].add(day)
         if (
@@ -244,6 +254,10 @@ def _weekly_activity(
     return {
         "window": "seven_completed_account_local_days",
         "meaningful_active_users": len(active),
+        "training_action_users": len(training) if users else None,
+        "progress_action_users": len(progress) if users else None,
+        "coached_clients": len(coached) if users else None,
+        "active_coached_clients": len(active & coached) if coached else None,
         "monthly_active_users": len(monthly) if users else None,
         "wau_mau_percent": round(100 * len(active) / len(monthly), 1) if monthly else None,
         "workout_starts_evaluable": len(starts),
@@ -940,8 +954,27 @@ def lifecycle_funnel_report(db: Session, *, period_days: int) -> dict[str, objec
         else []
     )
     user_ids = [user.id for user in users]
-    recovery_accounts = (
-        db.query(User)
+    coach = aliased(User)
+    linked = (
+        select(CoachClient.id)
+        .join(coach, coach.id == CoachClient.coach_user_id)
+        .where(
+            CoachClient.client_user_id == User.id,
+            CoachClient.status == "active",
+            func.coalesce(CoachClient.operational_status, "active") == "active",
+            CoachClient.ended_at.is_(None),
+            coach.is_coach.is_(True),
+            coach.is_active.is_(True),
+            coach.is_admin.is_(False),
+            coach.measurement_eligibility == "real_client",
+            coach.telegram_user_id.is_(None)
+            | coach.telegram_user_id.notin_(settings.admin_telegram_id_set),
+        )
+        .correlate(User)
+        .exists()
+    )
+    recovery_rows = (
+        db.query(User, linked)
         .options(joinedload(User.profile))
         .filter(
             User.created_at <= cohort_until_msk,
@@ -957,6 +990,10 @@ def lifecycle_funnel_report(db: Session, *, period_days: int) -> dict[str, objec
         .all()
         if settings.app_env == "prod"
         else []
+    )
+    recovery_accounts = [account for account, _ in recovery_rows]
+    coached = frozenset(
+        account.id for account, linked_now in recovery_rows if linked_now and account.is_active
     )
     all_rows = (
         db.query(LifecycleMilestone)
@@ -1214,6 +1251,7 @@ def lifecycle_funnel_report(db: Session, *, period_days: int) -> dict[str, objec
         recovery_accounts,
         [row for row in all_rows if row.id in authoritative_row_ids],
         now=now_aware,
+        coached=coached,
     )
     quality = _quality_report(
         db,

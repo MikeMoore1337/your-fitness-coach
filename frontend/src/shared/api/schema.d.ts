@@ -7880,6 +7880,14 @@ export interface components {
             window: "seven_completed_account_local_days";
             /** Meaningful Active Users */
             meaningful_active_users: number;
+            /** Training Action Users */
+            training_action_users: number | null;
+            /** Progress Action Users */
+            progress_action_users: number | null;
+            /** Coached Clients */
+            coached_clients: number | null;
+            /** Active Coached Clients */
+            active_coached_clients: number | null;
             /** Monthly Active Users */
             monthly_active_users: number | null;
             /** Wau Mau Percent */

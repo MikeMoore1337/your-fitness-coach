@@ -158,6 +158,10 @@ class AdminFirstWeekWorkouts(BaseModel):
 class AdminWeeklyActivity(BaseModel):
     window: Literal["seven_completed_account_local_days"]
     meaningful_active_users: int = Field(ge=0)
+    training_action_users: int | None = Field(ge=0)
+    progress_action_users: int | None = Field(ge=0)
+    coached_clients: int | None = Field(ge=0)
+    active_coached_clients: int | None = Field(ge=0)
     monthly_active_users: int | None = Field(ge=0)
     wau_mau_percent: float | None = Field(ge=0, le=100)
     workout_starts_evaluable: int = Field(ge=0)
