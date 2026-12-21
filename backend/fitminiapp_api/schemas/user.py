@@ -2,7 +2,7 @@ from datetime import date, datetime, time
 from decimal import Decimal
 from typing import Literal
 
-from pydantic import BaseModel, Field, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from fitminiapp_api.core.timezone import is_valid_timezone
 from fitminiapp_api.schemas.nutrition import NutritionTargetResponse
@@ -279,7 +279,17 @@ class TrainerNutritionAccess(BaseModel):
     nutrition_access: bool
 
 
+AppFocus = Literal["training", "nutrition", "both", "guided", "coaching", "skipped"]
+
+
+class AppFocusUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    app_focus: AppFocus
+
+
 class UserResponse(BaseModel):
+    app_focus: AppFocus | Literal["pending"] | None = None
     id: int
     telegram_user_id: int | None = None
     username: str | None = None

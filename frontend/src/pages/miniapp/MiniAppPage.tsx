@@ -1,3 +1,4 @@
+import { AppFocus } from '../../features/profile/AppFocus';
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { AppShell, type AppSection, type DemoAppShellConfig } from '../../app/AppShell';
 import '../../styles/react.css';
@@ -579,6 +580,12 @@ export default function MiniAppPage({
       data-motion-surface={section === 'progress' ? 'progress' : undefined}
       onAnimationEnd={sectionMotion.onMotionAnimationEnd}
     >
+      {user &&
+        runtime.kind !== 'demo' &&
+        section === 'today' &&
+        !focusCardio &&
+        !focusDailyWellbeing &&
+        user.app_focus === 'pending' && <AppFocus key={user.id} user={user} settings={false} />}
       {section !== 'today' && <ActiveWorkoutSyncNotice />}
       {showSectionHero && (
         <header className="card hero-card">
@@ -781,6 +788,7 @@ export default function MiniAppPage({
           {showProfileSettings && (
             <fieldset className="profile-settings-fieldset" disabled={runtime.kind === 'demo'}>
               <div className="profile-settings">
+                {user && runtime.kind !== 'demo' && <AppFocus key={user.id} user={user} settings />}
                 {runtime.kind === 'demo' && (
                   <p className="muted demo-capability-notice" role="status">
                     Изменение профиля, уведомлений и настроек аккаунта доступно после входа. В демо

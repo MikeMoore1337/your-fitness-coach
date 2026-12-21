@@ -461,6 +461,7 @@ def get_or_create_oauth_user(
 
     if user is None:
         candidate = User(
+            app_focus="pending",
             telegram_user_id=claims["telegram_user_id"],
             username=claims["username"],
             first_name=claims["first_name"],

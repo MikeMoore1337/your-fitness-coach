@@ -895,6 +895,19 @@ function WorkoutOverview({
     </div>
   );
 
+  if (!hasActiveProgram && plan.primary.kind === 'nutrition') {
+    return (
+      <>
+        <div className="today-workout-copy">
+          <Badge>Питание</Badge>
+          <h2 id="today-workout-title">Дневник питания</h2>
+          <p>{plan.primary.context}</p>
+        </div>
+        {renderActions()}
+      </>
+    );
+  }
+
   if (workout?.status === 'completed') {
     return (
       <>
@@ -1385,6 +1398,7 @@ export function TodayDashboard({
   const hasActiveProgram =
     Boolean(user?.has_active_program) && recovery.data?.status !== 'no_active_program';
   const nextActionPlan = selectNextAction({
+    appFocus: user?.app_focus,
     today,
     hasActiveProgram,
     workout: visibleWorkout,

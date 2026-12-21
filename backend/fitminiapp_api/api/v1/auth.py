@@ -1085,6 +1085,7 @@ def email_register(
 
     try:
         user = User(
+            app_focus="pending",
             telegram_user_id=None,
             username=payload.username,
             is_active=True,

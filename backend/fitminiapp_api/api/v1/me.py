@@ -44,6 +44,7 @@ from fitminiapp_api.schemas.user import (
     AccountDeleteRequest,
     AccountExportDownloadLinkResponse,
     AccountExportStatusResponse,
+    AppFocusUpdate,
     AvatarMetadataResponse,
     BodyPriorityOptionsResponse,
     BodyPriorityPreference,
@@ -237,6 +238,7 @@ def _build_user_response(db: Session, user) -> UserResponse:
     )
     return UserResponse(
         id=user.id,
+        app_focus=user.app_focus,
         telegram_user_id=user.telegram_user_id,
         username=user.username,
         first_name=user.first_name,
@@ -537,6 +539,16 @@ def unlink_login_method(
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
     except ProtectedIdentityError as exc:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(exc)) from exc
+    db.commit()
+    db.refresh(user)
+    return _build_user_response(db, user)
+
+
+@router.patch("/app-focus", response_model=UserResponse)
+def patch_app_focus(
+    payload: AppFocusUpdate, db: Session = Depends(get_db), user: User = Depends(get_current_user)
+):
+    user.app_focus = payload.app_focus
     db.commit()
     db.refresh(user)
     return _build_user_response(db, user)

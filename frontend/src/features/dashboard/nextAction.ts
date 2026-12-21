@@ -1,4 +1,5 @@
 import type {
+  User,
   ProgressSummary,
   ProgressWeeklyAction,
   WeeklyCheckInCurrent,
@@ -67,6 +68,7 @@ export interface NextActionPlan {
 type NextWorkout = NonNullable<ProgressSummary['training']['next_workout']>;
 
 export interface NextActionInputs {
+  appFocus?: User['app_focus'];
   today: string;
   hasActiveProgram: boolean;
   workout?: Workout;
@@ -189,6 +191,7 @@ function secondary(actions: Array<NextAction | null>): NextAction[] {
 }
 
 export function selectNextAction({
+  appFocus,
   today,
   hasActiveProgram,
   workout,
@@ -234,6 +237,26 @@ export function selectNextAction({
         { type: 'today_workout', workoutId: workout.id },
       ),
       secondary: secondary([feedback]),
+    };
+  }
+
+  if (appFocus === 'guided' && feedback) {
+    return { primary: feedback, secondary: secondary([plannedAction, review]) };
+  }
+
+  if (
+    appFocus === 'nutrition' &&
+    !plannedAction &&
+    !completedToday &&
+    !workout &&
+    nutritionDataAvailable &&
+    !feedback &&
+    recovery?.status !== 'missed' &&
+    recovery?.status !== 'paused'
+  ) {
+    return {
+      primary: nutritionUnconfirmed ? nutritionAction(nextWorkout) : nutritionDiaryAction(),
+      secondary: secondary([review, weeklyActionBesideNutrition]),
     };
   }
 
@@ -301,6 +324,15 @@ export function selectNextAction({
   const missedWorkout = recovery?.status === 'missed' ? recovery.missed_workouts[0] : undefined;
   if (missedWorkout) {
     return { primary: recoveryAction(missedWorkout), secondary: secondary([feedback]) };
+  }
+
+  if (
+    appFocus === 'training' &&
+    plannedAction &&
+    !completedToday &&
+    workout?.status !== 'completed'
+  ) {
+    return { primary: plannedAction, secondary: secondary([feedback, weeklyAction, review]) };
   }
 
   if (feedback) {
