@@ -7,7 +7,7 @@ from fitminiapp_api.core.config import settings
 from fitminiapp_api.db.session import get_session_context
 from fitminiapp_api.models.check_in import WeeklyCheckIn
 from fitminiapp_api.models.program import UserProgram, UserWorkout
-from fitminiapp_api.models.user import User, UserProfile
+from fitminiapp_api.models.user import CoachClient, User, UserProfile
 from fitminiapp_api.services import lifecycle_reporting
 from fitminiapp_api.services.lifecycle_milestones import record_lifecycle_milestone
 
@@ -657,3 +657,126 @@ def test_weekly_action_excludes_unattributable_evidence(monkeypatch, case):
     for key in ("progress_next_action_completion_rate", "weekly_loop_completion"):
         assert _rows(after)[key]["denominator"] == _rows(before)[key]["denominator"]
         assert _rows(after)[key]["numerator"] == _rows(before)[key]["numerator"]
+
+
+def test_activity_ratio_uses_unique_users_and_completed_local_days():
+    from types import SimpleNamespace
+
+    now = datetime(2026, 3, 30, 12, tzinfo=UTC)
+    activity = lifecycle_reporting._weekly_activity
+    missing = activity([], [], now=now)
+    assert missing["monthly_active_users"] is None
+    assert missing["wau_mau_percent"] is None
+    with get_session_context() as db:
+        user = _user(db, now - timedelta(days=60), "Asia/Tokyo")
+        second = SimpleNamespace(id=user.id + 1, created_at=user.created_at, profile=user.profile)
+        users = [user, second]
+
+        def event(account, when):
+            return SimpleNamespace(
+                user_id=account.id,
+                milestone_type="nutrition_entry_confirmed",
+                occurred_at=datetime.fromisoformat(when),
+            )
+
+        events = [
+            event(user, "2026-03-22T15:00:00"),
+            event(user, "2026-03-29T14:59:59"),
+            event(second, "2026-02-27T15:00:00"),
+            event(second, "2026-03-29T15:00:00"),
+        ]
+        result = activity(users, events, now=now)
+        assert result["meaningful_active_users"] == 1
+        assert result["monthly_active_users"] == 2
+        assert result["wau_mau_percent"] == 50
+        outside = activity(users, [event(user, "2026-02-27T14:59:59")], now=now)
+        assert outside["monthly_active_users"] == 0
+        assert outside["wau_mau_percent"] is None
+
+
+@pytest.mark.parametrize(
+    "age_hours,second_hour,expected", [(167, 120, None), (168, 168, 0), (169, 167, 1)]
+)
+def test_first_week_distinct_completions(monkeypatch, age_hours, second_hour, expected):
+    now = datetime(2026, 3, 30, 12, tzinfo=UTC)
+    _clock(monkeypatch, now)
+    registration = now - timedelta(hours=age_hours)
+    with get_session_context() as db:
+
+        def report():
+            return lifecycle_reporting.lifecycle_funnel_report(db, period_days=60)[
+                "first_week_workouts"
+            ]
+
+        before = report()
+        account = _user(db, registration)
+        program, workouts = _workouts(db, account)
+        for workout, hour in ((workouts[0], 5), (workouts[0], 6), (workouts[1], second_hour)):
+            record_lifecycle_milestone(
+                db,
+                account,
+                "workout_completed",
+                occurred_at=registration.replace(tzinfo=None) + timedelta(hours=hour),
+                workout_id=workout.id,
+                program_id=program.id,
+            )
+        after = report()
+        if expected is None:
+            assert after == before
+            return
+        assert after["eligible_accounts"] == before["eligible_accounts"] + 1
+        assert after["completed_one_or_more"] == (before["completed_one_or_more"] or 0) + 1
+        assert after["completed_two_or_more"] == (before["completed_two_or_more"] or 0) + expected
+        assert after["second_among_first_percent"] == round(
+            100 * after["completed_two_or_more"] / after["completed_one_or_more"], 1
+        )
+
+
+def test_active_coached_client_requires_eligible_current_relationship(monkeypatch):
+    now = datetime(2026, 3, 30, 12, tzinfo=UTC)
+    _clock(monkeypatch, now)
+    with get_session_context() as db:
+
+        def activity():
+            db.flush()
+            return lifecycle_reporting.lifecycle_funnel_report(db, period_days=60)[
+                "weekly_activity"
+            ]
+
+        client = _user(db, now - timedelta(days=40))
+        coach = User(
+            telegram_user_id=988123456,
+            is_coach=True,
+            is_admin=False,
+            measurement_eligibility="real_client",
+        )
+        db.add(coach)
+        db.flush()
+        link = CoachClient(
+            coach_user_id=coach.id,
+            client_user_id=client.id,
+            status="active",
+            operational_status="active",
+        )
+        db.add(link)
+        before = activity()
+        assert before["coached_clients"] == 1
+        assert before["active_coached_clients"] == 0
+        for day in (27, 28):
+            assert record_lifecycle_milestone(
+                db, client, "weekly_review_completed", occurred_at=datetime(2026, 3, day, 12)
+            )
+        current = activity()
+        assert current["active_coached_clients"] == 1
+        assert current["progress_action_users"] == 1
+        assert current["training_action_users"] == 0
+        link.operational_status = None
+        assert activity()["active_coached_clients"] == 1
+        link.ended_at = now.replace(tzinfo=None)
+        assert activity()["coached_clients"] == 0
+        link.ended_at = None
+        link.operational_status = "paused"
+        assert activity()["active_coached_clients"] is None
+        link.operational_status = "active"
+        coach.is_admin = True
+        assert activity()["coached_clients"] == 0

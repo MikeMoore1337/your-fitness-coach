@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
   AUTHENTICATED_USER_ID_STORAGE_KEY,
+  INTERVAL_STORAGE_PREFIX,
   HYDRATION_PENDING_SESSION_PREFIX,
   HYDRATION_PENDING_STORAGE_PREFIX,
   NUTRITION_HISTORY_RECOVERY_SESSION_KEY,
@@ -16,6 +17,18 @@ describe('user-scoped browser storage registry', () => {
   beforeEach(() => {
     localStorage.clear();
     sessionStorage.clear();
+  });
+
+  it('retains only the requested interval timer and clears it on logout', () => {
+    sessionStorage.setItem('yfc:cardio:interval:v1:7', 'legacy');
+    localStorage.setItem(INTERVAL_STORAGE_PREFIX + 7, 'paused');
+    localStorage.setItem(INTERVAL_STORAGE_PREFIX + 70, 'other');
+    clearSensitiveUserScopedStorage({ pendingOnly: true, userId: 7 });
+    expect(localStorage.getItem(INTERVAL_STORAGE_PREFIX + 7)).toBe('paused');
+    expect(localStorage.getItem(INTERVAL_STORAGE_PREFIX + 70)).toBeNull();
+    clearSensitiveUserScopedStorage();
+    expect(localStorage.getItem(INTERVAL_STORAGE_PREFIX + 7)).toBeNull();
+    expect(sessionStorage.getItem('yfc:cardio:interval:v1:7')).toBeNull();
   });
 
   it('cleans every current and legacy sensitive domain while preserving global preferences', () => {
