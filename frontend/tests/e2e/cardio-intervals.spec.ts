@@ -57,6 +57,18 @@ for (const theme of ['dark', 'light'] as const) {
         expect(payload.interval_seconds[0]).toBeLessThan(30);
         await expect(timer.getByRole('alert')).toBeVisible();
         await capture('retry');
+        await page.route(
+          '**/api/v1/workouts/cardio',
+          async (route) => {
+            if (route.request().method() !== 'POST') return route.fallback();
+            await route.fulfill({ status: 409, json: { detail: 'Конфликт' } });
+          },
+          { times: 1 },
+        );
+        await timer.getByRole('button', { name: 'Сохранить' }).click();
+        await expect(timer.getByRole('alert')).toContainText('Уже сохранены другие интервалы');
+        await page.reload();
+        await expect(timer.getByRole('button', { name: 'Сохранить' })).toBeVisible();
         const second = submitted();
         await timer.getByRole('button', { name: 'Сохранить' }).click();
         expect((await second).postDataJSON()).toEqual(payload);
@@ -76,3 +88,92 @@ for (const theme of ['dark', 'light'] as const) {
     );
   }
 }
+
+test('Пауза переживает закрытие вкладки, устаревшая вкладка не отменяет продолжение', async ({
+  context,
+}) => {
+  async function visit() {
+    const page = await context.newPage();
+    await installPlatformApi(page, {
+      browserSession: true,
+      fixedDate: '2026-09-06',
+      cardioState: 'empty',
+    });
+    await page.goto('/app?section=today&cardio=1');
+    return page;
+  }
+  const first = await visit();
+  await first.getByRole('button', { name: 'Интервальное кардио', exact: true }).click();
+  const region = (page: typeof first) => page.getByRole('region', { name: 'Интервальное кардио' });
+  await region(first).getByRole('button', { name: 'Начать', exact: true }).click();
+  await region(first).getByRole('button', { name: 'Пауза' }).click();
+  await expect(region(first).getByRole('button', { name: 'Продолжить' })).toBeVisible();
+  await first.close();
+  const next = await visit();
+  const stale = await visit();
+  await expect(region(stale).getByRole('button', { name: 'Продолжить' })).toBeVisible();
+  await region(next).getByRole('button', { name: 'Продолжить' }).click();
+  await expect(region(next).getByRole('button', { name: 'Пауза' })).toBeVisible();
+  await region(stale).getByRole('button', { name: 'Отмена' }).click();
+  await expect(region(stale).getByRole('alert')).toContainText('другой вкладке');
+  await next.reload();
+  await expect(region(next).getByRole('button', { name: 'Пауза' })).toBeVisible();
+});
+
+for (const concurrent of [false, true])
+  test(
+    'successful interval save after quota failure, concurrent change ' + concurrent,
+    async ({ page, context }) => {
+      await installPlatformApi(page, { browserSession: true });
+      await page.goto('/app?section=today&cardio=1');
+      const timer = page.getByRole('region', { name: 'Интервальное кардио' });
+      await page.getByRole('button', { name: 'Интервальное кардио', exact: true }).click();
+      await timer.getByRole('button', { name: 'Начать', exact: true }).click();
+      const finish = timer.getByRole('button', { name: 'Завершить' });
+      await expect(finish).toBeEnabled();
+      const stored = () =>
+        page.evaluate(() =>
+          Object.keys(localStorage).some((k) => k.startsWith('yfc:cardio:interval:v2:')),
+        );
+      expect(await stored()).toBe(true);
+      await page.evaluate(() => {
+        const original = Storage.prototype.setItem;
+        Storage.prototype.setItem = function (key, value) {
+          if (key.startsWith('yfc:cardio:interval:v2:'))
+            throw new DOMException('quota', 'QuotaExceededError');
+          return original.call(this, key, value);
+        };
+      });
+      const other = concurrent ? await context.newPage() : null;
+      if (other) await other.goto('/favicon.ico');
+      let posts = 0;
+      await page.route('**/api/v1/workouts/cardio', async (route) => {
+        if (route.request().method() !== 'POST') return route.fallback();
+        if (other)
+          await other.evaluate(() => {
+            const key = Object.keys(localStorage).find((k) =>
+              k.startsWith('yfc:cardio:interval:v2:'),
+            )!;
+            const draft = JSON.parse(localStorage.getItem(key)!);
+            localStorage.setItem(
+              key,
+              JSON.stringify({ ...draft, id: 'other-tab', since: null, accumulated: 2000 }),
+            );
+          });
+        posts++;
+        return route.fulfill({ status: 201, json: { id: 123 } });
+      });
+      const refreshed = page.waitForRequest(
+        (r) => r.method() === 'GET' && r.url().includes('/workouts/cardio?'),
+        { timeout: 8000 },
+      );
+      await finish.click();
+      await refreshed;
+      if (other) {
+        await expect(timer.getByRole('alert').filter({ hasText: 'другой вкладке' })).toBeVisible();
+        await expect(timer.getByRole('button', { name: 'Продолжить' })).toBeVisible();
+      } else await expect(timer).toBeHidden();
+      expect(await stored()).toBe(concurrent);
+      expect(posts).toBe(1);
+    },
+  );
