@@ -26,6 +26,7 @@ export const LEGACY_ACTIVE_WORKOUT_STORAGE_PREFIXES = [
 ] as const;
 
 export const USER_SCOPED_PERSISTENT_STORAGE_REGISTRY = [
+  { domain: 'favorite_cardio', prefixes: ['fit_cardio_favorite_v1_'] },
   {
     domain: 'active_workout',
     prefixes: [

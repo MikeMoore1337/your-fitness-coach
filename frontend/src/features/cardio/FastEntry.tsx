@@ -1,0 +1,210 @@
+import { useState } from 'react';
+import { createPortal } from 'react-dom';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { api } from '../../shared/api/client';
+import type { CardioSession, CardioSessionCreate } from '../../shared/api/types';
+import { dateInputValue, addCalendarDays, formatCalendarDate } from '../../shared/dateTime';
+import { Button, Input } from '../../shared/ui/common';
+import { useFeedback } from '../../shared/ui/FeedbackProvider';
+import { useModalA11y } from '../../shared/ui/useModalA11y';
+import { invalidateMeasurementMutation, queryKeys } from '../../shared/queryKeys';
+import { hasDecimalScale, parseDecimalDraft } from '../../shared/numeric/decimalDraft';
+import { productEventSurface, trackProductEvent } from '../../shared/analytics/productEvents';
+import { useFavorite } from './useFavorite';
+import { activityLabels, emptyDraft, payloadFromDraft, CardioSessionForm } from './CardioLogging';
+import './FastEntry.css';
+
+function duration(n: number) {
+  const form = new Intl.PluralRules('ru').select(n);
+  return n + ' ' + (form === 'one' ? 'минута' : form === 'few' ? 'минуты' : 'минут');
+}
+
+export function FastEntry({
+  userId,
+  today,
+  timeZone,
+}: {
+  userId: number;
+  today: string;
+  timeZone: string;
+}) {
+  const { favorite } = useFavorite(userId);
+  const day = favorite?.date ?? today;
+  const history = useQuery({
+    enabled: !!favorite,
+    queryKey: queryKeys.cardio.range(day, day),
+    queryFn: () =>
+      api<CardioSession[]>('/api/v1/workouts/cardio?date_from=' + day + '&date_to=' + day),
+  });
+  const source =
+    favorite &&
+    history.data?.find(
+      (s) => s.id === favorite.id && s.status === 'completed' && !s.interval_seconds,
+    );
+  const [opened, setOpened] = useState<'weight' | CardioSession | null>(null);
+  const [editing, setEditing] = useState(false);
+  const [value, setValue] = useState('');
+  const [retry, setRetry] = useState<CardioSessionCreate | null>(null);
+  const { toast } = useFeedback();
+  const client = useQueryClient();
+  const save = useMutation({
+    mutationFn: async (payload: number | CardioSessionCreate) => {
+      if (today !== dateInputValue(new Date(), timeZone))
+        throw new Error('Дата изменилась. Обновите страницу.');
+      if (typeof payload === 'number')
+        await api('/api/v1/workouts/diary', {
+          method: 'POST',
+          body: { measured_on: today, weight_kg: payload },
+        });
+      else await api('/api/v1/workouts/cardio', { method: 'POST', body: payload });
+    },
+    onSuccess: async (_, payload) => {
+      if (typeof payload === 'number') await invalidateMeasurementMutation(client);
+      else {
+        trackProductEvent({ name: 'cardio_logged', surface: productEventSurface() });
+        await Promise.all([
+          client.invalidateQueries({ queryKey: queryKeys.cardio.all }),
+          client.invalidateQueries({ queryKey: queryKeys.progress.summaries }),
+        ]);
+      }
+      toast(typeof payload === 'number' ? 'Вес сохранён' : 'Кардио записано');
+      setRetry(null);
+      setOpened(null);
+      setValue('');
+    },
+  });
+  const close = () => {
+    if (!save.isPending && !editing) {
+      setOpened(null);
+      save.reset();
+    }
+  };
+  const panel = useModalA11y<HTMLDivElement>(!!opened, close, '#fast-entry-title');
+  const kg = parseDecimalDraft(value);
+  const valid = kg !== null && kg >= 20 && kg <= 350 && hasDecimalScale(value, 2);
+  return (
+    <div className="fast-entry-actions">
+      <Button variant="secondary" onClick={() => setOpened('weight')}>
+        Вес сегодня
+      </Button>
+      {source && (
+        <Button
+          variant="secondary"
+          onClick={() => {
+            setRetry(null);
+            setOpened(source);
+          }}
+        >
+          Любимое кардио
+        </Button>
+      )}
+      {opened &&
+        createPortal(
+          <div
+            className="fast-entry-overlay"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) close();
+            }}
+          >
+            <div
+              className="fast-entry-panel"
+              ref={panel}
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="fast-entry-title"
+            >
+              {opened === 'weight' ? (
+                <>
+                  <header>
+                    <span>Быстрая запись</span>
+                    <h2 id="fast-entry-title" tabIndex={-1}>
+                      Вес сегодня
+                    </h2>
+                    <p>Утренний замер · кг</p>
+                  </header>
+                  <Input
+                    aria-label="Вес, кг"
+                    inputMode="decimal"
+                    disabled={save.isPending}
+                    value={value}
+                    onChange={(e) => setValue(e.target.value)}
+                  />
+                  {value && !valid && (
+                    <p role="alert">Введите от 20 до 350 кг, до двух знаков после запятой.</p>
+                  )}
+                  <Button
+                    disabled={!valid || save.isPending}
+                    onClick={() => {
+                      if (valid) save.mutate(kg);
+                    }}
+                  >
+                    Сохранить вес
+                  </Button>
+                </>
+              ) : (
+                <>
+                  <header>
+                    <span>Избранное</span>
+                    <h2 id="fast-entry-title" tabIndex={-1}>
+                      {opened.activity_type === 'stationary_bike'
+                        ? 'Велотренажёр'
+                        : activityLabels[opened.activity_type]}
+                    </h2>
+                    <p>
+                      {day === today
+                        ? 'Сегодня'
+                        : day === addCalendarDays(today, -1)
+                          ? 'Вчера'
+                          : formatCalendarDate(day, { day: 'numeric', month: 'long' })}{' '}
+                      · {duration(opened.duration_minutes)}
+                    </p>
+                  </header>
+                  {editing ? (
+                    <CardioSessionForm
+                      timeZone={timeZone}
+                      preset={opened}
+                      onCancel={() => setEditing(false)}
+                      onSaved={() => {
+                        setEditing(false);
+                        setOpened(null);
+                      }}
+                    />
+                  ) : (
+                    <>
+                      <Button
+                        disabled={save.isPending}
+                        onClick={() => {
+                          const payload =
+                            retry ??
+                            payloadFromDraft({
+                              ...emptyDraft(timeZone),
+                              activityType: opened.activity_type,
+                              duration: String(opened.duration_minutes),
+                            });
+                          setRetry(payload);
+                          save.mutate(payload);
+                        }}
+                      >
+                        Записать {duration(opened.duration_minutes)}
+                      </Button>
+                      <Button
+                        disabled={save.isPending || !!retry}
+                        variant="secondary"
+                        onClick={() => setEditing(true)}
+                      >
+                        Изменить
+                      </Button>
+                    </>
+                  )}
+                </>
+              )}
+              {save.isError && (
+                <p role="alert">Не удалось подтвердить запись. Проверьте дневник перед повтором.</p>
+              )}
+            </div>
+          </div>,
+          document.body,
+        )}
+    </div>
+  );
+}

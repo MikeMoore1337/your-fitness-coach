@@ -1,3 +1,4 @@
+import { FastEntry } from '../cardio/FastEntry';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -1781,6 +1782,14 @@ export function TodayDashboard({
               selectedDate !== today || !planUsesTodayDestination(nextActionPlan, 'progress')
             }
           />
+          {user && capabilities.canMutateProgress && selectedDate === today && (
+            <FastEntry
+              key={user.id + '-' + today}
+              userId={user.id}
+              today={today}
+              timeZone={timeZone}
+            />
+          )}
           {user && wellbeingRequested && (
             <>
               {!capabilities.canMutateProgress && (
