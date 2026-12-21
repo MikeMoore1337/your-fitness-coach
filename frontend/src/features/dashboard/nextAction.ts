@@ -240,7 +240,14 @@ export function selectNextAction({
     };
   }
 
-  if (appFocus === 'guided' && feedback) {
+  if (
+    appFocus === 'guided' &&
+    feedback &&
+    !completedToday &&
+    workout?.status !== 'completed' &&
+    recovery?.status !== 'paused' &&
+    recovery?.status !== 'missed'
+  ) {
     return { primary: feedback, secondary: secondary([plannedAction, review]) };
   }
 

@@ -803,6 +803,24 @@ function WorkoutOverview({
   };
 
   const renderActionLink = (item: NextAction, position: 'primary' | 'secondary') => {
+    if (item.target.type === 'today_workout' && item.kind === 'scheduled_workout') {
+      const id = item.target.workoutId;
+      return (
+        <Button
+          key={item.kind}
+          fullWidth
+          type="button"
+          disabled={startPending}
+          variant="secondary"
+          onClick={() => {
+            trackNextActionClick(item, position);
+            onStart(id);
+          }}
+        >
+          {item.title}
+        </Button>
+      );
+    }
     if (item.target.type === 'workout_recovery') {
       return (
         <Button

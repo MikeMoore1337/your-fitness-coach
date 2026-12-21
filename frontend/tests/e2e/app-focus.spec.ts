@@ -72,3 +72,27 @@ test('Пропуск выбора сохраняется', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Быстро добавить' })).toBeVisible();
   await expect(page.getByRole('dialog', { name: 'Что для вас важнее?' })).toBeHidden();
 });
+
+test('Guided feedback preserves a working workout start', async ({ page }) => {
+  await installPlatformApi(page, {
+    browserSession: true,
+    appFocus: 'guided',
+    workoutStatus: 'planned',
+  });
+  await page.route('**/workouts/42/comments', (r) =>
+    r.fulfill({
+      json: [{ id: 9, workout_id: 42, body: 'Тест', created_at: '2026-09-06T09:00:00Z' }],
+    }),
+  );
+  await page.goto('/app?section=today');
+  await expect(page.getByRole('link', { name: 'Открыть комментарий' })).toHaveAttribute(
+    'href',
+    '/app?section=progress&workout_id=42&comment_id=9',
+  );
+  const details = page.locator('.today-workout-actions').getByRole('button', { name: 'Подробнее' });
+  if (await details.count()) await details.click();
+  await page.getByRole('button', { name: 'Начать тренировку' }).click();
+  await expect(
+    page.getByRole('spinbutton', { name: 'Повторы, Приседания, подход 1' }),
+  ).toBeVisible();
+});

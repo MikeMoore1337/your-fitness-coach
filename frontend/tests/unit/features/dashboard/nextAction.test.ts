@@ -330,3 +330,17 @@ describe('saved application priorities', () => {
     );
   });
 });
+
+it('keeps recovery ahead of guided feedback', () => {
+  for (const status of ['paused', 'missed'] as const) {
+    const plan = selectNextAction({
+      today,
+      appFocus: 'guided',
+      hasActiveProgram: true,
+      workout: workout('planned'),
+      trainerComment: comment(),
+      recovery: recoveryState(status),
+    });
+    expect(plan.primary.kind).toBe(status === 'paused' ? 'resume_program' : 'workout_recovery');
+  }
+});
