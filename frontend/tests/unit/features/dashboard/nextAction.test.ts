@@ -290,3 +290,57 @@ describe('selectNextAction', () => {
     expect(plan.secondary.length).toBeLessThanOrEqual(2);
   });
 });
+
+describe('saved application priorities', () => {
+  it('prioritizes nutrition without requiring a training profile', () => {
+    expect(
+      selectNextAction({
+        today,
+        appFocus: 'nutrition',
+        hasActiveProgram: false,
+        profileBlocksRecommendation: true,
+      }).primary.kind,
+    ).toBe('nutrition');
+  });
+  it('does not interrupt an active workout', () => {
+    for (const appFocus of ['nutrition', 'guided', 'training', 'both', 'coaching'] as const) {
+      expect(
+        selectNextAction({
+          today,
+          appFocus,
+          hasActiveProgram: true,
+          workout: workout('in_progress'),
+          trainerComment: comment(),
+        }).primary.kind,
+      ).toBe('active_workout');
+    }
+  });
+  it('retains the comment alongside a preferred planned workout', () => {
+    const inputs = {
+      today,
+      hasActiveProgram: true,
+      workout: workout('planned'),
+      trainerComment: comment(),
+    };
+    const plan = selectNextAction({ ...inputs, appFocus: 'training' });
+    expect(plan.primary.kind).toBe('scheduled_workout');
+    expect(plan.secondary.map((item) => item.kind)).toContain('trainer_feedback');
+    expect(selectNextAction({ ...inputs, appFocus: 'guided' }).primary.kind).toBe(
+      'trainer_feedback',
+    );
+  });
+});
+
+it('keeps recovery ahead of guided feedback', () => {
+  for (const status of ['paused', 'missed'] as const) {
+    const plan = selectNextAction({
+      today,
+      appFocus: 'guided',
+      hasActiveProgram: true,
+      workout: workout('planned'),
+      trainerComment: comment(),
+      recovery: recoveryState(status),
+    });
+    expect(plan.primary.kind).toBe(status === 'paused' ? 'resume_program' : 'workout_recovery');
+  }
+});

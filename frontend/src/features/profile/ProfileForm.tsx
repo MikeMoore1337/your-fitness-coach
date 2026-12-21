@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useAuth } from '../../app/AuthProvider';
 import { api } from '../../shared/api/client';
 import { queryKeys } from '../../shared/queryKeys';
@@ -186,7 +186,7 @@ export function validateProfileForm(form: ProfileNumericPayload): ProfileFieldEr
   };
 }
 
-export function ProfileForm() {
+export function ProfileForm({ children }: { children?: ReactNode }) {
   const { user, reloadUser } = useAuth();
   const { toast } = useFeedback();
   const queryClient = useQueryClient();
@@ -291,6 +291,7 @@ export function ProfileForm() {
         description="Обновляйте данные, которые помогают подбирать программу и показывать корректные даты."
         collapsible
       >
+        {children}
         <form
           className="stack profile-form"
           noValidate

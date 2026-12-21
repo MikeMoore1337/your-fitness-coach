@@ -243,6 +243,14 @@ def _validate_published_entry(root: Path, entry: dict[str, object]) -> None:
     validate_tar_archive(archive)
 
 
+def _archive_name(created_at: datetime, second_slot: bool) -> str:
+    local = created_at.astimezone(timezone(timedelta(hours=3)))
+    if second_slot and local.hour < 12:
+        raise ValueError("second slot requires afternoon Moscow time")
+    suffix = "-pm" if second_slot else ""
+    return f"backup-{local:%Y-%m-%d}{suffix}.tar.gz"
+
+
 def publish_backup(
     archive: Path,
     *,
@@ -251,6 +259,7 @@ def publish_backup(
     schema_revision: str,
     created_at: datetime | None = None,
     retain: int = 7,
+    second_slot: bool = False,
 ) -> tuple[Path, Path, tuple[str, ...]]:
     """Publish one verified archive and its index, with rotation after commit."""
 
@@ -265,8 +274,8 @@ def publish_backup(
     if source.suffix != ".dump" or not source.is_file():
         raise ValueError("publication requires an existing private .dump")
     created_at = created_at or datetime.now(UTC)
-    date = created_at.astimezone(timezone(timedelta(hours=3))).strftime("%Y-%m-%d")
-    target = root / f"backup-{date}.tar.gz"
+    name = _archive_name(created_at, second_slot)
+    target = root / name
 
     with _publisher_lock(root):
         # Legacy exports require an explicit migration, never an automatic downgrade or deletion.
@@ -345,12 +354,13 @@ def create_published_backup(
     database_major: str,
     schema_revision: str,
     retain: int = 7,
+    second_slot: bool = False,
 ) -> tuple[Path, Path, Path, tuple[str, ...]]:
     root = _artifact_path(publish_dir)
     target = _artifact_path(output)
     created_at = datetime.now(UTC)
-    date = created_at.astimezone(timezone(timedelta(hours=3))).strftime("%Y-%m-%d")
-    if target.parent != root or target.name != f"backup-{date}.tar.gz":
+    name = _archive_name(created_at, second_slot)
+    if target.parent != root or target.name != name:
         raise ValueError("published archive must be directly below the publish directory")
     if target.exists():
         raise FileExistsError("daily backup already exists; refusing to overwrite")
@@ -364,6 +374,7 @@ def create_published_backup(
             schema_revision=schema_revision,
             created_at=created_at,
             retain=retain,
+            second_slot=second_slot,
         )
     return target, manifest, index, warnings
 
@@ -423,6 +434,11 @@ def main() -> int:
         help="path below .artifacts/operations/backups (default: timestamped backup file)",
     )
     backup_parser.add_argument(
+        "--second-slot",
+        action="store_true",
+        help="publish a separate afternoon archive (Moscow time)",
+    )
+    backup_parser.add_argument(
         "--publish-dir",
         type=Path,
         default=None,
@@ -461,14 +477,16 @@ def main() -> int:
     args = parser.parse_args()
     try:
         if args.command == "backup":
+            if args.second_slot and args.publish_dir is None:
+                raise ValueError("--second-slot requires --publish-dir")
             if args.publish_dir is None:
                 output = args.output or BACKUP_DIR / f"fitminiapp-{_timestamp()}.dump"
                 created = create_backup(output)
                 print(f"Backup created: {created}")
                 return 0
             publish_dir = _artifact_path(args.publish_dir)
-            date = datetime.now(timezone(timedelta(hours=3))).strftime("%Y-%m-%d")
-            output = args.output or publish_dir / f"backup-{date}.tar.gz"
+            name = _archive_name(datetime.now(UTC), args.second_slot)
+            output = args.output or publish_dir / name
             database_major = args.database_major or _database_major()
             schema_revision = args.schema_revision or _schema_revision()
             created, manifest, index, warnings = create_published_backup(
@@ -477,6 +495,7 @@ def main() -> int:
                 database_major=database_major,
                 schema_revision=schema_revision,
                 retain=args.retain_published,
+                second_slot=args.second_slot,
             )
             print(f"Backup created: {created}")
             print(f"Backup manifest: {manifest}")

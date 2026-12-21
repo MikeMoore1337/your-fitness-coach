@@ -1,3 +1,4 @@
+import { PreviousSetDetails } from './PreviousSetDetails';
 import {
   useCallback,
   useContext,
@@ -436,6 +437,7 @@ type CompletedStrengthDraft = {
 };
 
 function WorkoutSetRow({
+  exerciseId,
   set,
   setPosition,
   setTotal,
@@ -463,6 +465,7 @@ function WorkoutSetRow({
   onConfirmed,
   enqueue,
 }: {
+  exerciseId: number;
   set: WorkoutSet;
   setPosition: number;
   setTotal: number;
@@ -535,6 +538,19 @@ function WorkoutSetRow({
     previousResult !== null &&
     previousValues?.actual_reps != null &&
     previousValues.actual_weight != null;
+  const repeatPrevious = () => {
+    if (!canRepeatAndComplete || completing) return;
+    const nextReps = String(previousValues!.actual_reps);
+    const nextWeight = String(previousValues!.actual_weight);
+    editing.current = true;
+    setReps(nextReps);
+    setWeight(nextWeight);
+    void enqueueSave({ reps: nextReps, weight: nextWeight, completed: true }, true);
+    trackProductEvent({
+      name: 'previous_set_reuse_used',
+      surface: productEventSurface(),
+    });
+  };
   const past =
     historyState === 'ready' && pastHistory?.history_status === 'matched'
       ? pastHistory.previous_workout
@@ -862,9 +878,27 @@ function WorkoutSetRow({
                 : `Подход ${previousSetNumber} · ${previousPending ? (durable ? 'сохранён на устройстве' : 'не синхронизирован') : 'завершён'}`}
             </small>
           </span>
-          <strong className="active-workout-sides__history-value">
-            {previousResult ?? 'Нет завершённого подхода'}
-          </strong>
+          {canRepeatAndComplete && previousResult ? (
+            <PreviousSetDetails
+              edit={() =>
+                rowRef.current
+                  ?.querySelector<HTMLInputElement>('[data-workout-field="weight"]')
+                  ?.focus()
+              }
+              format={formatSetResult}
+              exerciseId={exerciseId}
+              title={exerciseTitle}
+              position={setPosition}
+              total={setTotal}
+              result={previousResult}
+              repeat={repeatPrevious}
+              disabled={completing}
+            />
+          ) : (
+            <strong className="active-workout-sides__history-value">
+              {previousResult ?? 'Нет завершённого подхода'}
+            </strong>
+          )}
         </div>
         <div className="active-workout-set__history-row">
           <span>
@@ -1011,16 +1045,7 @@ function WorkoutSetRow({
               disabled={!canRepeatAndComplete || completing}
               aria-label={`Повторить ${previousResult} и завершить подход ${set.set_number}, ${exerciseTitle}`}
               onClick={() => {
-                const nextReps = String(previousValues!.actual_reps);
-                const nextWeight = String(previousValues!.actual_weight);
-                editing.current = true;
-                setReps(nextReps);
-                setWeight(nextWeight);
-                void enqueueSave({ reps: nextReps, weight: nextWeight, completed: true }, true);
-                trackProductEvent({
-                  name: 'previous_set_reuse_used',
-                  surface: productEventSurface(),
-                });
+                repeatPrevious();
               }}
             >
               Повторить {previousResult} и завершить
@@ -4708,6 +4733,7 @@ export function TodayWorkout({
                         />
                       ) : (
                         <WorkoutSetRow
+                          exerciseId={exercise.exercise_id}
                           key={set.id}
                           set={set}
                           setPosition={setIndex + 1}

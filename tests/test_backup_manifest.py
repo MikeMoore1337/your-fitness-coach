@@ -205,7 +205,9 @@ def publisher(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     return root
 
 
-def publish(root: Path, created: datetime | None = None, retain: int = 7) -> tuple:
+def publish(
+    root: Path, created: datetime | None = None, retain: int = 7, *, second_slot: bool = False
+) -> tuple:
     private = root / "private"
     private.mkdir(exist_ok=True)
     source = private / "synthetic.dump"
@@ -217,6 +219,7 @@ def publish(root: Path, created: datetime | None = None, retain: int = 7) -> tup
         schema_revision="synthetic_849",
         created_at=created,
         retain=retain,
+        second_slot=second_slot,
     )
 
 
@@ -379,3 +382,23 @@ def test_disabled_schedule_and_storage_contract() -> None:
     assert [node.text for node in task.findall(".//t:Enabled", ns)] == ["false", "false"]
     assert task.find(".//t:Interval", ns).text == "PT1H"
     assert task.find(".//t:StartBoundary", ns).text.endswith("00:30:00+03:00")
+
+
+def test_second_slot_preserves_daily_archive_and_refuses_duplicate(publisher: Path) -> None:
+    morning = (bm.utc_now() - timedelta(days=1)).replace(hour=7, minute=0, second=0)
+    evening = morning + timedelta(hours=12)
+    daily, index, _ = publish(publisher, morning)
+    original = daily.read_bytes()
+    with pytest.raises(ValueError, match="afternoon"):
+        publish(publisher, morning, second_slot=True)
+    pm, _, _ = publish(publisher, evening, second_slot=True)
+    assert pm.name.endswith("-pm.tar.gz.manifest.json")
+    assert daily.read_bytes() == original
+    entries = bm.read_index(index)["backups"]
+    assert len(entries) == 2
+    for entry in entries:
+        db._validate_published_entry(index.parent, entry)
+    snapshot = {p.name: p.read_bytes() for p in index.parent.iterdir()}
+    with pytest.raises(FileExistsError):
+        publish(publisher, evening, second_slot=True)
+    assert snapshot == {p.name: p.read_bytes() for p in index.parent.iterdir()}

@@ -10695,3 +10695,59 @@ test.describe('#1338 v2 compact timer', () => {
     });
   }
 });
+
+for (const theme of ['dark', 'light'] as const)
+  for (const width of [390, 1440]) {
+    test('Quick set history ' + theme + ' ' + width, async ({ page }, info) => {
+      await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+      await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' });
+      await page.addInitScript((value) => localStorage.setItem('app-theme', value), theme);
+      await mockActiveWorkout(page);
+      await page.route('**/programs/exercises/11/history', (route) =>
+        route.fulfill({
+          json: {
+            recent_sessions: [
+              {
+                workout_exercise_id: 11,
+                workout: { performed_on: '2026-09-06' },
+                sets: [{ set_number: 1, pr_eligible: true, load_kg: 55, reps: 8 }],
+              },
+            ],
+          },
+        }),
+      );
+      await page.goto('/app');
+      await page.getByRole('button', { name: 'Клиент' }).click();
+      await page.getByRole('button', { name: 'Продолжить тренировку' }).click();
+
+      const first = page.locator('[data-workout-set-id="201"]');
+      await first.getByLabel('Вес, Жим штанги лёжа, подход 1').fill('60');
+      await first.getByRole('spinbutton', { name: 'Повторы, Жим штанги лёжа, подход 1' }).fill('8');
+      await Promise.all([
+        waitForCompletedSetPatch(page, 201),
+        first.getByRole('button', { name: 'Завершить: Жим штанги лёжа, подход 1' }).click(),
+      ]);
+
+      const second = page.locator('[data-workout-set-id="202"]');
+      await expect(second).toHaveAttribute('aria-current', 'step');
+
+      await second
+        .getByRole('button', { name: /Действия с предыдущим подходом/ })
+        .click({ timeout: 5000 });
+      const dialog = page.getByRole('dialog', { name: 'Жим штанги лёжа' });
+      await expect(dialog.getByText('Прошлый подход · 60 кг × 8')).toBeVisible();
+      await page.screenshot({ path: info.outputPath('set.png') });
+      await dialog.getByRole('button', { name: 'История упражнения' }).click();
+      const history = page.getByRole('dialog', { name: 'История упражнения' });
+      await expect(history.getByText('Последний раз · 55 кг × 8')).toBeVisible();
+      await page.screenshot({ path: info.outputPath('history.png') });
+      await history.getByRole('button', { name: 'Открыть все подходы' }).click();
+      await expect(history.getByText('Подход 1 · 55 кг × 8')).toBeVisible();
+      await history.getByRole('button', { name: 'Назад' }).click();
+      await history.getByRole('button', { name: 'Назад' }).click();
+      await Promise.all([
+        waitForCompletedSetPatch(page, 202),
+        dialog.getByRole('button', { name: 'Записать 60 кг × 8' }).click(),
+      ]);
+    });
+  }

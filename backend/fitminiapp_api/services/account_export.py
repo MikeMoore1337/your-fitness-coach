@@ -1402,6 +1402,7 @@ def build_account_export(db: Session, user: User) -> dict[str, object]:
             "id": user.id,
             "telegram_user_id": user.telegram_user_id,
             "username": user.username,
+            "app_focus": user.app_focus,
             "first_name": user.first_name,
             "last_name": user.last_name,
             "photo_url": user.photo_url,

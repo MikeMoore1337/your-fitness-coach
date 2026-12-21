@@ -102,7 +102,7 @@ const detail = {
   audit_history: audit,
 };
 
-async function mockAdminApi(page: Page, { root = true, coach = false } = {}) {
+async function mockAdminApi(page: Page, { root = true, coach = false, sample = true } = {}) {
   await page.addInitScript(() => {
     sessionStorage.setItem('fit_access_token', 'root-e2e-token');
   });
@@ -135,6 +135,33 @@ async function mockAdminApi(page: Page, { root = true, coach = false } = {}) {
       return route.fulfill({
         json: {
           period_days: 30,
+          program_import_metrics: {
+            mature_previews: 4,
+            confirmed_previews: 3,
+            confirmation_rate_percent: 75,
+          },
+          observed_import_metrics: {
+            mature_attempts: 0,
+            completed_attempts: 0,
+            observed_completion_percent: null,
+            sample_status: 'NOT_ENOUGH_DATA',
+          },
+          weekly_activity: {
+            meaningful_active_users: sample ? 42 : 0,
+            monthly_active_users: sample ? 84 : null,
+            wau_mau_percent: sample ? 50 : null,
+            training_action_users: sample ? 0 : null,
+            progress_action_users: null,
+            nutrition_logging_users: sample ? 42 : 0,
+            workout_starts_evaluable: 0,
+            workouts_completed_within_72h: 0,
+          },
+          first_week_workouts: {
+            eligible_accounts: 12,
+            completed_one_or_more: 6,
+            completed_two_or_more: 3,
+            second_among_first_percent: 50,
+          },
           cohort_since: '2030-01-01T00:00:00Z',
           cohort_until: '2030-01-31T00:00:00Z',
           as_of: '2030-01-31T00:00:00Z',
@@ -580,4 +607,41 @@ test('Telegram Mini App has no admin entry and redirects the direct route', asyn
     page.getByRole('heading', { name: 'Операции поддержки и безопасности' }),
   ).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'Войти и продолжить' })).toBeVisible();
+});
+
+for (const theme of ['dark', 'light'] as const)
+  for (const width of [390, 1440]) {
+    test('activity ' + theme + ' ' + width, async ({ page }, info) => {
+      await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+      await setTheme(page, theme);
+      await mockAdminApi(page);
+      await page.goto('/admin');
+      await page.getByRole('tab', { name: 'Агрегаты' }).click();
+      await page.getByRole('button', { name: 'Активность клиентов' }).click();
+      const dialog = page.getByRole('dialog', { name: 'Активность клиентов' });
+      await expect(dialog.getByText('Доля активных за неделю · 50 %')).toBeVisible();
+      await page.evaluate(() => document.fonts.ready.then(() => true));
+      await page.screenshot({ path: info.outputPath('activity.png') });
+      await dialog.getByText('Посмотреть формулы').click();
+      await expect(dialog.getByText(/Тренировки · 0. Прогресс · Нет данных/)).toBeVisible();
+      await expect(dialog.getByText(/Импорт программ · Подтверждено 3 из 4 .*75 %/)).toBeVisible();
+      await expect(dialog.getByText(/Импорт за 24 часа · Нет данных/)).toBeVisible();
+      await expect(dialog.getByText(/Зарегистрировались за 30 дн. · 120/)).toBeVisible();
+      await expect(dialog.getByText(/Для выводов пока мало наблюдений/)).toBeVisible();
+      await expectNoHorizontalOverflow(page);
+      await expect(dialog.getByText(/Завершили тренировку за 72 часа · 0 из 0/)).toBeVisible();
+      await dialog.getByText('Закрыть').click();
+      await expect(dialog).toBeHidden();
+    });
+  }
+
+test('activity distinguishes unavailable sample from zero actions', async ({ page }) => {
+  await mockAdminApi(page, { sample: false });
+  await page.goto('/admin');
+  await page.getByRole('tab', { name: 'Агрегаты' }).click();
+  await page.getByRole('button', { name: 'Активность клиентов' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Активность клиентов' });
+  await dialog.getByText('Посмотреть формулы').click();
+  await expect(dialog.getByText(/Питание · Нет данных/)).toBeVisible();
+  await expect(dialog.getByText(/Завершили тренировку за 72 часа · Нет данных/)).toBeVisible();
 });
