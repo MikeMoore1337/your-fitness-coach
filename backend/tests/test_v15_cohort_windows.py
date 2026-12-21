@@ -657,3 +657,38 @@ def test_weekly_action_excludes_unattributable_evidence(monkeypatch, case):
     for key in ("progress_next_action_completion_rate", "weekly_loop_completion"):
         assert _rows(after)[key]["denominator"] == _rows(before)[key]["denominator"]
         assert _rows(after)[key]["numerator"] == _rows(before)[key]["numerator"]
+
+
+def test_activity_ratio_uses_unique_users_and_completed_local_days():
+    from types import SimpleNamespace
+
+    now = datetime(2026, 3, 30, 12, tzinfo=UTC)
+    activity = lifecycle_reporting._weekly_activity
+    missing = activity([], [], now=now)
+    assert missing["monthly_active_users"] is None
+    assert missing["wau_mau_percent"] is None
+    with get_session_context() as db:
+        user = _user(db, now - timedelta(days=60), "Asia/Tokyo")
+        second = SimpleNamespace(id=user.id + 1, created_at=user.created_at, profile=user.profile)
+        users = [user, second]
+
+        def event(account, when):
+            return SimpleNamespace(
+                user_id=account.id,
+                milestone_type="nutrition_entry_confirmed",
+                occurred_at=datetime.fromisoformat(when),
+            )
+
+        events = [
+            event(user, "2026-03-22T15:00:00"),
+            event(user, "2026-03-29T14:59:59"),
+            event(second, "2026-02-27T15:00:00"),
+            event(second, "2026-03-29T15:00:00"),
+        ]
+        result = activity(users, events, now=now)
+        assert result["meaningful_active_users"] == 1
+        assert result["monthly_active_users"] == 2
+        assert result["wau_mau_percent"] == 50
+        outside = activity(users, [event(user, "2026-02-27T14:59:59")], now=now)
+        assert outside["monthly_active_users"] == 0
+        assert outside["wau_mau_percent"] is None

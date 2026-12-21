@@ -193,7 +193,7 @@ def _kpi(
 def _weekly_activity(
     users: list[User], rows: list[LifecycleMilestone], *, now: datetime
 ) -> dict[str, object]:
-    """Aggregate seven completed account-local days without exposing identities."""
+    """Aggregate seven and thirty completed account-local days without exposing identities."""
     user_by_id = {user.id: user for user in users}
     bounds = {}
     for user in users:
@@ -202,6 +202,7 @@ def _weekly_activity(
         registration_day = _local_date(_registration_at_utc(user), zone)
         bounds[user.id] = (zone, today - timedelta(days=7), today, registration_day)
     active: set[int] = set()
+    monthly: set[int] = set()
     nutrition_days: dict[int, set[date]] = defaultdict(set)
     completions: dict[tuple[int, int], list[datetime]] = defaultdict(list)
     for row in rows:
@@ -215,6 +216,8 @@ def _weekly_activity(
             continue
         zone, start, end, registration_day = bounds[row.user_id]
         day = _local_date(row.occurred_at, zone)
+        if max(registration_day, end - timedelta(days=30)) <= day < end:
+            monthly.add(row.user_id)
         if not (start <= day < end and day >= registration_day):
             continue
         active.add(row.user_id)
@@ -241,6 +244,8 @@ def _weekly_activity(
     return {
         "window": "seven_completed_account_local_days",
         "meaningful_active_users": len(active),
+        "monthly_active_users": len(monthly) if users else None,
+        "wau_mau_percent": round(100 * len(active) / len(monthly), 1) if monthly else None,
         "workout_starts_evaluable": len(starts),
         "workout_starts_without_identity": starts_without_identity,
         "workouts_completed_within_72h": completed_workouts,

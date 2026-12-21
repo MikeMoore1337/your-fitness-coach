@@ -7865,6 +7865,10 @@ export interface components {
             window: "seven_completed_account_local_days";
             /** Meaningful Active Users */
             meaningful_active_users: number;
+            /** Monthly Active Users */
+            monthly_active_users: number | null;
+            /** Wau Mau Percent */
+            wau_mau_percent: number | null;
             /** Workout Starts Evaluable */
             workout_starts_evaluable: number;
             /** Workout Starts Without Identity */

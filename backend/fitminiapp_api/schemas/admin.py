@@ -149,6 +149,8 @@ class AdminNutritionRepeatMetrics(BaseModel):
 class AdminWeeklyActivity(BaseModel):
     window: Literal["seven_completed_account_local_days"]
     meaningful_active_users: int = Field(ge=0)
+    monthly_active_users: int | None = Field(ge=0)
+    wau_mau_percent: float | None = Field(ge=0, le=100)
     workout_starts_evaluable: int = Field(ge=0)
     workout_starts_without_identity: int = Field(ge=0)
     workouts_completed_within_72h: int = Field(ge=0)
