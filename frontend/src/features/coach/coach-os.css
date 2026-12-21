@@ -609,7 +609,8 @@
   background: var(--coach-line);
 }
 
-.coach-inbox__counts > div {
+.coach-inbox__counts > div,
+.coach-inbox__counts > .coach-inbox__pending {
   display: grid;
   gap: 3px;
   min-width: 0;
@@ -2285,4 +2286,20 @@
   .assigned-check-in-template__fields {
     grid-template-columns: 1fr;
   }
+}
+
+.coach-inbox__pending {
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  border: 0;
+  min-height: 44px;
+  cursor: pointer;
+}
+.coach-inbox__pending span {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.coach-inbox__pending:focus-visible {
+  outline-offset: -3px;
 }

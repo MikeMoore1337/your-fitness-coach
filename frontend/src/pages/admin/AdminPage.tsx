@@ -1,3 +1,4 @@
+import { ActivitySummary } from './ActivitySummary';
 import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AppShell } from '../../app/AppShell';
@@ -756,6 +757,7 @@ export default function AdminPage() {
               />
             ) : funnel.data ? (
               <>
+                <ActivitySummary data={funnel.data} />
                 <p>{funnel.data.coverage_note}</p>
                 <p className="admin-global-section__meta">
                   Аккаунтов в выборке: {funnel.data.cohort_size}. Полных недельных срезов:{' '}

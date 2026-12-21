@@ -1,0 +1,105 @@
+.fast-entry-overlay {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  z-index: 11000;
+  padding: max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom));
+  background: rgb(0 0 0 / 68%);
+  backdrop-filter: blur(12px);
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+}
+.fast-entry-panel {
+  display: grid;
+  gap: 12px;
+  width: min(100%, 530px);
+  max-height: 100%;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 18px;
+  border-radius: 24px;
+  background: var(--v2-surface);
+  color: var(--v2-text-primary);
+}
+.fast-entry-panel header {
+  display: grid;
+  gap: 10px;
+  padding: 20px;
+  border-radius: 22px;
+  background: color-mix(in srgb, currentColor 6%, transparent);
+}
+.fast-entry-panel h2 {
+  margin: 0;
+  font: 600 30px/1.15 var(--font-display);
+}
+/* Only the static dialog title receives programmatic focus. */
+.fast-entry-panel h2[tabindex='-1']:focus {
+  outline: none;
+}
+.fast-entry-panel p {
+  margin: 0;
+}
+.fast-entry-panel header span {
+  font-weight: 600;
+  font-size: 0.875rem;
+  color: var(--v2-text-secondary);
+}
+.fast-entry-panel button {
+  min-height: 44px;
+  border-radius: 14px;
+}
+
+.fast-entry-panel input {
+  min-height: 54px;
+  font-size: 1.5rem;
+  width: 100%;
+}
+.fast-entry-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.previous-set-result {
+  /* Keep the same line box as the former strong element with a full touch target. */
+  margin-block: calc((1lh - 44px) / 2);
+  padding: 0;
+  background: transparent;
+  border: 0;
+  color: var(--text);
+  font: inherit;
+  font-weight: bold;
+  overflow-wrap: anywhere;
+  text-align: right;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  min-height: 44px;
+}
+.fast-entry-panel .button-link {
+  min-height: 44px;
+  border-radius: 14px;
+}
+
+.today-dashboard--design-v2 .today-workout-spotlight .breakfast-summary {
+  display: grid;
+  padding: 20px;
+  border-radius: 22px;
+  gap: 10px;
+  background: var(--v2-surface);
+  overflow-wrap: anywhere;
+}
+.today-dashboard--design-v2 .today-workout-spotlight .breakfast-summary h2 {
+  margin: 0;
+  font: 600 30px/1.15 var(--font-display);
+}
+.today-dashboard--design-v2 .breakfast-summary > span {
+  color: var(--v2-text-secondary);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.today-dashboard--design-v2 .breakfast-summary + .today-workout-actions .secondary-link {
+  border: 1px solid var(--v2-text-secondary);
+  border-radius: 14px;
+}
