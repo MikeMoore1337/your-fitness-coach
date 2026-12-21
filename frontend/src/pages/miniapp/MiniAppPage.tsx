@@ -788,7 +788,6 @@ export default function MiniAppPage({
           {showProfileSettings && (
             <fieldset className="profile-settings-fieldset" disabled={runtime.kind === 'demo'}>
               <div className="profile-settings">
-                {user && runtime.kind !== 'demo' && <AppFocus key={user.id} user={user} settings />}
                 {runtime.kind === 'demo' && (
                   <p className="muted demo-capability-notice" role="status">
                     Изменение профиля, уведомлений и настроек аккаунта доступно после входа. В демо
@@ -815,7 +814,11 @@ export default function MiniAppPage({
                   </section>
                 )}
 
-                <ProfileForm key={profileFormKey} />
+                <ProfileForm key={profileFormKey}>
+                  {user && runtime.kind !== 'demo' && (
+                    <AppFocus key={user.id} user={user} settings />
+                  )}
+                </ProfileForm>
                 <Card
                   className="profile-settings-group"
                   defaultOpen={Boolean(inviteToken)}

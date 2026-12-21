@@ -50,6 +50,7 @@ for (const theme of ['dark', 'light'] as const)
         await expect(page.getByRole('button', { name: 'Быстро добавить' })).toBeVisible();
         await expect(dialog).toBeHidden();
         await page.goto('/app?section=profile');
+        if (mobile) await page.getByText('Личные данные и фитнес-профиль', { exact: true }).click();
         await page
           .getByRole('button', { name: 'Приоритеты приложения · Ведение клиентов' })
           .click();
