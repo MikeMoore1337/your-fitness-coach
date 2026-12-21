@@ -537,6 +537,19 @@ exit 0
         throw "catchup must download the new archive and preserve two verified copies even outside retention"
     }
 
+    Write-RemoteIndex @($catchup, $concurrentEntry)
+    $oldManifest = @(Get-ChildItem -LiteralPath $local -File -Filter 'backup-*.tar.gz.manifest.json' | Where-Object { $_.Name -ne $catchup.manifest_name })
+    if ($oldManifest.Count -ne 1) { throw "expected exactly one older manifest" }
+    $duplicate = Join-Path $local 'backup-2026-10-18-copy.tar.gz.manifest.json'
+    Copy-Item -LiteralPath $oldManifest[0].FullName -Destination $duplicate
+    Invoke-PullCase "duplicate-manifest-preserves-minimum" 0 ""
+    $deduplicated = Get-OutputStatus
+    if ($deduplicated.rotated_count -ne 0 -or $deduplicated.valid_backup_count -ne 2 -or
+        -not (Test-Path -LiteralPath ($oldManifest[0].FullName -replace '\.manifest\.json$', '')) -or
+        -not (Test-Path -LiteralPath (Join-Path $local $catchup.archive_name))) {
+        throw "a duplicate manifest must not count as a third archive or authorize rotation"
+    }
+
     $eveningTime = $fixtureTime.AddDays(10).AddHours(12)
     Set-TestTime $eveningTime
     $evening = Add-RemoteBackup "backup-2026-10-28-pm.tar.gz" ([Text.Encoding]::UTF8.GetBytes("second-slot")) ($eveningTime.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'"))

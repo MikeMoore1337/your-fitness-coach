@@ -548,12 +548,20 @@ function Get-LocalSnapshot {
     )
     $valid = New-Object Collections.ArrayList
     $invalid = New-Object Collections.ArrayList
+    $seen = @{}
     $files = @(Get-ChildItem -LiteralPath $Config.LocalRoot -Filter "backup-????-??-??*.tar.gz.manifest.json" -File -ErrorAction SilentlyContinue)
     foreach ($file in $files) {
+        if ($file.Name -cnotmatch '^backup-[0-9]{4}-[0-9]{2}-[0-9]{2}(?:-pm)?\.tar\.gz\.manifest\.json$') {
+            continue
+        }
         try {
             $manifest = Read-JsonObject $file.FullName
             [void](Assert-ManifestEntry $manifest $NowUtc)
             $archiveName = [string](Get-PropertyValue $manifest "archive_name")
+            if ($file.Name -cne (Get-PropertyValue $manifest "manifest_name") -or
+                $file.Name -cne "$archiveName.manifest.json" -or $seen.ContainsKey($archiveName)) {
+                Throw-BackupPullError "CORRUPTED" "local manifest does not uniquely identify its archive"
+            }
             $archivePath = Join-Path $Config.LocalRoot $archiveName
             if (-not (Test-Path -LiteralPath $archivePath -PathType Leaf)) {
                 Throw-BackupPullError "CORRUPTED" "archive is missing"
@@ -563,6 +571,7 @@ function Get-LocalSnapshot {
                 Throw-BackupPullError "CORRUPTED" "archive digest does not match manifest"
             }
             Assert-TarFile $archivePath $file.FullName $Config
+            $seen[$archiveName] = $true
             [void]$valid.Add([pscustomobject]@{
                     Manifest = $manifest
                     ManifestPath = $file.FullName
