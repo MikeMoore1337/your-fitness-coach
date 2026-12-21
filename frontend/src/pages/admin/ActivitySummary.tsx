@@ -19,6 +19,7 @@ export function ActivitySummary({ data }: { data: AdminFunnel }) {
   const w = data.weekly_activity;
   const f = data.first_week_workouts;
   if (!w || !f) return null;
+  const hasSample = w.monthly_active_users != null;
   return (
     <>
       <Button
@@ -51,10 +52,7 @@ export function ActivitySummary({ data }: { data: AdminFunnel }) {
                 </h2>
                 <p>За полные дни по местному времени</p>
               </header>
-              <div>
-                За неделю ·{' '}
-                {metric(w.monthly_active_users == null ? null : w.meaningful_active_users)}
-              </div>
+              <div>За неделю · {metric(hasSample ? w.meaningful_active_users : null)}</div>
               <div>За 30 дней · {metric(w.monthly_active_users)}</div>
               <div>Доля активных за неделю · {metric(w.wau_mau_percent, ' %')}</div>
               <div>Регистрация · Нет данных</div>
@@ -69,17 +67,24 @@ export function ActivitySummary({ data }: { data: AdminFunnel }) {
                   </p>
                   <p>
                     Тренировки · {metric(w.training_action_users)}. Прогресс ·{' '}
-                    {metric(w.progress_action_users)}. Питание · {metric(w.nutrition_logging_users)}
-                    .
+                    {metric(w.progress_action_users)}. Питание ·{' '}
+                    {metric(hasSample ? w.nutrition_logging_users : null)}.
                   </p>
                   <p>
                     Активные клиенты тренеров · {metric(w.active_coached_clients)} из{' '}
                     {metric(w.coached_clients)}.
                   </p>
                   <p>
-                    Завершили тренировку за 72 часа · {metric(w.workouts_completed_within_72h)} из{' '}
-                    {metric(w.workout_starts_evaluable)} стартов (
-                    {metric(w.workout_completion_rate_percent, ' %')}).
+                    Завершили тренировку за 72 часа ·{' '}
+                    {hasSample ? (
+                      <>
+                        {metric(w.workouts_completed_within_72h)} из{' '}
+                        {metric(w.workout_starts_evaluable)} стартов (
+                        {metric(w.workout_completion_rate_percent, ' %')}).
+                      </>
+                    ) : (
+                      'Нет данных'
+                    )}
                   </p>
                   <p>
                     Первая неделя · {metric(f.eligible_accounts)} аккаунтов. Хотя бы одна тренировка

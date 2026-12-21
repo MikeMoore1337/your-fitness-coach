@@ -102,7 +102,7 @@ const detail = {
   audit_history: audit,
 };
 
-async function mockAdminApi(page: Page, { root = true, coach = false } = {}) {
+async function mockAdminApi(page: Page, { root = true, coach = false, sample = true } = {}) {
   await page.addInitScript(() => {
     sessionStorage.setItem('fit_access_token', 'root-e2e-token');
   });
@@ -147,12 +147,14 @@ async function mockAdminApi(page: Page, { root = true, coach = false } = {}) {
             sample_status: 'NOT_ENOUGH_DATA',
           },
           weekly_activity: {
-            meaningful_active_users: 42,
-            monthly_active_users: 84,
-            wau_mau_percent: 50,
-            training_action_users: 0,
+            meaningful_active_users: sample ? 42 : 0,
+            monthly_active_users: sample ? 84 : null,
+            wau_mau_percent: sample ? 50 : null,
+            training_action_users: sample ? 0 : null,
             progress_action_users: null,
-            nutrition_logging_users: 42,
+            nutrition_logging_users: sample ? 42 : 0,
+            workout_starts_evaluable: 0,
+            workouts_completed_within_72h: 0,
           },
           first_week_workouts: {
             eligible_accounts: 12,
@@ -627,7 +629,19 @@ for (const theme of ['dark', 'light'] as const)
       await expect(dialog.getByText(/Зарегистрировались за 30 дн. · 120/)).toBeVisible();
       await expect(dialog.getByText(/Для выводов пока мало наблюдений/)).toBeVisible();
       await expectNoHorizontalOverflow(page);
+      await expect(dialog.getByText(/Завершили тренировку за 72 часа · 0 из 0/)).toBeVisible();
       await dialog.getByText('Закрыть').click();
       await expect(dialog).toBeHidden();
     });
   }
+
+test('activity distinguishes unavailable sample from zero actions', async ({ page }) => {
+  await mockAdminApi(page, { sample: false });
+  await page.goto('/admin');
+  await page.getByRole('tab', { name: 'Агрегаты' }).click();
+  await page.getByRole('button', { name: 'Активность клиентов' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Активность клиентов' });
+  await dialog.getByText('Посмотреть формулы').click();
+  await expect(dialog.getByText(/Питание · Нет данных/)).toBeVisible();
+  await expect(dialog.getByText(/Завершили тренировку за 72 часа · Нет данных/)).toBeVisible();
+});
