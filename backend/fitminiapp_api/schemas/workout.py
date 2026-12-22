@@ -451,6 +451,21 @@ class SideProgressionPair(BaseModel):
     right: SideProgressionGuidance
 
 
+class PersonalProgressionSettings(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    method: Literal["double_progression", "linear_load"]
+    minimum: int = Field(strict=True, ge=1, le=1000)
+    maximum: int = Field(strict=True, ge=1, le=1000)
+    sets: int = Field(strict=True, ge=1, le=100)
+    step: float = Field(strict=True, gt=0, le=100, allow_inf_nan=False, multiple_of=0.01)
+
+    @model_validator(mode="after")
+    def check_range(self) -> PersonalProgressionSettings:
+        if self.minimum > self.maximum:
+            raise ValueError("Проверьте диапазон повторов")
+        return self
+
+
 class ProgressionGuidance(BaseModel):
     ruleset_version: Literal["progression-guidance-v2", "progression-guidance-v3"]
     outcome: Literal["consider_progressing", "hold", "review", "consider_reducing"]

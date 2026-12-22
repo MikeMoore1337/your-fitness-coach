@@ -3,7 +3,7 @@ from __future__ import annotations
 import hashlib
 import json
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
 from typing import Literal
@@ -24,6 +24,7 @@ from fitminiapp_api.models.program import (
 )
 from fitminiapp_api.models.user import CoachClient, User
 from fitminiapp_api.schemas.program import PrescriptionRepTarget, ProgramCoachingRule
+from fitminiapp_api.schemas.workout import PersonalProgressionSettings
 from fitminiapp_api.services.audit import record_audit_event
 from fitminiapp_api.services.prescription_semantics import parse_prescription_plan
 from fitminiapp_api.services.program_common import ProgramError
@@ -1480,6 +1481,7 @@ def build_progression_guidance(
     db: Session,
     user: User,
     workout: UserWorkout,
+    personal: tuple[int, PersonalProgressionSettings] | None = None,
 ) -> dict[int, dict]:
     exercise_ids = {
         item.exercise_id
@@ -1888,6 +1890,32 @@ def build_progression_guidance(
                     side_guidance[side] = side_result
                     side_actions[side] = side_action
                     side_sessions[side] = considered
+            # Compare the original prescriptions first. A personal preview never
+            # replaces a recorded coaching rule or changes historical evidence.
+            if personal and current.id == personal[0]:
+                settings = personal[1]
+                if (
+                    rule
+                    or side_mode
+                    or current.prescription
+                    or scheduled_deload
+                    or program.assigned_by_user_id not in (None, user.id)
+                    or selection.expected_count != settings.sets
+                    or (isinstance(metadata, dict) and metadata.get("coaching_rules"))
+                ):
+                    return {}
+                target_reps = f"{settings.minimum}–{settings.maximum}"
+                selection = replace(selection, target_reps=target_reps)
+                rule = ProgramCoachingRule(
+                    kind=settings.method,
+                    scope="exercise",
+                    exercise_id=current.exercise_id,
+                    rep_target=PrescriptionRepTarget(
+                        kind="range", min_reps=settings.minimum, max_reps=settings.maximum
+                    ),
+                    increment_value=settings.step,
+                    increment_unit="kg",
+                )
             if rule is None:
                 if not isinstance(metadata, dict) or not metadata.get("coaching_rules"):
                     result = evaluate_progression(

@@ -46,6 +46,8 @@ from fitminiapp_api.schemas.workout import (
     BodyMeasurementDefinitionUpdate,
     BodyMeasurementResponse,
     BodyMeasurementSave,
+    PersonalProgressionSettings,
+    ProgressionGuidance,
     SessionRotationActionRequest,
     SessionRotationPlanResponse,
     SessionRotationStateResponse,
@@ -951,6 +953,33 @@ def apply_warmup_proposal_route(
         ) from exc
     updated = _get_user_workout_or_404(db, current_user, workout_id, refresh=True, lock=True)
     return {**result, "workout": _serialize_workout(updated, db, current_user)}
+
+
+@router.post(
+    "/{workout_id}/exercises/{row_id}/progression-preview", response_model=ProgressionGuidance
+)
+def preview_personal_progression(
+    workout_id: int,
+    row_id: int,
+    payload: PersonalProgressionSettings,
+    current_user: User = Depends(require_user),
+    db: Session = Depends(get_db),
+):
+    workout = _get_user_workout_or_404(db, current_user, workout_id)
+    if workout.user_program.assigned_by_user_id not in (None, current_user.id):
+        raise HTTPException(status_code=403, detail="Назначения тренера сохраняются")
+    if workout.status not in {"planned", "in_progress"} or not any(
+        row.id == row_id for row in workout.exercises
+    ):
+        raise HTTPException(status_code=409, detail="Обновите тренировку")
+    result = build_progression_guidance(db, current_user, workout, personal=(row_id, payload)).get(
+        row_id
+    )
+    if not result or result.get("proposal", {}).get("rule_kind") != payload.method:
+        raise HTTPException(
+            status_code=409, detail="Проверьте число рабочих подходов и правило программы"
+        )
+    return result
 
 
 @router.post(

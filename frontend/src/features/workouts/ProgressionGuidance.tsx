@@ -1,8 +1,12 @@
-import { useEffect, useRef } from 'react';
+import './ProgressionSettings.css';
+import { useEffect, useRef, useState } from 'react';
+import { useMutation } from '@tanstack/react-query';
+import { api } from '../../shared/api/client';
+import type { components } from '../../shared/api/schema';
 import type { Workout } from '../../shared/api/types';
 import { productEventSurface, trackProductEvent } from '../../shared/analytics/productEvents';
 import { PublicWebLink } from '../../shared/navigation/PublicWebLink';
-import { Button, DisclosureIcon } from '../../shared/ui/common';
+import { Button, DisclosureIcon, Input, Select } from '../../shared/ui/common';
 import { Icon } from '../../shared/ui/Icon';
 import { weekTypeGenitive, weekTypeLabels } from './weekTypes';
 
@@ -201,6 +205,110 @@ function ruleSummary(guidance: Guidance): string | null {
     : ruleLabels[proposal.rule_kind];
 }
 
+type PersonalSettings = components['schemas']['PersonalProgressionSettings'];
+export function ProgressionSettings({
+  guidance,
+  workoutId,
+  rowId,
+  onPreview,
+}: {
+  guidance: Guidance;
+  workoutId: number;
+  rowId: number;
+  onPreview: (value: Guidance) => void;
+}) {
+  const [editing, edit] = useState(false);
+  const [draft, set] = useState<PersonalSettings>({
+    method: 'double_progression',
+    minimum: guidance.evidence.target_reps_min ?? 8,
+    maximum: guidance.evidence.target_reps_max ?? 10,
+    sets: guidance.evidence.prescribed_sets,
+    step: Math.abs(guidance.suggested_increment || 2.5),
+  });
+  const preview = useMutation({
+    mutationFn: (body: PersonalSettings) =>
+      api<Guidance>(
+        '/api/v1/workouts/' + workoutId + '/exercises/' + rowId + '/progression-preview',
+        { method: 'POST', body },
+      ),
+    onSuccess: (value) => {
+      edit(false);
+      onPreview(value);
+    },
+  });
+  function field(key: Exclude<keyof PersonalSettings, 'method'>, text: string) {
+    return (
+      <label>
+        {text}
+        <Input
+          disabled={preview.isPending}
+          type="number"
+          step={key === 'step' ? 0.01 : 1}
+          min={key === 'step' ? 0.01 : 1}
+          value={Number.isNaN(draft[key]) ? '' : draft[key]}
+          onChange={(event) => set({ ...draft, [key]: event.target.valueAsNumber })}
+        />
+      </label>
+    );
+  }
+  if (!editing)
+    return (
+      <Button type="button" variant="secondary" onClick={() => edit(true)}>
+        Настроить
+      </Button>
+    );
+  return (
+    <section className="personal-progression">
+      <h3>{draft.method === 'double_progression' ? 'Двойная прогрессия' : 'Обычная прогрессия'}</h3>
+      <label>
+        Способ
+        <Select
+          disabled={preview.isPending}
+          value={draft.method}
+          onChange={(e) => set({ ...draft, method: e.target.value as PersonalSettings['method'] })}
+        >
+          <option value="double_progression">Двойная</option>
+          <option value="linear_load">Обычная</option>
+        </Select>
+      </label>
+      {field('minimum', 'От повторов')}
+      {field('maximum', 'До повторов')}
+      {field('sets', 'Рабочие подходы')}
+      {field('step', 'Шаг, кг')}
+      <p>
+        Только для этой подсказки. Укажите число рабочих подходов по плану. Вес изменится после
+        принятия.
+      </p>
+      {preview.isError && (
+        <p role="alert">Проверьте параметры и подключение. Правила программы сохраняются.</p>
+      )}
+      <Button
+        type="button"
+        disabled={
+          preview.isPending ||
+          draft.minimum > draft.maximum ||
+          ![draft.minimum, draft.maximum, draft.sets].every((v) => Number.isInteger(v) && v > 0) ||
+          !(draft.step > 0)
+        }
+        onClick={() => preview.mutate(draft)}
+      >
+        Сохранить
+      </Button>
+      <Button
+        type="button"
+        variant="secondary"
+        disabled={preview.isPending}
+        onClick={() => {
+          preview.reset();
+          edit(false);
+        }}
+      >
+        Отмена
+      </Button>
+    </section>
+  );
+}
+
 export function ProgressionGuidance({
   guidance,
   exerciseKey,
@@ -208,12 +316,14 @@ export function ProgressionGuidance({
   onApply,
   onDismiss,
   onReviewDeload,
+  configuration,
 }: {
   guidance: Guidance;
   exerciseKey: number;
   applied?: boolean;
   onApply?: () => void | Promise<unknown>;
   onDismiss: () => void;
+  configuration?: React.ReactNode;
   onReviewDeload?: () => void;
 }) {
   const applyStarted = useRef(false);
@@ -325,7 +435,18 @@ export function ProgressionGuidance({
                 : 'Сопоставимую историю для этой рекомендации не удалось подтвердить.'}
           </p>
         )}
+        {latestSession && !typed && <p>В прошлый раз · {latestSessionLabel(latestSession)}</p>}
         <p>{guidance.detail}</p>
+        {latestSession &&
+          guidance.evidence.target_reps_max != null &&
+          latestSession.reps_min != null &&
+          latestSession.reps_min < guidance.evidence.target_reps_max &&
+          guidance.proposal?.rule_kind === 'double_progression' && (
+            <p>
+              Для прибавки нужны {guidance.evidence.target_reps_max} повторов в каждом рабочем
+              подходе. Минимум за прошлое занятие — {latestSession.reps_min}.
+            </p>
+          )}
         {deload && (
           <div className="progression-guidance__facts">
             {volume != null && (
@@ -415,6 +536,7 @@ export function ProgressionGuidance({
       </details>
 
       <div className="progression-guidance__actions">
+        {configuration}
         {deload && onReviewDeload && (
           <Button type="button" onClick={onReviewDeload}>
             Открыть настройки блока

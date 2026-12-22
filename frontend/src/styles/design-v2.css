@@ -2189,6 +2189,26 @@ body:has(.app-shell--design-v2) {
   border: 0;
 }
 
+.adaptation-section > label:has(> input[type='checkbox']) {
+  display: flex;
+  align-items: center;
+  gap: var(--v2-space-2);
+  min-height: 46px;
+}
+
+.adaptation-section > label > input[type='checkbox'] {
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.adaptation-restoration {
+  display: grid;
+  padding-block: 12px;
+  gap: var(--v2-space-3);
+}
+
 .adaptation-section > legend {
   margin: 0 0 var(--v2-space-2);
   padding: 0;
@@ -3963,6 +3983,10 @@ body.public-shell-mode.public-shell-mode:has(.auth-public-shell--design-v2) {
   }
 
   .workout-adaptation-dialog__footer .ui-button {
+    white-space: normal;
+    min-height: 46px;
+    height: auto;
+    padding-inline: 8px;
     width: 100%;
   }
 

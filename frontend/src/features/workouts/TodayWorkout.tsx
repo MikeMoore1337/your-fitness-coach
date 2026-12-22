@@ -60,7 +60,11 @@ import {
   syncRestJournal,
   updateMeasuredRest,
 } from './restSessions';
-import { hasWorkoutExecutionEvidence, WorkoutAdaptation } from './WorkoutAdaptation';
+import {
+  canReplaceRemaining,
+  hasWorkoutExecutionEvidence,
+  WorkoutAdaptation,
+} from './WorkoutAdaptation';
 import { WorkoutCompletionSummary } from './WorkoutCompletionSummary';
 import { PreviousWorkoutNote } from './PreviousWorkoutNote';
 import { WorkoutRecovery } from './WorkoutRecovery';
@@ -82,7 +86,7 @@ import {
   isTelegramSurface,
   PWA_SAFE_UPDATE_EVENT,
 } from '../../shared/pwa/pwaRuntime';
-import { ProgressionGuidance } from './ProgressionGuidance';
+import { ProgressionGuidance, ProgressionSettings } from './ProgressionGuidance';
 import { weekTypeLabels } from './weekTypes';
 import { useScreenWakeLock } from './useScreenWakeLock';
 import { AiCoachContextualEntry } from '../ai/AiCoachContextualEntry';
@@ -3283,6 +3287,15 @@ export function TodayWorkout({
   const queryClient = useQueryClient();
   const [guide, setGuide] = useState<{ id: number; title: string } | null>(null);
   const [recoveryOpen, setRecoveryOpen] = useState(false);
+  const [previews, setPreviews] = useState<
+    Record<
+      number,
+      {
+        source: Workout['exercises'][number]['progression_guidance'];
+        value: Workout['exercises'][number]['progression_guidance'];
+      }
+    >
+  >({});
   const [dismissedGuidance, setDismissedGuidance] = useState<Set<number>>(() => new Set());
   const [expandedExercises, setExpandedExercises] = useState<Set<number>>(() => new Set());
   const [completionFeedback, setCompletionFeedback] = useState<{ exerciseId: number } | null>(null);
@@ -4186,7 +4199,9 @@ export function TodayWorkout({
             const canReplaceExercise =
               started &&
               capabilities.canMutatePrograms &&
-              !hasWorkoutExecutionEvidence(exercise, activeSync.pendingBySet);
+              (!hasWorkoutExecutionEvidence(exercise, activeSync.pendingBySet) ||
+                (canReplaceRemaining(data, exercise) &&
+                  !exercise.sets.some((s) => activeSync.pendingBySet.has(s.id))));
             const replacementBlockedByExecution =
               started && capabilities.canMutatePrograms && !canReplaceExercise;
             const isPersistedComplete = shouldCollapseCompletedExercise(exercise.sets, (setId) =>
@@ -4214,14 +4229,16 @@ export function TodayWorkout({
                       : ''
                   }`
                 : null;
+            const saved = previews[exercise.id];
+            const original = exercise.progression_guidance;
+            const suggestion = saved && saved.source === original ? saved.value : original;
             const suggestedWeight =
               metricType === 'strength' && executionMode === 'bilateral'
-                ? (exercise.progression_guidance?.suggested_weight ?? null)
+                ? (suggestion?.suggested_weight ?? null)
                 : null;
-            const targetSetUpdates =
-              exercise.progression_guidance?.proposal?.target_set_updates ?? [];
-            const sideProposal = exercise.progression_guidance?.proposal?.proposed_side_weights
-              ? exercise.progression_guidance.proposal
+            const targetSetUpdates = suggestion?.proposal?.target_set_updates ?? [];
+            const sideProposal = suggestion?.proposal?.proposed_side_weights
+              ? suggestion.proposal
               : null;
             const guidanceApplied =
               !sideProposal &&
@@ -4291,13 +4308,33 @@ export function TodayWorkout({
                 : undefined;
             const guidanceElement =
               metricType === 'strength' &&
-              exercise.progression_guidance &&
-              (executionMode === 'bilateral' || exercise.progression_guidance.side_guidance) &&
+              suggestion &&
+              (executionMode === 'bilateral' || suggestion.side_guidance) &&
               !dismissedGuidance.has(exercise.id) ? (
                 <ProgressionGuidance
                   applied={guidanceApplied}
                   exerciseKey={exercise.id}
-                  guidance={exercise.progression_guidance}
+                  guidance={suggestion}
+                  configuration={
+                    original &&
+                    !data.assigned_by_coach &&
+                    !exercise.prescription &&
+                    executionMode === 'bilateral' &&
+                    (!original.proposal ||
+                      original.proposal.rule_kind === 'legacy_progression_guidance') ? (
+                      <ProgressionSettings
+                        guidance={suggestion}
+                        workoutId={data.id}
+                        rowId={exercise.id}
+                        onPreview={(value) =>
+                          setPreviews((current) => ({
+                            ...current,
+                            [exercise.id]: { source: original, value },
+                          }))
+                        }
+                      />
+                    ) : undefined
+                  }
                   onApply={sideProposal ? applySideGuidance : applyScalarGuidance}
                   onDismiss={() =>
                     setDismissedGuidance((current) => new Set(current).add(exercise.id))

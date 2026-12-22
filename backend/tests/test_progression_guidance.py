@@ -1774,3 +1774,22 @@ def test_step_profile_changes_proposal_without_mutating_rule(client) -> None:
     state["profiles"][0]["weight_steps_kg"]["barbell"] = 1.25
     assert client.put(path, headers=headers, json=state).status_code == 200
     assert proposal()["proposed_weight"] == 42.5
+
+
+@pytest.mark.parametrize("method", ["double_progression", "linear_load"])
+def test_personal_preview_is_private_and_does_not_change_plan(client, method):
+    headers = _auth(client, 64971)
+    workout = _assigned_workout(client, headers)
+    _add_history(workout["id"], [[(10, 40, "2", "working", False)] * 2] * 2)
+    before = client.get("/api/v1/workouts/today", headers=headers).json()["exercises"][0]
+    path = f"/api/v1/workouts/{workout['id']}/exercises/{before['id']}/progression-preview"
+    body = {"method": method, "minimum": 8, "maximum": 10, "sets": 2, "step": 2.5}
+    assert client.post(path, headers=_auth(client, 64972), json=body).status_code == 404
+    assert client.post(path, headers=headers, json={**body, "minimum": 11}).status_code == 422
+    assert client.post(path, headers=headers, json={**body, "sets": 3}).status_code == 409
+    response = client.post(path, headers=headers, json=body)
+    assert response.status_code == 200, response.text
+    assert response.json()["proposal"]["proposed_weight"] == 42.5
+    assert client.get("/api/v1/workouts/today", headers=headers).json()["exercises"][0] == before
+    _set_coaching_rules(workout["id"], [_double_rule()])
+    assert client.post(path, headers=headers, json=body).status_code == 409

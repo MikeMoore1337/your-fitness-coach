@@ -3428,6 +3428,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/workouts/{workout_id}/exercises/{row_id}/progression-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Preview Personal Progression */
+        post: operations["preview_personal_progression_api_v1_workouts__workout_id__exercises__row_id__progression_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/workouts/{workout_id}/adaptations/{adaptation_id}/revert": {
         parameters: {
             query?: never;
@@ -17430,6 +17447,22 @@ export interface components {
             /** Password */
             password: string;
         };
+        /** PersonalProgressionSettings */
+        PersonalProgressionSettings: {
+            /**
+             * Method
+             * @enum {string}
+             */
+            method: "double_progression" | "linear_load";
+            /** Minimum */
+            minimum: number;
+            /** Maximum */
+            maximum: number;
+            /** Sets */
+            sets: number;
+            /** Step */
+            step: number;
+        };
         /** PhotoMealCandidate */
         PhotoMealCandidate: {
             /** Candidate Id */
@@ -30592,6 +30625,42 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WarmupProposalApplyResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_personal_progression_api_v1_workouts__workout_id__exercises__row_id__progression_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workout_id: number;
+                row_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PersonalProgressionSettings"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProgressionGuidance"];
                 };
             };
             /** @description Validation Error */
