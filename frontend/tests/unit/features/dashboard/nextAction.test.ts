@@ -232,6 +232,27 @@ describe('selectNextAction', () => {
     expect(plan.secondary.map((item) => item.kind)).toEqual(['workout_result']);
   });
 
+  it('keeps the result primary when the food shortcut covers the weekly nutrition action', () => {
+    const plan = selectNextAction({
+      today,
+      hasActiveProgram: true,
+      workout: workout('completed'),
+      hasFoodShortcut: true,
+      weeklyReview: {
+        existing: { id: 1 },
+        progress_action: {
+          kind: 'nutrition',
+          status: 'available',
+          target: 'nutrition',
+          title: 'Записать питание',
+          detail: 'Заполните дневник.',
+        },
+      } as unknown as WeeklyCheckInCurrent,
+    });
+    expect(plan.primary.kind).toBe('workout_result');
+    expect(plan.secondary).toEqual([]);
+  });
+
   it('asks for a persisted nutrition or hydration confirmation before review', () => {
     const plan = selectNextAction({
       today,

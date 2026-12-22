@@ -1,10 +1,11 @@
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../shared/api/client';
 import type { CardioSession, CardioSessionCreate } from '../../shared/api/types';
 import { dateInputValue, addCalendarDays, formatCalendarDate } from '../../shared/dateTime';
 import { Button, Input } from '../../shared/ui/common';
+import { Icon } from '../../shared/ui/Icon';
 import { useFeedback } from '../../shared/ui/FeedbackProvider';
 import { useModalA11y } from '../../shared/ui/useModalA11y';
 import { invalidateMeasurementMutation, queryKeys } from '../../shared/queryKeys';
@@ -23,7 +24,11 @@ export function FastEntry({
   userId,
   today,
   timeZone,
+  todayWeight,
+  renderProgress,
 }: {
+  todayWeight?: number | null;
+  renderProgress: (action: ReactNode) => ReactNode;
   userId: number;
   today: string;
   timeZone: string;
@@ -95,19 +100,38 @@ export function FastEntry({
   const kg = parseDecimalDraft(value);
   const valid = kg !== null && kg >= 20 && kg <= 350 && hasDecimalScale(value, 2);
   return (
-    <div className="fast-entry-actions">
-      <Button variant="secondary" onClick={() => setOpened('weight')}>
-        Вес сегодня
-      </Button>
-      {source && (
-        <Button
-          variant="secondary"
+    <>
+      {renderProgress(
+        <button
+          type="button"
+          className="today-summary-card__action today-weight-action"
+          aria-label={todayWeight == null ? '+ Вес' : 'Изменить вес'}
+          aria-haspopup="dialog"
           onClick={() => {
-            setOpened(source);
+            setValue(todayWeight == null ? '' : String(todayWeight).replace('.', ','));
+            setOpened('weight');
           }}
         >
-          Любимое кардио
-        </Button>
+          {todayWeight == null ? (
+            <>
+              <Icon name="plus" size={16} /> Вес
+            </>
+          ) : (
+            'Изменить'
+          )}
+        </button>,
+      )}
+      {source && (
+        <div className="fast-entry-actions">
+          <Button
+            variant="secondary"
+            onClick={() => {
+              setOpened(source);
+            }}
+          >
+            Любимое кардио
+          </Button>
+        </div>
       )}
       {opened &&
         createPortal(
@@ -216,6 +240,6 @@ export function FastEntry({
           </div>,
           document.body,
         )}
-    </div>
+    </>
   );
 }

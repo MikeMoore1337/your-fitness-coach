@@ -1587,7 +1587,28 @@ body:has(.app-shell--design-v2) {
 }
 
 .today-dashboard--design-v2 .today-summary-card--progress {
+  position: relative;
   background: var(--v2-surface-secondary);
+}
+
+.today-dashboard--design-v2 .today-summary-card--progress .today-progress-link {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+}
+
+.today-progress-link:focus-visible {
+  outline: 3px solid var(--v2-focus);
+  outline-offset: -4px;
+}
+
+.today-dashboard--design-v2 .today-weight-action {
+  position: relative;
+  margin-inline-end: 6px;
+  background: transparent;
+  cursor: pointer;
 }
 
 .today-dashboard--design-v2 .today-summary-card__row {

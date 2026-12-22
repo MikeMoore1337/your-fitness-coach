@@ -597,7 +597,7 @@ describe('TodayDashboard', () => {
 
     expect(await screen.findByRole('heading', { name: 'Силовая база' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Начать тренировку' })).toBeInTheDocument();
-    expect(screen.getByText('Записей за день пока нет')).toBeInTheDocument();
+    expect(screen.getByText('Записей пока нет')).toBeInTheDocument();
     expect(screen.getByText('Вода пока не записана')).toBeInTheDocument();
     expect(screen.getByText(/последний вес 68,4 кг/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Добавить отметку' })).not.toBeInTheDocument();
@@ -624,7 +624,7 @@ describe('TodayDashboard', () => {
     expect(nutrition).toHaveTextContent('96 / 140 г');
     expect(nutrition).toHaveTextContent('48 / 70 г');
     expect(nutrition).toHaveTextContent('160 / 230 г');
-    expect(nutrition).not.toHaveTextContent('Записей за день пока нет');
+    expect(nutrition).not.toHaveTextContent('Записей пока нет');
   });
 
   it('uses the dated target for future days without requesting a future diary or retaining the previous target', async () => {
@@ -731,7 +731,7 @@ describe('TodayDashboard', () => {
     renderDashboard();
 
     const withoutTargets = await screen.findByRole('region', { name: 'Питание на сегодня' });
-    expect(withoutTargets).toHaveTextContent('1450 ккал');
+    expect(withoutTargets).toHaveTextContent('1 450 ккал');
     expect(withoutTargets).not.toHaveTextContent('/ 2100 ккал');
     expect(withoutTargets).not.toHaveTextContent('Осталось');
 
@@ -911,7 +911,7 @@ describe('TodayDashboard', () => {
     expect(screen.queryByRole('heading', { name: /^Кардио$/ })).not.toBeInTheDocument();
   });
 
-  it('does not repeat the progress destination when the result is the next action', async () => {
+  it('keeps the card clickable without repeating the visible result CTA', async () => {
     const today = dateInputValue(new Date(), 'Europe/Moscow');
     apiMock.mockImplementation((path: string) => {
       if (path === '/api/v1/workouts/today') {
@@ -938,7 +938,10 @@ describe('TodayDashboard', () => {
     renderDashboard();
 
     expect(await screen.findByRole('link', { name: 'Посмотреть итог' })).toBeVisible();
-    expect(screen.queryByRole('link', { name: 'Открыть прогресс' })).not.toBeInTheDocument();
+    const cardLink = screen.getByRole('link', { name: 'Открыть прогресс' });
+    expect(cardLink).toHaveAttribute('href', '/app?section=progress');
+    expect(cardLink.querySelector('.sr-only')).toHaveTextContent('Открыть прогресс');
+    expect(screen.getAllByRole('link', { name: 'Посмотреть итог' })).toHaveLength(1);
   });
 
   it('guides a new user to the profile prerequisite before a program', async () => {

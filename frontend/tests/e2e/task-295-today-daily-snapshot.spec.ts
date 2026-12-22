@@ -233,7 +233,7 @@ test('Task 295 keeps empty Today and Progress states distinct from zero', async 
   await openApp(page, 'today');
 
   await expect(page.getByRole('region', { name: 'Питание на сегодня' })).toContainText(
-    'Записей за день пока нет',
+    'Записей пока нет',
   );
   await expect(page.getByRole('region', { name: 'Главное о прогрессе' })).toContainText(
     'Появится после первых тренировок и замеров',
@@ -468,4 +468,18 @@ test('Task 295 keeps Profile disclosures readable at narrow widths', async ({ pa
     await expectNoHorizontalOverflow(page);
     await capture(page, `${surface.name}.png`);
   }
+});
+
+test('Today opens the food picker from the food row for the current date', async ({ page }) => {
+  await installPlatformApi(page, { browserSession: true, fixedDate: FIXED_DATE });
+  await openApp(page, 'today');
+  const food = page.getByRole('link', { name: '+ Еда', exact: true });
+  await expect(food).toHaveAttribute(
+    'href',
+    `/app?section=nutrition&date=${FIXED_DATE}&quick_add=food`,
+  );
+  await food.click();
+  const dialog = page.getByRole('dialog', { name: 'Быстрый ввод' });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole('spinbutton', { name: 'Калории' })).toBeEditable();
 });

@@ -81,6 +81,7 @@ export interface NextActionInputs {
   readyProgramAvailable?: boolean;
   hasNutritionConfirmation?: boolean;
   nutritionDataAvailable?: boolean;
+  hasFoodShortcut?: boolean;
   recovery?: WorkoutRecoveryState | null;
 }
 
@@ -204,6 +205,7 @@ export function selectNextAction({
   readyProgramAvailable = !hasActiveProgram,
   hasNutritionConfirmation = false,
   nutritionDataAvailable = true,
+  hasFoodShortcut = false,
   recovery,
 }: NextActionInputs): NextActionPlan {
   const nutritionUnconfirmed = nutritionDataAvailable && !hasNutritionConfirmation;
@@ -355,7 +357,7 @@ export function selectNextAction({
   }
 
   if (workout?.status === 'completed' || completedToday) {
-    if (nutritionUnconfirmed) {
+    if (nutritionUnconfirmed && (!hasFoodShortcut || review)) {
       return {
         primary: nutritionAction(nextWorkout),
         secondary: secondary([
@@ -376,7 +378,7 @@ export function selectNextAction({
     }
     return {
       primary: workoutResultAction(workout?.id ?? todayScheduleItem?.id),
-      secondary: secondary([weeklyAction]),
+      secondary: secondary([hasFoodShortcut ? weeklyActionBesideNutrition : weeklyAction]),
     };
   }
 
