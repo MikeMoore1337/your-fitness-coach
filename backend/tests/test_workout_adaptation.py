@@ -827,3 +827,40 @@ def test_environment_and_time_share_one_preview(client) -> None:
         row["exercise_id"]
         for row in client.get("/api/v1/workouts/today", headers=headers).json()["exercises"]
     ] == [row["exercise_id"] for row in data["adapted_exercises"]]
+
+
+def test_time_budget_counts_segment_rest_and_duration_without_dropping_warmup() -> None:
+    from fitminiapp_api.services.workout_adaptation import _contains_warmup, _estimated_seconds
+
+    strength = {
+        "prescribed_sets": 1,
+        "rest_seconds": 0,
+        "prescription": {
+            "metric_type": "strength",
+            "segments": [
+                {
+                    "position": 1,
+                    "role": "warmup",
+                    "rep_target": {"kind": "exact", "value": 12},
+                    "rest_after_seconds": 120,
+                },
+                {"position": 2, "role": "working", "rep_target": {"kind": "exact", "value": 8}},
+            ],
+        },
+    }
+    cardio = {
+        "prescription": {
+            "metric_type": "cardio",
+            "segments": [
+                {
+                    "position": 1,
+                    "role": "working",
+                    "duration_target": {"kind": "range", "min_minutes": 5, "max_minutes": 8},
+                }
+            ],
+        }
+    }
+    assert _contains_warmup(strength)
+    assert not _contains_warmup(cardio)
+    assert _estimated_seconds([strength, cardio]) == 45 + 120 + 45 + 480 + 120
+    assert _estimated_seconds([{"prescribed_duration_minutes": 12}]) == 780

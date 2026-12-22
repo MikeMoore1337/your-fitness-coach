@@ -32,7 +32,10 @@ from fitminiapp_api.services.exercise_catalog_metadata import (
     exercise_catalog_metadata,
 )
 from fitminiapp_api.services.exercise_guide_media import get_guide_media_preview
-from fitminiapp_api.services.prescription_semantics import compatible_for_substitution
+from fitminiapp_api.services.prescription_semantics import (
+    compatible_for_substitution,
+    parse_prescription_plan,
+)
 from fitminiapp_api.services.workout_metrics import (
     exercise_metric_type,
     workout_exercise_metric_type,
@@ -129,15 +132,36 @@ def _priority_by_exercise_id(db: Session, workout: UserWorkout) -> dict[int, str
     return result
 
 
+def _exercise_seconds(item: dict) -> int:
+    plan = parse_prescription_plan(item.get("prescription"))
+    if plan is None:
+        minutes = item.get("prescribed_duration_minutes")
+        if minutes:
+            return minutes * 60
+        return (
+            item["prescribed_sets"] * ACTIVE_SECONDS_PER_SET
+            + max(item["prescribed_sets"] - 1, 0) * item["rest_seconds"]
+        )
+
+    total = 0
+    for segment in plan.segments:
+        duration = segment.duration_target
+        if duration is None:
+            total += ACTIVE_SECONDS_PER_SET
+        else:
+            total += (duration.value_minutes or duration.max_minutes or 0) * 60
+        if segment.position < len(plan.segments):
+            total += segment.rest_after_seconds
+    return total
+
+
 def _estimated_seconds(exercises: list[dict]) -> int:
-    if not exercises:
-        return 0
-    return sum(
-        item["prescribed_sets"] * ACTIVE_SECONDS_PER_SET
-        + max(item["prescribed_sets"] - 1, 0) * item["rest_seconds"]
-        + TRANSITION_SECONDS_PER_EXERCISE
-        for item in exercises
-    )
+    return sum(_exercise_seconds(item) + TRANSITION_SECONDS_PER_EXERCISE for item in exercises)
+
+
+def _contains_warmup(item: dict) -> bool:
+    plan = parse_prescription_plan(item.get("prescription"))
+    return plan is not None and any(segment.role == "warmup" for segment in plan.segments)
 
 
 def _estimated_minutes(exercises: list[dict]) -> int:
@@ -156,6 +180,7 @@ def _exercise_payload(
         "title": exercise.title,
         "equipment_ids": list(_equipment_ids(exercise)),
         "prescribed_sets": item.prescribed_sets,
+        "prescribed_duration_minutes": item.prescribed_duration_minutes,
         "prescribed_reps": item.prescribed_reps,
         "rest_seconds": item.rest_seconds,
         "sort_order": item.sort_order,
@@ -432,7 +457,11 @@ def _time_budget_changes(
         remaining = [payload_by_id[item_id] for item_id in remaining_ids]
         if _estimated_minutes(remaining) <= budget:
             break
-        if any(payload_by_id[item.id]["priority"] != "accessory" for item in group):
+        if any(
+            payload_by_id[item.id]["priority"] != "accessory"
+            or _contains_warmup(payload_by_id[item.id])
+            for item in group
+        ):
             continue
         for item in group:
             source = payload_by_id[item.id]
