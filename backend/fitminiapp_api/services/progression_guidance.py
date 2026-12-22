@@ -192,12 +192,17 @@ def evaluate_progression(
     if target is None:
         reason_keys.append("unsupported_rep_prescription")
     else:
-        complete_sessions = [item for item in sessions if item.complete]
+        # History is newest first. Do not bridge a gap with older successful sets.
+        complete_sessions = []
+        for item in sessions:
+            if not item.complete or item.working_set_count != prescribed_sets:
+                break
+            complete_sessions.append(item)
         if context_changed:
             reason_keys.append("program_context_changed")
         if len(complete_sessions) < 2:
             reason_keys.append("too_few_comparable_sessions")
-            if any(not item.complete for item in sessions):
+            if len(complete_sessions) < len(sessions):
                 reason_keys.append("incomplete_session_facts")
         else:
             latest_two = complete_sessions[:2]
@@ -270,6 +275,18 @@ def evaluate_progression(
         )
     elif outcome == "hold":
         detail = "Последние результаты ещё не подтверждают устойчивое изменение нагрузки."
+        if (
+            target is not None
+            and sessions
+            and sessions[0].reps_min is not None
+            and sessions[0].reps_min < target.maximum
+            and sessions[0].working_set_count == prescribed_sets
+        ):
+            detail = (
+                f"Пока сохраните вес. Для прибавки нужны {target.maximum} повторений "
+                f"в каждом из {prescribed_sets} рабочих подходов. В прошлый раз минимум "
+                f"составил {sessions[0].reps_min}."
+            )
         if (
             target is not None
             and not context_changed

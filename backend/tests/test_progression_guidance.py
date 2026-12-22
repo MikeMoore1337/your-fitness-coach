@@ -1696,3 +1696,22 @@ def test_side_records_do_not_mix_modes_sides_or_legacy_facts(client):
     assert records[("per_side", "right")]["best_authoritative_load"]["value_kg"] == 16
     assert records[("alternating", "left")]["best_authoritative_load"]["value_kg"] == 100
     assert records[("alternating", "right")]["best_authoritative_load"]["value_kg"] == 9
+
+
+@pytest.mark.parametrize(
+    "latest",
+    [
+        _facts(day=27, reps=(10,), complete=False),
+        _facts(day=27, reps=(10,)),
+    ],
+)
+def test_recent_incompatible_session_stops_old_progression(latest) -> None:
+    result = evaluate_progression(
+        prescribed_sets=2,
+        prescribed_reps="8-10",
+        configured_increment=2.5,
+        sessions=[latest, *[_facts(day=d, reps=(10, 10)) for d in (20, 13, 6)]],
+    )
+    assert result["outcome"] == "review"
+    assert result["suggested_weight"] is None
+    assert "incomplete_session_facts" in result["evidence"]["reason_keys"]
