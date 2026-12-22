@@ -50,13 +50,22 @@ for (const theme of ['dark', 'light'] as const)
       });
       await page.goto('/app?section=today');
       const button = (name: string) => page.getByRole('button', { name, exact: true });
-      await expect(button('Вес сегодня')).toBeVisible();
+      const card = page.getByRole('region', { name: 'Главное о прогрессе' }).getByRole('article');
+      const addWeight = card.getByRole('button', { name: '+ Вес', exact: true });
+      await expect(addWeight).toBeVisible();
+      await expect(button('Вес сегодня')).toHaveCount(0);
+      await expect(card.getByRole('link', { name: 'Открыть прогресс' })).toHaveAttribute(
+        'href',
+        '/app?section=progress',
+      );
+      await expect(card.locator('a button')).toHaveCount(0);
       await page.evaluate((day) => {
         localStorage.setItem('fit_cardio_favorite_v1_7', '660:' + day);
         window.dispatchEvent(new Event('storage'));
       }, yesterday);
       await expect(button('Любимое кардио')).toBeVisible();
-      await button('Вес сегодня').click();
+      await addWeight.click();
+      await expect(page).toHaveURL(/section=today/);
       const input = page.getByLabel('Вес, кг', { exact: true });
       await input.fill('19');
       await expect(button('Сохранить вес')).toBeDisabled();
@@ -74,6 +83,13 @@ for (const theme of ['dark', 'light'] as const)
       });
       await expect(input).toHaveCount(0);
       await expect(page.getByText('Вес сохранён', { exact: true })).toBeHidden({ timeout: 10000 });
+      const editWeight = card.getByRole('button', { name: 'Изменить вес' });
+      await expect(editWeight).toHaveText('Изменить');
+      await expect(card).toContainText('74,2 кг');
+      await editWeight.click();
+      await expect(input).toHaveValue('74,2');
+      await page.keyboard.press('Escape');
+      await expect(editWeight).toBeFocused();
       await button('Любимое кардио').click();
       await expect(button('Записать 25 минут')).toBeVisible();
       await page.screenshot({ path: info.outputPath('cardio.png') });

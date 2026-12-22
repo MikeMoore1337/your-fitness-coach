@@ -911,7 +911,7 @@ describe('TodayDashboard', () => {
     expect(screen.queryByRole('heading', { name: /^Кардио$/ })).not.toBeInTheDocument();
   });
 
-  it('does not repeat the progress destination when the result is the next action', async () => {
+  it('keeps the card clickable without repeating the visible result CTA', async () => {
     const today = dateInputValue(new Date(), 'Europe/Moscow');
     apiMock.mockImplementation((path: string) => {
       if (path === '/api/v1/workouts/today') {
@@ -938,7 +938,10 @@ describe('TodayDashboard', () => {
     renderDashboard();
 
     expect(await screen.findByRole('link', { name: 'Посмотреть итог' })).toBeVisible();
-    expect(screen.queryByRole('link', { name: 'Открыть прогресс' })).not.toBeInTheDocument();
+    const cardLink = screen.getByRole('link', { name: 'Открыть прогресс' });
+    expect(cardLink).toHaveAttribute('href', '/app?section=progress');
+    expect(cardLink.querySelector('.sr-only')).toHaveTextContent('Открыть прогресс');
+    expect(screen.getAllByRole('link', { name: 'Посмотреть итог' })).toHaveLength(1);
   });
 
   it('guides a new user to the profile prerequisite before a program', async () => {

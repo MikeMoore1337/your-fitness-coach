@@ -224,7 +224,8 @@ body:has(.daily-wellbeing-card.card-disclosure[open]) .app-quick-add-trigger--fl
   height: 20px;
 }
 
-.today-nutrition__water .today-summary-card__action {
+.today-nutrition__water .today-summary-card__action,
+.today-weight-action {
   grid-auto-flow: column;
   gap: 4px;
 }

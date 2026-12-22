@@ -1,6 +1,14 @@
 import { BreakfastAction } from './BreakfastAction';
 import { FastEntry } from '../cardio/FastEntry';
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import {
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { createPortal } from 'react-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '../../app/AuthProvider';
@@ -486,10 +494,10 @@ function ActivitySummary({
 
 function ProgressSummaryPanel({
   summary,
-  showAction = true,
+  weightAction,
 }: {
   summary: ReturnType<typeof useProgressSummary>;
-  showAction?: boolean;
+  weightAction?: ReactNode;
 }) {
   if (summary.isLoading) {
     return (
@@ -505,6 +513,7 @@ function ProgressSummaryPanel({
         <button className="today-text-link" type="button" onClick={() => void summary.refetch()}>
           Повторить
         </button>
+        {weightAction}
       </section>
     );
   }
@@ -522,7 +531,12 @@ function ProgressSummaryPanel({
     <section className="today-progress-grid" aria-label="Главное о прогрессе">
       <SemanticCard
         action={
-          showAction ? <AppLink to="/app?section=progress">Открыть прогресс</AppLink> : undefined
+          <>
+            <AppLink className="today-progress-link" to="/app?section=progress">
+              <span className="sr-only">Открыть прогресс</span>
+            </AppLink>
+            {weightAction}
+          </>
         }
         className="today-panel today-summary-card today-summary-card--progress"
         family="progress"
@@ -1127,6 +1141,7 @@ export function TodayDashboard({
           }),
         };
   const progress = useProgressSummary();
+  const latestMeasurement = progress.data?.body.latest_measurement;
   const nutrition = useNutritionDay(selectedDate, today);
   const nutritionConfirmed =
     selectedDate === today &&
@@ -1715,19 +1730,21 @@ export function TodayDashboard({
             timeZone={timeZone}
             today={today}
           />
-          <ProgressSummaryPanel
-            summary={progress}
-            showAction={
-              selectedDate !== today || !planUsesTodayDestination(nextActionPlan, 'progress')
-            }
-          />
-          {user && capabilities.canMutateProgress && selectedDate === today && (
+          {user && capabilities.canMutateProgress && selectedDate === today ? (
             <FastEntry
               key={user.id + '-' + today}
               userId={user.id}
               today={today}
               timeZone={timeZone}
+              todayWeight={
+                latestMeasurement?.measured_on === today ? latestMeasurement.weight_kg : null
+              }
+              renderProgress={(action) => (
+                <ProgressSummaryPanel summary={progress} weightAction={action} />
+              )}
             />
+          ) : (
+            <ProgressSummaryPanel summary={progress} />
           )}
           {user && wellbeingRequested && (
             <>
