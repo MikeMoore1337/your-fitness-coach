@@ -597,7 +597,7 @@ describe('TodayDashboard', () => {
 
     expect(await screen.findByRole('heading', { name: 'Силовая база' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Начать тренировку' })).toBeInTheDocument();
-    expect(screen.getByText('Записей за день пока нет')).toBeInTheDocument();
+    expect(screen.getByText('Записей пока нет')).toBeInTheDocument();
     expect(screen.getByText('Вода пока не записана')).toBeInTheDocument();
     expect(screen.getByText(/последний вес 68,4 кг/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Добавить отметку' })).not.toBeInTheDocument();
@@ -624,7 +624,7 @@ describe('TodayDashboard', () => {
     expect(nutrition).toHaveTextContent('96 / 140 г');
     expect(nutrition).toHaveTextContent('48 / 70 г');
     expect(nutrition).toHaveTextContent('160 / 230 г');
-    expect(nutrition).not.toHaveTextContent('Записей за день пока нет');
+    expect(nutrition).not.toHaveTextContent('Записей пока нет');
   });
 
   it('uses the dated target for future days without requesting a future diary or retaining the previous target', async () => {
@@ -731,7 +731,7 @@ describe('TodayDashboard', () => {
     renderDashboard();
 
     const withoutTargets = await screen.findByRole('region', { name: 'Питание на сегодня' });
-    expect(withoutTargets).toHaveTextContent('1450 ккал');
+    expect(withoutTargets).toHaveTextContent('1 450 ккал');
     expect(withoutTargets).not.toHaveTextContent('/ 2100 ккал');
     expect(withoutTargets).not.toHaveTextContent('Осталось');
 

@@ -225,7 +225,9 @@ body:has(.daily-wellbeing-card.card-disclosure[open]) .app-quick-add-trigger--fl
 }
 
 .today-nutrition__water .today-summary-card__action,
-.today-weight-action {
+.today-food-action,
+.today-dashboard--design-v2 .today-weight-action {
+  min-width: 78px;
   grid-auto-flow: column;
   gap: 4px;
 }
@@ -3057,4 +3059,19 @@ body:has(.daily-wellbeing-card.card-disclosure[open]) .app-quick-add-trigger--fl
   .progress-hero__help:has(.contextual-help[open]) {
   grid-column: 1 !important;
   grid-row: 2 !important;
+}
+
+.today-dashboard--design-v2 .today-nutrition__food-group:has(.today-food-action) {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+}
+
+.today-dashboard--design-v2 .today-nutrition__food-group .today-food-action {
+  justify-self: end;
+  margin-right: 0;
+}
+
+.today-nutrition__values .today-nutrition__empty {
+  font-size: 0.875rem;
+  line-height: 1.35;
 }

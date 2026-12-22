@@ -234,11 +234,13 @@ function NutritionSummary({
   date,
   today,
   nutrition,
+  canAddFood,
   showAction = true,
 }: {
   date: string;
   today: string;
   nutrition: ReturnType<typeof useNutritionDay>;
+  canAddFood: boolean;
   showAction?: boolean;
 }) {
   const { diary, hydration, target } = nutrition;
@@ -335,8 +337,9 @@ function NutritionSummary({
         diary.data.remaining?.energy_kcal,
       )
     : null;
+  const quickFood = date === today && canAddFood;
   const foodSummary =
-    diary.data.status === 'fasted' ? 'День отмечен как постный' : 'Записей за день пока нет';
+    diary.data.status === 'fasted' ? 'День отмечен как постный' : 'Записей пока нет';
   const hydrationSummary = hydration.data
     ? hydration.data.entries.length === 0
       ? 'Вода пока не записана'
@@ -365,11 +368,15 @@ function NutritionSummary({
             {hasFoodEntries ? (
               <>
                 <p aria-label={`${caloriesLabel}: ${calorieValueLabel}`}>
-                  <strong>{formatAmount(diary.data.totals.energy_kcal)}</strong>
+                  <strong>
+                    {quickFood && !diary.data.targets && calorieTotal !== null
+                      ? Math.round(calorieTotal).toLocaleString('ru-RU')
+                      : formatAmount(diary.data.totals.energy_kcal)}
+                    {!diary.data.targets && ' ккал'}
+                  </strong>
                   {diary.data.targets
-                    ? ` / ${formatAmount(diary.data.targets.energy_kcal)}`
-                    : ''}{' '}
-                  ккал
+                    ? ` / ${formatAmount(diary.data.targets.energy_kcal)} ккал`
+                    : ''}
                 </p>
                 {calorieRemaining !== null && (
                   <small className="today-nutrition__remaining">
@@ -384,39 +391,51 @@ function NutritionSummary({
                   calorieTarget > 0 && (
                     <progress aria-label={caloriesLabel} max={calorieTarget} value={calorieTotal} />
                   )}
-                <dl className="today-nutrition__macros" aria-label="Белки, жиры и углеводы">
-                  {nutritionMacroRows.map(({ key, label }) => {
-                    const total = diary.data.totals[key];
-                    const target = diary.data.targets?.[key];
-                    const targetAmount = finiteAmount(target);
-                    return (
-                      <div key={key}>
-                        <dt>{label}</dt>
-                        <dd>
-                          {targetAmount === null
-                            ? `${formatAmount(total)} г`
-                            : `${formatAmount(total)} / ${formatAmount(target)} г`}
-                        </dd>
-                      </div>
-                    );
-                  })}
-                </dl>
+                {(!quickFood || diary.data.targets) && (
+                  <dl className="today-nutrition__macros" aria-label="Белки, жиры и углеводы">
+                    {nutritionMacroRows.map(({ key, label }) => {
+                      const total = diary.data.totals[key];
+                      const target = diary.data.targets?.[key];
+                      const targetAmount = finiteAmount(target);
+                      return (
+                        <div key={key}>
+                          <dt>{label}</dt>
+                          <dd>
+                            {targetAmount === null
+                              ? `${formatAmount(total)} г`
+                              : `${formatAmount(total)} / ${formatAmount(target)} г`}
+                          </dd>
+                        </div>
+                      );
+                    })}
+                  </dl>
+                )}
               </>
             ) : (
-              <p>{foodSummary}</p>
+              <p className="today-nutrition__empty">{foodSummary}</p>
             )}
           </div>
-          {showAction && (
+          {quickFood ? (
             <AppLink
-              className="today-summary-card__action"
-              to={`/app?section=nutrition&date=${date}`}
-              aria-label="Открыть дневник питания"
+              className="today-summary-card__action today-food-action"
+              to={`/app?section=nutrition&date=${date}&quick_add=food`}
+              aria-label="+ Еда"
             >
-              <span className="today-nutrition__action-label-full">Открыть дневник питания</span>
-              <span className="today-nutrition__action-label-compact" aria-hidden="true">
-                Открыть дневник
-              </span>
+              <Icon name="plus" size={16} /> Еда
             </AppLink>
+          ) : (
+            showAction && (
+              <AppLink
+                className="today-summary-card__action"
+                to={`/app?section=nutrition&date=${date}`}
+                aria-label="Открыть дневник питания"
+              >
+                <span className="today-nutrition__action-label-full">Открыть дневник питания</span>
+                <span className="today-nutrition__action-label-compact" aria-hidden="true">
+                  Открыть дневник
+                </span>
+              </AppLink>
+            )
           )}
         </div>
         <div className="today-nutrition__water">
@@ -1342,6 +1361,11 @@ export function TodayDashboard({
     profileBlocksRecommendation: profileMissing,
     hasNutritionConfirmation: nutritionConfirmed,
     nutritionDataAvailable,
+    hasFoodShortcut:
+      selectedDate === today &&
+      capabilities.canMutateNutritionEntries &&
+      nutrition.diary.isSuccess &&
+      !nutrition.diary.data?.repeat_candidate,
   });
   const start = useMutation({
     mutationFn: (workoutId: number) =>
@@ -1718,6 +1742,7 @@ export function TodayDashboard({
             date={selectedDate}
             today={today}
             nutrition={nutrition}
+            canAddFood={capabilities.canMutateNutritionEntries}
             showAction={
               selectedDate !== today || !planUsesTodayDestination(nextActionPlan, 'nutrition')
             }

@@ -167,7 +167,7 @@ test('Task 294 keeps mobile action and section surfaces bounded', async ({ page 
     'width',
     '16',
   );
-  await expect(todayNutrition.getByRole('link', { name: 'Открыть дневник питания' })).toBeVisible();
+  await expect(todayNutrition.getByRole('link', { name: '+ Еда' })).toBeVisible();
   await expect(todayNutrition.getByRole('link', { name: '+ Вода' })).toBeVisible();
   const desktopFoodGroupColumns = await todayNutrition
     .locator('.today-nutrition__food-group')
@@ -366,16 +366,17 @@ test('Task 294 keeps Today secondary cards readable across desktop and mobile wi
     expect(calendarBox!.y + calendarBox!.height).toBeLessThanOrEqual(trainingBox!.y + 1);
 
     const foodValuesBox = await nutrition.locator('.today-nutrition__values').boundingBox();
-    const foodActionBox = await nutrition
-      .getByRole('link', { name: 'Открыть дневник питания' })
-      .boundingBox();
+    const foodActionBox = await nutrition.getByRole('link', { name: '+ Еда' }).boundingBox();
     const waterTextBox = await nutrition.locator('.today-nutrition__water > span').boundingBox();
     const waterActionBox = await nutrition.getByRole('link', { name: '+ Вода' }).boundingBox();
     expect(foodValuesBox).not.toBeNull();
     expect(foodActionBox).not.toBeNull();
     expect(waterTextBox).not.toBeNull();
     expect(waterActionBox).not.toBeNull();
-    expect(foodActionBox!.y).toBeGreaterThanOrEqual(foodValuesBox!.y + foodValuesBox!.height - 1);
+    expect(foodValuesBox!.x + foodValuesBox!.width).toBeLessThanOrEqual(foodActionBox!.x);
+    expect(Math.abs(foodActionBox!.x - waterActionBox!.x)).toBeLessThanOrEqual(1);
+    expect(foodActionBox!.width).toEqual(waterActionBox!.width);
+    expect(foodActionBox!.height).toEqual(waterActionBox!.height);
     expect(
       Math.abs(
         waterTextBox!.y +
