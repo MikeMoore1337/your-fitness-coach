@@ -167,7 +167,7 @@ test('Task 294 keeps mobile action and section surfaces bounded', async ({ page 
     'width',
     '16',
   );
-  await expect(todayNutrition.getByRole('link', { name: 'Открыть дневник питания' })).toBeVisible();
+  await expect(todayNutrition.getByRole('link', { name: '+ Еда' })).toBeVisible();
   await expect(todayNutrition.getByRole('link', { name: '+ Вода' })).toBeVisible();
   const desktopFoodGroupColumns = await todayNutrition
     .locator('.today-nutrition__food-group')
@@ -366,16 +366,17 @@ test('Task 294 keeps Today secondary cards readable across desktop and mobile wi
     expect(calendarBox!.y + calendarBox!.height).toBeLessThanOrEqual(trainingBox!.y + 1);
 
     const foodValuesBox = await nutrition.locator('.today-nutrition__values').boundingBox();
-    const foodActionBox = await nutrition
-      .getByRole('link', { name: 'Открыть дневник питания' })
-      .boundingBox();
+    const foodActionBox = await nutrition.getByRole('link', { name: '+ Еда' }).boundingBox();
     const waterTextBox = await nutrition.locator('.today-nutrition__water > span').boundingBox();
     const waterActionBox = await nutrition.getByRole('link', { name: '+ Вода' }).boundingBox();
     expect(foodValuesBox).not.toBeNull();
     expect(foodActionBox).not.toBeNull();
     expect(waterTextBox).not.toBeNull();
     expect(waterActionBox).not.toBeNull();
-    expect(foodActionBox!.y).toBeGreaterThanOrEqual(foodValuesBox!.y + foodValuesBox!.height - 1);
+    expect(foodValuesBox!.x + foodValuesBox!.width).toBeLessThanOrEqual(foodActionBox!.x);
+    expect(Math.abs(foodActionBox!.x - waterActionBox!.x)).toBeLessThanOrEqual(1);
+    expect(foodActionBox!.width).toEqual(waterActionBox!.width);
+    expect(foodActionBox!.height).toEqual(waterActionBox!.height);
     expect(
       Math.abs(
         waterTextBox!.y +
@@ -448,14 +449,19 @@ test('Today compact cards keep text and actions separate with enlarged text', as
       await page.evaluate((value) => localStorage.setItem('app-theme', value), theme);
       await page.reload();
       await expect(page.locator('html')).toHaveAttribute('data-color-scheme', theme);
+      const progressCard = page.locator('.today-summary-card--progress');
       const cards = [
-        page.locator('.today-summary-card--progress'),
+        progressCard,
         page.locator('.today-summary-card--activity'),
         page.locator(saved ? '.daily-wellbeing-card--saved' : '.daily-wellbeing-card--empty'),
       ];
+      await expect(progressCard.getByRole('link', { name: 'Открыть прогресс' })).toBeVisible();
+      await expect(progressCard.getByRole('button', { name: '+ Вес', exact: true })).toBeVisible();
       for (const card of cards) {
         await expect(card).toBeVisible();
-        await expect(card.locator('.semantic-card__action > :is(a, button)')).toBeVisible();
+        await expect(
+          card.locator('.semantic-card__action > :is(a, button):not(.today-progress-link)'),
+        ).toBeVisible();
       }
       for (const width of [196, 320, 360, 390, 393, 430]) {
         await page.setViewportSize({ width, height: 844 });
@@ -465,7 +471,9 @@ test('Today compact cards keep text and actions separate with enlarged text', as
         for (const card of cards) {
           const geometry = await card.evaluate((element) => {
             const copy = element.querySelector('.semantic-card__copy')!;
-            const action = element.querySelector('.semantic-card__action > :is(a, button)')!;
+            const action = element.querySelector(
+              '.semantic-card__action > :is(a, button):not(.today-progress-link)',
+            )!;
             const actionBox = action.getBoundingClientRect();
             const cardBox = element.getBoundingClientRect();
             const actionText = document.createRange();
