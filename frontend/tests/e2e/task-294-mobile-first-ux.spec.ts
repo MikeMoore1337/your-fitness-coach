@@ -448,13 +448,14 @@ test('Today compact cards keep text and actions separate with enlarged text', as
       await page.evaluate((value) => localStorage.setItem('app-theme', value), theme);
       await page.reload();
       await expect(page.locator('html')).toHaveAttribute('data-color-scheme', theme);
+      const progressCard = page.locator('.today-summary-card--progress');
       const cards = [
-        page.locator('.today-summary-card--progress'),
+        progressCard,
         page.locator('.today-summary-card--activity'),
         page.locator(saved ? '.daily-wellbeing-card--saved' : '.daily-wellbeing-card--empty'),
       ];
-      await expect(cards[0].getByRole('link', { name: 'Открыть прогресс' })).toBeVisible();
-      await expect(cards[0].getByRole('button', { name: '+ Вес', exact: true })).toBeVisible();
+      await expect(progressCard.getByRole('link', { name: 'Открыть прогресс' })).toBeVisible();
+      await expect(progressCard.getByRole('button', { name: '+ Вес', exact: true })).toBeVisible();
       for (const card of cards) {
         await expect(card).toBeVisible();
         await expect(
