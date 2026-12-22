@@ -311,3 +311,38 @@ def test_interval_facts_are_owned_exact_and_retry_safe(client) -> None:
     ]
     assert summary["duration_minutes"] == 0.58
     assert summary["zone_duration"] == [{"zone": 3, "duration_minutes": 0.58}]
+
+
+def test_typed_cardio_stages_roundtrip_and_conflicts(client) -> None:
+    owner = _auth(client, 66049)
+    url = "/api/v1/workouts/cardio"
+    payload = {
+        **_payload(request_id="00000000-0000-4000-8000-000000000079"),
+        "duration_minutes": 0,
+        "interval_seconds": [10, 15, 5, 15, 3],
+        "interval_kinds": ["warmup", "work", "rest", "work", "cooldown"],
+    }
+    for invalid in (
+        [],
+        ["work"],
+        ["rest"] * 5,
+        ["warmup", "work", "cooldown", "work", "rest"],
+        ["work", "work", "rest", "work", "rest"],
+    ):
+        assert (
+            client.post(url, headers=owner, json={**payload, "interval_kinds": invalid}).status_code
+            == 422
+        )
+    result = client.post(url, headers=owner, json=payload).json()
+    assert result["interval_kinds"] == payload["interval_kinds"]
+    assert client.post(url, headers=owner, json=payload).json()["id"] == result["id"]
+    for change in (
+        {"interval_kinds": None},
+        {"activity_type": "walking"},
+        {"interval_kinds": ["work", "rest", "work", "rest", "cooldown"]},
+    ):
+        assert client.post(url, headers=owner, json={**payload, **change}).status_code == 409
+    with get_session_context() as db:
+        row = db.get(CardioSession, result["id"])
+        assert row.interval_seconds == payload["interval_seconds"]
+        assert row.interval_kinds == payload["interval_kinds"]

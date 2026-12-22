@@ -88,7 +88,7 @@ def test_activity_and_cycle_migrations_converge_without_rewriting_facts(starting
         command.upgrade(config, "head")
         connection.commit()
         assert connection.exec_driver_sql("SELECT version_num FROM alembic_version").all() == [
-            ("0163_app_focus",)
+            ("0164_cardio_stage_kinds",)
         ]
         assert connection.exec_driver_sql(
             "SELECT duration_minutes, interval_seconds FROM cardio_sessions"

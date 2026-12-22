@@ -9404,6 +9404,8 @@ export interface components {
              * @enum {string}
              */
             status: "planned" | "completed";
+            /** Interval Kinds */
+            interval_kinds?: ("warmup" | "work" | "rest" | "cooldown")[] | null;
             /** Interval Seconds */
             interval_seconds?: number[] | null;
             /**
@@ -9414,6 +9416,8 @@ export interface components {
         };
         /** CardioSessionResponse */
         CardioSessionResponse: {
+            /** Interval Kinds */
+            interval_kinds?: ("warmup" | "work" | "rest" | "cooldown")[] | null;
             /** Interval Seconds */
             interval_seconds?: number[] | null;
             /**

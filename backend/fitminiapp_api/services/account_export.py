@@ -1674,6 +1674,7 @@ def build_account_export(db: Session, user: User) -> dict[str, object]:
                     "id",
                     "activity_type",
                     "interval_seconds",
+                    "interval_kinds",
                     "duration_minutes",
                     "distance_km",
                     "average_heart_rate_bpm",

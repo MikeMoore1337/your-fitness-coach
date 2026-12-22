@@ -62,6 +62,7 @@ class CardioSession(Base):
     )
     client_request_id: Mapped[str] = mapped_column(String(36), nullable=False)
     activity_type: Mapped[str] = mapped_column(String(32), nullable=False)
+    interval_kinds: Mapped[list[str] | None] = mapped_column(JSON(none_as_null=True))
     interval_seconds: Mapped[list[int] | None] = mapped_column(JSON(none_as_null=True))
     duration_minutes: Mapped[int] = mapped_column(Integer, nullable=False)
     distance_km: Mapped[Decimal | None] = mapped_column(Numeric(7, 2), nullable=True)
