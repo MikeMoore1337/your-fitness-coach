@@ -377,7 +377,9 @@ def list_compatible_alternatives(
 ) -> list[dict]:
     _validate_today_state(workout, current_user, safety=False, allow_in_progress=True)
     target = _find_workout_exercise(workout, workout_exercise_id)
-    _ensure_replacement_unstarted(workout, target)
+    _replacement_boundary(
+        workout, target, remaining_only=any(row.is_completed for row in target.sets)
+    )
     used_ids = {_effective_exercise_id(item.exercise) for item in workout.exercises}
     alternatives = []
     active_profile, _revision = load_active_equipment_profile(db, current_user.id)
@@ -434,7 +436,9 @@ def _replacement_change(
     }
 
 
-def _ensure_replacement_unstarted(workout: UserWorkout, target: UserWorkoutExercise) -> None:
+def _replacement_boundary(
+    workout: UserWorkout, target: UserWorkoutExercise, *, remaining_only: bool = False
+) -> int:
     if workout.status not in {"planned", "in_progress"}:
         raise WorkoutAdaptationError(
             "Заменить упражнение можно только в незавершённой тренировке",
@@ -455,11 +459,40 @@ def _ensure_replacement_unstarted(workout: UserWorkout, target: UserWorkoutExerc
             or side_facts_present(item)
         )
 
+    if remaining_only:
+        rows = sorted(target.sets, key=lambda row: row.set_number)
+        done = sum(row.is_completed for row in rows)
+        if (
+            workout.status == "in_progress"
+            and workout_exercise_metric_type(target) == "strength"
+            and workout.user_program is not None
+            and workout.user_program.assigned_by_user_id in (None, workout.user_program.user_id)
+            and target.prescription is None
+            and target.superset_group is None
+            and target.group_id is None
+            and 0 < done < len(rows)
+            and len(rows) == target.prescribed_sets
+            and all(
+                row.set_kind == "working" and row.planned_role is None and row.set_number == i
+                for i, row in enumerate(rows, 1)
+            )
+            and all(row.is_completed for row in rows[:done])
+            and all(
+                row.version == 1 and not has_execution_evidence(row) and row.execution_mode is None
+                for row in rows[done:]
+            )
+        ):
+            return done
+        raise WorkoutAdaptationError(
+            "Для замены нужны выполненные подходы и нетронутый остаток обычного упражнения",
+            outcome="rejected_target_started",
+        )
     if any(has_execution_evidence(item) for item in target.sets):
         raise WorkoutAdaptationError(
             "Заменить упражнение нельзя: в нём уже есть фактические данные",
             outcome="rejected_target_started",
         )
+    return 0
 
 
 def _time_budget_changes(
@@ -542,7 +575,7 @@ def _replacement_changes(
     changes = []
     performed = _performed_exercises(db, current_user.id)
     for target in sorted(targets, key=lambda item: (item.sort_order, item.id)):
-        _ensure_replacement_unstarted(workout, target)
+        _replacement_boundary(workout, target, remaining_only=bool(payload.remaining_only))
         candidates = [
             candidate
             for candidate in _alternative_candidates(
@@ -622,6 +655,13 @@ def build_adaptation_preview(
         active_profile, revision = load_active_equipment_profile(db, current_user.id)
         if active_profile is not None:
             snapshot["equipment_profile"] = {"id": active_profile["id"], "revision": revision}
+    completed_count = 0
+    if payload.remaining_only:
+        partial_target = _find_workout_exercise(workout, payload.target_workout_exercise_id)
+        completed_count = _replacement_boundary(workout, partial_target, remaining_only=True)
+        snapshot["partial_sets"] = [
+            (row.id, row.version, row.is_completed) for row in partial_target.sets
+        ]
     original_exercises = snapshot["exercises"]
     original_minutes = _estimated_minutes(original_exercises)
     if safety:
@@ -679,6 +719,8 @@ def build_adaptation_preview(
             continue
         replacement = replacements.get(workout_exercise_id)
         if replacement is None:
+            if completed_count and item["sort_order"] > partial_target.sort_order:
+                item = {**item, "sort_order": item["sort_order"] + 1}
             adapted_exercises.append(item)
             continue
         exercise = next(
@@ -687,6 +729,14 @@ def build_adaptation_preview(
         )
         if exercise is None:
             raise WorkoutAdaptationError("Проверенная замена больше недоступна")
+        if completed_count:
+            adapted_exercises.append({**item, "prescribed_sets": completed_count})
+            item = {
+                **item,
+                "workout_exercise_id": None,
+                "prescribed_sets": item["prescribed_sets"] - completed_count,
+                "sort_order": item["sort_order"] + 1,
+            }
         adapted_exercises.append(
             {
                 **item,
@@ -770,6 +820,31 @@ def apply_adaptation(
         if change["kind"] == "removed":
             db.delete(target)
         else:
+            if payload.remaining_only:
+                done = _replacement_boundary(workout, target, remaining_only=True)
+                count = len(target.sets) - done
+                for other in workout.exercises:
+                    if other.sort_order > target.sort_order:
+                        other.sort_order += 1
+                replacement = UserWorkoutExercise(
+                    workout=workout,
+                    exercise_id=change["to_exercise_id"],
+                    sort_order=target.sort_order + 1,
+                    metric_type="strength",
+                    prescribed_sets=count,
+                    prescribed_reps=target.prescribed_reps,
+                    rest_seconds=target.rest_seconds,
+                    sets=[
+                        UserWorkoutSet(set_number=i, set_kind="working", is_completed=False)
+                        for i in range(1, count + 1)
+                    ],
+                )
+                db.add(replacement)
+                # Allocate new ids before retiring untouched placeholders, including on SQLite.
+                db.flush()
+                target.prescribed_sets = done
+                del target.sets[done:]
+                continue
             target.prescription = _replacement_prescription(target.prescription)
             target.exercise_id = change["to_exercise_id"]
             target.metric_type = workout_exercise_metric_type(target)

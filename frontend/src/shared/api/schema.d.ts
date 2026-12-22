@@ -22297,6 +22297,8 @@ export interface components {
         };
         /** WorkoutAdaptationApplyRequest */
         WorkoutAdaptationApplyRequest: {
+            /** Remaining Only */
+            remaining_only?: boolean | null;
             /**
              * Reason
              * @enum {string}
@@ -22434,6 +22436,8 @@ export interface components {
         };
         /** WorkoutAdaptationRequest */
         WorkoutAdaptationRequest: {
+            /** Remaining Only */
+            remaining_only?: boolean | null;
             /**
              * Reason
              * @enum {string}
