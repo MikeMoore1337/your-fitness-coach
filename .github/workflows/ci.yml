@@ -184,8 +184,13 @@ jobs:
           cache-suffix: policy
       - name: Install native dependencies for pinned Pillow source
         run: &pillow-build |
-          sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends build-essential pkg-config libjpeg-dev zlib1g-dev libwebp-dev libfreetype-dev liblcms2-dev libopenjp2-7-dev libtiff-dev
+          if [ "$(id -u)" -eq 0 ]; then
+            set -- apt-get
+          else
+            set -- sudo apt-get
+          fi
+          "$@" update -qq
+          "$@" install -y --no-install-recommends build-essential pkg-config libjpeg-dev zlib1g-dev libwebp-dev libfreetype-dev liblcms2-dev libopenjp2-7-dev libtiff-dev
       - name: Run shared critical smoke group
         if: github.event_name == 'pull_request' && needs.scope-router.outputs.run_critical_smoke == 'false' && needs.scope-router.outputs.run_critical_smoke_group == 'true'
         run: |
