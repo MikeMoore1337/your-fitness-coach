@@ -15,6 +15,19 @@ ordinary pull requests, and subject to the repository's existing lockfile, CI an
 
 ## Python dependencies
 
+### Temporary Pillow source build for V19
+
+Pillow 13.0.0 is affected by [GHSA-rr9w-vmjp-9cg9](https://github.com/advisories/GHSA-rr9w-vmjp-9cg9).
+The backend pins the [upstream fix](https://github.com/python-pillow/Pillow/pull/10641)
+at `f1d7ae17507a9131ee5f7599dd045a6ef4d40e08` (13.1.0.dev0). The lockfile verifies the
+archive hash. This is a development snapshot. The dependency audit remains mandatory.
+
+For Windows DEV use the existing Docker build. Native Python environments now need a C/C++
+toolchain and image library headers. Linux CI installs these before syncing the backend.
+When a patched stable wheel is available, replace the direct reference and raise the minimum
+Pillow version. Regenerate the lock with the project uv version. Remove the temporary build
+steps after checking JPEG, WebP, fonts, avatars, OCR, PDF exports and container scans.
+
 Python dependencies are managed from the root `pyproject.toml`. Every dependency change must keep
 `pyproject.toml` and `uv.lock` consistent and must preserve the pinned project policy in
 `pyproject.toml`.
