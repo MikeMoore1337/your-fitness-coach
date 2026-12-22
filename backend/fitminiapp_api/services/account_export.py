@@ -99,6 +99,7 @@ from fitminiapp_api.models.user import (
 from fitminiapp_api.models.weekly_digest import WeeklyDigestDelivery, WeeklyDigestPreference
 from fitminiapp_api.models.workout_history_import import ImportedWorkout
 from fitminiapp_api.models.workout_rest import WorkoutRestSession
+from fitminiapp_api.services.cardio_templates import read_library
 from fitminiapp_api.services.coach_reviews import current_weekly_record, visible_feedback_query
 from fitminiapp_api.services.profile import serialize_body_priority
 from fitminiapp_api.services.workout_sides import serialize_sides
@@ -1667,6 +1668,7 @@ def build_account_export(db: Session, user: User) -> dict[str, object]:
             }
             for row in measurements
         ],
+        "cardio_templates": read_library(db, user.id).model_dump(mode="json")["templates"],
         "cardio_sessions": [
             _fields(
                 row,

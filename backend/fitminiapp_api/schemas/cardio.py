@@ -133,3 +133,40 @@ class CardioSessionResponse(BaseModel):
     completed_at: datetime | None = None
     created_at: datetime
     updated_at: datetime
+
+
+class CardioTemplate(BaseModel):
+    model_config = {"extra": "forbid", "str_strip_whitespace": True}
+
+    id: UUID
+    name: str = Field(min_length=1, max_length=80, pattern=r"^[^\x00-\x1f\x7f]+$")
+    activity_type: Literal["running", "walking", "cycling", "stationary_bike", "elliptical"]
+    rounds: int = Field(strict=True, ge=1, le=50)
+    work: int = Field(strict=True, ge=1, le=3600)
+    rest: int = Field(strict=True, ge=1, le=3600)
+    warmup: int = Field(strict=True, ge=0, le=3600)
+    cooldown: int = Field(strict=True, ge=0, le=3600)
+    final_rest: bool = Field(strict=True)
+    favorite: bool = Field(strict=True)
+
+    @model_validator(mode="after")
+    def check_limits(self) -> CardioTemplate:
+        rests = self.rounds if self.final_rest else self.rounds - 1
+        count = self.rounds + rests + bool(self.warmup) + bool(self.cooldown)
+        seconds = self.rounds * self.work + rests * self.rest + self.warmup + self.cooldown
+        if count > 100 or seconds > 36000:
+            raise ValueError("Превышено число этапов или время занятия")
+        return self
+
+
+class CardioLibrary(BaseModel):
+    model_config = {"extra": "forbid"}
+
+    revision: int = Field(strict=True, ge=0, le=2147483646)
+    templates: list[CardioTemplate] = Field(max_length=100)
+
+    @model_validator(mode="after")
+    def unique_templates(self) -> CardioLibrary:
+        if len({item.id for item in self.templates}) != len(self.templates):
+            raise ValueError("Шаблоны не должны повторяться")
+        return self

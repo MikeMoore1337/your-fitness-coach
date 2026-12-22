@@ -24,6 +24,7 @@ from fitminiapp_api.models.user import CoachClient, User
 from fitminiapp_api.models.workout_history_import import ImportedWorkout
 from fitminiapp_api.models.workout_rest import WorkoutRestSession
 from fitminiapp_api.schemas.cardio import (
+    CardioLibrary,
     CardioSessionCreate,
     CardioSessionResponse,
     CardioSessionUpdate,
@@ -99,6 +100,7 @@ from fitminiapp_api.services.cardio import (
     serialize_cardio_session,
     update_cardio_session,
 )
+from fitminiapp_api.services.cardio_templates import read_library, save_library
 from fitminiapp_api.services.coach_clients import get_client_with_nutrition_access
 from fitminiapp_api.services.exercise_catalog import (
     _source_exercise_slug,
@@ -227,6 +229,23 @@ def workout_activity_heatmap(
 def now_for_user_naive(user: User):
     """Compatibility seam for existing route tests and local time control."""
     return recovery_now_for_user_naive(user)
+
+
+@router.get("/cardio-templates", response_model=CardioLibrary)
+def get_cardio_templates(current_user: User = Depends(require_user), db: Session = Depends(get_db)):
+    return read_library(db, current_user.id)
+
+
+@router.put("/cardio-templates", response_model=CardioLibrary)
+def put_cardio_templates(
+    payload: CardioLibrary,
+    current_user: User = Depends(require_user),
+    db: Session = Depends(get_db),
+):
+    try:
+        return save_library(db, current_user.id, payload)
+    except CardioSessionError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.detail) from exc
 
 
 @router.get("/cardio", response_model=list[CardioSessionResponse])

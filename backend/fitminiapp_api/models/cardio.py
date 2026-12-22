@@ -80,3 +80,14 @@ class CardioSession(Base):
         default=utc_now_naive,
         onupdate=utc_now_naive,
     )
+
+
+class CardioTemplateLibrary(Base):
+    __tablename__ = "cardio_template_libraries"
+    __table_args__ = (CheckConstraint("revision > 0", name="ck_cardio_library_revision"),)
+
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    revision: Mapped[int] = mapped_column(Integer, nullable=False)
+    templates: Mapped[list[dict]] = mapped_column(JSON, nullable=False)
