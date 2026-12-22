@@ -55,6 +55,7 @@ class ActivityHeatmapResponse(BaseModel):
 
 
 class WorkoutAdaptationRequest(BaseModel):
+    remaining_only: bool | None = Field(default=None, strict=True)
     reason: WorkoutAdaptationReason
     time_budget_minutes: int | None = Field(default=None, ge=10, le=240)
     target_workout_exercise_id: int | None = Field(default=None, ge=1)
@@ -66,6 +67,8 @@ class WorkoutAdaptationRequest(BaseModel):
 
     @model_validator(mode="after")
     def validate_reason_fields(self):
+        if self.remaining_only and self.reason != "replace_exercise":
+            raise ValueError("Можно заменить только оставшиеся подходы выбранного упражнения")
         if self.available_equipment_ids is not None and len(
             set(self.available_equipment_ids)
         ) != len(self.available_equipment_ids):

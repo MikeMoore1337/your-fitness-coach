@@ -402,6 +402,89 @@ def test_completed_exercise_history_is_private_and_requires_a_logged_set(client)
         assert not _performed_exercises(db, other_id)
 
 
+def test_explicit_partial_replacement_keeps_original_facts_and_rejects_stale_preview(
+    client,
+) -> None:
+    owner = _auth(client, 93671)
+    plan = _assign_today_workout(client, owner, ["bench-press", "squat"], prescribed_sets=3)
+    path = f"/api/v1/workouts/{plan['id']}"
+    active = client.post(path + "/start", headers=owner).json()
+    original = active["exercises"][0]
+
+    def log(index):
+        assert (
+            client.patch(
+                f"/api/v1/workouts/sets/{original['sets'][index]['id']}",
+                headers=owner,
+                json={"actual_reps": 8, "actual_weight": 80, "is_completed": True},
+            ).status_code
+            == 200
+        )
+
+    log(0)
+    replacement = _bench_replacement(client, owner, active)
+    payload = _bench_replacement_payload(active, replacement)
+
+    def preview():
+        return client.post(path + "/adaptations/preview", headers=owner, json=payload)
+
+    assert preview().status_code == 409
+    payload["remaining_only"] = True
+    first = preview().json()
+    assert [row["prescribed_sets"] for row in first["adapted_exercises"]] == [1, 2, 3]
+    log(1)
+
+    def apply(data):
+        return client.post(
+            path + "/adaptations/apply",
+            headers=owner,
+            json={**payload, "preview_token": data["preview_token"]},
+        )
+
+    assert apply(first).status_code == 409
+    second = preview().json()
+    response = apply(second)
+    assert response.status_code == 200, response.text
+    rows = response.json()["workout"]["exercises"]
+    assert [row["exercise_id"] for row in rows] == [
+        original["exercise_id"],
+        replacement["exercise_id"],
+        active["exercises"][1]["exercise_id"],
+    ]
+    assert [row["actual_weight"] for row in rows[0]["sets"]] == [80, 80]
+    assert len(rows[1]["sets"]) == 1
+    fresh = rows[1]["sets"][0]
+    assert fresh["actual_weight"] is None
+    assert fresh["id"] not in {row["id"] for row in original["sets"]}
+    assert apply(second).json()["adaptation_id"] == response.json()["adaptation_id"]
+    assert (
+        client.patch(
+            f"/api/v1/workouts/sets/{original['sets'][-1]['id']}",
+            headers=owner,
+            json={"actual_weight": 99},
+        ).status_code
+        == 404
+    )
+    assert (
+        client.patch(
+            f"/api/v1/workouts/sets/{fresh['id']}",
+            headers=owner,
+            json={"actual_reps": 8, "actual_weight": 20, "is_completed": True},
+        ).status_code
+        == 200
+    )
+    assert (
+        client.post(path + "/finish", headers=owner, json={"confirm_incomplete": True}).status_code
+        == 200
+    )
+    history = client.get("/api/v1/workouts/history", headers=owner).json()[0]["exercises"]
+    assert [item["exercise_id"] for item in history[:2]] == [
+        original["exercise_id"],
+        replacement["exercise_id"],
+    ]
+    assert [item["prescribed_sets"] for item in history[:2]] == [2, 1]
+
+
 def test_replacement_does_not_transfer_load_targets(client) -> None:
     from fitminiapp_api.models.program import UserWorkoutExercise
 
