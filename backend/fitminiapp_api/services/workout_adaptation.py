@@ -13,6 +13,7 @@ from fitminiapp_api.models.exercise import Exercise, ExerciseAlternative
 from fitminiapp_api.models.program import (
     TrainingBlock,
     TrainingBlockPriorityMuscle,
+    UserProgram,
     UserWorkout,
     UserWorkoutExercise,
     UserWorkoutSet,
@@ -35,6 +36,7 @@ from fitminiapp_api.services.exercise_guide_media import get_guide_media_preview
 from fitminiapp_api.services.prescription_semantics import (
     compatible_for_substitution,
     parse_prescription_plan,
+    prescription_json,
 )
 from fitminiapp_api.services.workout_metrics import (
     exercise_metric_type,
@@ -261,6 +263,22 @@ def _find_workout_exercise(workout: UserWorkout, workout_exercise_id: int | None
     return item
 
 
+def _performed_exercises(db: Session, user_id: int) -> set[int]:
+    rows = (
+        db.query(Exercise.id, Exercise.source_exercise_id)
+        .join(UserWorkoutExercise, UserWorkoutExercise.exercise_id == Exercise.id)
+        .join(UserWorkout, UserWorkout.id == UserWorkoutExercise.workout_id)
+        .join(UserProgram, UserProgram.id == UserWorkout.user_program_id)
+        .filter(
+            UserProgram.user_id == user_id,
+            UserWorkout.status == "completed",
+            UserWorkoutExercise.sets.any(UserWorkoutSet.is_completed.is_(True)),
+        )
+        .distinct()
+    )
+    return {source_id or exercise_id for exercise_id, source_id in rows}
+
+
 def _alternative_candidates(
     db: Session,
     current_user: User,
@@ -269,6 +287,7 @@ def _alternative_candidates(
     *,
     visible: dict[int, Exercise] | None = None,
     pairs: list[ExerciseAlternative] | None = None,
+    performed: set[int] | None = None,
     allow_catalog_fallback: bool = False,
     active_profile: dict | None = None,
 ) -> list[AlternativeCandidate]:
@@ -277,6 +296,8 @@ def _alternative_candidates(
     visible = visible or get_visible_exercise_display_map(db, current_user)
     avoided_ids = avoided_exercise_ids(current_user.profile)
     target_id = _effective_exercise_id(target.exercise)
+    if performed is None:
+        performed = _performed_exercises(db, current_user.id)
     if pairs is None:
         pairs = (
             db.query(ExerciseAlternative)
@@ -326,6 +347,7 @@ def _alternative_candidates(
         if (
             target_metadata
             and metadata
+            and target_metadata["movement_pattern"]
             and metadata["movement_pattern"] == target_metadata["movement_pattern"]
         ):
             score += 50
@@ -333,6 +355,12 @@ def _alternative_candidates(
         if target_muscles & _primary_muscle_ids(exercise):
             score += 30
             reason_keys.append("primary_muscle")
+        # Variant tags alone do not establish that two movements are interchangeable.
+        if "curated_pair" not in reason_keys and not {
+            "movement_pattern",
+            "primary_muscle",
+        }.issubset(reason_keys):
+            continue
         if target_metadata and metadata:
             if set(target_metadata["machine_variant_tags"]) & set(metadata["machine_variant_tags"]):
                 score += 5
@@ -342,6 +370,9 @@ def _alternative_candidates(
             ):
                 score += 5
                 reason_keys.append("execution_variant")
+        if _effective_exercise_id(exercise) in performed:
+            score += 1
+            reason_keys.append("previously_performed")
         candidates.append(
             AlternativeCandidate(
                 exercise=exercise,
@@ -399,6 +430,14 @@ def list_compatible_alternatives(
             }
         )
     return alternatives
+
+
+def _replacement_prescription(value: object | None) -> dict | None:
+    plan = prescription_json(value)
+    if plan is not None:
+        for segment in plan["segments"]:
+            segment["load_target"] = {"kind": "user_selected", "value": None}
+    return plan
 
 
 def _replacement_change(
@@ -534,6 +573,7 @@ def _replacement_changes(
     )
     used_ids = {_effective_exercise_id(item.exercise) for item in workout.exercises}
     changes = []
+    performed = _performed_exercises(db, current_user.id)
     for target in sorted(targets, key=lambda item: (item.sort_order, item.id)):
         _ensure_replacement_unstarted(workout, target)
         candidates = [
@@ -545,6 +585,7 @@ def _replacement_changes(
                 available,
                 visible=visible,
                 pairs=pairs,
+                performed=performed,
                 allow_catalog_fallback=(
                     payload.reason == "replace_exercise" and workout.status == "planned"
                 ),
@@ -691,6 +732,7 @@ def build_adaptation_preview(
         adapted_exercises.append(
             {
                 **item,
+                "prescription": _replacement_prescription(item["prescription"]),
                 "exercise_id": exercise.id,
                 "title": exercise.title,
                 "equipment_ids": list(_equipment_ids(exercise)),
@@ -770,6 +812,7 @@ def apply_adaptation(
         if change["kind"] == "removed":
             db.delete(target)
         else:
+            target.prescription = _replacement_prescription(target.prescription)
             target.exercise_id = change["to_exercise_id"]
             target.metric_type = workout_exercise_metric_type(target)
 

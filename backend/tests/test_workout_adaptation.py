@@ -294,6 +294,11 @@ def test_replacement_requires_curated_compatible_alternative_and_fresh_preview(c
         headers=headers,
     )
     assert alternatives.status_code == 200
+    assert all(
+        "curated_pair" in item["reason_keys"]
+        or {"movement_pattern", "primary_muscle"}.issubset(item["reason_keys"])
+        for item in alternatives.json()
+    )
     replacement = next(item for item in alternatives.json() if item["title"] == "Жим гантелей лежа")
     catalog = client.get("/api/v1/programs/exercises", headers=headers).json()
     matching = next(item for item in catalog if item["id"] == replacement["exercise_id"])
@@ -363,6 +368,87 @@ def test_replacement_requires_curated_compatible_alternative_and_fresh_preview(c
     )
     assert stale.status_code == 409
     assert "preview заново" in stale.json()["detail"]
+
+
+def test_completed_exercise_history_is_private_and_requires_a_logged_set(client) -> None:
+    from fitminiapp_api.services.workout_adaptation import _performed_exercises
+
+    owner = _auth(client, 93071)
+    other = _auth(client, 93072)
+    oid = client.get("/api/v1/me", headers=owner).json()["id"]
+    other_id = client.get("/api/v1/me", headers=other).json()["id"]
+    workout = _assign_today_workout(
+        client, owner, ["dumbbell-bench-press", "squat"], prescribed_sets=1
+    )
+    path = f"/api/v1/workouts/{workout['id']}"
+    active = client.post(path + "/start", headers=owner).json()
+    item = active["exercises"][0]
+    assert (
+        client.patch(
+            f"/api/v1/workouts/sets/{item['sets'][0]['id']}",
+            headers=owner,
+            json={"is_completed": True, "actual_reps": 8, "actual_weight": 20},
+        ).status_code
+        == 200
+    )
+    with get_session_context() as db:
+        assert not _performed_exercises(db, oid)
+    assert (
+        client.post(path + "/finish", headers=owner, json={"confirm_incomplete": True}).status_code
+        == 200
+    )
+    with get_session_context() as db:
+        assert _performed_exercises(db, oid) == {item["exercise_id"]}
+        assert not _performed_exercises(db, other_id)
+
+
+def test_replacement_does_not_transfer_load_targets(client) -> None:
+    from fitminiapp_api.models.program import UserWorkoutExercise
+
+    headers = _auth(client, 93555)
+    original = _assign_today_workout(client, headers, ["bench-press"], prescribed_sets=1)
+    target = original["exercises"][0]["id"]
+    with get_session_context() as db:
+        row = db.get(UserWorkoutExercise, target)
+        row.prescription = {
+            "metric_type": "strength",
+            "segments": [
+                {
+                    "position": 1,
+                    "role": "working",
+                    "rep_target": {"kind": "exact", "value": 8},
+                    "load_target": {"kind": "absolute", "value": 80},
+                }
+            ],
+        }
+        db.commit()
+    payload = _bench_replacement_payload(original, _bench_replacement(client, headers, original))
+    path = f"/api/v1/workouts/{original['id']}/adaptations"
+    data = client.post(path + "/preview", headers=headers, json=payload).json()
+    assert (
+        data["original_exercises"][0]["prescription"]["segments"][0]["load_target"]["value"] == 80
+    )
+    assert (
+        data["adapted_exercises"][0]["prescription"]["segments"][0]["load_target"]["kind"]
+        == "user_selected"
+    )
+    response = client.post(
+        path + "/apply", headers=headers, json={**payload, "preview_token": data["preview_token"]}
+    )
+    assert response.status_code == 200, response.text
+    with get_session_context() as db:
+        assert (
+            db.get(UserWorkoutExercise, target).prescription["segments"][0]["load_target"]["value"]
+            is None
+        )
+        assert (
+            db.query(WorkoutAdaptation)
+            .one()
+            .original_snapshot["exercises"][0]["prescription"]["segments"][0]["load_target"][
+                "value"
+            ]
+            == 80
+        )
 
 
 def test_in_progress_replacement_preserves_other_results_and_is_exported(client) -> None:
