@@ -1117,3 +1117,53 @@ def test_time_estimate_uses_only_complete_matching_utc_history(client):
             db.add(previous)
         db.commit()
     assert minutes() == 8
+
+
+def test_revert_planned_combination_is_private_idempotent_and_does_not_replay(client):
+    owner = _auth(client, 93687)
+    other = _auth(client, 93688)
+    original = _assign_today_workout(
+        client, owner, ["bench-press", "dumbbell-curl", "crunch", "squat", "standing-calf-raise"]
+    )
+    path = f"/api/v1/workouts/{original['id']}/adaptations"
+    payload = {
+        "reason": "different_environment",
+        "time_budget_minutes": 20,
+        "available_equipment_ids": ["dumbbell", "bench", "bodyweight"],
+    }
+    preview = client.post(path + "/preview", headers=owner, json=payload).json()
+    request = {**payload, "preview_token": preview["preview_token"]}
+    applied = client.post(path + "/apply", headers=owner, json=request).json()
+    undo = path + f"/{applied['adaptation_id']}/revert"
+    assert client.post(undo, headers=other).status_code == 404
+    for _ in range(2):
+        restored = client.post(undo, headers=owner)
+        assert restored.status_code == 200, restored.text
+        assert [(row["exercise_id"], len(row["sets"])) for row in restored.json()["exercises"]] == [
+            (row["exercise_id"], len(row["sets"])) for row in original["exercises"]
+        ]
+    assert client.post(path + "/apply", headers=owner, json=request).status_code == 409
+    assert client.post(f"/api/v1/workouts/{original['id']}/start", headers=owner).status_code == 200
+    assert client.post(undo, headers=owner).status_code == 409
+
+
+def test_revert_rejects_later_set_edit_and_preserves_weight(client):
+    owner = _auth(client, 93690)
+    original = _assign_today_workout(client, owner, ["bench-press", "squat", "dumbbell-curl"])
+    path = f"/api/v1/workouts/{original['id']}/adaptations"
+    request = {"reason": "limited_time", "time_budget_minutes": 90, "reduce_volume": True}
+    preview = client.post(path + "/preview", headers=owner, json=request).json()
+    applied = client.post(
+        path + "/apply", headers=owner, json={**request, "preview_token": preview["preview_token"]}
+    ).json()
+    undo = path + f"/{applied['adaptation_id']}/revert"
+    with get_session_context() as db:
+        target = db.get(UserWorkout, original["id"]).exercises[-1].sets[0]
+        target.actual_weight = 20
+        target.version += 1
+        db.commit()
+    assert client.post(undo, headers=owner).status_code == 409
+    with get_session_context() as db:
+        exercise = db.get(UserWorkout, original["id"]).exercises[-1]
+        assert len(exercise.sets) == 2
+        assert exercise.sets[0].actual_weight == 20

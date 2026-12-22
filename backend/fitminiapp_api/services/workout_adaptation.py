@@ -947,6 +947,120 @@ def build_adaptation_preview(
     }
 
 
+_PLAN_COLUMNS = (
+    "exercise_id",
+    "source_template_exercise_id",
+    "source_assignment_slot_id",
+    "source_weekly_prescription_id",
+    "metric_type",
+    "sort_order",
+    "prescribed_sets",
+    "prescribed_reps",
+    "prescribed_duration_minutes",
+    "rest_seconds",
+    "notes",
+    "superset_group",
+    "superset_order",
+    "group_id",
+    "group_kind",
+    "group_order",
+    "prescription",
+)
+_SET_COLUMNS = (
+    "set_number",
+    "set_kind",
+    "set_kind_known",
+    "planned_role",
+    "planned_group_id",
+    "planned_group_kind",
+    "planned_position",
+    "planned_round",
+    "plan_version",
+)
+
+
+def _plan_rows(workout: UserWorkout) -> list[dict]:
+    return [
+        {
+            "id": row.id,
+            "plan": {key: getattr(row, key) for key in _PLAN_COLUMNS},
+            "sets": [
+                {
+                    "id": item.id,
+                    "version": item.version,
+                    "plan": {key: getattr(item, key) for key in _SET_COLUMNS},
+                }
+                for item in row.sets
+            ],
+        }
+        for row in sorted(workout.exercises, key=lambda row: (row.sort_order, row.id))
+    ]
+
+
+def revert_planned_adaptation(
+    db: Session, user: User, workout: UserWorkout, adaptation_id: int
+) -> None:
+    _validate_today_state(workout, user, safety=False)
+    program = workout.user_program
+    if (
+        not program
+        or program.user_id != user.id
+        or program.assigned_by_user_id not in (None, user.id)
+    ):
+        raise WorkoutAdaptationError("Изменить назначение тренера нельзя", status_code=403)
+    latest = max(workout.adaptations, key=lambda item: item.id, default=None)
+    if not latest or latest.id != adaptation_id:
+        raise WorkoutAdaptationError("Проверьте последнюю адаптацию")
+    snapshot = latest.original_snapshot
+    if snapshot.get("reverted"):
+        return
+    if (
+        not snapshot.get("restore_plan")
+        or snapshot.get("status") != "planned"
+        or snapshot.get("revision") != program.current_revision_number
+        or snapshot.get("scheduled_date") != workout.scheduled_date.isoformat()
+        or snapshot.get("applied_plan") != _plan_rows(workout)
+    ):
+        raise WorkoutAdaptationError("После адаптации план изменился. Обновите тренировку.")
+    current = {row.id: row for row in workout.exercises}
+    changed = {change["workout_exercise_id"] for change in latest.applied_diff}
+    for saved in snapshot["restore_plan"]:
+        if saved["id"] not in changed:
+            continue
+        row = current.get(saved["id"])
+        plan = {key: saved["plan"][key] for key in _PLAN_COLUMNS}
+        if row is None:
+            row = UserWorkoutExercise(workout=workout, **plan)
+            db.add(row)
+        else:
+            _replacement_boundary(workout, row)
+            if any(item.version != 1 for item in row.sets):
+                raise WorkoutAdaptationError("Подходы уже изменились")
+            row.exercise_id = plan["exercise_id"]
+            row.prescription = plan["prescription"]
+            row.metric_type = plan["metric_type"]
+            row.prescribed_sets = plan["prescribed_sets"]
+        for item in saved["sets"][len(row.sets) :]:
+            if item["version"] != 1:
+                raise WorkoutAdaptationError("Нельзя восстановить изменённый подход")
+            row.sets.append(
+                UserWorkoutSet(
+                    **{key: item["plan"][key] for key in _SET_COLUMNS}, is_completed=False
+                )
+            )
+    latest.original_snapshot = {**snapshot, "reverted": True}
+    record_audit_event(
+        db,
+        actor_user_id=user.id,
+        target_user_id=user.id,
+        action="workout.adaptation_reverted",
+        resource_type="user_workout",
+        resource_id=workout.id,
+        details={"adaptation_id": latest.id},
+    )
+    db.commit()
+
+
 def apply_adaptation(
     db: Session,
     current_user: User,
@@ -963,6 +1077,8 @@ def apply_adaptation(
         .first()
     )
     if existing is not None:
+        if existing.original_snapshot.get("reverted"):
+            raise WorkoutAdaptationError("Вариант отменён. Обновите тренировку.")
         if existing.request_payload != _request_payload(payload):
             raise WorkoutAdaptationError(
                 "Preview token не соответствует условиям изменения",
@@ -991,6 +1107,9 @@ def apply_adaptation(
         "adaptation_ids": [item.id for item in workout.adaptations],
         "exercises": preview["original_exercises"],
     }
+    if workout.status == "planned":
+        original_snapshot["restore_plan"] = _plan_rows(workout)
+        original_snapshot["revision"] = workout.user_program.current_revision_number
     by_id = {item.id: item for item in workout.exercises}
     for change in preview["changes"]:
         target = by_id[change["workout_exercise_id"]]
@@ -1029,6 +1148,10 @@ def apply_adaptation(
             target.exercise_id = change["to_exercise_id"]
             target.metric_type = workout_exercise_metric_type(target)
 
+    if workout.status == "planned":
+        db.flush()
+        db.expire(workout, ["exercises"])
+        original_snapshot["applied_plan"] = _plan_rows(workout)
     adaptation = WorkoutAdaptation(
         workout_id=workout.id,
         reason=payload.reason,

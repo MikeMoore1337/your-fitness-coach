@@ -160,6 +160,7 @@ from fitminiapp_api.services.workout_adaptation import (
     build_adaptation_preview,
     list_compatible_alternatives,
     record_adaptation_outcome,
+    revert_planned_adaptation,
 )
 from fitminiapp_api.services.workout_comments import (
     WorkoutCommentError,
@@ -950,6 +951,28 @@ def apply_warmup_proposal_route(
         ) from exc
     updated = _get_user_workout_or_404(db, current_user, workout_id, refresh=True, lock=True)
     return {**result, "workout": _serialize_workout(updated, db, current_user)}
+
+
+@router.post(
+    "/{workout_id}/adaptations/{adaptation_id}/revert", response_model=WorkoutTodayResponse
+)
+def revert_workout_adaptation(
+    workout_id: int,
+    adaptation_id: int,
+    current_user: User = Depends(require_user),
+    db: Session = Depends(get_db),
+):
+    workout = _get_user_workout_or_404(db, current_user, workout_id, refresh=True, lock=True)
+    try:
+        revert_planned_adaptation(db, current_user, workout, adaptation_id)
+    except WorkoutAdaptationError as exc:
+        db.rollback()
+        raise HTTPException(status_code=exc.status_code, detail=exc.detail) from exc
+    return _serialize_workout(
+        _get_user_workout_or_404(db, current_user, workout_id, refresh=True, lock=True),
+        db,
+        current_user,
+    )
 
 
 @router.post(
@@ -2013,6 +2036,7 @@ def workout_history(
                         "changes": adaptation.applied_diff,
                     }
                     for adaptation in item.adaptations
+                    if not adaptation.original_snapshot.get("reverted")
                 ],
             }
         )
