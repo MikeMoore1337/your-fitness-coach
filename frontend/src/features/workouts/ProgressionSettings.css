@@ -1,0 +1,28 @@
+.personal-progression {
+  display: grid;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+  padding-block: 16px;
+  border-block: 1px solid var(--border);
+}
+.personal-progression label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 46px;
+}
+.personal-progression label > * {
+  width: 48%;
+  min-width: 0;
+}
+.personal-progression h3 {
+  font: 600 26px/1.15 var(--font-display);
+  text-transform: uppercase;
+}
+.progression-guidance__actions:has(.personal-progression) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  width: 100%;
+}

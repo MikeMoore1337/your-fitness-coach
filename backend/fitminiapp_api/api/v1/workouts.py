@@ -24,6 +24,7 @@ from fitminiapp_api.models.user import CoachClient, User
 from fitminiapp_api.models.workout_history_import import ImportedWorkout
 from fitminiapp_api.models.workout_rest import WorkoutRestSession
 from fitminiapp_api.schemas.cardio import (
+    CardioLibrary,
     CardioSessionCreate,
     CardioSessionResponse,
     CardioSessionUpdate,
@@ -46,6 +47,8 @@ from fitminiapp_api.schemas.workout import (
     BodyMeasurementDefinitionUpdate,
     BodyMeasurementResponse,
     BodyMeasurementSave,
+    PersonalProgressionSettings,
+    ProgressionGuidance,
     SessionRotationActionRequest,
     SessionRotationPlanResponse,
     SessionRotationStateResponse,
@@ -99,6 +102,7 @@ from fitminiapp_api.services.cardio import (
     serialize_cardio_session,
     update_cardio_session,
 )
+from fitminiapp_api.services.cardio_templates import read_library, save_library
 from fitminiapp_api.services.coach_clients import get_client_with_nutrition_access
 from fitminiapp_api.services.exercise_catalog import (
     _source_exercise_slug,
@@ -160,6 +164,7 @@ from fitminiapp_api.services.workout_adaptation import (
     build_adaptation_preview,
     list_compatible_alternatives,
     record_adaptation_outcome,
+    revert_planned_adaptation,
 )
 from fitminiapp_api.services.workout_comments import (
     WorkoutCommentError,
@@ -227,6 +232,23 @@ def workout_activity_heatmap(
 def now_for_user_naive(user: User):
     """Compatibility seam for existing route tests and local time control."""
     return recovery_now_for_user_naive(user)
+
+
+@router.get("/cardio-templates", response_model=CardioLibrary)
+def get_cardio_templates(current_user: User = Depends(require_user), db: Session = Depends(get_db)):
+    return read_library(db, current_user.id)
+
+
+@router.put("/cardio-templates", response_model=CardioLibrary)
+def put_cardio_templates(
+    payload: CardioLibrary,
+    current_user: User = Depends(require_user),
+    db: Session = Depends(get_db),
+):
+    try:
+        return save_library(db, current_user.id, payload)
+    except CardioSessionError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.detail) from exc
 
 
 @router.get("/cardio", response_model=list[CardioSessionResponse])
@@ -950,6 +972,55 @@ def apply_warmup_proposal_route(
         ) from exc
     updated = _get_user_workout_or_404(db, current_user, workout_id, refresh=True, lock=True)
     return {**result, "workout": _serialize_workout(updated, db, current_user)}
+
+
+@router.post(
+    "/{workout_id}/exercises/{row_id}/progression-preview", response_model=ProgressionGuidance
+)
+def preview_personal_progression(
+    workout_id: int,
+    row_id: int,
+    payload: PersonalProgressionSettings,
+    current_user: User = Depends(require_user),
+    db: Session = Depends(get_db),
+):
+    workout = _get_user_workout_or_404(db, current_user, workout_id)
+    if workout.user_program.assigned_by_user_id not in (None, current_user.id):
+        raise HTTPException(status_code=403, detail="Назначения тренера сохраняются")
+    if workout.status not in {"planned", "in_progress"} or not any(
+        row.id == row_id for row in workout.exercises
+    ):
+        raise HTTPException(status_code=409, detail="Обновите тренировку")
+    result = build_progression_guidance(db, current_user, workout, personal=(row_id, payload)).get(
+        row_id
+    )
+    if not result or result.get("proposal", {}).get("rule_kind") != payload.method:
+        raise HTTPException(
+            status_code=409, detail="Проверьте число рабочих подходов и правило программы"
+        )
+    return result
+
+
+@router.post(
+    "/{workout_id}/adaptations/{adaptation_id}/revert", response_model=WorkoutTodayResponse
+)
+def revert_workout_adaptation(
+    workout_id: int,
+    adaptation_id: int,
+    current_user: User = Depends(require_user),
+    db: Session = Depends(get_db),
+):
+    workout = _get_user_workout_or_404(db, current_user, workout_id, refresh=True, lock=True)
+    try:
+        revert_planned_adaptation(db, current_user, workout, adaptation_id)
+    except WorkoutAdaptationError as exc:
+        db.rollback()
+        raise HTTPException(status_code=exc.status_code, detail=exc.detail) from exc
+    return _serialize_workout(
+        _get_user_workout_or_404(db, current_user, workout_id, refresh=True, lock=True),
+        db,
+        current_user,
+    )
 
 
 @router.post(
@@ -2013,6 +2084,7 @@ def workout_history(
                         "changes": adaptation.applied_diff,
                     }
                     for adaptation in item.adaptations
+                    if not adaptation.original_snapshot.get("reverted")
                 ],
             }
         )

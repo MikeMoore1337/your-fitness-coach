@@ -3187,6 +3187,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/workouts/cardio-templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Cardio Templates */
+        get: operations["get_cardio_templates_api_v1_workouts_cardio_templates_get"];
+        /** Put Cardio Templates */
+        put: operations["put_cardio_templates_api_v1_workouts_cardio_templates_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/workouts/cardio": {
         parameters: {
             query?: never;
@@ -3422,6 +3440,40 @@ export interface paths {
         put?: never;
         /** Apply Warmup Proposal Route */
         post: operations["apply_warmup_proposal_route_api_v1_workouts__workout_id__exercises__workout_exercise_id__warmup_proposals_apply_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workouts/{workout_id}/exercises/{row_id}/progression-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Preview Personal Progression */
+        post: operations["preview_personal_progression_api_v1_workouts__workout_id__exercises__row_id__progression_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workouts/{workout_id}/adaptations/{adaptation_id}/revert": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Revert Workout Adaptation */
+        post: operations["revert_workout_adaptation_api_v1_workouts__workout_id__adaptations__adaptation_id__revert_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -9361,6 +9413,13 @@ export interface components {
              */
             basis_ref: "per_100_g" | "per_100_ml" | "per_serving";
         };
+        /** CardioLibrary */
+        CardioLibrary: {
+            /** Revision */
+            revision: number;
+            /** Templates */
+            templates: components["schemas"]["CardioTemplate"][];
+        };
         /** CardioPeriodSummary */
         CardioPeriodSummary: {
             /** Completed Sessions */
@@ -9404,6 +9463,8 @@ export interface components {
              * @enum {string}
              */
             status: "planned" | "completed";
+            /** Interval Kinds */
+            interval_kinds?: ("warmup" | "work" | "rest" | "cooldown")[] | null;
             /** Interval Seconds */
             interval_seconds?: number[] | null;
             /**
@@ -9414,6 +9475,8 @@ export interface components {
         };
         /** CardioSessionResponse */
         CardioSessionResponse: {
+            /** Interval Kinds */
+            interval_kinds?: ("warmup" | "work" | "rest" | "cooldown")[] | null;
             /** Interval Seconds */
             interval_seconds?: number[] | null;
             /**
@@ -9480,6 +9543,35 @@ export interface components {
             scheduled_at?: string | null;
             /** Status */
             status?: ("planned" | "completed") | null;
+        };
+        /** CardioTemplate */
+        CardioTemplate: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Activity Type
+             * @enum {string}
+             */
+            activity_type: "running" | "walking" | "cycling" | "stationary_bike" | "elliptical";
+            /** Rounds */
+            rounds: number;
+            /** Work */
+            work: number;
+            /** Rest */
+            rest: number;
+            /** Warmup */
+            warmup: number;
+            /** Cooldown */
+            cooldown: number;
+            /** Final Rest */
+            final_rest: boolean;
+            /** Favorite */
+            favorite: boolean;
         };
         /** CardioTraining */
         CardioTraining: {
@@ -12289,6 +12381,10 @@ export interface components {
             name: string;
             /** Equipment Ids */
             equipment_ids?: ("bodyweight" | "dumbbell" | "barbell" | "bench" | "cable" | "machine" | "kettlebell" | "cardio" | "other" | "rack" | "pullup_bar" | "dip_bars")[];
+            /** Weight Steps Kg */
+            weight_steps_kg?: {
+                [key: string]: number;
+            };
         };
         /** EquipmentProfileInput */
         EquipmentProfileInput: {
@@ -12298,6 +12394,10 @@ export interface components {
             name: string;
             /** Equipment Ids */
             equipment_ids?: ("bodyweight" | "dumbbell" | "barbell" | "bench" | "cable" | "machine" | "kettlebell" | "cardio" | "other" | "rack" | "pullup_bar" | "dip_bars")[];
+            /** Weight Steps Kg */
+            weight_steps_kg?: {
+                [key: string]: number;
+            };
         };
         /** EquipmentProfilesResponse */
         EquipmentProfilesResponse: {
@@ -17405,6 +17505,22 @@ export interface components {
             /** Password */
             password: string;
         };
+        /** PersonalProgressionSettings */
+        PersonalProgressionSettings: {
+            /**
+             * Method
+             * @enum {string}
+             */
+            method: "double_progression" | "linear_load";
+            /** Minimum */
+            minimum: number;
+            /** Maximum */
+            maximum: number;
+            /** Sets */
+            sets: number;
+            /** Step */
+            step: number;
+        };
         /** PhotoMealCandidate */
         PhotoMealCandidate: {
             /** Candidate Id */
@@ -22297,6 +22413,10 @@ export interface components {
         };
         /** WorkoutAdaptationApplyRequest */
         WorkoutAdaptationApplyRequest: {
+            /** Reduce Volume */
+            reduce_volume?: boolean | null;
+            /** Remaining Only */
+            remaining_only?: boolean | null;
             /**
              * Reason
              * @enum {string}
@@ -22330,7 +22450,11 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "removed" | "replaced";
+            kind: "removed" | "replaced" | "reduced";
+            /** From Sets */
+            from_sets?: number | null;
+            /** To Sets */
+            to_sets?: number | null;
             /** Workout Exercise Id */
             workout_exercise_id: number;
             /** From Exercise Id */
@@ -22434,6 +22558,10 @@ export interface components {
         };
         /** WorkoutAdaptationRequest */
         WorkoutAdaptationRequest: {
+            /** Reduce Volume */
+            reduce_volume?: boolean | null;
+            /** Remaining Only */
+            remaining_only?: boolean | null;
             /**
              * Reason
              * @enum {string}
@@ -30057,6 +30185,59 @@ export interface operations {
             };
         };
     };
+    get_cardio_templates_api_v1_workouts_cardio_templates_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CardioLibrary"];
+                };
+            };
+        };
+    };
+    put_cardio_templates_api_v1_workouts_cardio_templates_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CardioLibrary"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CardioLibrary"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_cardio_sessions_api_v1_workouts_cardio_get: {
         parameters: {
             query?: {
@@ -30555,6 +30736,74 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WarmupProposalApplyResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_personal_progression_api_v1_workouts__workout_id__exercises__row_id__progression_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workout_id: number;
+                row_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PersonalProgressionSettings"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProgressionGuidance"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    revert_workout_adaptation_api_v1_workouts__workout_id__adaptations__adaptation_id__revert_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workout_id: number;
+                adaptation_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkoutTodayResponse"];
                 };
             };
             /** @description Validation Error */

@@ -55,6 +55,8 @@ class ActivityHeatmapResponse(BaseModel):
 
 
 class WorkoutAdaptationRequest(BaseModel):
+    reduce_volume: bool | None = Field(default=None, strict=True)
+    remaining_only: bool | None = Field(default=None, strict=True)
     reason: WorkoutAdaptationReason
     time_budget_minutes: int | None = Field(default=None, ge=10, le=240)
     target_workout_exercise_id: int | None = Field(default=None, ge=1)
@@ -66,6 +68,10 @@ class WorkoutAdaptationRequest(BaseModel):
 
     @model_validator(mode="after")
     def validate_reason_fields(self):
+        if self.reduce_volume and self.reason not in {"limited_time", "different_environment"}:
+            raise ValueError("Снижение объёма доступно при адаптации времени или условий")
+        if self.remaining_only and self.reason != "replace_exercise":
+            raise ValueError("Можно заменить только оставшиеся подходы выбранного упражнения")
         if self.available_equipment_ids is not None and len(
             set(self.available_equipment_ids)
         ) != len(self.available_equipment_ids):
@@ -106,7 +112,9 @@ class WorkoutAdaptationExercise(BaseModel):
 
 
 class WorkoutAdaptationChange(BaseModel):
-    kind: Literal["removed", "replaced"]
+    kind: Literal["removed", "replaced", "reduced"]
+    from_sets: int | None = Field(default=None, exclude_if=lambda value: value is None)
+    to_sets: int | None = Field(default=None, exclude_if=lambda value: value is None)
     workout_exercise_id: int
     from_exercise_id: int
     from_title: str
@@ -441,6 +449,21 @@ class SideProgressionPair(BaseModel):
     execution_mode: Literal["per_side", "alternating"]
     left: SideProgressionGuidance
     right: SideProgressionGuidance
+
+
+class PersonalProgressionSettings(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    method: Literal["double_progression", "linear_load"]
+    minimum: int = Field(strict=True, ge=1, le=1000)
+    maximum: int = Field(strict=True, ge=1, le=1000)
+    sets: int = Field(strict=True, ge=1, le=100)
+    step: float = Field(strict=True, gt=0, le=100, allow_inf_nan=False, multiple_of=0.01)
+
+    @model_validator(mode="after")
+    def check_range(self) -> PersonalProgressionSettings:
+        if self.minimum > self.maximum:
+            raise ValueError("Проверьте диапазон повторов")
+        return self
 
 
 class ProgressionGuidance(BaseModel):

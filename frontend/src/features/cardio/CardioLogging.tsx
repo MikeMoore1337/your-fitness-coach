@@ -2,6 +2,7 @@ import { useRuntimeCapabilities } from '../../shared/runtime/runtime';
 import { useFavorite } from './useFavorite';
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { stageLabels } from './IntervalSetup';
 import { IntervalTimer } from './IntervalTimer';
 import { useAuth } from '../../app/AuthProvider';
 import { api } from '../../shared/api/client';
@@ -564,7 +565,15 @@ function SessionList({
             </div>
 
             {session.interval_seconds && (
-              <p>Работа и отдых по порядку, с · {session.interval_seconds.join(' / ')}</p>
+              <p>
+                {session.interval_kinds ? 'Этапы по порядку' : 'Работа и отдых по порядку, с'} ·{' '}
+                {session.interval_seconds
+                  .map((t, i) => {
+                    const k = session.interval_kinds?.[i];
+                    return k ? stageLabels[k] + ' ' + t + ' с' : t;
+                  })
+                  .join(' / ')}
+              </p>
             )}
             {compact ? (
               <dl className="cardio-session-row__facts cardio-session-row__facts--compact">

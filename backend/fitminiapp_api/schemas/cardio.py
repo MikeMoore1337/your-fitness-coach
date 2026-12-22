@@ -1,5 +1,6 @@
 from datetime import datetime
 from decimal import Decimal
+from itertools import pairwise
 from typing import Annotated, Literal
 from uuid import UUID
 
@@ -16,6 +17,7 @@ CardioActivityType = Literal[
     "swimming",
     "other",
 ]
+StageKind = Literal["warmup", "work", "rest", "cooldown"]
 CardioStatus = Literal["planned", "completed"]
 
 
@@ -46,13 +48,29 @@ class CardioSessionFields(BaseModel):
 
 class CardioSessionCreate(CardioSessionFields):
     duration_minutes: int = Field(ge=0, le=600, strict=True)
-    # Alternating work/rest, ending at the last actual (possibly partial) stage.
+    # Legacy clients omit kinds and alternate work/rest.
+    interval_kinds: list[StageKind] | None = Field(default=None, min_length=1, max_length=100)
     interval_seconds: list[Annotated[int, Field(strict=True, ge=1, le=3600)]] | None = Field(
         default=None, min_length=1, max_length=100
     )
 
     @model_validator(mode="after")
     def validate_elapsed(self) -> CardioSessionCreate:
+        kinds = self.interval_kinds
+        if kinds is not None:
+            allowed = {
+                "warmup": {"work"},
+                "work": {"rest", "cooldown"},
+                "rest": {"work", "cooldown"},
+                "cooldown": set(),
+            }
+            if (
+                self.interval_seconds is None
+                or len(kinds) != len(self.interval_seconds)
+                or kinds[0] not in {"warmup", "work"}
+                or any(b not in allowed[a] for a, b in pairwise(kinds))
+            ):
+                raise ValueError("Проверьте порядок и длительность этапов")
         if self.interval_seconds is None:
             if not self.duration_minutes:
                 raise ValueError("Укажите хотя бы одну минуту")
@@ -100,6 +118,7 @@ class CardioSessionUpdate(BaseModel):
 
 
 class CardioSessionResponse(BaseModel):
+    interval_kinds: list[StageKind] | None = None
     interval_seconds: list[int] | None = None
     activity_type: CardioActivityType
     duration_minutes: int = Field(ge=0, le=600)
@@ -114,3 +133,40 @@ class CardioSessionResponse(BaseModel):
     completed_at: datetime | None = None
     created_at: datetime
     updated_at: datetime
+
+
+class CardioTemplate(BaseModel):
+    model_config = {"extra": "forbid", "str_strip_whitespace": True}
+
+    id: UUID
+    name: str = Field(min_length=1, max_length=80, pattern=r"^[^\x00-\x1f\x7f]+$")
+    activity_type: Literal["running", "walking", "cycling", "stationary_bike", "elliptical"]
+    rounds: int = Field(strict=True, ge=1, le=50)
+    work: int = Field(strict=True, ge=1, le=3600)
+    rest: int = Field(strict=True, ge=1, le=3600)
+    warmup: int = Field(strict=True, ge=0, le=3600)
+    cooldown: int = Field(strict=True, ge=0, le=3600)
+    final_rest: bool = Field(strict=True)
+    favorite: bool = Field(strict=True)
+
+    @model_validator(mode="after")
+    def check_limits(self) -> CardioTemplate:
+        rests = self.rounds if self.final_rest else self.rounds - 1
+        count = self.rounds + rests + bool(self.warmup) + bool(self.cooldown)
+        seconds = self.rounds * self.work + rests * self.rest + self.warmup + self.cooldown
+        if count > 100 or seconds > 36000:
+            raise ValueError("Превышено число этапов или время занятия")
+        return self
+
+
+class CardioLibrary(BaseModel):
+    model_config = {"extra": "forbid"}
+
+    revision: int = Field(strict=True, ge=0, le=2147483646)
+    templates: list[CardioTemplate] = Field(max_length=100)
+
+    @model_validator(mode="after")
+    def unique_templates(self) -> CardioLibrary:
+        if len({item.id for item in self.templates}) != len(self.templates):
+            raise ValueError("Шаблоны не должны повторяться")
+        return self

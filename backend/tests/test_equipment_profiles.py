@@ -198,3 +198,28 @@ def test_concurrent_profile_updates_do_not_lose_the_winner(client) -> None:
     winner = next(body for status, body in results if status == 200)
     assert client.get(path, headers=headers).json() == winner
     assert winner["revision"] == 2
+
+
+def test_equipment_steps_are_owned_validated_and_preserved_for_older_clients(client) -> None:
+    owner = _auth(client, 1203991)
+    path = "/api/v1/me/equipment-profiles"
+    item = {"name": "Зал", "equipment_ids": ["barbell"]}
+    for steps in ({"barbell": 0}, {"barbell": True}, {"barbell": 0.001}, {"dumbbell": 2.5}):
+        assert (
+            client.put(
+                path,
+                headers=owner,
+                json={"revision": 0, "profiles": [{**item, "weight_steps_kg": steps}]},
+            ).status_code
+            == 422
+        )
+    state = client.put(
+        path,
+        headers=owner,
+        json={"revision": 0, "profiles": [{**item, "weight_steps_kg": {"barbell": 2.5}}]},
+    ).json()
+    assert state["profiles"][0].pop("weight_steps_kg") == {"barbell": 2.5}
+    state["profiles"][0]["name"] = "Новый зал"
+    result = client.put(path, headers=owner, json=state).json()
+    assert result["profiles"][0]["weight_steps_kg"] == {"barbell": 2.5}
+    assert client.get(path, headers=_auth(client, 1203992)).json()["profiles"] == []

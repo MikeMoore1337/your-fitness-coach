@@ -3,7 +3,7 @@ from __future__ import annotations
 import hashlib
 import json
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
 from typing import Literal
@@ -24,6 +24,7 @@ from fitminiapp_api.models.program import (
 )
 from fitminiapp_api.models.user import CoachClient, User
 from fitminiapp_api.schemas.program import PrescriptionRepTarget, ProgramCoachingRule
+from fitminiapp_api.schemas.workout import PersonalProgressionSettings
 from fitminiapp_api.services.audit import record_audit_event
 from fitminiapp_api.services.prescription_semantics import parse_prescription_plan
 from fitminiapp_api.services.program_common import ProgramError
@@ -192,12 +193,17 @@ def evaluate_progression(
     if target is None:
         reason_keys.append("unsupported_rep_prescription")
     else:
-        complete_sessions = [item for item in sessions if item.complete]
+        # History is newest first. Do not bridge a gap with older successful sets.
+        complete_sessions = []
+        for item in sessions:
+            if not item.complete or item.working_set_count != prescribed_sets:
+                break
+            complete_sessions.append(item)
         if context_changed:
             reason_keys.append("program_context_changed")
         if len(complete_sessions) < 2:
             reason_keys.append("too_few_comparable_sessions")
-            if any(not item.complete for item in sessions):
+            if len(complete_sessions) < len(sessions):
                 reason_keys.append("incomplete_session_facts")
         else:
             latest_two = complete_sessions[:2]
@@ -270,6 +276,18 @@ def evaluate_progression(
         )
     elif outcome == "hold":
         detail = "Последние результаты ещё не подтверждают устойчивое изменение нагрузки."
+        if (
+            target is not None
+            and sessions
+            and sessions[0].reps_min is not None
+            and sessions[0].reps_min < target.maximum
+            and sessions[0].working_set_count == prescribed_sets
+        ):
+            detail = (
+                f"Пока сохраните вес. Для прибавки нужны {target.maximum} повторений "
+                f"в каждом из {prescribed_sets} рабочих подходов. В прошлый раз минимум "
+                f"составил {sessions[0].reps_min}."
+            )
         if (
             target is not None
             and not context_changed
@@ -1442,10 +1460,28 @@ def _attach_side_proposal(
     return result
 
 
+def _guard_load_step(result: dict, action: str, step: float | None) -> str:
+    if action != "set_load" or step is None:
+        return action
+    delta = result.get("suggested_increment")
+    if delta is not None and Decimal(str(delta)) % Decimal(str(step)) == 0:
+        return action
+    result.update(
+        outcome="hold",
+        message=_PROGRESS_MESSAGES["hold"],
+        detail=f"Шаг оборудования — {step:g} кг. Предложенное изменение веса недоступно. Сохраните текущий вес.",
+        suggested_weight=None,
+        suggested_increment=None,
+    )
+    result["evidence"]["reason_keys"].append("equipment_step_unavailable")
+    return "hold"
+
+
 def build_progression_guidance(
     db: Session,
     user: User,
     workout: UserWorkout,
+    personal: tuple[int, PersonalProgressionSettings] | None = None,
 ) -> dict[int, dict]:
     exercise_ids = {
         item.exercise_id
@@ -1570,10 +1606,23 @@ def build_progression_guidance(
         .all()
     )
 
+    from fitminiapp_api.services.equipment_profiles import active_equipment_profile
+
+    profile = active_equipment_profile(user.profile)
+    steps = (profile or {}).get("weight_steps_kg", {})
     guidance: dict[int, dict] = {}
     for current in workout.exercises:
         if workout_exercise_metric_type(current) == "cardio":
             continue
+        step = None
+        if steps:
+            matched = {
+                steps[link.equipment.identifier]
+                for link in current.exercise.equipment_links
+                if link.equipment.identifier in steps
+            }
+            if len(matched) == 1:
+                step = matched.pop()
         if current.prescribed_sets is None or current.prescribed_reps is None:
             raise ProgramError("Для упражнения нет данных плана тренировки")
         if workout.status not in {"planned", "in_progress"}:
@@ -1837,9 +1886,36 @@ def build_progression_guidance(
                         )
                         side_result["evidence"]["reason_keys"].append("incomplete_session_facts")
                         side_action = "hold"
+                    side_action = _guard_load_step(side_result, side_action, step)
                     side_guidance[side] = side_result
                     side_actions[side] = side_action
                     side_sessions[side] = considered
+            # Compare the original prescriptions first. A personal preview never
+            # replaces a recorded coaching rule or changes historical evidence.
+            if personal and current.id == personal[0]:
+                settings = personal[1]
+                if (
+                    rule
+                    or side_mode
+                    or current.prescription
+                    or scheduled_deload
+                    or program.assigned_by_user_id not in (None, user.id)
+                    or selection.expected_count != settings.sets
+                    or (isinstance(metadata, dict) and metadata.get("coaching_rules"))
+                ):
+                    return {}
+                target_reps = f"{settings.minimum}–{settings.maximum}"
+                selection = replace(selection, target_reps=target_reps)
+                rule = ProgramCoachingRule(
+                    kind=settings.method,
+                    scope="exercise",
+                    exercise_id=current.exercise_id,
+                    rep_target=PrescriptionRepTarget(
+                        kind="range", min_reps=settings.minimum, max_reps=settings.maximum
+                    ),
+                    increment_value=settings.step,
+                    increment_unit="kg",
+                )
             if rule is None:
                 if not isinstance(metadata, dict) or not metadata.get("coaching_rules"):
                     result = evaluate_progression(
@@ -1916,6 +1992,7 @@ def build_progression_guidance(
         result["evidence"]["reason_keys"] = list(
             dict.fromkeys(result["evidence"].get("reason_keys", []))
         )
+        action = _guard_load_step(result, action, step)
         volume = rule.deload_volume_percent if rule is not None else None
         intensity = rule.deload_intensity_percent if rule is not None else None
         guidance[current.id] = _attach_proposal(
