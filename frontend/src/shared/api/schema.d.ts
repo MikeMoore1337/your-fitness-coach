@@ -12306,6 +12306,10 @@ export interface components {
             name: string;
             /** Equipment Ids */
             equipment_ids?: ("bodyweight" | "dumbbell" | "barbell" | "bench" | "cable" | "machine" | "kettlebell" | "cardio" | "other" | "rack" | "pullup_bar" | "dip_bars")[];
+            /** Weight Steps Kg */
+            weight_steps_kg?: {
+                [key: string]: number;
+            };
         };
         /** EquipmentProfileInput */
         EquipmentProfileInput: {
@@ -12315,6 +12319,10 @@ export interface components {
             name: string;
             /** Equipment Ids */
             equipment_ids?: ("bodyweight" | "dumbbell" | "barbell" | "bench" | "cable" | "machine" | "kettlebell" | "cardio" | "other" | "rack" | "pullup_bar" | "dip_bars")[];
+            /** Weight Steps Kg */
+            weight_steps_kg?: {
+                [key: string]: number;
+            };
         };
         /** EquipmentProfilesResponse */
         EquipmentProfilesResponse: {

@@ -58,11 +58,21 @@ def save_equipment_profiles(db: Session, user: User, payload: EquipmentProfilesU
     existing_ids = {item["id"] for item in profile.equipment_profiles or []}
     if any(item.id is not None and str(item.id) not in existing_ids for item in payload.profiles):
         raise ValueError("Профиль оборудования не найден")
+    previous = {
+        item["id"]: item.get("weight_steps_kg", {}) for item in profile.equipment_profiles or []
+    }
     profiles = [
         {
             "id": str(item.id or uuid4()),
             "name": item.name,
             "equipment_ids": sorted(item.equipment_ids),
+            "weight_steps_kg": item.weight_steps_kg
+            if "weight_steps_kg" in item.model_fields_set
+            else {
+                key: value
+                for key, value in previous.get(str(item.id), {}).items()
+                if key in item.equipment_ids
+            },
         }
         for item in payload.profiles
     ]
