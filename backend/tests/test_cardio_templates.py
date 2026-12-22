@@ -47,6 +47,7 @@ def test_template_library_owned_revisioned_and_retry_safe(client) -> None:
         assert response.status_code == 200, response.text
         assert response.json() == {**first, "revision": 1}
     assert client.get(path, headers=other).json()["templates"] == []
+    assert client.get("/api/v1/me/export", headers=other).json()["cardio_templates"] == []
     assert client.get("/api/v1/me/export", headers=owner).json()["cardio_templates"] == [template]
     cardio = "/api/v1/workouts/cardio"
     completed = client.post(

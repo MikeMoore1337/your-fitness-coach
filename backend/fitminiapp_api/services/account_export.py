@@ -124,6 +124,7 @@ ACCOUNT_EXPORT_DATA_INVENTORY: dict[str, str] = {
     "body_measurement_definitions": "measurements",
     "body_measurement_custom_values": "measurements",
     "cardio_sessions": "cardio_sessions",
+    "cardio_template_libraries": "cardio_templates",
     "nutrition_targets": "nutrition",
     "nutrition_schedule_bindings": "nutrition",
     "nutrition_target_date_overrides": "nutrition",
