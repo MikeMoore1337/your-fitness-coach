@@ -464,7 +464,9 @@ def test_scope_a_replacement_is_blocked_after_workout_start(client) -> None:
                     "title": "A",
                     "exercises": [
                         {
-                            "exercise_id": exercises[0]["id"],
+                            "exercise_id": next(
+                                item["id"] for item in exercises if item["slug"] == "bench-press"
+                            ),
                             "prescribed_sets": 1,
                             "prescribed_reps": "8",
                             "rest_seconds": 90,
@@ -483,8 +485,14 @@ def test_scope_a_replacement_is_blocked_after_workout_start(client) -> None:
         params={"available_equipment_ids": ["dumbbell", "bench"]},
     )
     assert alternatives.status_code == 200, alternatives.text
+    # The catalog allows matches by movement and muscle before start.
+    # After start only explicitly curated pairs remain eligible.
     replacement = next(
-        item for item in alternatives.json() if item["exercise_id"] != target["exercise_id"]
+        item
+        for item in alternatives.json()
+        if item["exercise_id"] != target["exercise_id"]
+        and "curated_pair" not in item["reason_keys"]
+        and {"movement_pattern", "primary_muscle"}.issubset(item["reason_keys"])
     )
 
     started = client.post(f"/api/v1/workouts/{workout['id']}/start", headers=headers)
