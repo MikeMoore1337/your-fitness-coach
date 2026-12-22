@@ -1,7 +1,230 @@
 <!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>V20 · Визуальная приёмка</title>
-<style>*{box-sizing:border-box}body{margin:auto;padding:20px;max-width:1500px;background:#111314;color:#f8faf9;font:16px/1.5 system-ui}h1{font-size:clamp(24px,4vw,48px);margin:12px 0}strong{color:#bcfa35}nav{display:flex;gap:12px;flex-wrap:wrap;margin:20px 0}select,button{background:#242727;border:1px solid #676a6a;color:inherit;font:inherit;min-height:48px;max-width:100%;border-radius:12px;padding:8px}select{flex:1;min-width:min(100%,290px)}main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,470px),1fr));gap:16px}article{padding:18px;border:1px solid #494b4c;border-radius:20px;min-width:0}article+article{background:#fff;color:#161719}img{display:block;max-width:100%;margin:auto}h2{font-size:16px;margin:0 0 20px}p{color:#bfc3c5;max-width:80ch}a{color:inherit}</style>
+<style>*{box-sizing:border-box}body{margin:auto;padding:20px;max-width:1500px;background:#111314;color:#f8faf9;font:16px/1.5 system-ui}h1{font-size:clamp(24px,4vw,48px);margin:12px 0}strong{color:#bcfa35}nav{display:flex;gap:12px;flex-wrap:wrap;margin:20px 0}select,button{background:#242727;border:1px solid #676a6a;color:inherit;font:inherit;min-height:48px;max-width:100%;border-radius:12px;padding:8px}select{flex:1;min-width:min(100%,290px)}main:not([hidden]){display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,470px),1fr));gap:16px}article{padding:18px;border:1px solid #494b4c;border-radius:20px;min-width:0}article+article{background:#fff;color:#161719}img{display:block;max-width:100%;margin:auto}h2{font-size:16px;margin:0 0 20px}p{color:#bfc3c5;max-width:80ch}a{color:inherit}</style>
 <strong>YOUR FITNESS COACH · V20</strong><h1>Тренировка на сегодня</h1>
 <p>Реальные компоненты приложения с тестовыми данными. Выберите сценарий и устройство. Нажмите на снимок, чтобы увидеть его в полном размере.</p>
-<nav><select id="scene" aria-label="Сценарий"></select><select id="browser" aria-label="Браузер"><option value="webkit">WebKit · мобильный</option><option value="chromium">Chromium · компьютер</option></select><button id="prev">Назад</button><button id="next">Далее</button></nav>
-<p id="info" aria-live="polite"></p><main></main><p>Имитация Telegram на мобильном экране. Режим уменьшенного движения. Снимки статичны. <a href="README.md">Условия проверки и версии</a></p>
-<script>const views={"plan": "Силовая тренировка на сегодня", "guidance": "Рабочий вес и основание рекомендации", "settings": "Способ прогрессии и шаг веса", "replacement": "Подбор замены", "loading": "Загрузка вариантов", "empty": "Нет подходящих замен", "time": "Лимит времени", "limit": "Недостаточно времени", "place": "Место занятия", "light-day": "Снижение объёма", "compare": "Сравнение с планом", "applied": "Возврат к плану", "setup": "Настройка интервалов", "warmup": "Разминка", "work": "Рабочий отрезок", "rest": "Отдых", "paused": "Пауза", "restored": "Восстановление черновика", "summary": "Итог до сохранения", "retry": "Ошибка записи и повтор", "logged": "Запись в истории", "library": "Мои шаблоны", "create": "Новый шаблон", "edit": "Изменение шаблона", "delete": "Подтверждение удаления", "favorite": "Быстрый старт из избранного"},scene=document.querySelector('#scene'),browser=document.querySelector('#browser'),keys=Object.keys(views);keys.forEach((key,i)=>scene.add(new Option((i+1)+' · '+views[key],key)));function render(){const i=scene.selectedIndex,b=browser.value;document.querySelector('#info').textContent=views[scene.value]+' · '+(b==='webkit'?'393 × '+(i<12?852:844):'1440 × 900');const main=document.querySelector('main');main.replaceChildren();for(const t of ['dark','light']){const card=document.createElement('article'),h=document.createElement('h2'),a=document.createElement('a'),img=document.createElement('img');h.textContent=t==='dark'?'Тёмная тема':'Светлая тема';img.src=a.href=scene.value+'-'+b+'-'+t+'.png';img.alt=views[scene.value]+' · '+h.textContent;if(b==='webkit')img.style.width='393px';a.append(img);card.append(h,a);main.append(card)}}scene.onchange=browser.onchange=render;for(const [id,d] of [['prev',-1],['next',1]])document.getElementById(id).onclick=()=>{scene.selectedIndex=(scene.selectedIndex+d+keys.length)%keys.length;render()};render()</script></html>
+<nav><select id="scene" aria-label="Сценарий"><option value="plan">1 · Силовая тренировка на сегодня</option><option value="guidance">2 · Рабочий вес и основание рекомендации</option><option value="settings">3 · Способ прогрессии и шаг веса</option><option value="replacement">4 · Подбор замены</option><option value="loading">5 · Загрузка вариантов</option><option value="empty">6 · Нет подходящих замен</option><option value="time">7 · Лимит времени</option><option value="limit">8 · Недостаточно времени</option><option value="place">9 · Место занятия</option><option value="light-day">10 · Снижение объёма</option><option value="compare">11 · Сравнение с планом</option><option value="applied">12 · Возврат к плану</option><option value="setup">13 · Настройка интервалов</option><option value="warmup">14 · Разминка</option><option value="work">15 · Рабочий отрезок</option><option value="rest">16 · Отдых</option><option value="paused">17 · Пауза</option><option value="restored">18 · Восстановление черновика</option><option value="summary">19 · Итог до сохранения</option><option value="retry">20 · Ошибка записи и повтор</option><option value="logged">21 · Запись в истории</option><option value="library">22 · Мои шаблоны</option><option value="create">23 · Новый шаблон</option><option value="edit">24 · Изменение шаблона</option><option value="delete">25 · Подтверждение удаления</option><option value="favorite">26 · Быстрый старт из избранного</option></select><select id="browser" aria-label="Браузер"><option value="webkit">WebKit · мобильный</option><option value="chromium">Chromium · компьютер</option></select><button id="prev">Назад</button><button id="next">Далее</button></nav>
+<p id="info" aria-live="polite"></p><main hidden>
+<article><h2>Тёмная тема</h2><a href="plan-webkit-dark.png"><img width="393" src="plan-webkit-dark.png" alt="Силовая тренировка на сегодня · Тёмная тема"></a></article>
+<article><h2>Светлая тема</h2><a href="plan-webkit-light.png"><img width="393" src="plan-webkit-light.png" alt="Силовая тренировка на сегодня · Светлая тема"></a></article>
+</main>
+<main hidden>
+<article><h2>Тёмная тема</h2><a href="plan-chromium-dark.png"><img  src="plan-chromium-dark.png" alt="Силовая тренировка на сегодня · Тёмная тема"></a></article>
+<article><h2>Светлая тема</h2><a href="plan-chromium-light.png"><img  src="plan-chromium-light.png" alt="Силовая тренировка на сегодня · Светлая тема"></a></article>
+</main>
+<main hidden>
+<article><h2>Тёмная тема</h2><a href="guidance-webkit-dark.png"><img width="393" src="guidance-webkit-dark.png" alt="Рабочий вес и основание рекомендации · Тёмная тема"></a></article>
+<article><h2>Светлая тема</h2><a href="guidance-webkit-light.png"><img width="393" src="guidance-webkit-light.png" alt="Рабочий вес и основание рекомендации · Светлая тема"></a></article>
+</main>
+<main hidden>
+<article><h2>Тёмная тема</h2><a href="guidance-chromium-dark.png"><img  src="guidance-chromium-dark.png" alt="Рабочий вес и основание рекомендации · Тёмная тема"></a></article>
+<article><h2>Светлая тема</h2><a href="guidance-chromium-light.png"><img  src="guidance-chromium-light.png" alt="Рабочий вес и основание рекомендации · Светлая тема"></a></article>
+</main>
+<main hidden>
+<article><h2>Тёмная тема</h2><a href="settings-webkit-dark.png"><img width="393" src="settings-webkit-dark.png" alt="Способ прогрессии и шаг веса · Тёмная тема"></a></article>
+<article><h2>Светлая тема</h2><a href="settings-webkit-light.png"><img width="393" src="settings-webkit-light.png" alt="Способ прогрессии и шаг веса · Светлая тема"></a></article>
+</main>
+<main hidden>
+<article><h2>Тёмная тема</h2><a href="settings-chromium-dark.png"><img  src="settings-chromium-dark.png" alt="Способ прогрессии и шаг веса · Тёмная тема"></a></article>
+<article><h2>Светлая тема</h2><a href="settings-chromium-light.png"><img  src="settings-chromium-light.png" alt="Способ прогрессии и шаг веса · Светлая тема"></a></article>
+</main>
+<main hidden>
+<article><h2>Тёмная тема</h2><a href="replacement-webkit-dark.png"><img width="393" src="replacement-webkit-dark.png" alt="Подбор замены · Тёмная тема"></a></article>
+<article><h2>Светлая тема</h2><a href="replacement-webkit-light.png"><img width="393" src="replacement-webkit-light.png" alt="Подбор замены · Светлая тема"></a></article>
+</main>
+<main hidden>
+<article><h2>Тёмная тема</h2><a href="replacement-chromium-dark.png"><img  src="replacement-chromium-dark.png" alt="Подбор замены · Тёмная тема"></a></article>
+<article><h2>Светлая тема</h2><a href="replacement-chromium-light.png"><img  src="replacement-chromium-light.png" alt="Подбор замены · Светлая тема"></a></article>
+</main>
+<main hidden>
+<article><h2>Тёмная тема</h2><a href="loading-webkit-dark.png"><img width="393" src="loading-webkit-dark.png" alt="Загрузка вариантов · Тёмная тема"></a></article>
+<article><h2>Светлая тема</h2><a href="loading-webkit-light.png"><img width="393" src="loading-webkit-light.png" alt="Загрузка вариантов · Светлая тема"></a></article>
+</main>
+<main hidden>
+<article><h2>Тёмная тема</h2><a href="loading-chromium-dark.png"><img  src="loading-chromium-dark.png" alt="Загрузка вариантов · Тёмная тема"></a></article>
+<article><h2>Светлая тема</h2><a href="loading-chromium-light.png"><img  src="loading-chromium-light.png" alt="Загрузка вариантов · Светлая тема"></a></article>
+</main>
+<main hidden>
+<article><h2>Тёмная тема</h2><a href="empty-webkit-dark.png"><img width="393" src="empty-webkit-dark.png" alt="Нет подходящих замен · Тёмная тема"></a></article>
+<article><h2>Светлая тема</h2><a href="empty-webkit-light.png"><img width="393" src="empty-webkit-light.png" alt="Нет подходящих замен · Светлая тема"></a></article>
+</main>
+<main hidden>
+<article><h2>Тёмная тема</h2><a href="empty-chromium-dark.png"><img  src="empty-chromium-dark.png" alt="Нет подходящих замен · Тёмная тема"></a></article>
+<article><h2>Светлая тема</h2><a href="empty-chromium-light.png"><img  src="empty-chromium-light.png" alt="Нет подходящих замен · Светлая тема"></a></article>
+</main>
+<main hidden>
+<article><h2>Тёмная тема</h2><a href="time-webkit-dark.png"><img width="393" src="time-webkit-dark.png" alt="Лимит времени · Тёмная тема"></a></article>
+<article><h2>Светлая тема</h2><a href="time-webkit-light.png"><img width="393" src="time-webkit-light.png" alt="Лимит времени · Светлая тема"></a></article>
+</main>
+<main hidden>
+<article><h2>Тёмная тема</h2><a href="time-chromium-dark.png"><img  src="time-chromium-dark.png" alt="Лимит времени · Тёмная тема"></a></article>
+<article><h2>Светлая тема</h2><a href="time-chromium-light.png"><img  src="time-chromium-light.png" alt="Лимит времени · Светлая тема"></a></article>
+</main>
+<main hidden>
+<article><h2>Тёмная тема</h2><a href="limit-webkit-dark.png"><img width="393" src="limit-webkit-dark.png" alt="Недостаточно времени · Тёмная тема"></a></article>
+<article><h2>Светлая тема</h2><a href="limit-webkit-light.png"><img width="393" src="limit-webkit-light.png" alt="Недостаточно времени · Светлая тема"></a></article>
+</main>
+<main hidden>
+<article><h2>Тёмная тема</h2><a href="limit-chromium-dark.png"><img  src="limit-chromium-dark.png" alt="Недостаточно времени · Тёмная тема"></a></article>
+<article><h2>Светлая тема</h2><a href="limit-chromium-light.png"><img  src="limit-chromium-light.png" alt="Недостаточно времени · Светлая тема"></a></article>
+</main>
+<main hidden>
+<article><h2>Тёмная тема</h2><a href="place-webkit-dark.png"><img width="393" src="place-webkit-dark.png" alt="Место занятия · Тёмная тема"></a></article>
+<article><h2>Светлая тема</h2><a href="place-webkit-light.png"><img width="393" src="place-webkit-light.png" alt="Место занятия · Светлая тема"></a></article>
+</main>
+<main hidden>
+<article><h2>Тёмная тема</h2><a href="place-chromium-dark.png"><img  src="place-chromium-dark.png" alt="Место занятия · Тёмная тема"></a></article>
+<article><h2>Светлая тема</h2><a href="place-chromium-light.png"><img  src="place-chromium-light.png" alt="Место занятия · Светлая тема"></a></article>
+</main>
+<main hidden>
+<article><h2>Тёмная тема</h2><a href="light-day-webkit-dark.png"><img width="393" src="light-day-webkit-dark.png" alt="Снижение объёма · Тёмная тема"></a></article>
+<article><h2>Светлая тема</h2><a href="light-day-webkit-light.png"><img width="393" src="light-day-webkit-light.png" alt="Снижение объёма · Светлая тема"></a></article>
+</main>
+<main hidden>
+<article><h2>Тёмная тема</h2><a href="light-day-chromium-dark.png"><img  src="light-day-chromium-dark.png" alt="Снижение объёма · Тёмная тема"></a></article>
+<article><h2>Светлая тема</h2><a href="light-day-chromium-light.png"><img  src="light-day-chromium-light.png" alt="Снижение объёма · Светлая тема"></a></article>
+</main>
+<main hidden>
+<article><h2>Тёмная тема</h2><a href="compare-webkit-dark.png"><img width="393" src="compare-webkit-dark.png" alt="Сравнение с планом · Тёмная тема"></a></article>
+<article><h2>Светлая тема</h2><a href="compare-webkit-light.png"><img width="393" src="compare-webkit-light.png" alt="Сравнение с планом · Светлая тема"></a></article>
+</main>
+<main hidden>
+<article><h2>Тёмная тема</h2><a href="compare-chromium-dark.png"><img  src="compare-chromium-dark.png" alt="Сравнение с планом · Тёмная тема"></a></article>
+<article><h2>Светлая тема</h2><a href="compare-chromium-light.png"><img  src="compare-chromium-light.png" alt="Сравнение с планом · Светлая тема"></a></article>
+</main>
+<main hidden>
+<article><h2>Тёмная тема</h2><a href="applied-webkit-dark.png"><img width="393" src="applied-webkit-dark.png" alt="Возврат к плану · Тёмная тема"></a></article>
+<article><h2>Светлая тема</h2><a href="applied-webkit-light.png"><img width="393" src="applied-webkit-light.png" alt="Возврат к плану · Светлая тема"></a></article>
+</main>
+<main hidden>
+<article><h2>Тёмная тема</h2><a href="applied-chromium-dark.png"><img  src="applied-chromium-dark.png" alt="Возврат к плану · Тёмная тема"></a></article>
+<article><h2>Светлая тема</h2><a href="applied-chromium-light.png"><img  src="applied-chromium-light.png" alt="Возврат к плану · Светлая тема"></a></article>
+</main>
+<main hidden>
+<article><h2>Тёмная тема</h2><a href="setup-webkit-dark.png"><img width="393" src="setup-webkit-dark.png" alt="Настройка интервалов · Тёмная тема"></a></article>
+<article><h2>Светлая тема</h2><a href="setup-webkit-light.png"><img width="393" src="setup-webkit-light.png" alt="Настройка интервалов · Светлая тема"></a></article>
+</main>
+<main hidden>
+<article><h2>Тёмная тема</h2><a href="setup-chromium-dark.png"><img  src="setup-chromium-dark.png" alt="Настройка интервалов · Тёмная тема"></a></article>
+<article><h2>Светлая тема</h2><a href="setup-chromium-light.png"><img  src="setup-chromium-light.png" alt="Настройка интервалов · Светлая тема"></a></article>
+</main>
+<main hidden>
+<article><h2>Тёмная тема</h2><a href="warmup-webkit-dark.png"><img width="393" src="warmup-webkit-dark.png" alt="Разминка · Тёмная тема"></a></article>
+<article><h2>Светлая тема</h2><a href="warmup-webkit-light.png"><img width="393" src="warmup-webkit-light.png" alt="Разминка · Светлая тема"></a></article>
+</main>
+<main hidden>
+<article><h2>Тёмная тема</h2><a href="warmup-chromium-dark.png"><img  src="warmup-chromium-dark.png" alt="Разминка · Тёмная тема"></a></article>
+<article><h2>Светлая тема</h2><a href="warmup-chromium-light.png"><img  src="warmup-chromium-light.png" alt="Разминка · Светлая тема"></a></article>
+</main>
+<main hidden>
+<article><h2>Тёмная тема</h2><a href="work-webkit-dark.png"><img width="393" src="work-webkit-dark.png" alt="Рабочий отрезок · Тёмная тема"></a></article>
+<article><h2>Светлая тема</h2><a href="work-webkit-light.png"><img width="393" src="work-webkit-light.png" alt="Рабочий отрезок · Светлая тема"></a></article>
+</main>
+<main hidden>
+<article><h2>Тёмная тема</h2><a href="work-chromium-dark.png"><img  src="work-chromium-dark.png" alt="Рабочий отрезок · Тёмная тема"></a></article>
+<article><h2>Светлая тема</h2><a href="work-chromium-light.png"><img  src="work-chromium-light.png" alt="Рабочий отрезок · Светлая тема"></a></article>
+</main>
+<main hidden>
+<article><h2>Тёмная тема</h2><a href="rest-webkit-dark.png"><img width="393" src="rest-webkit-dark.png" alt="Отдых · Тёмная тема"></a></article>
+<article><h2>Светлая тема</h2><a href="rest-webkit-light.png"><img width="393" src="rest-webkit-light.png" alt="Отдых · Светлая тема"></a></article>
+</main>
+<main hidden>
+<article><h2>Тёмная тема</h2><a href="rest-chromium-dark.png"><img  src="rest-chromium-dark.png" alt="Отдых · Тёмная тема"></a></article>
+<article><h2>Светлая тема</h2><a href="rest-chromium-light.png"><img  src="rest-chromium-light.png" alt="Отдых · Светлая тема"></a></article>
+</main>
+<main hidden>
+<article><h2>Тёмная тема</h2><a href="paused-webkit-dark.png"><img width="393" src="paused-webkit-dark.png" alt="Пауза · Тёмная тема"></a></article>
+<article><h2>Светлая тема</h2><a href="paused-webkit-light.png"><img width="393" src="paused-webkit-light.png" alt="Пауза · Светлая тема"></a></article>
+</main>
+<main hidden>
+<article><h2>Тёмная тема</h2><a href="paused-chromium-dark.png"><img  src="paused-chromium-dark.png" alt="Пауза · Тёмная тема"></a></article>
+<article><h2>Светлая тема</h2><a href="paused-chromium-light.png"><img  src="paused-chromium-light.png" alt="Пауза · Светлая тема"></a></article>
+</main>
+<main hidden>
+<article><h2>Тёмная тема</h2><a href="restored-webkit-dark.png"><img width="393" src="restored-webkit-dark.png" alt="Восстановление черновика · Тёмная тема"></a></article>
+<article><h2>Светлая тема</h2><a href="restored-webkit-light.png"><img width="393" src="restored-webkit-light.png" alt="Восстановление черновика · Светлая тема"></a></article>
+</main>
+<main hidden>
+<article><h2>Тёмная тема</h2><a href="restored-chromium-dark.png"><img  src="restored-chromium-dark.png" alt="Восстановление черновика · Тёмная тема"></a></article>
+<article><h2>Светлая тема</h2><a href="restored-chromium-light.png"><img  src="restored-chromium-light.png" alt="Восстановление черновика · Светлая тема"></a></article>
+</main>
+<main hidden>
+<article><h2>Тёмная тема</h2><a href="summary-webkit-dark.png"><img width="393" src="summary-webkit-dark.png" alt="Итог до сохранения · Тёмная тема"></a></article>
+<article><h2>Светлая тема</h2><a href="summary-webkit-light.png"><img width="393" src="summary-webkit-light.png" alt="Итог до сохранения · Светлая тема"></a></article>
+</main>
+<main hidden>
+<article><h2>Тёмная тема</h2><a href="summary-chromium-dark.png"><img  src="summary-chromium-dark.png" alt="Итог до сохранения · Тёмная тема"></a></article>
+<article><h2>Светлая тема</h2><a href="summary-chromium-light.png"><img  src="summary-chromium-light.png" alt="Итог до сохранения · Светлая тема"></a></article>
+</main>
+<main hidden>
+<article><h2>Тёмная тема</h2><a href="retry-webkit-dark.png"><img width="393" src="retry-webkit-dark.png" alt="Ошибка записи и повтор · Тёмная тема"></a></article>
+<article><h2>Светлая тема</h2><a href="retry-webkit-light.png"><img width="393" src="retry-webkit-light.png" alt="Ошибка записи и повтор · Светлая тема"></a></article>
+</main>
+<main hidden>
+<article><h2>Тёмная тема</h2><a href="retry-chromium-dark.png"><img  src="retry-chromium-dark.png" alt="Ошибка записи и повтор · Тёмная тема"></a></article>
+<article><h2>Светлая тема</h2><a href="retry-chromium-light.png"><img  src="retry-chromium-light.png" alt="Ошибка записи и повтор · Светлая тема"></a></article>
+</main>
+<main hidden>
+<article><h2>Тёмная тема</h2><a href="logged-webkit-dark.png"><img width="393" src="logged-webkit-dark.png" alt="Запись в истории · Тёмная тема"></a></article>
+<article><h2>Светлая тема</h2><a href="logged-webkit-light.png"><img width="393" src="logged-webkit-light.png" alt="Запись в истории · Светлая тема"></a></article>
+</main>
+<main hidden>
+<article><h2>Тёмная тема</h2><a href="logged-chromium-dark.png"><img  src="logged-chromium-dark.png" alt="Запись в истории · Тёмная тема"></a></article>
+<article><h2>Светлая тема</h2><a href="logged-chromium-light.png"><img  src="logged-chromium-light.png" alt="Запись в истории · Светлая тема"></a></article>
+</main>
+<main hidden>
+<article><h2>Тёмная тема</h2><a href="library-webkit-dark.png"><img width="393" src="library-webkit-dark.png" alt="Мои шаблоны · Тёмная тема"></a></article>
+<article><h2>Светлая тема</h2><a href="library-webkit-light.png"><img width="393" src="library-webkit-light.png" alt="Мои шаблоны · Светлая тема"></a></article>
+</main>
+<main hidden>
+<article><h2>Тёмная тема</h2><a href="library-chromium-dark.png"><img  src="library-chromium-dark.png" alt="Мои шаблоны · Тёмная тема"></a></article>
+<article><h2>Светлая тема</h2><a href="library-chromium-light.png"><img  src="library-chromium-light.png" alt="Мои шаблоны · Светлая тема"></a></article>
+</main>
+<main hidden>
+<article><h2>Тёмная тема</h2><a href="create-webkit-dark.png"><img width="393" src="create-webkit-dark.png" alt="Новый шаблон · Тёмная тема"></a></article>
+<article><h2>Светлая тема</h2><a href="create-webkit-light.png"><img width="393" src="create-webkit-light.png" alt="Новый шаблон · Светлая тема"></a></article>
+</main>
+<main hidden>
+<article><h2>Тёмная тема</h2><a href="create-chromium-dark.png"><img  src="create-chromium-dark.png" alt="Новый шаблон · Тёмная тема"></a></article>
+<article><h2>Светлая тема</h2><a href="create-chromium-light.png"><img  src="create-chromium-light.png" alt="Новый шаблон · Светлая тема"></a></article>
+</main>
+<main hidden>
+<article><h2>Тёмная тема</h2><a href="edit-webkit-dark.png"><img width="393" src="edit-webkit-dark.png" alt="Изменение шаблона · Тёмная тема"></a></article>
+<article><h2>Светлая тема</h2><a href="edit-webkit-light.png"><img width="393" src="edit-webkit-light.png" alt="Изменение шаблона · Светлая тема"></a></article>
+</main>
+<main hidden>
+<article><h2>Тёмная тема</h2><a href="edit-chromium-dark.png"><img  src="edit-chromium-dark.png" alt="Изменение шаблона · Тёмная тема"></a></article>
+<article><h2>Светлая тема</h2><a href="edit-chromium-light.png"><img  src="edit-chromium-light.png" alt="Изменение шаблона · Светлая тема"></a></article>
+</main>
+<main hidden>
+<article><h2>Тёмная тема</h2><a href="delete-webkit-dark.png"><img width="393" src="delete-webkit-dark.png" alt="Подтверждение удаления · Тёмная тема"></a></article>
+<article><h2>Светлая тема</h2><a href="delete-webkit-light.png"><img width="393" src="delete-webkit-light.png" alt="Подтверждение удаления · Светлая тема"></a></article>
+</main>
+<main hidden>
+<article><h2>Тёмная тема</h2><a href="delete-chromium-dark.png"><img  src="delete-chromium-dark.png" alt="Подтверждение удаления · Тёмная тема"></a></article>
+<article><h2>Светлая тема</h2><a href="delete-chromium-light.png"><img  src="delete-chromium-light.png" alt="Подтверждение удаления · Светлая тема"></a></article>
+</main>
+<main hidden>
+<article><h2>Тёмная тема</h2><a href="favorite-webkit-dark.png"><img width="393" src="favorite-webkit-dark.png" alt="Быстрый старт из избранного · Тёмная тема"></a></article>
+<article><h2>Светлая тема</h2><a href="favorite-webkit-light.png"><img width="393" src="favorite-webkit-light.png" alt="Быстрый старт из избранного · Светлая тема"></a></article>
+</main>
+<main hidden>
+<article><h2>Тёмная тема</h2><a href="favorite-chromium-dark.png"><img  src="favorite-chromium-dark.png" alt="Быстрый старт из избранного · Тёмная тема"></a></article>
+<article><h2>Светлая тема</h2><a href="favorite-chromium-light.png"><img  src="favorite-chromium-light.png" alt="Быстрый старт из избранного · Светлая тема"></a></article>
+</main>
+<p>Имитация Telegram на мобильном экране. Режим уменьшенного движения. Снимки статичны. <a href="README.md">Условия проверки и версии</a></p>
+<script>
+const scene=document.querySelector('#scene')
+const browser=document.querySelector('#browser')
+const pairs=document.querySelectorAll('main')
+function render(){
+  const index=2*scene.selectedIndex+browser.selectedIndex
+  pairs.forEach((pair,i)=>{pair.hidden=i!==index})
+  document.querySelector('#info').textContent=scene.selectedOptions[0].textContent+' · '+(browser.selectedIndex===0?'393 × '+(scene.selectedIndex<12?852:844):'1440 × 900')
+}
+scene.onchange=browser.onchange=render
+for(const [id,d] of [['prev',-1],['next',1]])document.getElementById(id).onclick=()=>{
+  scene.selectedIndex=(scene.selectedIndex+d+scene.length)%scene.length
+  render()
+}
+render()
+</script></html>
