@@ -2,7 +2,7 @@
 
 [Силовые сценарии #1787](https://github.com/MikeMoore1337/your-fitness-coach/pull/1787) · [Кардио #1788](https://github.com/MikeMoore1337/your-fitness-coach/pull/1788) · [Макеты #1782](https://github.com/MikeMoore1337/your-fitness-coach/pull/1782) · [Этап #1735](https://github.com/MikeMoore1337/your-fitness-coach/issues/1735)
 
-Совместная локальная сборка af94a813eb3ad7668f847a9df0b9d8605d49f35c из 49a3e4540d008c772c35a7fa751646e9832234c7 и 2790ab8ba2167d23f6181ea17b1bf129e3459bcd. База dev 18fe7c76dab0edca68c0136ead3c2cebf677fdbd.
+Совместная локальная сборка 0909b7874aec4a5dd4fb90e89c9fb08d4a233183 из dbd62e60cf89100a3c776fbb000e1babddeb71ef и 2790ab8ba2167d23f6181ea17b1bf129e3459bcd. База dev 18fe7c76dab0edca68c0136ead3c2cebf677fdbd.
 
 Для просмотра скачайте каталог вместе с index.html. В таблице каждый снимок открывается отдельно. Снимки показывают реальные компоненты React на синтетических данных Playwright. В стартовом виде видна вся область браузера, остальные снимки показывают соответствующий компонент. Системные часы, имя упражнения и длительность зависят от сценария. Для проверки записи короткий интервал остановлен вручную. Включено уменьшение движения.
 
