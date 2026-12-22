@@ -1,3 +1,4 @@
+import { buildIntervalStages } from './intervalStages';
 import { INTERVAL_STORAGE_PREFIX, LEGACY_INTERVAL_PREFIX } from '../../shared/userScopedStorage';
 import { getApiRuntime } from '../../shared/runtime/runtime';
 import { useEffect, useRef, useState } from 'react';
@@ -159,7 +160,14 @@ export function IntervalTimer({
     save.reset();
   }
   function start() {
-    const stages = Array.from({ length: 6 }, (_, i) => Number(i % 2 ? rest : work));
+    const stages = buildIntervalStages({
+      rounds: 3,
+      work: Number(work),
+      rest: Number(rest),
+      warmup: 0,
+      cooldown: 0,
+      finalRest: true,
+    }).map((stage) => stage.seconds);
     const since = clock();
     persist({
       stages,
