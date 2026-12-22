@@ -10,18 +10,31 @@ COPY frontend/ ./
 RUN npm run build
 
 # Python 3.14.10 (security maintenance), immutable multi-platform image digest.
-FROM python:3.14-slim@sha256:af8a5aa14780025dbfbcfbc81bd8a91ebd87711dd5b0f48ed71090949dd7cb1d
+FROM python:3.14-slim@sha256:af8a5aa14780025dbfbcfbc81bd8a91ebd87711dd5b0f48ed71090949dd7cb1d AS python-base
 WORKDIR /app
 ENV PYTHONDONTWRITEBYTECODE=1
 ENV PYTHONUNBUFFERED=1
 ENV PYTHONPATH=/app
 COPY --from=ghcr.io/astral-sh/uv:0.11.32@sha256:df4cae8f3a96d175e2e5f992e597550000edbe78fdc2594d5cd8de1a217f504c /uv /uvx /bin/
+# Compile the pinned Pillow security fix outside the runtime image.
+FROM python-base AS backend-deps
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    build-essential pkg-config libjpeg62-turbo-dev zlib1g-dev libwebp-dev \
+    libfreetype-dev liblcms2-dev libopenjp2-7-dev libtiff-dev libavif-dev libraqm-dev \
+    && rm -rf /var/lib/apt/lists/*
+COPY pyproject.toml uv.lock ./
+RUN --mount=type=cache,target=/root/.cache/uv \
+    uv sync --locked --no-default-groups --extra backend --no-install-project
+
+FROM python-base
 # OS security updates use a reviewed base-image digest or explicitly pinned package versions;
 # do not add a mutable apt-get upgrade because it breaks source-to-image reproducibility.
 # shortcut: apt package versions remain repository-resolved; use a dated Debian snapshot only
 # if byte-for-byte replay of OS package installation becomes a requirement.
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
+        libjpeg62-turbo libwebp7 libwebpdemux2 libwebpmux3 libfreetype6 liblcms2-2 \
+        libopenjp2-7 libtiff6 libavif16 libraqm0 \
         fonts-dejavu-core \
         libbrotli1=1.1.0-2+deb13u1 \
         libexpat1 \
@@ -47,8 +60,8 @@ RUN apt-get update \
     && dpkg --compare-versions "$(dpkg-query -W -f='${Version}' libexpat1)" ge "2.9.0-1~deb13u1" \
     && rm -rf /var/lib/apt/lists/*
 COPY pyproject.toml uv.lock ./
-RUN --mount=type=cache,target=/root/.cache/uv \
-    uv sync --locked --no-default-groups --extra backend --no-install-project
+COPY --from=backend-deps /app/.venv /app/.venv
+RUN .venv/bin/python -c "from PIL import features; required = {'jpg', 'webp', 'freetype2', 'zlib'}; missing = {f for f in required if not features.check(f)}; assert not missing, missing"
 # The application runs from the locked venv; remove vulnerable build tooling inherited from the base image.
 RUN python -m pip uninstall --yes pip setuptools wheel
 ENV PATH="/app/.venv/bin:$PATH"
