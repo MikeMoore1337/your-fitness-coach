@@ -1,3 +1,5 @@
+import { BreakfastAction } from './BreakfastAction';
+import { FastEntry } from '../cardio/FastEntry';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -57,13 +59,6 @@ import {
   type NextActionPlan,
 } from './nextAction';
 import {
-  TRAINING_WEEK_LEGEND,
-  WeekStrip,
-  type WeekStripActivity,
-  type WeekStripDayMeta,
-  type WeekStripStatus,
-} from '../../shared/ui/WeekStrip';
-import {
   productEventSurface,
   trackCoreProductEvent,
   trackGrowthEvent,
@@ -72,162 +67,13 @@ import {
 import { isPwaStandalone } from '../../shared/pwa/pwaRuntime';
 import { useRuntimeCapabilities } from '../../shared/runtime/runtime';
 import { programProfileReadiness } from '../profile/programReadiness';
-
+import { weekWorkoutForDate, weekCardioForDate, WeekContext } from './TodayWeek';
 export function formatTodayHeading(value: string): { title: string } {
   const weekday = formatCalendarDate(value, { weekday: 'long' });
   const date = formatCalendarDate(value, { day: 'numeric', month: 'long' });
   return {
     title: `Сегодня · ${weekday}, ${date}`,
   };
-}
-
-const weekStatusPriority = ['in_progress', 'completed', 'planned', 'skipped'] as const;
-
-function weekWorkoutForDate(
-  workouts: WorkoutScheduleItem[] | undefined,
-  value: string,
-): WorkoutScheduleItem | undefined {
-  const matches = workouts?.filter((item) => item.scheduled_date === value) ?? [];
-  const priority = (status: string) => {
-    const index = weekStatusPriority.indexOf(status as (typeof weekStatusPriority)[number]);
-    return index === -1 ? weekStatusPriority.length : index;
-  };
-  return matches.sort((left, right) => priority(left.status) - priority(right.status))[0];
-}
-
-function weekStatus(
-  item: WorkoutScheduleItem | undefined,
-  date: string,
-  today: string,
-): WeekStripStatus | null {
-  if (!item) return null;
-  if (item.status === 'completed') return { key: 'completed', label: 'Выполнено' };
-  if (item.status === 'in_progress') {
-    return { key: 'in-progress', label: 'В процессе' };
-  }
-  if (item.status === 'skipped') return { key: 'skipped', label: 'Пропущено' };
-  if (item.status === 'planned' && date > today) {
-    return { key: 'upcoming', label: 'Предстоит тренировка' };
-  }
-  if (item.status === 'planned') {
-    return { key: 'planned', label: 'Запланировано' };
-  }
-  return null;
-}
-
-function weekCardioForDate(
-  sessions: CardioSession[] | undefined,
-  value: string,
-  timeZone: string,
-): CardioSession[] {
-  return (sessions ?? []).filter(
-    (session) => dateInputValue(new Date(session.scheduled_at), timeZone) === value,
-  );
-}
-
-function combinedWeekStatus(
-  workout: WorkoutScheduleItem | undefined,
-  cardio: CardioSession[],
-  date: string,
-  today: string,
-): WeekStripStatus | null {
-  if (workout && cardio.length === 0) return weekStatus(workout, date, today);
-  const statuses = [workout?.status, ...cardio.map((session) => session.status)].filter(
-    (status): status is string => Boolean(status),
-  );
-  if (statuses.length === 0) return null;
-  if (statuses.includes('in_progress')) {
-    return { key: 'in-progress', label: 'В процессе' };
-  }
-  if (statuses.every((status) => status === 'completed')) {
-    return { key: 'completed', label: 'Выполнено' };
-  }
-  if (statuses.includes('completed')) {
-    return { key: 'in-progress', label: 'Часть плана выполнена' };
-  }
-  if (statuses.every((status) => status === 'skipped')) {
-    return { key: 'skipped', label: 'Пропущено' };
-  }
-  if (statuses.includes('planned')) {
-    return {
-      key: date > today ? 'upcoming' : 'planned',
-      label: date > today ? 'Запланировано' : 'План на сегодня',
-    };
-  }
-  return weekStatus(workout, date, today);
-}
-
-function WeekContext({
-  anchorDate,
-  cardio,
-  navigation,
-  selectedDate,
-  today,
-  timeZone,
-  workouts,
-  loading,
-  error,
-  onRetry,
-  onSelect,
-}: {
-  anchorDate: string;
-  cardio?: CardioSession[];
-  navigation?: { onPrevious(): void; onNext(): void };
-  selectedDate: string;
-  today: string;
-  timeZone: string;
-  workouts?: WorkoutScheduleItem[];
-  loading: boolean;
-  error: boolean;
-  onRetry(): void;
-  onSelect(value: string): void;
-}) {
-  return (
-    <>
-      <WeekStrip
-        anchorDate={anchorDate}
-        ariaLabel="Эта неделя"
-        getDayMeta={(date): WeekStripDayMeta => {
-          const item = weekWorkoutForDate(workouts, date);
-          const cardioSessions = weekCardioForDate(cardio, date, timeZone);
-          const status = combinedWeekStatus(item, cardioSessions, date, today);
-          const activities: WeekStripActivity[] = [];
-          if (item) activities.push({ key: 'strength', label: 'Силовая' });
-          if (cardioSessions.length > 0) {
-            activities.push({ key: 'cardio', label: 'Кардио' });
-          }
-          if (activities.length === 0 && !loading && !error) {
-            activities.push({ key: 'rest', label: 'Отдых' });
-          }
-          return {
-            activities,
-            status,
-          };
-        }}
-        headerAction={
-          error && !navigation ? (
-            <button className="today-text-link" type="button" onClick={onRetry}>
-              Обновить план
-            </button>
-          ) : undefined
-        }
-        loading={loading}
-        loadingLabel="Загружаем план недели"
-        legend={TRAINING_WEEK_LEGEND}
-        mode="picker"
-        navigation={navigation}
-        onSelect={onSelect}
-        selectedDate={selectedDate}
-        title="Эта неделя"
-        today={today}
-      />
-      {error && navigation && (
-        <button className="today-text-link" type="button" onClick={onRetry}>
-          Обновить план
-        </button>
-      )}
-    </>
-  );
 }
 
 function formatWorkoutDate(value: string, today: string): string {
@@ -696,6 +542,17 @@ function useProgressSummary() {
   });
 }
 
+function countLabel(count: number, one: string, few: string, many: string) {
+  const form = new Intl.PluralRules('ru').select(count);
+  return count + ' ' + (form === 'one' ? one : form === 'few' ? few : many);
+}
+function setCount(sets: number) {
+  return countLabel(sets, 'подход', 'подхода', 'подходов');
+}
+function plannedCounts(exercises: number, sets: number) {
+  return countLabel(exercises, 'упражнение', 'упражнения', 'упражнений') + ' · ' + setCount(sets);
+}
+
 function WorkoutOverview({
   today,
   workout,
@@ -737,7 +594,13 @@ function WorkoutOverview({
   const completedToday = !workout && progress.data?.training.last_completed_workout_on === today;
   const nextWorkout = progress.data?.training.next_workout;
   const primaryActionKind = plan.primary.kind;
-  const secondaryActionKinds = plan.secondary.map((item) => item.kind).join('|');
+  const [expandedKey, setExpandedKey] = useState('');
+  const key = today + '-' + workout?.id + '-' + primaryActionKind;
+  const compact = workout?.status === 'planned' || workout?.status === 'in_progress';
+  const showActions = !compact || expandedKey === key;
+  const secondaryActionKinds = !showActions
+    ? ''
+    : plan.secondary.map((item) => item.kind).join('|');
 
   useEffect(() => {
     trackProductEvent(
@@ -803,6 +666,24 @@ function WorkoutOverview({
   };
 
   const renderActionLink = (item: NextAction, position: 'primary' | 'secondary') => {
+    if (item.target.type === 'today_workout' && item.kind === 'scheduled_workout') {
+      const id = item.target.workoutId;
+      return (
+        <Button
+          key={item.kind}
+          fullWidth
+          type="button"
+          disabled={startPending}
+          variant="secondary"
+          onClick={() => {
+            trackNextActionClick(item, position);
+            onStart(id);
+          }}
+        >
+          {item.title}
+        </Button>
+      );
+    }
     if (item.target.type === 'workout_recovery') {
       return (
         <Button
@@ -873,53 +754,103 @@ function WorkoutOverview({
       {plan.primary.kind === 'active_workout' || plan.primary.kind === 'scheduled_workout'
         ? renderPrimaryWorkoutAction(plan.primary)
         : renderActionLink(plan.primary, 'primary')}
-      {plan.secondary.map((item) => renderActionLink(item, 'secondary'))}
-      {workout?.status === 'planned' && !plan.secondary.length && !detailsOpen && (
-        <Button fullWidth variant="secondary" type="button" onClick={onOpenDetails}>
-          Посмотреть упражнения
+      {!showActions ? (
+        <Button fullWidth variant="secondary" type="button" onClick={() => setExpandedKey(key)}>
+          Подробнее
         </Button>
-      )}
-      {workout?.status === 'planned' &&
-        (canMutateProgress ? (
-          <WorkoutAdaptation workout={workout} entryContext="today" />
-        ) : (
-          <p className="muted demo-capability-notice" role="status">
-            Изменение плана тренировки доступно после входа.
-          </p>
-        ))}
-      {!canMutateProgress && plan.secondary.some((item) => item.target.type === 'activity') && (
-        <p className="muted demo-capability-notice" role="status">
-          Добавление активности доступно после входа.
-        </p>
+      ) : (
+        <>
+          {plan.secondary.map((item) => renderActionLink(item, 'secondary'))}
+          {workout?.status === 'in_progress' && (
+            <p className="muted">
+              {workout.exercises.map((exercise) => exercise.exercise_title).join(' · ')}
+            </p>
+          )}
+          {workout?.status === 'planned' && !detailsOpen && (
+            <Button fullWidth variant="secondary" type="button" onClick={onOpenDetails}>
+              Посмотреть упражнения
+            </Button>
+          )}
+          {workout?.status === 'planned' &&
+            (canMutateProgress ? (
+              <WorkoutAdaptation workout={workout} entryContext="today" />
+            ) : (
+              <p className="muted demo-capability-notice" role="status">
+                Изменение плана тренировки доступно после входа.
+              </p>
+            ))}
+          {!canMutateProgress && plan.secondary.some((item) => item.target.type === 'activity') && (
+            <p className="muted demo-capability-notice" role="status">
+              Добавление активности доступно после входа.
+            </p>
+          )}
+        </>
       )}
     </div>
   );
 
-  if (workout?.status === 'completed') {
+  if (!hasActiveProgram && plan.primary.kind === 'nutrition') {
     return (
       <>
         <div className="today-workout-copy">
-          <Badge tone="success">Готово</Badge>
-          <h2 id="today-workout-title">Тренировка завершена</h2>
-          <p>Результат сохранён. Следующее действие — восстановиться и продолжить план.</p>
+          <Badge>Питание</Badge>
+          <h2 id="today-workout-title">Дневник питания</h2>
+          <p>{plan.primary.context}</p>
         </div>
         {renderActions()}
       </>
     );
   }
 
+  if (workout?.status === 'completed') {
+    return (
+      <>
+        <div className="today-workout-copy">
+          <span>Готово</span>
+          <h2 id="today-workout-title">Тренировка завершена</h2>
+          <p>
+            {workout.completion_summary
+              ? setCount(workout.completion_summary.completed_sets) +
+                (workout.completion_summary.duration_seconds != null
+                  ? ' · ' + Math.ceil(workout.completion_summary.duration_seconds / 60) + ' мин'
+                  : '')
+              : 'Результат сохранён.'}
+          </p>
+        </div>
+        {renderActions()}
+      </>
+    );
+  }
+
+  if (workout?.status === 'planned' && plan.primary.kind === 'trainer_feedback') {
+    return (
+      <>
+        <div className="today-workout-copy">
+          <span>Тренер</span>
+          <h2 id="today-workout-title">Новый комментарий</h2>
+          <p>К тренировке «{workout.title}»</p>
+        </div>
+        {renderActions()}
+      </>
+    );
+  }
   if (workout) {
     const started = workout.status === 'in_progress';
     return (
       <>
         <div className="today-workout-copy">
           <div className="today-workout-copy__status">
-            <Badge tone={started ? 'warning' : 'neutral'}>
-              {workoutStatusLabel(workout.status)}
-            </Badge>
             <span>
-              {workout.scheduled_time ? `${workout.scheduled_time.slice(0, 5)} · ` : ''}
-              День {workout.day_number}
+              {started
+                ? 'В процессе'
+                : workout.status === 'planned'
+                  ? workout.assigned_by_coach
+                    ? 'Назначил тренер'
+                    : 'По плану'
+                  : workoutStatusLabel(workout.status)}
+              {!started && !workout.assigned_by_coach && workout.scheduled_time
+                ? ' · ' + workout.scheduled_time.slice(0, 5)
+                : ''}
             </span>
           </div>
           <img
@@ -933,7 +864,7 @@ function WorkoutOverview({
           <p>
             {started
               ? `${completedSets} из ${totalSets} подходов отмечено`
-              : `${workout.exercises.length} упражнений · ${totalSets} подходов`}
+              : plannedCounts(workout.exercises.length, totalSets)}
           </p>
         </div>
         {renderActions()}
@@ -945,7 +876,7 @@ function WorkoutOverview({
     return (
       <>
         <div className="today-workout-copy">
-          <Badge tone="success">Готово</Badge>
+          <span>Готово</span>
           <h2 id="today-workout-title">Тренировка завершена</h2>
           <p>
             {nextWorkout
@@ -1014,11 +945,9 @@ function WorkoutOverview({
     return (
       <>
         <div className="today-workout-copy">
-          <span className="today-workout-copy__marker" aria-hidden="true">
-            01
-          </span>
+          <span>Нет плана</span>
           <h2 id="today-workout-title">С чего начнём?</h2>
-          <p>Настройки можно заполнить позже. Выберите полезное действие прямо сейчас.</p>
+          <p>Выберите занятие на сегодня</p>
         </div>
         {renderActions('today-workout-actions today-workout-actions--quick-start')}
       </>
@@ -1028,8 +957,8 @@ function WorkoutOverview({
   return (
     <>
       <div className="today-workout-copy">
-        <Badge>Восстановление</Badge>
-        <h2 id="today-workout-title">Сегодня без тренировки</h2>
+        <span>Отдых</span>
+        <h2 id="today-workout-title">День восстановления</h2>
         <p>
           {nextWorkout
             ? `Ближайшая — ${formatWorkoutDate(nextWorkout.scheduled_date, today)}${nextWorkout.scheduled_time ? ` в ${nextWorkout.scheduled_time.slice(0, 5)}` : ''}: ${nextWorkout.title}.`
@@ -1385,6 +1314,7 @@ export function TodayDashboard({
   const hasActiveProgram =
     Boolean(user?.has_active_program) && recovery.data?.status !== 'no_active_program';
   const nextActionPlan = selectNextAction({
+    appFocus: user?.app_focus,
     today,
     hasActiveProgram,
     workout: visibleWorkout,
@@ -1697,44 +1627,54 @@ export function TodayDashboard({
             ) : workout.isLoading ||
               priorityContextLoading ||
               (noTodayWorkout && progress.isLoading && user?.has_active_program) ? (
-              <div
-                className="today-summary-skeleton"
-                aria-label="Проверяем план на сегодня"
-                role="status"
-              >
-                <Skeleton height="34px" width="62%" />
-                <Skeleton height="20px" width="44%" />
-                <Skeleton height="48px" width="100%" />
+              <div className="today-workout-copy" role="status">
+                <span>Обновление</span>
+                <h2 id="today-workout-title">Загружаем план…</h2>
               </div>
             ) : workoutFailed ? (
-              <div className="today-inline-state" role="alert">
-                <strong id="today-workout-title">Не удалось проверить тренировку</strong>
-                <span>Остальные данные на экране доступны.</span>
-                <button
-                  className="today-text-link"
-                  type="button"
-                  onClick={() => void workout.refetch()}
-                >
+              <>
+                <div className="today-workout-copy" role="alert">
+                  <span>{navigator.onLine ? 'Ошибка загрузки' : 'Нет связи'}</span>
+                  <h2 id="today-workout-title">План не загрузился</h2>
+                  <p>Проверьте соединение и попробуйте снова</p>
+                </div>
+                <Button fullWidth type="button" onClick={() => void workout.refetch()}>
                   Повторить
-                </button>
-              </div>
+                </Button>
+              </>
             ) : (
-              <WorkoutOverview
+              <BreakfastAction
+                userId={user?.id}
+                key={[user?.id, today, visibleWorkout?.id, nextActionPlan.primary.kind].join('-')}
                 today={today}
-                workout={visibleWorkout}
-                todayScheduleItem={todayScheduleItem}
-                trainerComment={trainerComment}
-                progress={progress}
-                detailsOpen={detailsOpen}
-                startPending={start.isPending}
-                onOpenDetails={() => setDetailsOpen(true)}
-                onAddActivity={() => setCardioOpenRequest((request) => request + 1)}
-                onStart={(workoutId) => start.mutate(workoutId)}
-                canMutateProgress={capabilities.canMutateProgress}
-                hasActiveProgram={hasActiveProgram}
-                plan={nextActionPlan}
-                onOpenRecovery={() => setRecoveryDialogOpen(true)}
-              />
+                timeZone={timeZone}
+                candidate={
+                  user &&
+                  capabilities.canMutateNutritionEntries &&
+                  !visibleWorkout &&
+                  nextActionPlan.primary.kind === 'nutrition' &&
+                  nutrition.diary.data?.status !== 'fasted'
+                    ? nutrition.diary.data?.repeat_candidate
+                    : null
+                }
+              >
+                <WorkoutOverview
+                  today={today}
+                  workout={visibleWorkout}
+                  todayScheduleItem={todayScheduleItem}
+                  trainerComment={trainerComment}
+                  progress={progress}
+                  detailsOpen={detailsOpen}
+                  startPending={start.isPending}
+                  onOpenDetails={() => setDetailsOpen(true)}
+                  onAddActivity={() => setCardioOpenRequest((request) => request + 1)}
+                  onStart={(workoutId) => start.mutate(workoutId)}
+                  canMutateProgress={capabilities.canMutateProgress}
+                  hasActiveProgram={hasActiveProgram}
+                  plan={nextActionPlan}
+                  onOpenRecovery={() => setRecoveryDialogOpen(true)}
+                />
+              </BreakfastAction>
             )}
           </section>
 
@@ -1781,6 +1721,14 @@ export function TodayDashboard({
               selectedDate !== today || !planUsesTodayDestination(nextActionPlan, 'progress')
             }
           />
+          {user && capabilities.canMutateProgress && selectedDate === today && (
+            <FastEntry
+              key={user.id + '-' + today}
+              userId={user.id}
+              today={today}
+              timeZone={timeZone}
+            />
+          )}
           {user && wellbeingRequested && (
             <>
               {!capabilities.canMutateProgress && (

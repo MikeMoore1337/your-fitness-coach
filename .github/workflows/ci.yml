@@ -182,6 +182,15 @@ jobs:
           cache-dependency-glob: uv.lock
           cache-local-path: ${{ env.UV_CACHE_DIR }}
           cache-suffix: policy
+      - name: Install native dependencies for pinned Pillow source
+        run: &pillow-build |
+          if [ "$(id -u)" -eq 0 ]; then
+            set -- apt-get
+          else
+            set -- sudo apt-get
+          fi
+          "$@" update -qq
+          "$@" install -y --no-install-recommends build-essential pkg-config libjpeg-dev zlib1g-dev libwebp-dev libfreetype-dev liblcms2-dev libopenjp2-7-dev libtiff-dev
       - name: Run shared critical smoke group
         if: github.event_name == 'pull_request' && needs.scope-router.outputs.run_critical_smoke == 'false' && needs.scope-router.outputs.run_critical_smoke_group == 'true'
         run: |
@@ -323,6 +332,9 @@ jobs:
               if hashlib.sha256((source / name).read_bytes()).digest() != hashlib.sha256((target / name).read_bytes()).digest():
                   raise SystemExit('encrypted reporter bundle did not preserve a synthetic attachment')
           PY
+      - name: Install native dependencies for the API schema
+        if: matrix.lane == 'checks'
+        run: *pillow-build
       - name: Sync API schema dependencies
         if: matrix.lane == 'checks'
         run: |
@@ -722,6 +734,8 @@ jobs:
           cache-dependency-glob: uv.lock
           cache-local-path: ${{ env.UV_CACHE_DIR }}
           cache-suffix: cross-browser
+      - name: Install native dependencies for pinned Pillow source
+        run: *pillow-build
       - name: Sync backend dependencies
         run: |
           uv sync --locked --no-default-groups --extra backend --group dev
@@ -820,6 +834,8 @@ jobs:
           cache-dependency-glob: uv.lock
           cache-local-path: ${{ env.UV_CACHE_DIR }}
           cache-suffix: python-tests
+      - name: Install native dependencies for pinned Pillow source
+        run: *pillow-build
       - name: Sync Python dependencies
         run: |
           uv sync --locked --no-default-groups --extra backend --extra bot --group dev
@@ -913,6 +929,8 @@ jobs:
         run: |
           uv python install 3.14
           "$(uv python find --managed-python 3.14)" -c 'import ssl; print(ssl.OPENSSL_VERSION)'
+      - name: Install native dependencies for pinned Pillow source
+        run: *pillow-build
       - name: Sync stack dependencies
         run: |
           uv sync --locked --no-default-groups --extra backend --group dev
@@ -1037,6 +1055,8 @@ jobs:
           cache-dependency-glob: uv.lock
           cache-local-path: ${{ env.UV_CACHE_DIR }}
           cache-suffix: critical-smoke
+      - name: Install native dependencies for pinned Pillow source
+        run: *pillow-build
       - name: Sync application runtime dependencies
         run: |
           uv sync --locked --no-default-groups --extra backend --extra bot

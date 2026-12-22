@@ -20,7 +20,7 @@ from fitminiapp_api.models.program import (
     UserWorkoutSet,
     WorkoutAdaptation,
 )
-from fitminiapp_api.models.user import User
+from fitminiapp_api.models.user import CoachClient, User
 from fitminiapp_api.models.workout_history_import import ImportedWorkout
 from fitminiapp_api.models.workout_rest import WorkoutRestSession
 from fitminiapp_api.schemas.cardio import (
@@ -783,9 +783,16 @@ def get_today_workout(
         .order_by(UserWorkout.started_at.desc(), UserWorkout.id.desc())
         .first()
     )
-    candidates = (
-        db.query(UserWorkout)
+    candidate_rows = (
+        db.query(UserWorkout, CoachClient.id.is_not(None))
         .join(UserProgram, UserProgram.id == UserWorkout.user_program_id)
+        .outerjoin(
+            CoachClient,
+            (CoachClient.client_user_id == UserProgram.user_id)
+            & (CoachClient.coach_user_id == UserProgram.assigned_by_user_id)
+            & (CoachClient.status == "active")
+            & (CoachClient.coach_user_id != UserProgram.user_id),
+        )
         .options(
             joinedload(UserWorkout.exercises).joinedload(UserWorkoutExercise.exercise),
             joinedload(UserWorkout.exercises).joinedload(UserWorkoutExercise.sets),
@@ -806,6 +813,7 @@ def get_today_workout(
         )
         .all()
     )
+    candidates = [row for row, _ in candidate_rows]
     workout = active_workout or next(iter(_visible_calendar_workouts(db, candidates)), None)
 
     if not workout:
@@ -814,7 +822,12 @@ def get_today_workout(
     from fitminiapp_api.services.program_versioning import hydrate_cycle_read_workout
 
     hydrate_cycle_read_workout(db, workout)
-    return _serialize_workout(workout, db, current_user)
+    result = _serialize_workout(workout, db, current_user)
+    if workout.status == "planned":
+        result["assigned_by_coach"] = any(
+            assigned and row.id == workout.id for row, assigned in candidate_rows
+        )
+    return result
 
 
 @router.get("/recovery", response_model=WorkoutRecoveryStateResponse)

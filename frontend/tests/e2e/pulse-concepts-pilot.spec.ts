@@ -197,7 +197,7 @@ test('rest-day action stays clear without decorative artwork', async ({ page }) 
   await installPlatformApi(page, { browserSession: true, workoutStatus: 'none' });
   await page.goto('/app?section=today');
 
-  await expect(page.getByRole('heading', { name: 'Сегодня без тренировки' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'День восстановления' })).toBeVisible();
   const surface = page.locator('.today-workout-spotlight');
   await expect(surface).toHaveClass(/today-workout-spotlight--rest-day/);
   await expect(surface.locator('.ui-semantic-artwork')).toHaveCount(0);

@@ -99,6 +99,13 @@ def list_cardio_sessions(
     )
 
 
+def _replay_cardio(existing: CardioSession, payload: CardioSessionCreate) -> CardioSession:
+    # Manuals can be edited after creation. Recorded interval stages are immutable.
+    if existing.interval_seconds != payload.interval_seconds:
+        raise CardioSessionError("Для этой записи уже сохранены другие интервалы", 409)
+    return existing
+
+
 def create_cardio_session(
     db: Session,
     user: User,
@@ -114,7 +121,7 @@ def create_cardio_session(
         .first()
     )
     if existing is not None:
-        return existing
+        return _replay_cardio(existing, payload)
     scheduled_at = _utc_from_user_local(payload.scheduled_at, user)
     _validate_completion_time(payload.status, scheduled_at)
     now = utc_now_naive()
@@ -151,7 +158,7 @@ def create_cardio_session(
             .first()
         )
         if existing is not None:
-            return existing
+            return _replay_cardio(existing, payload)
         raise
     db.refresh(row)
     return row

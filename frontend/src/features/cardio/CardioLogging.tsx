@@ -1,3 +1,5 @@
+import { useRuntimeCapabilities } from '../../shared/runtime/runtime';
+import { useFavorite } from './useFavorite';
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { IntervalTimer } from './IntervalTimer';
@@ -37,7 +39,7 @@ type CardioActivityType = CardioSession['activity_type'];
 type CardioStatus = CardioSession['status'];
 type CardioSummary = ProgressSummary['cardio'];
 
-const activityLabels: Record<CardioActivityType, string> = {
+export const activityLabels: Record<CardioActivityType, string> = {
   walking: 'Ходьба',
   running: 'Бег',
   elliptical: 'Эллиптический тренажёр',
@@ -82,7 +84,7 @@ interface CardioDraft {
   clientRequestId: string;
 }
 
-function emptyDraft(timeZone: string, initialDate?: string): CardioDraft {
+export function emptyDraft(timeZone: string, initialDate?: string): CardioDraft {
   const currentDateTime = dateTimeInputValue(new Date(), timeZone);
   return {
     activityType: 'walking',
@@ -144,7 +146,7 @@ function draftErrors(draft: CardioDraft): Record<string, string> {
   return errors;
 }
 
-function payloadFromDraft(draft: CardioDraft): CardioSessionCreate {
+export function payloadFromDraft(draft: CardioDraft): CardioSessionCreate {
   return {
     client_request_id: draft.clientRequestId,
     activity_type: draft.activityType,
@@ -187,13 +189,15 @@ function cardioStatusTone(status: CardioStatus): 'success' | 'neutral' {
   return status === 'completed' ? 'success' : 'neutral';
 }
 
-function CardioSessionForm({
+export function CardioSessionForm({
+  preset,
   editing,
   onCancel,
   onSaved,
   timeZone,
   initialDate,
 }: {
+  preset?: CardioSession;
   editing?: CardioSession | null;
   onCancel?: () => void;
   onSaved: () => void;
@@ -203,7 +207,15 @@ function CardioSessionForm({
   const queryClient = useQueryClient();
   const { toast } = useFeedback();
   const [draft, setDraft] = useState<CardioDraft>(() =>
-    editing ? draftFromSession(editing) : emptyDraft(timeZone, initialDate),
+    editing
+      ? draftFromSession(editing)
+      : preset
+        ? {
+            ...emptyDraft(timeZone, initialDate),
+            duration: String(preset.duration_minutes),
+            activityType: preset.activity_type,
+          }
+        : emptyDraft(timeZone, initialDate),
   );
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -462,6 +474,9 @@ function SessionList({
   sessions: CardioSession[];
   timeZone: string;
 }) {
+  const { user } = useAuth();
+  const { canMutateProgress } = useRuntimeCapabilities();
+  const { favorite, toggle } = useFavorite(user?.id);
   const queryClient = useQueryClient();
   const { confirm, toast } = useFeedback();
   const [editing, setEditing] = useState<CardioSession | null>(null);
@@ -642,6 +657,18 @@ function SessionList({
                   <DisclosureIcon />
                 </summary>
                 <div className="cardio-session-row__menu-actions">
+                  {canMutateProgress &&
+                    user &&
+                    session.status === 'completed' &&
+                    !session.interval_seconds && (
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        onClick={() => toggle(session.id, session.scheduled_at.slice(0, 10))}
+                      >
+                        {favorite?.id === session.id ? 'Убрать из избранного' : 'В избранное'}
+                      </Button>
+                    )}
                   {!session.interval_seconds && (
                     <Button onClick={() => setEditing(session)} type="button" variant="secondary">
                       Изменить

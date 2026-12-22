@@ -7,8 +7,11 @@ type ProgressionOutcome = 'consider_progressing' | 'hold' | 'review' | 'consider
 
 export interface PlatformApiOptions {
   browserSession?: boolean;
+  appFocus?: string;
   fixedDate?: string;
   workoutStatus?: WorkoutStatus;
+  assignedByCoach?: boolean;
+  plannedTitle?: string;
   activeProgram?: boolean;
   weeklyReviewAvailable?: boolean;
   weeklyCalibration?: 'insufficient' | 'pending';
@@ -348,7 +351,9 @@ export async function installPlatformApi(
     }),
   );
   const customAvatarUpdatedAt = '2030-01-02T12:00:00Z';
+  let appFocus = options.appFocus;
   const currentUser = () => ({
+    app_focus: appFocus,
     id: 7,
     telegram_user_id: authProviders.includes('telegram') ? 7007 : null,
     username: 'mobile_user',
@@ -604,7 +609,8 @@ export async function installPlatformApi(
     id: 42,
     scheduled_date: today,
     scheduled_time: '18:30:00',
-    title: 'Силовая база',
+    title: options.plannedTitle ?? 'Силовая база',
+    assigned_by_coach: options.assignedByCoach,
     status: workoutStatus,
     day_number: 1,
     week_number: 1,
@@ -1582,6 +1588,10 @@ export async function installPlatformApi(
         options.avatarState === 'provider' || options.avatarState === 'custom'
           ? 'provider'
           : 'default';
+      return route.fulfill({ json: currentUser() });
+    }
+    if (path.endsWith('/me/app-focus') && request.method() === 'PATCH') {
+      appFocus = request.postDataJSON().app_focus;
       return route.fulfill({ json: currentUser() });
     }
     if (path.endsWith('/me')) {

@@ -51,6 +51,7 @@ class User(Base):
     telegram_user_id: Mapped[int | None] = mapped_column(
         BIGINT, unique=True, index=True, nullable=True
     )
+    app_focus: Mapped[str | None] = mapped_column(String(16), nullable=True)
     username: Mapped[str | None] = mapped_column(String(64), nullable=True)
     first_name: Mapped[str | None] = mapped_column(String(64), nullable=True)
     last_name: Mapped[str | None] = mapped_column(String(64), nullable=True)

@@ -544,6 +544,7 @@ test.describe('Task 284 visual evidence checkpoint covers the revised AI hierarc
 
     test('workout entry and workspace', async () => {
       await contextualPage.goto('/app?section=today');
+      await contextualPage.getByRole('button', { name: 'Подробнее', exact: true }).click();
       await contextualPage.getByRole('button', { name: 'Посмотреть упражнения' }).click();
       await contextualPage.getByTestId('ai-coach-contextual-entry-workout').screenshot({
         path: resolve(evidenceDir, 'task-284-G-context-workout.png'),

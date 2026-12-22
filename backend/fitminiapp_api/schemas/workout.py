@@ -549,6 +549,7 @@ class WorkoutCompletionSummary(BaseModel):
 
 
 class WorkoutTodayResponse(BaseModel):
+    assigned_by_coach: bool | None = None
     id: int
     scheduled_date: date
     scheduled_time: time | None = None
