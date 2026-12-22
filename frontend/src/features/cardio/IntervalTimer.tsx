@@ -236,13 +236,14 @@ export function IntervalTimer({
     });
   }
   if (!run) return <IntervalSetup {...{ open, setOpen, start, userId, requestId }} />;
+  const activityLabel = run.activity_type ? activities[run.activity_type] : activities.running;
   const rounds = kinds.filter((k) => k === 'work').length;
   const round = kinds.slice(0, index + 1).filter((k) => k === 'work').length;
   const next = kinds[index + 1];
   const facts = intervalFacts(run.stages, seconds * 1000);
   return (
     <section className="cardio-form interval-panel" aria-label="Интервальное кардио">
-      <span className="eyebrow">{activities[run.activity_type ?? 'running']}</span>
+      <span className="eyebrow">{activityLabel}</span>
       {restored && !done && <p>Черновик занятия восстановлен</p>}
       <h3 aria-live="polite">
         {done
@@ -312,7 +313,12 @@ export function IntervalTimer({
             {run.since === null ? 'Продолжить' : 'Пауза'}
           </Button>
         )}
-        <Button type="button" disabled={!seconds || save.isPending} onClick={finish}>
+        <Button
+          type="button"
+          variant={done ? 'primary' : 'secondary'}
+          disabled={!seconds || save.isPending}
+          onClick={finish}
+        >
           {done ? 'Сохранить' : 'Завершить'}
         </Button>
 
