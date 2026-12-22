@@ -3983,11 +3983,14 @@ body.public-shell-mode.public-shell-mode:has(.auth-public-shell--design-v2) {
   }
 
   .workout-adaptation-dialog__footer .ui-button {
+    width: 100%;
+  }
+
+  .workout-adaptation-dialog__footer > .ui-button--secondary {
     white-space: normal;
     min-height: 46px;
     height: auto;
     padding-inline: 8px;
-    width: 100%;
   }
 
   .workout-adaptation-dialog__footer > .ui-button:not(.ui-button--secondary, .ui-button--ghost) {
