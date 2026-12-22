@@ -301,6 +301,7 @@ def _alternative_candidates(
         if (
             target_metadata
             and metadata
+            and target_metadata["movement_pattern"]
             and metadata["movement_pattern"] == target_metadata["movement_pattern"]
         ):
             score += 50
@@ -308,6 +309,12 @@ def _alternative_candidates(
         if target_muscles & _primary_muscle_ids(exercise):
             score += 30
             reason_keys.append("primary_muscle")
+        # Variant tags alone do not establish that two movements are interchangeable.
+        if "curated_pair" not in reason_keys and not {
+            "movement_pattern",
+            "primary_muscle",
+        }.issubset(reason_keys):
+            continue
         if target_metadata and metadata:
             if set(target_metadata["machine_variant_tags"]) & set(metadata["machine_variant_tags"]):
                 score += 5

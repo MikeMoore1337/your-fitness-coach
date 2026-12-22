@@ -294,6 +294,11 @@ def test_replacement_requires_curated_compatible_alternative_and_fresh_preview(c
         headers=headers,
     )
     assert alternatives.status_code == 200
+    assert all(
+        "curated_pair" in item["reason_keys"]
+        or {"movement_pattern", "primary_muscle"}.issubset(item["reason_keys"])
+        for item in alternatives.json()
+    )
     replacement = next(item for item in alternatives.json() if item["title"] == "Жим гантелей лежа")
     catalog = client.get("/api/v1/programs/exercises", headers=headers).json()
     matching = next(item for item in catalog if item["id"] == replacement["exercise_id"])
