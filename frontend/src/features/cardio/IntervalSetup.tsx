@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { components } from '../../shared/api/schema';
 import { api, ApiError } from '../../shared/api/client';
-import { Button, Input, Select } from '../../shared/ui/common';
+import { Button, DisclosureIcon, Input, Select } from '../../shared/ui/common';
 import { snapshotTemplate } from './intervalStages';
 
 export type Template = components['schemas']['CardioTemplate'];
@@ -247,7 +247,10 @@ export function IntervalSetup({
             {field('work', 'Работа, с')}
             {field('rest', 'Отдых, с')}
             <details>
-              <summary>Этапы и сигналы</summary>
+              <summary className="yfc-disclosure-summary">
+                <span>Этапы и сигналы</span>
+                <DisclosureIcon />
+              </summary>
               {field('warmup', 'Разминка, с')}
               {field('cooldown', 'Заминка, с')}
               <label>
