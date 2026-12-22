@@ -453,9 +453,13 @@ test('Today compact cards keep text and actions separate with enlarged text', as
         page.locator('.today-summary-card--activity'),
         page.locator(saved ? '.daily-wellbeing-card--saved' : '.daily-wellbeing-card--empty'),
       ];
+      await expect(cards[0].getByRole('link', { name: 'Открыть прогресс' })).toBeVisible();
+      await expect(cards[0].getByRole('button', { name: '+ Вес', exact: true })).toBeVisible();
       for (const card of cards) {
         await expect(card).toBeVisible();
-        await expect(card.locator('.semantic-card__action > :is(a, button)')).toBeVisible();
+        await expect(
+          card.locator('.semantic-card__action > :is(a, button):not(.today-progress-link)'),
+        ).toBeVisible();
       }
       for (const width of [196, 320, 360, 390, 393, 430]) {
         await page.setViewportSize({ width, height: 844 });
@@ -465,7 +469,9 @@ test('Today compact cards keep text and actions separate with enlarged text', as
         for (const card of cards) {
           const geometry = await card.evaluate((element) => {
             const copy = element.querySelector('.semantic-card__copy')!;
-            const action = element.querySelector('.semantic-card__action > :is(a, button)')!;
+            const action = element.querySelector(
+              '.semantic-card__action > :is(a, button):not(.today-progress-link)',
+            )!;
             const actionBox = action.getBoundingClientRect();
             const cardBox = element.getBoundingClientRect();
             const actionText = document.createRange();
