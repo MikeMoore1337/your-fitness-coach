@@ -1,6 +1,10 @@
-import { buildIntervalStages } from '../../../../src/features/cardio/intervalStages';
+import {
+  buildIntervalStages,
+  intervalFacts,
+  snapshotTemplate,
+  templateFacts,
+} from '../../../../src/features/cardio/intervalStages';
 import { describe, expect, it } from 'vitest';
-import { intervalFacts } from '../../../../src/features/cardio/IntervalTimer';
 
 describe('Фактические этапы', () => {
   const stages = [30, 15, 30, 15, 30, 15];
@@ -55,3 +59,38 @@ describe('План интервалов', () => {
     expect(() => buildIntervalStages({ ...plan, ...change })).toThrow(RangeError),
   );
 });
+
+it.each(['running', 'walking', 'cycling', 'stationary_bike', 'elliptical'] as const)(
+  'шаблон %s не меняет начатое занятие',
+  (activity_type) => {
+    const template = {
+      id: 'a',
+      name: 'Утро',
+      activity_type,
+      rounds: 2,
+      work: 30,
+      rest: 10,
+      warmup: 10,
+      cooldown: 15,
+      final_rest: false,
+      favorite: true,
+    };
+    const snapshot = snapshotTemplate(template);
+    template.work = 300;
+    template.rounds = 10;
+    template.activity_type = 'walking';
+    expect(templateFacts(snapshot, 999)).toBeNull();
+    expect(templateFacts(snapshot, 51000)).toEqual({
+      activity_type,
+      interval_seconds: [10, 30, 10, 1],
+      interval_kinds: ['warmup', 'work', 'rest', 'work'],
+      duration_minutes: 0,
+    });
+    expect(templateFacts(snapshot, 999999)).toEqual({
+      activity_type,
+      interval_seconds: [10, 30, 10, 30, 15],
+      interval_kinds: ['warmup', 'work', 'rest', 'work', 'cooldown'],
+      duration_minutes: 1,
+    });
+  },
+);

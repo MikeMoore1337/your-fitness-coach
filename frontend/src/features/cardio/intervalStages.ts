@@ -1,3 +1,5 @@
+import type { components } from '../../shared/api/schema';
+
 export type IntervalStage = {
   kind: 'warmup' | 'work' | 'rest' | 'cooldown';
   round: number | null;
@@ -34,4 +36,37 @@ export function buildIntervalStages(plan: {
   if (stages.length > 100 || stages.reduce((sum, stage) => sum + stage.seconds, 0) > 36000)
     throw new RangeError('Слишком много этапов или превышено время занятия');
   return stages;
+}
+
+export function intervalFacts(stages: number[], elapsedMs: number) {
+  let remaining = Math.max(0, Math.floor(elapsedMs / 1000));
+  const actual: number[] = [];
+  for (const seconds of stages) {
+    if (remaining <= 0) break;
+    actual.push(Math.min(seconds, remaining));
+    remaining -= seconds;
+  }
+  return actual;
+}
+
+type CardioTemplate = components['schemas']['CardioTemplate'];
+
+export function snapshotTemplate(template: CardioTemplate) {
+  const stages = buildIntervalStages({ ...template, finalRest: template.final_rest });
+  return {
+    activity_type: template.activity_type,
+    stages: stages.map((stage) => stage.seconds),
+    kinds: stages.map((stage) => stage.kind),
+  };
+}
+
+export function templateFacts(snapshot: ReturnType<typeof snapshotTemplate>, elapsedMs: number) {
+  const seconds = intervalFacts(snapshot.stages, elapsedMs);
+  if (!seconds.length) return null;
+  return {
+    activity_type: snapshot.activity_type,
+    interval_seconds: seconds,
+    interval_kinds: snapshot.kinds.slice(0, seconds.length),
+    duration_minutes: Math.floor(seconds.reduce((sum, n) => sum + n, 0) / 60),
+  };
 }

@@ -1,4 +1,4 @@
-import { buildIntervalStages } from './intervalStages';
+import { buildIntervalStages, intervalFacts } from './intervalStages';
 import { INTERVAL_STORAGE_PREFIX, LEGACY_INTERVAL_PREFIX } from '../../shared/userScopedStorage';
 import { getApiRuntime } from '../../shared/runtime/runtime';
 import { useEffect, useRef, useState } from 'react';
@@ -44,17 +44,6 @@ function decode(raw: string | null): Run | null {
 
 // The monotonic clock survives wall-clock corrections during a run.
 const clock = () => performance.timeOrigin + performance.now();
-
-export function intervalFacts(stages: number[], elapsedMs: number) {
-  let remaining = Math.max(0, Math.floor(elapsedMs / 1000));
-  const actual: number[] = [];
-  for (const seconds of stages) {
-    if (remaining <= 0) break;
-    actual.push(Math.min(seconds, remaining));
-    remaining -= seconds;
-  }
-  return actual;
-}
 
 export function IntervalTimer({
   userId,
