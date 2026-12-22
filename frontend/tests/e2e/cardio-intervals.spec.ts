@@ -8,7 +8,7 @@ for (const theme of ['dark', 'light'] as const) {
       'Интервальное кардио ' + theme + (telegram ? ' Telegram' : ' Web'),
       async ({ page }, info) => {
         await page.setViewportSize(
-          telegram ? { width: 390, height: 844 } : { width: 1440, height: 900 },
+          telegram ? { width: 393, height: 844 } : { width: 1440, height: 900 },
         );
         await page.clock.setFixedTime(new Date('2026-09-06T12:00:00+03:00'));
         await page.addInitScript((t) => localStorage.setItem('app-theme', t), theme);
@@ -24,6 +24,15 @@ for (const theme of ['dark', 'light'] as const) {
           fixedDate: '2026-09-06',
           cardioState: 'empty',
         });
+        let library = { revision: 0, templates: [] };
+        await page.route('**/api/v1/workouts/cardio-templates', async (route) => {
+          if (route.request().method() === 'PUT') {
+            const body = route.request().postDataJSON();
+            expect(body.revision).toBe(library.revision);
+            library = { revision: library.revision + 1, templates: body.templates };
+          }
+          await route.fulfill({ json: library });
+        });
         await page.goto('/app?section=today&cardio=1');
         const button = (name: string) => page.getByRole('button', { name, exact: true });
         const timer = page.getByRole('region', { name: 'Интервальное кардио' });
@@ -35,23 +44,62 @@ for (const theme of ['dark', 'light'] as const) {
             .toBe(true);
           await timer.screenshot({ path: info.outputPath(name + '.png'), animations: 'disabled' });
         };
+        await timer.getByLabel('Круги').fill('4');
+        await timer.getByLabel('Работа, с').fill('60');
+        await timer.getByLabel('Отдых, с').fill('30');
+        await timer.getByText('Этапы и сигналы').click();
+        await timer.getByLabel('Разминка, с').fill('120');
+        await timer.getByLabel('Заминка, с').fill('60');
+        await timer.getByLabel('Отдых после последнего круга').uncheck();
+        await expect(timer.getByText('Всего 08:30')).toBeVisible();
         await capture('setup');
+        const action = (name: string) => timer.getByRole('button', { name, exact: true }).click();
+        await action('В шаблоны');
+        await timer.getByLabel('Название').fill('Утренний бег');
+        await timer.getByLabel('Избранное').check();
+        await capture('create');
+        await action('Сохранить');
+        await expect(timer.getByText('Утренний бег')).toBeVisible();
+        await capture('library');
+        await action('Изменить');
+        await capture('edit');
+        await action('Сохранить');
+        await action('Отмена');
+        const favorite = page.locator('.interval-panel').filter({ hasText: 'Утренний бег' });
+        await favorite.screenshot({ path: info.outputPath('favorite.png') });
+        await favorite.getByRole('button', { name: 'Начать занятие' }).click();
+        await expect(timer.getByText('Разминка', { exact: true })).toBeVisible();
+        await capture('warmup');
+        await action('Отмена');
+        await button('Мои шаблоны').click();
+        await action('Удалить');
+        await capture('delete');
+        await action('Удалить');
+        await expect(timer.getByText(/Сохраните интервалы/)).toBeVisible();
+        await action('Отмена');
+        await button('Интервальное кардио').click();
         await timer.getByLabel('Работа, с').fill('0');
         await expect(timer.getByRole('button', { name: 'Начать' })).toBeDisabled();
         await timer.getByLabel('Работа, с').fill('30');
         await timer.getByRole('button', { name: 'Начать' }).click();
+        await expect(timer.getByRole('button', { name: 'Пауза' })).toBeVisible();
         await capture('work');
         await expect(timer.getByRole('button', { name: 'Завершить' })).toBeEnabled();
         await timer.getByRole('button', { name: 'Пауза' }).click();
+        await expect(timer.getByRole('button', { name: 'Продолжить' })).toBeVisible();
         await capture('paused');
         await page.reload();
         await expect(timer.getByRole('button', { name: 'Продолжить' })).toBeVisible();
+        await capture('restored');
         await timer.getByRole('button', { name: 'Продолжить' }).click();
         api.failNextCardioSave();
         const submitted = () =>
           page.waitForRequest((r) => r.method() === 'POST' && r.url().endsWith('/workouts/cardio'));
-        const first = submitted();
         await timer.getByRole('button', { name: 'Завершить' }).click();
+        await expect(timer.getByText('Итог занятия')).toBeVisible();
+        await capture('summary');
+        const first = submitted();
+        await timer.getByRole('button', { name: 'Сохранить' }).click();
         const payload = (await first).postDataJSON();
         expect(payload.interval_seconds[0]).toBeGreaterThan(0);
         expect(payload.interval_seconds[0]).toBeLessThan(30);
@@ -72,7 +120,7 @@ for (const theme of ['dark', 'light'] as const) {
         const second = submitted();
         await timer.getByRole('button', { name: 'Сохранить' }).click();
         expect((await second).postDataJSON()).toEqual(payload);
-        await expect(page.getByText(/Работа и отдых по порядку/).first()).toBeVisible();
+        await expect(page.getByText(/Этапы по порядку/).first()).toBeVisible();
         await page
           .locator('.cardio-session-row')
           .first()
@@ -168,6 +216,8 @@ for (const concurrent of [false, true])
         { timeout: 8000 },
       );
       await finish.click();
+      expect(posts).toBe(0);
+      await timer.getByRole('button', { name: 'Сохранить' }).click();
       await refreshed;
       if (other) {
         await expect(timer.getByRole('alert').filter({ hasText: 'другой вкладке' })).toBeVisible();

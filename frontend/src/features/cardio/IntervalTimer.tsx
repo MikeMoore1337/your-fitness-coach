@@ -1,3 +1,4 @@
+import { snapshotTemplate, intervalFacts } from './intervalStages';
 import { INTERVAL_STORAGE_PREFIX, LEGACY_INTERVAL_PREFIX } from '../../shared/userScopedStorage';
 import { getApiRuntime } from '../../shared/runtime/runtime';
 import { useEffect, useRef, useState } from 'react';
@@ -6,14 +7,21 @@ import { api, ApiError } from '../../shared/api/client';
 import type { CardioSession, CardioSessionCreate } from '../../shared/api/types';
 import { queryKeys } from '../../shared/queryKeys';
 import { dateTimeInputValue } from '../../shared/dateTime';
-import { Button, Field, Input } from '../../shared/ui/common';
+import { Button } from '../../shared/ui/common';
 import { useFeedback } from '../../shared/ui/FeedbackProvider';
 import { productEventSurface, trackProductEvent } from '../../shared/analytics/productEvents';
+
+import { IntervalSetup, activities, stageLabels, duration, type Template } from './IntervalSetup';
+import './IntervalTimer.css';
 
 type Run = {
   id: string;
   scheduled: string;
   stages: number[];
+  kinds?: ReturnType<typeof snapshotTemplate>['kinds'];
+  activity_type?: Template['activity_type'];
+  sound?: boolean;
+  vibrate?: boolean;
   accumulated: number;
   since: number | null;
   finished: boolean;
@@ -27,7 +35,14 @@ function decode(raw: string | null): Run | null {
       typeof value.id === 'string' &&
       typeof value.scheduled === 'string' &&
       Array.isArray(value.stages) &&
-      value.stages.length === 6 &&
+      (value.kinds === undefined
+        ? value.stages.length === 6
+        : Array.isArray(value.kinds) &&
+          value.kinds.length === value.stages.length &&
+          value.kinds.length > 0 &&
+          value.kinds.length <= 100 &&
+          value.kinds.every((k) => Object.hasOwn(stageLabels, k)) &&
+          Object.hasOwn(activities, value.activity_type ?? '')) &&
       value.stages.every((n) => Number.isInteger(n) && n >= 1 && n <= 3600) &&
       Number.isFinite(value.accumulated) &&
       value.accumulated >= 0 &&
@@ -43,17 +58,6 @@ function decode(raw: string | null): Run | null {
 
 // The monotonic clock survives wall-clock corrections during a run.
 const clock = () => performance.timeOrigin + performance.now();
-
-export function intervalFacts(stages: number[], elapsedMs: number) {
-  let remaining = Math.max(0, Math.floor(elapsedMs / 1000));
-  const actual: number[] = [];
-  for (const seconds of stages) {
-    if (remaining <= 0) break;
-    actual.push(Math.min(seconds, remaining));
-    remaining -= seconds;
-  }
-  return actual;
-}
 
 export function IntervalTimer({
   userId,
@@ -88,8 +92,15 @@ export function IntervalTimer({
   // The in-memory timer can advance even when storage rejects a write.
   const storedRun = useRef(run);
   const [open, setOpen] = useState(Boolean(run));
-  const [work, setWork] = useState('30');
-  const [rest, setRest] = useState('15');
+  const audio = useRef<AudioContext | null>(null);
+  const lastStage = useRef<number | null>(null);
+  const [restored, setRestored] = useState(Boolean(run));
+  useEffect(
+    () => () => {
+      void audio.current?.close();
+    },
+    [],
+  );
   const [conflict, setConflict] = useState(false);
   const [warning, setWarning] = useState(false);
   const [now, setNow] = useState(clock);
@@ -144,25 +155,28 @@ export function IntervalTimer({
       ]);
     },
   });
-  if (!open)
-    return (
-      <Button type="button" variant="secondary" onClick={() => setOpen(true)}>
-        Интервальное кардио
-      </Button>
-    );
-  const valid = [work, rest].every(
-    (v) => Number.isInteger(Number(v)) && Number(v) > 0 && Number(v) <= 3600,
-  );
   async function cancel() {
     if (!(await persist(null))) return;
     setOpen(false);
     save.reset();
   }
-  function start() {
-    const stages = Array.from({ length: 6 }, (_, i) => Number(i % 2 ? rest : work));
+  function start(plan: Template, sound: boolean, vibrate: boolean) {
+    setOpen(true);
+    setRestored(false);
+    lastStage.current = 0;
+    if (sound && window.AudioContext) {
+      try {
+        audio.current ??= new AudioContext();
+        void audio.current.resume().catch(() => toast('Звук недоступен'));
+      } catch {
+        toast('Звук недоступен');
+      }
+    }
     const since = clock();
     persist({
-      stages,
+      ...snapshotTemplate(plan),
+      sound,
+      vibrate,
       since,
       scheduled: dateTimeInputValue(new Date(), timeZone),
       id: requestId(),
@@ -182,72 +196,92 @@ export function IntervalTimer({
     remaining -= run.stages[index] ?? 0;
     index++;
   }
+  const kinds =
+    run?.kinds ?? run?.stages.map((_, i) => (i % 2 ? ('rest' as const) : ('work' as const))) ?? [];
+  const stage = kinds[index];
+  useEffect(() => {
+    const previous = lastStage.current;
+    lastStage.current = index;
+    if (!run || run.since === null || previous === null || previous === index || document.hidden)
+      return;
+    if (run.vibrate) navigator.vibrate?.(150);
+    const context = audio.current;
+    if (run.sound && context?.state === 'running') {
+      const tone = context.createOscillator(),
+        gain = context.createGain();
+      gain.gain.value = 0.07;
+      tone.connect(gain);
+      gain.connect(context.destination);
+      tone.start();
+      tone.stop(context.currentTime + 0.18);
+    }
+  }, [run, index]);
   async function finish() {
     if (!run) return;
     const accumulated = Math.min(total * 1000, elapsedAt(clock()));
     const interval_seconds = intervalFacts(run.stages, accumulated);
     if (!interval_seconds.length) return;
-    if (!(await persist({ ...run, since: null, accumulated, finished: true }))) return;
+    if (!done) {
+      await persist({ ...run, since: null, accumulated, finished: true });
+      return;
+    }
     save.mutate({
+      interval_kinds: run.kinds?.slice(0, interval_seconds.length),
       client_request_id: run.id,
       scheduled_at: run.scheduled,
-      activity_type: 'running',
+      activity_type: run.activity_type ?? 'running',
       status: 'completed',
       duration_minutes: Math.floor(accumulated / 60000),
       interval_seconds,
     });
   }
+  if (!run) return <IntervalSetup {...{ open, setOpen, start, userId, requestId }} />;
+  const activityLabel = run.activity_type ? activities[run.activity_type] : activities.running;
+  const rounds = kinds.filter((k) => k === 'work').length;
+  const round = kinds.slice(0, index + 1).filter((k) => k === 'work').length;
+  const next = kinds[index + 1];
+  const facts = intervalFacts(run.stages, seconds * 1000);
   return (
-    <section className="cardio-form" aria-label="Интервальное кардио">
-      <span className="eyebrow">Бег · 3 круга</span>
+    <section className="cardio-form interval-panel" aria-label="Интервальное кардио">
+      <span className="eyebrow">{activityLabel}</span>
+      {restored && !done && <p>Черновик занятия восстановлен</p>}
       <h3 aria-live="polite">
-        {!run
-          ? 'Интервальное кардио'
-          : done
-            ? 'Интервалы завершены'
-            : (run.since === null ? 'Пауза' : index % 2 ? 'Отдых' : 'Работа') +
-              ' · ' +
-              (Math.floor(index / 2) + 1) +
-              ' из 3'}
+        {done
+          ? 'Итог занятия'
+          : (run.since === null ? 'Пауза' : stage ? stageLabels[stage] : '') +
+            (stage === 'rest' || stage === 'work' ? ' · ' + round + ' из ' + rounds : '')}
       </h3>
-      {!run ? (
-        <>
-          <div className="cardio-form__core">
-            <Field label="Работа, с" labelFor="interval-work">
-              <Input
-                type="number"
-                id="interval-work"
-                min={1}
-                max={3600}
-                value={work}
-                onChange={(e) => setWork(e.target.value)}
-              />
-            </Field>
-            <Field label="Отдых, с" labelFor="interval-rest">
-              <Input
-                type="number"
-                id="interval-rest"
-                min={1}
-                max={3600}
-                value={rest}
-                onChange={(e) => setRest(e.target.value)}
-              />
-            </Field>
-          </div>
-          <p>
-            {valid
-              ? 'В журнал попадёт только выполненное время без пауз.'
-              : 'Укажите целые секунды от 1 до 3600.'}
-          </p>
-        </>
-      ) : (
-        <>
-          <strong className="cardio-interval-time">
-            {done ? 'Выполнено · ' + seconds : (run.stages[index] ?? 0) - remaining} с
-          </strong>
-          <progress aria-label="Выполнено секунд" max={total} value={seconds} />
-        </>
-      )}
+      <article>
+        <output aria-live="off">
+          {duration(done ? seconds : (run.stages[index] ?? 0) - remaining)}
+        </output>
+        {done ? (
+          <>
+            {Object.entries(stageLabels).map(([k, label]) => {
+              const sum = facts.reduce((n, t, i) => n + (kinds[i] === k ? t : 0), 0);
+              return sum ? (
+                <p key={k}>
+                  {label} · {sum} с
+                </p>
+              ) : null;
+            })}
+            <p>
+              Время без пауз. Начато кругов —{' '}
+              {kinds.slice(0, facts.length).filter((k) => k === 'work').length}.
+            </p>
+          </>
+        ) : (
+          <>
+            <progress aria-label="Прогресс занятия" max={total} value={seconds} />
+            {next && (
+              <p>
+                Далее — {stageLabels[next].toLowerCase()} · {run.stages[index + 1]} с
+              </p>
+            )}
+            <b>Осталось {duration(total - seconds)}</b>
+          </>
+        )}
+      </article>
       {conflict && (
         <p role="alert">Таймер изменён в другой вкладке. Проверьте текущее состояние.</p>
       )}
@@ -260,33 +294,36 @@ export function IntervalTimer({
         </p>
       )}
       <div className="cardio-form__actions">
-        {!run ? (
-          <Button type="button" disabled={!valid} onClick={start}>
-            Начать
+        {!done && (
+          <Button
+            type="button"
+            onClick={() => {
+              setRestored(false);
+              if (run.sound && run.since === null && window.AudioContext) {
+                audio.current ??= new AudioContext();
+                void audio.current.resume().catch(() => toast('Звук недоступен'));
+              }
+              return persist({
+                ...run,
+                accumulated: elapsedAt(clock()),
+                since: run.since === null ? clock() : null,
+              });
+            }}
+          >
+            {run.since === null ? 'Продолжить' : 'Пауза'}
           </Button>
-        ) : (
-          <>
-            {!done && (
-              <Button
-                type="button"
-                onClick={() =>
-                  persist({
-                    ...run,
-                    accumulated: elapsedAt(clock()),
-                    since: run.since === null ? clock() : null,
-                  })
-                }
-              >
-                {run.since === null ? 'Продолжить' : 'Пауза'}
-              </Button>
-            )}
-            <Button type="button" disabled={!seconds || save.isPending} onClick={finish}>
-              {done ? 'Сохранить' : 'Завершить'}
-            </Button>
-          </>
         )}
+        <Button
+          type="button"
+          variant={done ? 'primary' : 'secondary'}
+          disabled={!seconds || save.isPending}
+          onClick={finish}
+        >
+          {done ? 'Сохранить' : 'Завершить'}
+        </Button>
+
         <Button type="button" variant="secondary" disabled={save.isPending} onClick={cancel}>
-          Отмена
+          {done ? 'Не сохранять' : 'Отмена'}
         </Button>
       </div>
     </section>

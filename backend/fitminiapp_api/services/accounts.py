@@ -17,7 +17,7 @@ from fitminiapp_api.models.ai_coach import (
 from fitminiapp_api.models.audit import AuditEvent
 from fitminiapp_api.models.auth_identity import AuthActionToken, AuthIdentity, LocalCredential
 from fitminiapp_api.models.billing import Payment, Subscription
-from fitminiapp_api.models.cardio import CardioSession
+from fitminiapp_api.models.cardio import CardioSession, CardioTemplateLibrary
 from fitminiapp_api.models.check_in import WeeklyCheckIn
 from fitminiapp_api.models.coach_crm import (
     CoachBusinessSession,
@@ -470,6 +470,7 @@ def delete_user_cascade(db: Session, user: User) -> None:
     db.query(BodyMeasurementDefinition).filter(BodyMeasurementDefinition.user_id == user.id).delete(
         synchronize_session=False
     )
+    db.query(CardioTemplateLibrary).filter_by(user_id=user.id).delete(synchronize_session=False)
     db.query(CardioSession).filter(CardioSession.user_id == user.id).delete(
         synchronize_session=False
     )
