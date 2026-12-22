@@ -465,6 +465,8 @@ def _replacement_changes(
     payload: WorkoutAdaptationRequest,
     visible: dict[int, Exercise],
     active_profile: dict | None,
+    *,
+    omitted_ids: frozenset[int] = frozenset(),
 ) -> list[dict]:
     available: set[str] = set(payload.available_equipment_ids or [])
     if active_profile is not None:
@@ -482,7 +484,11 @@ def _replacement_changes(
         if payload.reason == "unavailable_equipment" and available_for(targets[0].exercise):
             targets = []
     else:
-        targets = [item for item in workout.exercises if available_for(item.exercise) is False]
+        targets = [
+            item
+            for item in workout.exercises
+            if item.id not in omitted_ids and available_for(item.exercise) is False
+        ]
     if not targets:
         return []
 
@@ -609,8 +615,17 @@ def build_adaptation_preview(
             payload.time_budget_minutes or 0,
         )
     else:
-        changes = _replacement_changes(db, current_user, workout, payload, visible, active_profile)
+        changes = []
         warnings = []
+        if payload.reason == "different_environment" and payload.time_budget_minutes is not None:
+            # Remove only eligible accessory groups. Never request a replacement for an omitted slot.
+            changes, warnings = _time_budget_changes(workout, snapshot, payload.time_budget_minutes)
+        omitted = frozenset(change["workout_exercise_id"] for change in changes)
+        changes.extend(
+            _replacement_changes(
+                db, current_user, workout, payload, visible, active_profile, omitted_ids=omitted
+            )
+        )
         if (
             active_profile is not None
             and payload.reason == "different_environment"

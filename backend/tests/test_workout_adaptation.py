@@ -795,3 +795,35 @@ def test_pain_boundary_never_changes_workout_or_offers_medical_workaround(client
             .one()
         )
         assert safety_event.details["workout_status"] == "in_progress"
+
+
+def test_environment_and_time_share_one_preview(client) -> None:
+    headers = _auth(client, 93991)
+    original = _assign_today_workout(
+        client, headers, ["bench-press", "dumbbell-curl", "crunch", "squat", "standing-calf-raise"]
+    )
+    path = f"/api/v1/workouts/{original['id']}/adaptations"
+    request = {
+        "reason": "different_environment",
+        "time_budget_minutes": 20,
+        "available_equipment_ids": ["dumbbell", "bench", "bodyweight"],
+    }
+    response = client.post(path + "/preview", headers=headers, json=request)
+    assert response.status_code == 200, response.text
+    data = response.json()
+    assert data["adapted_estimated_minutes"] <= 20
+    assert {change["kind"] for change in data["changes"]} == {"removed", "replaced"}
+    ids = [change["workout_exercise_id"] for change in data["changes"]]
+    assert len(set(ids)) == len(ids)
+    assert (
+        client.get("/api/v1/workouts/today", headers=headers).json()["exercises"]
+        == original["exercises"]
+    )
+    applied = client.post(
+        path + "/apply", headers=headers, json={**request, "preview_token": data["preview_token"]}
+    )
+    assert applied.status_code == 200, applied.text
+    assert [
+        row["exercise_id"]
+        for row in client.get("/api/v1/workouts/today", headers=headers).json()["exercises"]
+    ] == [row["exercise_id"] for row in data["adapted_exercises"]]
