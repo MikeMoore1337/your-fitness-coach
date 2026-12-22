@@ -22297,6 +22297,8 @@ export interface components {
         };
         /** WorkoutAdaptationApplyRequest */
         WorkoutAdaptationApplyRequest: {
+            /** Reduce Volume */
+            reduce_volume?: boolean | null;
             /** Remaining Only */
             remaining_only?: boolean | null;
             /**
@@ -22332,7 +22334,11 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "removed" | "replaced";
+            kind: "removed" | "replaced" | "reduced";
+            /** From Sets */
+            from_sets?: number | null;
+            /** To Sets */
+            to_sets?: number | null;
             /** Workout Exercise Id */
             workout_exercise_id: number;
             /** From Exercise Id */
@@ -22436,6 +22442,8 @@ export interface components {
         };
         /** WorkoutAdaptationRequest */
         WorkoutAdaptationRequest: {
+            /** Reduce Volume */
+            reduce_volume?: boolean | null;
             /** Remaining Only */
             remaining_only?: boolean | null;
             /**

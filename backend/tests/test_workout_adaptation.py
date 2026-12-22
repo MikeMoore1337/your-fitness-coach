@@ -1033,3 +1033,87 @@ def test_time_budget_counts_segment_rest_and_duration_without_dropping_warmup() 
     assert not _contains_warmup(cardio)
     assert _estimated_seconds([strength, cardio]) == 45 + 120 + 45 + 480 + 120
     assert _estimated_seconds([{"prescribed_duration_minutes": 12}]) == 780
+
+
+def test_explicit_light_session_reduces_only_one_accessory_set(client):
+    owner = _auth(client, 93677)
+    plan = _assign_today_workout(
+        client, owner, ["bench-press", "squat", "dumbbell-curl"], prescribed_sets=3
+    )
+    path = f"/api/v1/workouts/{plan['id']}/adaptations"
+    request = {"reason": "limited_time", "time_budget_minutes": 90}
+    assert client.post(path + "/preview", headers=owner, json=request).json()["changes"] == []
+    request["reduce_volume"] = True
+    preview = client.post(path + "/preview", headers=owner, json=request).json()
+    assert [row["prescribed_sets"] for row in preview["original_exercises"]] == [3, 3, 3]
+    assert [row["prescribed_sets"] for row in preview["adapted_exercises"]] == [3, 3, 2]
+    assert [row["kind"] for row in preview["changes"]] == ["reduced"]
+    assert preview["adapted_estimated_minutes"] < preview["original_estimated_minutes"]
+    request["time_budget_minutes"] = preview["adapted_estimated_minutes"]
+    preview = client.post(path + "/preview", headers=owner, json=request).json()
+    assert preview["warnings"] == []
+    assert preview["changes"][0]["to_sets"] == 2
+    payload = {**request, "preview_token": preview["preview_token"]}
+    assert (
+        client.post(
+            path + "/apply", headers=owner, json={**payload, "reduce_volume": False}
+        ).status_code
+        == 409
+    )
+    result = client.post(path + "/apply", headers=owner, json=payload)
+    assert result.status_code == 200, result.text
+    assert [len(row["sets"]) for row in result.json()["workout"]["exercises"]] == [3, 3, 2]
+    assert (
+        client.post(path + "/apply", headers=owner, json=payload).json()["adaptation_id"]
+        == result.json()["adaptation_id"]
+    )
+
+
+def test_time_estimate_uses_only_complete_matching_utc_history(client):
+    from datetime import UTC, datetime, timedelta
+
+    from fitminiapp_api.models.program import UserWorkoutExercise, UserWorkoutSet
+
+    headers = _auth(client, 93681)
+    original = _assign_today_workout(client, headers, ["bench-press"], prescribed_sets=2)
+    path = f"/api/v1/workouts/{original['id']}/adaptations/preview"
+
+    def minutes():
+        return client.post(
+            path, headers=headers, json={"reason": "limited_time", "time_budget_minutes": 30}
+        ).json()["original_estimated_minutes"]
+
+    assert minutes() == 4
+    with get_session_context() as db:
+        target = db.get(UserWorkout, original["id"])
+        source = target.exercises[0]
+        for week in range(1, 5):
+            started = datetime.now(UTC).replace(tzinfo=None) - timedelta(weeks=week)
+            previous = UserWorkout(
+                title=target.title,
+                user_program_id=target.user_program_id,
+                day_number=target.day_number,
+                week_number=week + 10,
+                plan_revision_number=target.plan_revision_number,
+                status="completed",
+                scheduled_date=target.scheduled_date - timedelta(weeks=week),
+                started_at_utc=started,
+                completed_at_utc=started + timedelta(minutes=8 if week < 3 else 40),
+            )
+            previous.exercises = [
+                UserWorkoutExercise(
+                    exercise_id=source.exercise_id,
+                    prescribed_sets=2,
+                    prescribed_reps=source.prescribed_reps,
+                    rest_seconds=90 if week != 4 else 120,
+                    sets=[
+                        UserWorkoutSet(
+                            set_number=n, is_completed=week != 3, actual_reps=8, actual_weight=20
+                        )
+                        for n in (1, 2)
+                    ],
+                )
+            ]
+            db.add(previous)
+        db.commit()
+    assert minutes() == 8

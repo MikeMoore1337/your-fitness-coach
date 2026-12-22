@@ -4,9 +4,10 @@ import hashlib
 import json
 import math
 from dataclasses import dataclass
+from statistics import median
 
 from sqlalchemy import or_
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from fitminiapp_api.core.timezone import now_for_user_naive, today_for_user
 from fitminiapp_api.models.exercise import Exercise, ExerciseAlternative
@@ -134,6 +135,64 @@ def _priority_by_exercise_id(db: Session, workout: UserWorkout) -> dict[int, str
     return result
 
 
+def _comparable_elapsed(workout: UserWorkout, previous: UserWorkout) -> float | None:
+    def signature(row: UserWorkoutExercise) -> tuple:
+        return (
+            row.exercise_id,
+            row.prescribed_sets,
+            row.prescribed_reps,
+            row.prescribed_duration_minutes,
+            row.rest_seconds,
+            row.superset_group,
+            row.prescription,
+        )
+
+    if (
+        previous.started_at_utc is None
+        or previous.completed_at_utc is None
+        or previous.completed_at_utc <= previous.started_at_utc
+        or [signature(row) for row in workout.exercises]
+        != [signature(row) for row in previous.exercises]
+        or any(
+            len(row.sets) != row.prescribed_sets or not all(item.is_completed for item in row.sets)
+            for row in previous.exercises
+        )
+    ):
+        return None
+    return (previous.completed_at_utc - previous.started_at_utc).total_seconds()
+
+
+def _include_previous_pace(db: Session, workout: UserWorkout, items: list[dict]) -> None:
+    # Only add observed overhead. Never use a fast session to shorten scheduled rests.
+    total_sets = sum(item["prescribed_sets"] for item in items)
+    if not total_sets:
+        return
+    history = (
+        db.query(UserWorkout)
+        .options(selectinload(UserWorkout.exercises).selectinload(UserWorkoutExercise.sets))
+        .filter(
+            UserWorkout.user_program_id == workout.user_program_id,
+            UserWorkout.day_number == workout.day_number,
+            UserWorkout.status == "completed",
+            UserWorkout.scheduled_date < workout.scheduled_date,
+            UserWorkout.plan_revision_number == workout.plan_revision_number,
+            UserWorkout.completed_at_utc.is_not(None),
+            UserWorkout.started_at_utc.is_not(None),
+        )
+        .order_by(UserWorkout.scheduled_date.desc(), UserWorkout.id.desc())
+        .limit(5)
+        .all()
+    )
+    samples = [
+        seconds for row in history if (seconds := _comparable_elapsed(workout, row)) is not None
+    ]
+    if len(samples) >= 2:
+        extra = math.ceil((median(samples) - _estimated_seconds(items)) / total_sets)
+        if extra > 0:
+            for item in items:
+                item["observed_extra_seconds_per_set"] = extra
+
+
 def _exercise_seconds(item: dict) -> int:
     plan = parse_prescription_plan(item.get("prescription"))
     if plan is None:
@@ -158,7 +217,12 @@ def _exercise_seconds(item: dict) -> int:
 
 
 def _estimated_seconds(exercises: list[dict]) -> int:
-    return sum(_exercise_seconds(item) + TRANSITION_SECONDS_PER_EXERCISE for item in exercises)
+    return sum(
+        _exercise_seconds(item)
+        + TRANSITION_SECONDS_PER_EXERCISE
+        + item.get("observed_extra_seconds_per_set", 0) * item.get("prescribed_sets", 1)
+        for item in exercises
+    )
 
 
 def _contains_warmup(item: dict) -> bool:
@@ -518,13 +582,61 @@ def _replacement_boundary(
     return 0
 
 
+def _can_trim(item: UserWorkoutExercise) -> bool:
+    return bool(
+        item.prescription is None
+        and item.group_id is None
+        and item.superset_group is None
+        and workout_exercise_metric_type(item) == "strength"
+        and len(item.sets) > 1
+        and len(item.sets) == item.prescribed_sets
+        and all(
+            row.version == 1
+            and row.set_kind == "working"
+            and row.planned_role is None
+            and row.execution_mode is None
+            for row in item.sets
+        )
+    )
+
+
 def _time_budget_changes(
-    workout: UserWorkout, snapshot: dict, budget: int
+    workout: UserWorkout, snapshot: dict, budget: int | None, *, reduce_volume: bool = False
 ) -> tuple[list[dict], list[str]]:
     remaining_ids = {item["workout_exercise_id"] for item in snapshot["exercises"]}
     changes: list[dict] = []
     warnings: list[str] = []
-    payload_by_id = {item["workout_exercise_id"]: item for item in snapshot["exercises"]}
+    payload_by_id = {item["workout_exercise_id"]: dict(item) for item in snapshot["exercises"]}
+    if reduce_volume:
+        program = workout.user_program
+        if not program or program.assigned_by_user_id not in (None, program.user_id):
+            raise WorkoutAdaptationError(
+                "Для изменения назначенного объёма требуется согласование с тренером",
+                outcome="rejected_stale",
+            )
+        for item in sorted(workout.exercises, key=lambda row: (row.sort_order, row.id)):
+            source = payload_by_id[item.id]
+            if source["priority"] != "accessory" or not _can_trim(item):
+                continue
+            _replacement_boundary(workout, item)
+            source["prescribed_sets"] -= 1
+            changes.append(
+                {
+                    "kind": "reduced",
+                    "to_exercise_id": source["exercise_id"],
+                    "to_title": source["title"],
+                    "transfer": None,
+                    "load_reset_required": False,
+                    "workout_exercise_id": item.id,
+                    "from_exercise_id": source["exercise_id"],
+                    "from_title": source["title"],
+                    "from_sets": item.prescribed_sets,
+                    "to_sets": source["prescribed_sets"],
+                    "reason_keys": ["explicit_volume_reduction"],
+                }
+            )
+    if budget is None:
+        return changes, warnings
     for group in reversed(_ordered_groups(workout)):
         remaining = [payload_by_id[item_id] for item_id in remaining_ids]
         if _estimated_minutes(remaining) <= budget:
@@ -537,6 +649,7 @@ def _time_budget_changes(
             continue
         for item in group:
             source = payload_by_id[item.id]
+            _replacement_boundary(workout, item)
             remaining_ids.remove(item.id)
             changes.append(
                 {
@@ -548,14 +661,17 @@ def _time_budget_changes(
                     "to_title": None,
                 }
             )
-    adapted = [
-        item for item in snapshot["exercises"] if item["workout_exercise_id"] in remaining_ids
-    ]
+    adapted = [payload_by_id[item_id] for item_id in remaining_ids]
     if _estimated_minutes(adapted) > budget:
         warnings.append(
             "Заданный бюджет меньше расчётного времени сохранённой основы тренировки. "
             "Основные и приоритетные упражнения не удалены."
         )
+    changes = [
+        change
+        for change in changes
+        if change["kind"] == "removed" or change["workout_exercise_id"] in remaining_ids
+    ]
     return sorted(changes, key=lambda item: item["workout_exercise_id"]), warnings
 
 
@@ -696,6 +812,8 @@ def build_adaptation_preview(
             (row.id, row.version, row.is_completed) for row in partial_target.sets
         ]
     original_exercises = snapshot["exercises"]
+    if not safety and payload.time_budget_minutes is not None:
+        _include_previous_pace(db, workout, original_exercises)
     original_minutes = _estimated_minutes(original_exercises)
     if safety:
         return {
@@ -722,15 +840,25 @@ def build_adaptation_preview(
         changes, warnings = _time_budget_changes(
             workout,
             snapshot,
-            payload.time_budget_minutes or 0,
+            payload.time_budget_minutes,
+            reduce_volume=bool(payload.reduce_volume),
         )
     else:
         changes = []
         warnings = []
-        if payload.reason == "different_environment" and payload.time_budget_minutes is not None:
+        if payload.reason == "different_environment" and (
+            payload.time_budget_minutes is not None or payload.reduce_volume
+        ):
             # Remove only eligible accessory groups. Never request a replacement for an omitted slot.
-            changes, warnings = _time_budget_changes(workout, snapshot, payload.time_budget_minutes)
-        omitted = frozenset(change["workout_exercise_id"] for change in changes)
+            changes, warnings = _time_budget_changes(
+                workout,
+                snapshot,
+                payload.time_budget_minutes,
+                reduce_volume=bool(payload.reduce_volume),
+            )
+        omitted = frozenset(
+            change["workout_exercise_id"] for change in changes if change["kind"] == "removed"
+        )
         changes.extend(
             _replacement_changes(
                 db, current_user, workout, payload, visible, active_profile, omitted_ids=omitted
@@ -754,11 +882,18 @@ def build_adaptation_preview(
     replacements = {
         change["workout_exercise_id"]: change for change in changes if change["kind"] == "replaced"
     }
+    reduced = {
+        change["workout_exercise_id"]: change["to_sets"]
+        for change in changes
+        if change["kind"] == "reduced"
+    }
     adapted_exercises = []
     for item in original_exercises:
         workout_exercise_id = item["workout_exercise_id"]
         if workout_exercise_id in removed_ids:
             continue
+        if workout_exercise_id in reduced:
+            item = {**item, "prescribed_sets": reduced[workout_exercise_id]}
         replacement = replacements.get(workout_exercise_id)
         if replacement is None:
             if completed_count and item["sort_order"] > partial_target.sort_order:
@@ -861,6 +996,9 @@ def apply_adaptation(
         target = by_id[change["workout_exercise_id"]]
         if change["kind"] == "removed":
             db.delete(target)
+        elif change["kind"] == "reduced":
+            target.prescribed_sets = change["to_sets"]
+            del target.sets[change["to_sets"] :]
         else:
             if payload.remaining_only:
                 done = _replacement_boundary(workout, target, remaining_only=True)

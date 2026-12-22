@@ -55,6 +55,7 @@ class ActivityHeatmapResponse(BaseModel):
 
 
 class WorkoutAdaptationRequest(BaseModel):
+    reduce_volume: bool | None = Field(default=None, strict=True)
     remaining_only: bool | None = Field(default=None, strict=True)
     reason: WorkoutAdaptationReason
     time_budget_minutes: int | None = Field(default=None, ge=10, le=240)
@@ -67,6 +68,8 @@ class WorkoutAdaptationRequest(BaseModel):
 
     @model_validator(mode="after")
     def validate_reason_fields(self):
+        if self.reduce_volume and self.reason not in {"limited_time", "different_environment"}:
+            raise ValueError("Снижение объёма доступно при адаптации времени или условий")
         if self.remaining_only and self.reason != "replace_exercise":
             raise ValueError("Можно заменить только оставшиеся подходы выбранного упражнения")
         if self.available_equipment_ids is not None and len(
@@ -109,7 +112,9 @@ class WorkoutAdaptationExercise(BaseModel):
 
 
 class WorkoutAdaptationChange(BaseModel):
-    kind: Literal["removed", "replaced"]
+    kind: Literal["removed", "replaced", "reduced"]
+    from_sets: int | None = Field(default=None, exclude_if=lambda value: value is None)
+    to_sets: int | None = Field(default=None, exclude_if=lambda value: value is None)
     workout_exercise_id: int
     from_exercise_id: int
     from_title: str
