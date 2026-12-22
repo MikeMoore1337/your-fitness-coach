@@ -526,6 +526,7 @@ export function ProgressionGuidance({
               <span>Версия правила: {guidance.ruleset_version}</span>
             </div>
           )}
+          {!latestSession && configuration}
           <PublicWebLink
             className="contextual-help__link progression-guidance__source"
             path="/knowledge/training/progressive-overload"
@@ -536,7 +537,7 @@ export function ProgressionGuidance({
       </details>
 
       <div className="progression-guidance__actions">
-        {configuration}
+        {latestSession && configuration}
         {deload && onReviewDeload && (
           <Button type="button" onClick={onReviewDeload}>
             Открыть настройки блока
