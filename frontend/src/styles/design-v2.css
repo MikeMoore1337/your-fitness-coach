@@ -11562,7 +11562,7 @@ body.public-shell-mode:has(.public-shell.public-shell--design-v2) {
 }
 .meal-planner__item {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
   gap: 12px;
   align-items: center;
 }
@@ -11588,12 +11588,34 @@ body.public-shell-mode:has(.public-shell.public-shell--design-v2) {
 .meal-planner__item-warning {
   color: var(--color-status-warning) !important;
 }
+.nutrition-plan-comparison {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 130px), 1fr));
+  gap: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.nutrition-plan-comparison strong {
+  display: block;
+  font: var(--type-title, inherit);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
 .meal-planner__item-controls {
   display: flex;
+  min-width: 0;
   align-items: center;
   flex-wrap: wrap;
   justify-content: flex-end;
-  gap: 6px;
+  gap: 12px;
+}
+.meal-planner__item-controls details[open] {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.meal-planner__item-controls summary {
+  cursor: pointer;
+  padding-block: 12px;
 }
 .meal-planner__item-controls .ui-input {
   width: 92px;
