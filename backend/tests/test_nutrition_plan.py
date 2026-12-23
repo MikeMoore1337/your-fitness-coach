@@ -918,6 +918,8 @@ def test_plan_fill_is_explicit_and_consumption_is_atomic_idempotent_and_owner_sc
     assert action.json()["item"]["status"] == "consumed"
     assert action.json()["item"]["diary_entry_id"] is not None
     assert action.json()["diagnostic"] == "planned_item_consumed"
+    assert Decimal(action.json()["item"]["amount"]) == 120
+    assert action.json()["item"]["meal_type"] == "lunch"
     diary_entry_id = action.json()["diary_entry_id"]
 
     action_replay = client.post(
@@ -957,6 +959,10 @@ def test_plan_fill_is_explicit_and_consumption_is_atomic_idempotent_and_owner_sc
     with get_session_context() as db:
         user = db.query(User).filter(User.telegram_user_id == 74_603).one()
         assert db.query(FoodDiaryEntry).filter(FoodDiaryEntry.user_id == user.id).count() == 2
+        actual = db.get(FoodDiaryEntry, diary_entry_id)
+        assert actual is not None
+        assert actual.amount == 75
+        assert actual.meal_type == "dinner"
         operation = (
             db.query(FoodDiaryBatchOperation)
             .filter(
@@ -1066,3 +1072,207 @@ def test_nutrition_plan_migration_is_additive_and_reversible(tmp_path: Path) -> 
             "grocery_list_item_sources",
         } & set(schema.get_table_names())
     engine.dispose()
+
+
+def test_undo_checks_link_and_version_then_allows_one_new_confirmation(client) -> None:
+    headers = _auth(client, 74_635)
+    foreign = _auth(client, 74_636)
+    today = _today().isoformat()
+    created = client.post(
+        "/api/v1/nutrition/plans/items",
+        headers={**headers, "Idempotency-Key": "add-before-undo"},
+        params={"plan_date": today, "meal_type": "lunch", "expected_revision": 0},
+        json={"food_id": _store_food("Овсянка"), "amount": "200", "amount_unit": "g"},
+    )
+    assert created.status_code == 201, created.text
+    item_id = _items(created.json())[0]["id"]
+    url = f"/api/v1/nutrition/plans/items/{item_id}/action"
+
+    def act(key, payload, owner=headers):
+        return client.post(url, headers={**owner, "Idempotency-Key": key}, json=payload)
+
+    consume = {
+        "action": "edit_and_consume",
+        "amount": "150",
+        "amount_unit": "g",
+        "expected_revision": 1,
+    }
+    initial = act("consume-before-undo", consume)
+    assert initial.status_code == 200, initial.text
+    entry_id = initial.json()["diary_entry_id"]
+    with get_session_context() as db:
+        entry = db.get(FoodDiaryEntry, entry_id)
+        assert entry is not None
+        version = entry.updated_at.isoformat()
+    undo = {
+        "action": "undo",
+        "expected_revision": 2,
+        "expected_entry_id": entry_id,
+        "expected_entry_version": version,
+    }
+    assert act("foreign-undo", undo, foreign).status_code == 404
+    assert act("wrong-link", {**undo, "expected_entry_id": entry_id + 1}).status_code == 409
+    assert (
+        act("stale-version", {**undo, "expected_entry_version": "2001-01-01T00:00:00"}).status_code
+        == 409
+    )
+    with get_session_context() as db:
+        assert db.get(FoodDiaryEntry, entry_id) is not None
+    restored = act("restore-portion", undo)
+    assert restored.status_code == 200, restored.text
+    assert restored.json()["item"]["status"] == "planned"
+    assert restored.json()["day"]["revision"] == 3
+    assert act("restore-portion", undo).json()["replayed"] is True
+    assert act("consume-before-undo", consume).status_code == 409
+    with get_session_context() as db:
+        assert db.get(FoodDiaryEntry, entry_id) is None
+    second = {**consume, "expected_revision": 3}
+    again = act("consume-again", second)
+    assert again.status_code == 200, again.text
+    assert act("consume-again", second).json()["replayed"] is True
+    assert act("restore-portion", undo).status_code == 409
+    with get_session_context() as db:
+        assert db.query(FoodDiaryEntry).one().amount == 150
+
+
+def test_move_locks_both_dates_and_rejects_repeated_or_stale_edits(client) -> None:
+    headers = _auth(client, 74_639)
+    source = _today().isoformat()
+    target = (_today() + timedelta(days=1)).isoformat()
+    created = client.post(
+        "/api/v1/nutrition/plans/items",
+        headers={**headers, "Idempotency-Key": "add-before-move"},
+        params={"plan_date": source, "meal_type": "lunch", "expected_revision": 0},
+        json={"food_id": _store_food("Овсянка"), "amount": "200", "amount_unit": "g"},
+    )
+    assert created.status_code == 201
+    item_id = _items(created.json())[0]["id"]
+    url = f"/api/v1/nutrition/plans/items/{item_id}"
+    move = {
+        "source_date": source,
+        "target_date": target,
+        "expected_revision": 1,
+        "expected_target_revision": 0,
+    }
+    assert (
+        client.patch(url, headers=headers, json={**move, "expected_target_revision": 1}).status_code
+        == 409
+    )
+    moved = client.patch(url, headers=headers, json=move)
+    assert moved.status_code == 200, moved.text
+    assert _items(moved.json()) == []
+    assert client.patch(url, headers=headers, json=move).status_code == 409
+    assert (
+        client.patch(
+            url, headers=headers, json={"amount": "50", "expected_revision": 1}
+        ).status_code
+        == 409
+    )
+    result = client.get(
+        "/api/v1/nutrition/plans/day", headers=headers, params={"plan_date": target}
+    )
+    assert [item["id"] for item in _items(result.json())] == [item_id]
+    with get_session_context() as db:
+        assert db.query(FoodDiaryEntry).count() == 0
+
+
+def test_range_copy_preview_stale_week_and_replay(client) -> None:
+    headers = _auth(client, 74692)
+    food_id = _store_food("Овсянка")
+    base = "/api/v1/nutrition/plans"
+
+    def add(day):
+        response = client.post(
+            base + "/items",
+            headers={**headers, "Idempotency-Key": "add-" + day},
+            params={"plan_date": day, "meal_type": "lunch", "expected_revision": 0},
+            json={"food_id": food_id, "amount": "120", "amount_unit": "g"},
+        )
+        assert response.status_code == 201, response.text
+
+    for day in ("2026-12-22", "2026-12-27"):
+        add(day)
+    request = {
+        "source": "plan",
+        "source_date": "2026-12-21",
+        "target_date": "2026-12-28",
+        "days": 7,
+        "meals": ["lunch"],
+        "percent": "50",
+        "conflict": "append",
+    }
+
+    def preview():
+        response = client.post(base + "/copy/preview", headers=headers, json=request)
+        assert response.status_code == 200, response.text
+        return response.json()
+
+    def commit(token):
+        return client.post(
+            base + "/copy/confirm",
+            headers={**headers, "Idempotency-Key": "test-range-copy"},
+            json={**request, "preview_token": token},
+        )
+
+    def items(day):
+        return _items(client.get(base + "/day", headers=headers, params={"plan_date": day}).json())
+
+    first = preview()
+    assert first["meals"] == 2
+    assert [row["target_date"] for row in first["lines"]] == ["2026-12-29", "2027-01-03"]
+    assert Decimal(first["totals"]["energy_kcal"]) == 144
+    assert not items("2026-12-29")
+    add("2027-01-03")
+    assert commit(first["preview_token"]).status_code == 409
+    assert not items("2026-12-29")
+    request["conflict"] = "skip"
+    fresh = preview()
+    assert fresh["lines"][1]["skipped"] and fresh["meals"] == 1
+    assert commit(fresh["preview_token"]).status_code == 200
+    assert commit(fresh["preview_token"]).json()["replayed"] is True
+    assert len(items("2027-01-03")) == 1
+    added = items("2026-12-29")
+    assert len(added) == 1 and Decimal(added[0]["amount"]) == 60 and added[0]["status"] == "planned"
+    with get_session_context() as db:
+        assert db.query(FoodDiaryEntry).count() == 0
+
+
+def test_range_copy_from_diary_is_future_plan_only(client) -> None:
+    headers = _auth(client, 74693)
+    today = _today()
+    tomorrow = (today + timedelta(days=1)).isoformat()
+    created = client.post(
+        "/api/v1/nutrition/diary/entries",
+        headers=headers,
+        json={
+            "food_id": _store_food("Рис"),
+            "diary_date": today.isoformat(),
+            "meal_type": "lunch",
+            "amount": "75",
+            "amount_unit": "g",
+        },
+    )
+    assert created.status_code == 201
+    request = {
+        "source": "diary",
+        "source_date": today.isoformat(),
+        "target_date": tomorrow,
+        "days": 1,
+        "meals": ["lunch"],
+        "percent": "100",
+        "conflict": "append",
+    }
+    url = "/api/v1/nutrition/plans/copy/"
+    preview = client.post(url + "preview", headers=headers, json=request)
+    assert preview.status_code == 200, preview.text
+    other = _auth(client, 74694)
+    assert client.post(url + "preview", headers=other, json=request).json()["lines"] == []
+    response = client.post(
+        url + "confirm",
+        headers={**headers, "Idempotency-Key": "diary-range-copy"},
+        json={**request, "preview_token": preview.json()["preview_token"]},
+    )
+    assert response.status_code == 200, response.text
+    assert _items(response.json())[0]["status"] == "planned"
+    with get_session_context() as db:
+        assert db.query(FoodDiaryEntry).one().diary_date == today

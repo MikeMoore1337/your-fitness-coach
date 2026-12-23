@@ -17,7 +17,7 @@ from fitminiapp_api.schemas.nutrition_power import NutritionSuggestionConstraint
 PlanItemKind = Literal["food", "recipe"]
 PlanItemAmountUnit = DiaryAmountUnit
 PlanItemStatus = Literal["planned", "consumed", "skipped"]
-PlanItemAction = Literal["consume", "edit_and_consume", "skip"]
+PlanItemAction = Literal["consume", "edit_and_consume", "skip", "undo"]
 
 
 class NutritionPlanItemCreate(BaseModel):
@@ -40,6 +40,9 @@ class NutritionPlanItemCreate(BaseModel):
 
 
 class NutritionPlanItemUpdate(BaseModel):
+    source_date: date | None = None
+    target_date: date | None = None
+    expected_target_revision: int | None = Field(default=None, ge=0)
     meal_type: MealType | None = None
     amount: Decimal | None = Field(
         default=None,
@@ -53,11 +56,58 @@ class NutritionPlanItemUpdate(BaseModel):
 
     @model_validator(mode="after")
     def require_change(self) -> NutritionPlanItemUpdate:
-        if not any(
-            field in self.model_fields_set for field in ("meal_type", "amount", "amount_unit")
-        ):
+        move = (self.source_date, self.target_date, self.expected_target_revision)
+        if any(value is not None for value in move):
+            if None in move or self.source_date == self.target_date:
+                raise ValueError("moving requires distinct dates and target revision")
+            return self
+        if self.meal_type is None and self.amount is None and self.amount_unit is None:
             raise ValueError("at least one item field must be provided")
         return self
+
+
+class PlanRangeRequest(BaseModel):
+    source: Literal["plan", "diary"]
+    source_date: date
+    target_date: date
+    days: Literal[1, 7]
+    meals: list[MealType] = Field(min_length=1, max_length=4)
+    percent: Decimal = Field(gt=0, le=1000, decimal_places=2, allow_inf_nan=False)
+    conflict: Literal["append", "skip"]
+
+    @model_validator(mode="after")
+    def check_range(self) -> PlanRangeRequest:
+        if len(set(self.meals)) != len(self.meals) or self.source_date == self.target_date:
+            raise ValueError("choose distinct meals and dates")
+        if (
+            max(self.source_date, self.target_date).toordinal() + self.days - 1
+            > date.max.toordinal()
+        ):
+            raise ValueError("invalid date range")
+        return self
+
+
+class PlanRangeCommit(PlanRangeRequest):
+    preview_token: str = Field(pattern=r"^[a-f0-9]{64}$")
+
+
+class PlanRangeLine(BaseModel):
+    source_date: date
+    target_date: date
+    meal_type: MealType
+    name: str
+    amount: Decimal
+    amount_unit: PlanItemAmountUnit
+    nutrition: FoodDiaryNutrition
+    conflict: bool
+    skipped: bool
+
+
+class PlanRangePreview(BaseModel):
+    lines: list[PlanRangeLine]
+    meals: int
+    totals: FoodDiaryNutrition
+    preview_token: str
 
 
 class NutritionPlanCopyRequest(BaseModel):
@@ -119,6 +169,8 @@ class NutritionPlanFillRequest(NutritionPlanFillPreviewRequest):
 
 class NutritionPlanItemActionRequest(BaseModel):
     action: PlanItemAction
+    expected_entry_id: int | None = Field(default=None, gt=0)
+    expected_entry_version: datetime | None = None
     amount: Decimal | None = Field(
         default=None,
         gt=0,
@@ -132,13 +184,17 @@ class NutritionPlanItemActionRequest(BaseModel):
 
     @model_validator(mode="after")
     def require_explicit_edit(self) -> NutritionPlanItemActionRequest:
+        if self.action != "undo" and (
+            self.expected_entry_id is not None or self.expected_entry_version is not None
+        ):
+            raise ValueError("entry guards apply only to undo")
         edit_fields = ("amount", "amount_unit", "meal_type")
         supplied_edit = any(field in self.model_fields_set for field in edit_fields)
         if self.action == "edit_and_consume":
             if self.amount is None or self.amount_unit is None:
                 raise ValueError("edit_and_consume requires amount and amount_unit")
         elif supplied_edit:
-            raise ValueError("consume and skip do not accept planned item edits")
+            raise ValueError("consume, skip and undo do not accept planned item edits")
         return self
 
 

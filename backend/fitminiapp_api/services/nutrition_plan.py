@@ -5,12 +5,13 @@ import hmac
 import json
 from collections.abc import Iterable
 from datetime import date, timedelta
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 from typing import Literal, cast
 
 from sqlalchemy.orm import Session, selectinload
 
 from fitminiapp_api.core.timezone import get_user_timezone_name, today_for_user
+from fitminiapp_api.models.food_diary import FoodDiaryEntry
 from fitminiapp_api.models.nutrition_plan import (
     NutritionPlan,
     NutritionPlanItem,
@@ -18,7 +19,6 @@ from fitminiapp_api.models.nutrition_plan import (
 )
 from fitminiapp_api.models.nutrition_power import NutritionMealTemplate
 from fitminiapp_api.models.user import User
-from fitminiapp_api.schemas.food import FoodNutrientsInput
 from fitminiapp_api.schemas.food_diary import FoodDiaryNutrition, FoodDiaryTargets, MealType
 from fitminiapp_api.schemas.nutrition_plan import (
     NutritionPlanCopyRequest,
@@ -33,6 +33,10 @@ from fitminiapp_api.schemas.nutrition_plan import (
     NutritionPlanItemUpdate,
     NutritionPlanSlotResponse,
     NutritionPlanWeekResponse,
+    PlanRangeCommit,
+    PlanRangeLine,
+    PlanRangePreview,
+    PlanRangeRequest,
 )
 from fitminiapp_api.schemas.nutrition_power import (
     FoodDiaryBatchItem,
@@ -43,6 +47,7 @@ from fitminiapp_api.schemas.nutrition_power import (
 from fitminiapp_api.services.food_diary import (
     FoodDiaryError,
     create_food_diary_batch,
+    delete_food_diary_entry,
     ensure_suggestion_day_is_mutable,
     get_food_diary_day,
 )
@@ -50,7 +55,6 @@ from fitminiapp_api.services.foods import (
     FoodError,
     FoodNutrition,
     calculate_food_amount,
-    calculate_food_nutrition,
     get_visible_food,
 )
 from fitminiapp_api.services.nutrition import get_nutrition_target_for_date
@@ -149,19 +153,7 @@ def _recipe_calculation(
     amount: Decimal,
 ) -> tuple[str, FoodDiaryNutrition]:
     recipe = get_owned_recipe(db, user, recipe_id)
-    nutrients = calculate_recipe(recipe).nutrients_per_100g
-    nutrition = _nutrition_from_calculation(
-        calculate_food_nutrition(
-            FoodNutrientsInput(
-                energy_kcal_per_100g=nutrients.energy_kcal_per_100g,
-                protein_g_per_100g=nutrients.protein_g_per_100g,
-                fat_g_per_100g=nutrients.fat_g_per_100g,
-                carbs_g_per_100g=nutrients.carbs_g_per_100g,
-                fiber_g_per_100g=nutrients.fiber_g_per_100g,
-            ),
-            amount,
-        )
-    )
+    nutrition = _nutrition_from_calculation(calculate_recipe(recipe).portion(amount))
     return recipe.name, nutrition
 
 
@@ -481,19 +473,7 @@ def _recipe_source(
     amount: Decimal,
 ) -> tuple[int, str]:
     recipe = get_owned_recipe(db, user, recipe_id)
-    nutrients = calculate_recipe(recipe).nutrients_per_100g
-    _nutrition_from_calculation(
-        calculate_food_nutrition(
-            FoodNutrientsInput(
-                energy_kcal_per_100g=nutrients.energy_kcal_per_100g,
-                protein_g_per_100g=nutrients.protein_g_per_100g,
-                fat_g_per_100g=nutrients.fat_g_per_100g,
-                carbs_g_per_100g=nutrients.carbs_g_per_100g,
-                fiber_g_per_100g=nutrients.fiber_g_per_100g,
-            ),
-            amount,
-        )
-    )
+    _nutrition_from_calculation(calculate_recipe(recipe).portion(amount))
     return recipe.id, recipe.name
 
 
@@ -602,6 +582,22 @@ def _fill_item_matches_candidate(
     )
 
 
+def _review_sources(
+    db: Session, user: User, payload: NutritionPlanFillPreviewRequest
+) -> NutritionSuggestionsResponse:
+    if not payload.candidate_id.startswith("actual:"):
+        return get_plan_fill_suggestions(db, user, payload.plan_date)
+    from fitminiapp_api.services.nutrition_suggestions import get_nutrition_suggestions
+
+    excluded = frozenset(payload.constraints.excluded_food_ids if payload.constraints else [])
+    result = get_nutrition_suggestions(
+        db, user, payload.plan_date, actual_only=True, excluded=excluded
+    )
+    for candidate in result.candidates:
+        candidate.candidate_id = f"actual:{candidate.candidate_id}"
+    return result
+
+
 def preview_plan_fill(
     db: Session, user: User, payload: NutritionPlanFillPreviewRequest
 ) -> NutritionSuggestionPreviewResponse:
@@ -617,7 +613,7 @@ def preview_plan_fill(
                 "current_revision": plan.revision,
             },
         )
-    suggestions = get_plan_fill_suggestions(db, user, payload.plan_date)
+    suggestions = _review_sources(db, user, payload)
     candidate = next(
         (item for item in suggestions.candidates if item.candidate_id == payload.candidate_id),
         None,
@@ -711,7 +707,7 @@ def fill_plan_from_suggestion(
         ensure_suggestion_day_is_mutable(db, user, payload.plan_date)
         plan = _plan_for_write(db, user, payload.plan_date)
         _check_revision(plan, payload.expected_revision)
-        suggestions = get_plan_fill_suggestions(db, user, payload.plan_date)
+        suggestions = _review_sources(db, user, payload)
         candidate = next(
             (item for item in suggestions.candidates if item.candidate_id == payload.candidate_id),
             None,
@@ -785,7 +781,7 @@ def _action_response(
     user: User,
     item: NutritionPlanItem,
     *,
-    action: Literal["consume", "edit_and_consume", "skip"],
+    action: Literal["consume", "edit_and_consume", "skip", "undo"],
     replayed: bool,
     diagnostic: str,
 ) -> NutritionPlanItemActionResponse:
@@ -826,17 +822,9 @@ def perform_plan_item_action(
                 "expected_revision": payload.expected_revision,
             }
         )
-        if item.action_idempotency_key is not None:
-            if item.action_idempotency_key != idempotency_key:
-                raise NutritionPlanConflictError(
-                    "planned item has already been resolved",
-                    code="planned_item_already_resolved",
-                    details={
-                        "item_id": item.id,
-                        "status": item.status,
-                        "diary_entry_id": item.diary_entry_id,
-                    },
-                )
+        if payload.action == "undo":
+            fingerprint = _fingerprint({"item_id": item_id, **payload.model_dump(mode="json")})
+        if item.action_idempotency_key == idempotency_key:
             if item.action_request_fingerprint != fingerprint:
                 raise NutritionPlanConflictError(
                     "idempotency key was reused for another planned item action",
@@ -850,6 +838,31 @@ def perform_plan_item_action(
                 action=payload.action,
                 replayed=True,
                 diagnostic="planned_item_action_replayed",
+            )
+        if payload.action == "undo":
+            _check_revision(plan, payload.expected_revision)
+            if item.status not in ("consumed", "skipped") or (
+                payload.expected_entry_id != item.diary_entry_id
+                or (item.diary_entry_id is None) != (payload.expected_entry_version is None)
+            ):
+                raise NutritionPlanConflictError("planned entry changed", code="stale_plan")
+            if item.diary_entry_id is not None:
+                try:
+                    delete_food_diary_entry(
+                        db, user, item.diary_entry_id, payload.expected_entry_version, commit=False
+                    )
+                except FoodDiaryError as exc:
+                    raise NutritionPlanConflictError(
+                        "diary entry changed", code="stale_plan"
+                    ) from exc
+            item.diary_entry_id = None
+            item.status = "planned"
+            item.action_idempotency_key = idempotency_key
+            item.action_request_fingerprint = fingerprint
+            plan.revision += 1
+            db.commit()
+            return _action_response(
+                db, user, item, action="undo", replayed=False, diagnostic="planned_item_restored"
             )
         if (item.status or "planned") != "planned":
             raise NutritionPlanConflictError(
@@ -877,31 +890,32 @@ def perform_plan_item_action(
                 diagnostic="planned_item_skipped",
             )
 
-        if payload.action == "edit_and_consume":
-            if payload.meal_type is not None and payload.meal_type != item.meal_type:
-                item.meal_type = payload.meal_type
-                item.position = _next_position(plan, payload.meal_type)
-            item.amount = cast(Decimal, payload.amount)
-            item.amount_unit = cast(str, payload.amount_unit)
-            if item.item_kind == "recipe" and item.amount_unit != "g":
-                raise NutritionPlanError("recipe plan items must use grams")
+        # Consumption can differ from the plan. Keep the original portion and slot.
+        actual_amount = payload.amount if payload.amount is not None else item.amount
+        actual_unit = payload.amount_unit or item.amount_unit
+        if item.item_kind == "recipe" and actual_unit != "g":
+            raise NutritionPlanError("recipe plan items must use grams")
         _validate_item_source(db, user, item)
+        batch_key = f"planned-item-{item.id}"
+        if item.action_idempotency_key is not None:
+            # A prior confirmation may still have a durable batch receipt after undo.
+            batch_key += f"-revision-{plan.revision}"
         item.action_idempotency_key = idempotency_key
         item.action_request_fingerprint = fingerprint
         diary_item = FoodDiaryBatchItem(
             food_id=item.food_id,
             recipe_id=item.recipe_id,
-            amount=item.amount,
-            amount_unit=cast(Literal["g", "ml", "serving"], item.amount_unit),
+            amount=actual_amount,
+            amount_unit=cast(Literal["g", "ml", "serving"], actual_unit),
         )
         try:
             batch = create_food_diary_batch(
                 db,
                 user,
                 diary_date=plan.plan_date,
-                meal_type=cast(MealType, item.meal_type),
+                meal_type=payload.meal_type or cast(MealType, item.meal_type),
                 items=[diary_item],
-                idempotency_key=f"planned-item-{item.id}",
+                idempotency_key=batch_key,
                 operation_kind="planned_item",
                 commit=False,
             )
@@ -1016,6 +1030,7 @@ def update_plan_item(
     commit: bool = True,
 ) -> NutritionPlanDayResponse:
     try:
+        _lock_user(db, user)
         item = _owned_item_query(db, user, item_id)
         if item is None:
             raise NutritionPlanNotFoundError("planned item not found")
@@ -1026,7 +1041,6 @@ def update_plan_item(
                 details={"item_id": item.id, "status": item.status},
             )
         plan_date = item.plan.plan_date
-        _lock_user(db, user)
         plan = _plan_for_write(db, user, plan_date)
         _check_revision(plan, payload.expected_revision)
         if payload.meal_type is not None and payload.meal_type != item.meal_type:
@@ -1052,6 +1066,17 @@ def update_plan_item(
                 _recipe_calculation(db, user, cast(int, item.recipe_id), item.amount)
             except (RecipeError, FoodError, NutritionPlanError) as exc:
                 raise NutritionPlanError("planned source cannot be recalculated") from exc
+        if payload.target_date is not None and payload.expected_target_revision is not None:
+            if payload.source_date != plan_date:
+                raise NutritionPlanConflictError("source date changed", code="stale_plan")
+            target = _plan_for_write(db, user, payload.target_date)
+            _check_revision(target, payload.expected_target_revision)
+            if len(target.items) >= MAX_ITEMS_PER_DAY:
+                raise NutritionPlanError("daily plan item limit reached")
+            item.position = _next_position(target, cast(MealType, item.meal_type))
+            item.plan = target
+            # Keep stale edits from the original date from matching the destination revision.
+            target.revision = max(plan.revision, target.revision) + 1
         plan.revision += 1
         if commit:
             db.commit()
@@ -1070,6 +1095,7 @@ def delete_plan_item(
     expected_revision: int,
 ) -> NutritionPlanDayResponse:
     try:
+        _lock_user(db, user)
         item = _owned_item_query(db, user, item_id)
         if item is None:
             raise NutritionPlanNotFoundError("planned item not found")
@@ -1080,7 +1106,6 @@ def delete_plan_item(
                 details={"item_id": item.id, "status": item.status},
             )
         plan_date = item.plan.plan_date
-        _lock_user(db, user)
         plan = _plan_for_write(db, user, plan_date)
         _check_revision(plan, expected_revision)
         db.delete(item)
@@ -1136,6 +1161,153 @@ def copy_plan_day(
             target.revision += 1
         db.commit()
         return _build_day(db, user, payload.target_date)
+    except Exception:
+        db.rollback()
+        raise
+
+
+def _range_preview(
+    db: Session, user: User, request: PlanRangeRequest
+) -> tuple[PlanRangePreview, list[tuple[date, NutritionPlanItem]]]:
+    lines: list[PlanRangeLine] = []
+    pending: list[tuple[date, NutritionPlanItem]] = []
+    versions: list[tuple[object, ...]] = []
+    identities = []
+    for offset in range(request.days):
+        src = request.source_date + timedelta(days=offset)
+        dest = request.target_date + timedelta(days=offset)
+        target = _plan_query(db, user, dest)
+        planned = target.items if target else []
+        actual = (
+            db.query(FoodDiaryEntry.id, FoodDiaryEntry.meal_type, FoodDiaryEntry.updated_at)
+            .filter(FoodDiaryEntry.user_id == user.id, FoodDiaryEntry.diary_date == dest)
+            .order_by(FoodDiaryEntry.id)
+            .all()
+        )
+        occupied = {item.meal_type for item in planned} | {row.meal_type for row in actual}
+        versions.append((dest, target.revision if target else 0, [tuple(row) for row in actual]))
+        sources: list[NutritionPlanItem | FoodDiaryEntry] = []
+        if request.source == "plan":
+            source_plan = _plan_query(db, user, src)
+            if source_plan:
+                sources.extend(source_plan.items)
+        else:
+            sources.extend(
+                db.query(FoodDiaryEntry)
+                .filter(
+                    FoodDiaryEntry.user_id == user.id,
+                    FoodDiaryEntry.diary_date == src,
+                    FoodDiaryEntry.meal_type.in_(request.meals),
+                )
+                .order_by(FoodDiaryEntry.id)
+                .limit(MAX_ITEMS_PER_DAY + 1)
+                .all()
+            )
+        if len(sources) > MAX_ITEMS_PER_DAY:
+            raise NutritionPlanError("too many source items")
+        versions[-1] += ([(row.id, row.updated_at.isoformat()) for row in sources],)
+        count = len(planned)
+        for source in sources:
+            if source.meal_type not in request.meals:
+                continue
+            if source.food_id is None and source.recipe_id is None:
+                raise NutritionPlanError("source without a reusable food or recipe")
+            amount = (source.amount * request.percent / 100).quantize(
+                Decimal("0.001"), rounding=ROUND_HALF_UP
+            )
+            if not 0 < amount < 10_000_000:
+                raise NutritionPlanError("portion outside supported range")
+            item = NutritionPlanItem(
+                food_id=source.food_id,
+                recipe_id=source.recipe_id,
+                source_template_id=source.source_template_id
+                if isinstance(source, NutritionPlanItem)
+                else None,
+                item_kind="food" if source.food_id else "recipe",
+                meal_type=source.meal_type,
+                amount=amount,
+                amount_unit=source.amount_unit,
+                source_name="",
+                status="planned",
+            )
+            name, brand, _, nutrition, available, _ = _item_calculation(db, user, item)
+            if not available or nutrition is None:
+                raise NutritionPlanError("source is no longer available")
+            item.source_name = name
+            item.source_brand = brand
+            conflict = source.meal_type in occupied
+            skip = conflict and request.conflict == "skip"
+            identities.append((source.id, source.food_id, source.recipe_id, brand))
+            lines.append(
+                PlanRangeLine(
+                    source_date=src,
+                    target_date=dest,
+                    meal_type=cast(MealType, item.meal_type),
+                    name=name,
+                    amount=amount,
+                    amount_unit=cast(Literal["g", "ml", "serving"], item.amount_unit),
+                    nutrition=nutrition,
+                    conflict=conflict,
+                    skipped=skip,
+                )
+            )
+            if not skip:
+                count += 1
+                if count > MAX_ITEMS_PER_DAY:
+                    raise NutritionPlanError("daily plan item limit reached")
+                pending.append((dest, item))
+    token = _fingerprint(
+        [
+            user.id,
+            request.model_dump(mode="json", exclude={"preview_token"}),
+            versions,
+            identities,
+            [line.model_dump(mode="json") for line in lines],
+        ]
+    )
+    return PlanRangePreview(
+        lines=lines,
+        meals=len({(d, item.meal_type) for d, item in pending}),
+        totals=_sum_nutrition(line.nutrition for line in lines if not line.skipped),
+        preview_token=token,
+    ), pending
+
+
+def preview_range(db: Session, user: User, request: PlanRangeRequest) -> PlanRangePreview:
+    return _range_preview(db, user, request)[0]
+
+
+def commit_range(
+    db: Session, user: User, request: PlanRangeCommit, key: str
+) -> NutritionPlanDayResponse:
+    try:
+        _lock_user(db, user)
+        op, replayed = _operation(
+            db,
+            user,
+            key=key,
+            kind="copy",
+            target_date=request.target_date,
+            fingerprint=_fingerprint(request.model_dump(mode="json")),
+        )
+        if replayed:
+            return _build_day(db, user, op.target_date, replayed=True)
+        preview, pending = _range_preview(db, user, request)
+        if not hmac.compare_digest(preview.preview_token, request.preview_token):
+            raise NutritionPlanConflictError("review changed", code="stale_plan")
+        if not pending:
+            raise NutritionPlanError("nothing selected")
+        targets: dict[date, NutritionPlan] = {}
+        for dest, item in pending:
+            if dest not in targets:
+                targets[dest] = _plan_for_write(db, user, dest)
+                targets[dest].revision += 1
+            plan = targets[dest]
+            item.position = _next_position(plan, cast(MealType, item.meal_type))
+            item.plan = plan
+            db.add(item)
+        db.commit()
+        return _build_day(db, user, request.target_date)
     except Exception:
         db.rollback()
         raise

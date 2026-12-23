@@ -100,6 +100,7 @@ export async function invalidateMeasurementMutation(
     invalidations.push(
       queryClient.invalidateQueries({ queryKey: queryKeys.progress.summaries }),
       queryClient.invalidateQueries({ queryKey: queryKeys.nutrition.diary }),
+      queryClient.invalidateQueries({ queryKey: queryKeys.nutrition.recipes }),
       queryClient.invalidateQueries({ queryKey: queryKeys.nutrition.currentTarget }),
       queryClient.invalidateQueries({ queryKey: ['nutrition', 'targets', 'history'] }),
       queryClient.invalidateQueries({ queryKey: ['weekly-check-ins'] }),

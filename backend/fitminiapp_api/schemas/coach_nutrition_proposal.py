@@ -30,10 +30,16 @@ class CoachNutritionProposalCreate(BaseModel):
     item_amount: Decimal | None = Field(
         default=None, gt=0, max_digits=10, decimal_places=3, allow_inf_nan=False
     )
+    source_date: date | None = None
+    source_revision: int | None = Field(default=None, ge=1)
     comment: str | None = Field(default=None, max_length=500)
 
     @model_validator(mode="after")
     def validate_item(self) -> CoachNutritionProposalCreate:
+        if (self.source_date is None) != (self.source_revision is None) or (
+            self.source_date is not None and self.item_id is not None
+        ):
+            raise ValueError("invalid assignment source")
         if (self.item_id is None) != (self.item_amount is None):
             raise ValueError("item_id and item_amount must be provided together")
         return self

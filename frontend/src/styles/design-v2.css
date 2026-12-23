@@ -11435,6 +11435,21 @@ body.public-shell-mode:has(.public-shell.public-shell--design-v2) {
   color: var(--text-muted);
   font-size: 13px;
 }
+.nutrition-suggestions__retry {
+  margin-top: 12px;
+}
+.nutrition-suggestions__destination {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  margin-block: 8px;
+}
+.nutrition-suggestions__destination input {
+  width: 20px;
+  height: 20px;
+  flex: none;
+}
 .meal-planner__body {
   display: grid;
   gap: 18px;
@@ -11562,7 +11577,7 @@ body.public-shell-mode:has(.public-shell.public-shell--design-v2) {
 }
 .meal-planner__item {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
   gap: 12px;
   align-items: center;
 }
@@ -11588,12 +11603,34 @@ body.public-shell-mode:has(.public-shell.public-shell--design-v2) {
 .meal-planner__item-warning {
   color: var(--color-status-warning) !important;
 }
+.nutrition-plan-comparison {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 130px), 1fr));
+  gap: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.nutrition-plan-comparison strong {
+  display: block;
+  font: var(--type-title, inherit);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
 .meal-planner__item-controls {
   display: flex;
+  min-width: 0;
   align-items: center;
   flex-wrap: wrap;
   justify-content: flex-end;
-  gap: 6px;
+  gap: 12px;
+}
+.meal-planner__item-controls details[open] {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.meal-planner__item-controls summary {
+  cursor: pointer;
+  padding-block: 12px;
 }
 .meal-planner__item-controls .ui-input {
   width: 92px;
@@ -11611,6 +11648,33 @@ body.public-shell-mode:has(.public-shell.public-shell--design-v2) {
   margin: 12px 0 0;
   color: var(--text-muted);
   font-size: 13px;
+}
+details.meal-planner__copy {
+  width: 100%;
+  min-width: 0;
+}
+details.meal-planner__copy summary {
+  padding-block: 12px;
+  cursor: pointer;
+}
+.meal-planner__copy-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow-wrap: anywhere;
+}
+.meal-planner__copy-fields label {
+  min-width: 0;
+  padding-block: 6px;
+}
+.meal-planner__copy-fields input[type='checkbox'] {
+  width: 22px;
+  height: 22px;
+  vertical-align: middle;
 }
 .meal-planner__copy {
   justify-self: start;
@@ -11706,6 +11770,17 @@ body.public-shell-mode:has(.public-shell.public-shell--design-v2) {
 }
 .grocery-list[open] > .grocery-list__summary {
   border-bottom-color: var(--glass-edge);
+}
+.grocery-list__period {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
+  align-items: end;
+}
+.grocery-list__period label {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
 }
 .grocery-list__body {
   display: grid;

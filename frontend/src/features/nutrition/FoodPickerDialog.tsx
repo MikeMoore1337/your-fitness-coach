@@ -1173,7 +1173,11 @@ export function FoodPickerDialog({
       surface: productEventSurface(),
       entry_method: 'recipe',
     });
-    updateDraft({ food: null, recipe, recipeAmount: '100' });
+    updateDraft({
+      food: null,
+      recipe,
+      recipeAmount: String(Math.min(100, Number(recipe.remaining_weight_g ?? 100))),
+    });
   };
   const title =
     draft.food?.name ||
@@ -1306,14 +1310,48 @@ export function FoodPickerDialog({
                       100 г
                     </strong>
                     <small>Итоговый вес: {formatNumber(selectedRecipe.effective_weight_g)} г</small>
+                    {selectedRecipe.remaining_weight_g != null && (
+                      <>
+                        <strong>
+                          Осталось{' '}
+                          {Number(selectedRecipe.remaining_weight_g).toLocaleString('ru-RU')} г
+                        </strong>
+                        {Number(recipeAmount.replace(',', '.')) >
+                        Number(selectedRecipe.remaining_weight_g) ? (
+                          <span role="alert">Больше остатка партии</span>
+                        ) : (
+                          Number(recipeAmount.replace(',', '.')) > 0 && (
+                            <span aria-live="polite">
+                              {selectedRecipe.batch_basis === 'dry'
+                                ? 'Сухой вес'
+                                : selectedRecipe.batch_basis === 'raw'
+                                  ? 'Сырой вес'
+                                  : 'Вес исходных ингредиентов'}
+                              :{' '}
+                              {(
+                                (Number(selectedRecipe.ingredients_weight_g) *
+                                  Number(recipeAmount.replace(',', '.'))) /
+                                Number(selectedRecipe.effective_weight_g)
+                              ).toLocaleString('ru-RU')}{' '}
+                              г
+                            </span>
+                          )
+                        )}
+                      </>
+                    )}
                   </div>
                   <Field
                     label="Порция готового блюда, г"
                     labelFor="nutrition-recipe-amount"
-                    hint="Можно указать любую фактическую массу"
+                    hint={
+                      selectedRecipe.remaining_weight_g != null
+                        ? 'Порция не должна превышать остаток партии'
+                        : 'Можно указать любую фактическую массу'
+                    }
                   >
                     <Input
                       id="nutrition-recipe-amount"
+                      max={selectedRecipe.remaining_weight_g ?? undefined}
                       type="number"
                       inputMode="decimal"
                       min="0.001"
