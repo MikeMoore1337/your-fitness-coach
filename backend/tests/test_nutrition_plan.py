@@ -918,6 +918,8 @@ def test_plan_fill_is_explicit_and_consumption_is_atomic_idempotent_and_owner_sc
     assert action.json()["item"]["status"] == "consumed"
     assert action.json()["item"]["diary_entry_id"] is not None
     assert action.json()["diagnostic"] == "planned_item_consumed"
+    assert Decimal(action.json()["item"]["amount"]) == 120
+    assert action.json()["item"]["meal_type"] == "lunch"
     diary_entry_id = action.json()["diary_entry_id"]
 
     action_replay = client.post(
@@ -957,6 +959,10 @@ def test_plan_fill_is_explicit_and_consumption_is_atomic_idempotent_and_owner_sc
     with get_session_context() as db:
         user = db.query(User).filter(User.telegram_user_id == 74_603).one()
         assert db.query(FoodDiaryEntry).filter(FoodDiaryEntry.user_id == user.id).count() == 2
+        actual = db.get(FoodDiaryEntry, diary_entry_id)
+        assert actual is not None
+        assert actual.amount == 75
+        assert actual.meal_type == "dinner"
         operation = (
             db.query(FoodDiaryBatchOperation)
             .filter(

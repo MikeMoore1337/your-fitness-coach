@@ -877,29 +877,26 @@ def perform_plan_item_action(
                 diagnostic="planned_item_skipped",
             )
 
-        if payload.action == "edit_and_consume":
-            if payload.meal_type is not None and payload.meal_type != item.meal_type:
-                item.meal_type = payload.meal_type
-                item.position = _next_position(plan, payload.meal_type)
-            item.amount = cast(Decimal, payload.amount)
-            item.amount_unit = cast(str, payload.amount_unit)
-            if item.item_kind == "recipe" and item.amount_unit != "g":
-                raise NutritionPlanError("recipe plan items must use grams")
+        # Consumption can differ from the plan. Keep the original portion and slot.
+        actual_amount = payload.amount if payload.amount is not None else item.amount
+        actual_unit = payload.amount_unit or item.amount_unit
+        if item.item_kind == "recipe" and actual_unit != "g":
+            raise NutritionPlanError("recipe plan items must use grams")
         _validate_item_source(db, user, item)
         item.action_idempotency_key = idempotency_key
         item.action_request_fingerprint = fingerprint
         diary_item = FoodDiaryBatchItem(
             food_id=item.food_id,
             recipe_id=item.recipe_id,
-            amount=item.amount,
-            amount_unit=cast(Literal["g", "ml", "serving"], item.amount_unit),
+            amount=actual_amount,
+            amount_unit=cast(Literal["g", "ml", "serving"], actual_unit),
         )
         try:
             batch = create_food_diary_batch(
                 db,
                 user,
                 diary_date=plan.plan_date,
-                meal_type=cast(MealType, item.meal_type),
+                meal_type=payload.meal_type or cast(MealType, item.meal_type),
                 items=[diary_item],
                 idempotency_key=f"planned-item-{item.id}",
                 operation_kind="planned_item",
