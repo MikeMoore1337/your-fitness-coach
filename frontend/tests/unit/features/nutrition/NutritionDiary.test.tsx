@@ -164,6 +164,28 @@ describe('NutritionDiary', () => {
     cleanup();
   });
 
+  it('не дублирует итоги дня без плана', async () => {
+    apiMock.mockImplementation(async (path: string) =>
+      path.includes('/plans/day') ? { slots: [{ items: [] }] } : makeDay(),
+    );
+    const { queryClient } = renderDiary();
+    await screen.findByRole('button', { name: 'Копировать день' });
+    await waitFor(() => expect(queryClient.isFetching()).toBe(0));
+    expect(screen.queryByText('В плане')).toBeNull();
+  });
+  it('сравнивает съеденное с непустым планом', async () => {
+    apiMock.mockImplementation(async (path: string) =>
+      path.includes('/plans/day')
+        ? {
+            slots: [{ items: [{ id: 7 }] }],
+            planned: { energy_kcal: '650' },
+            nutrition_complete: true,
+          }
+        : makeDay(),
+    );
+    renderDiary();
+    expect(await screen.findByText('В плане')).toHaveTextContent('650 ккал');
+  });
   it('uses the same primary style and plus icon for food and water actions', () => {
     apiMock.mockResolvedValue(makeDay());
     renderDiary();

@@ -1188,25 +1188,25 @@ export function NutritionDiary({
       )}
       {diary.data && (
         <>
-          {!demoSafeMode && !readOnlyEntries && (
-            <div className="nutrition-plan-comparison">
-              <div>
-                Съедено<strong>{formatNumber(diary.data.totals.energy_kcal)} ккал</strong>
-              </div>
-              <div>
-                В плане
-                <strong>
-                  {plan.isLoading
-                    ? 'Загружаем…'
-                    : plan.isError
+          {!demoSafeMode &&
+            !readOnlyEntries &&
+            plan.data?.slots?.some((slot) => slot.items.length > 0) && (
+              <div className="nutrition-plan-comparison">
+                <div>
+                  Съедено<strong>{formatNumber(diary.data.totals.energy_kcal)} ккал</strong>
+                </div>
+                <div>
+                  В плане
+                  <strong>
+                    {plan.isError
                       ? 'Нет данных'
                       : plan.data?.nutrition_complete
                         ? formatNumber(plan.data.planned.energy_kcal) + ' ккал'
                         : 'Неполные данные'}
-                </strong>
+                  </strong>
+                </div>
               </div>
-            </div>
-          )}
+            )}
           <DaySummary
             day={diary.data}
             selectedDate={selectedDate}
