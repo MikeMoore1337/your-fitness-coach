@@ -1,4 +1,5 @@
 import { DateInput } from '../../shared/ui/PickerInput';
+import type { components } from '../../shared/api/schema';
 import { useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ApiError, api } from '../../shared/api/client';
@@ -688,45 +689,10 @@ function DayPlan({
   readOnly: boolean;
   onChanged: (day: NutritionPlanDay) => Promise<void>;
 }) {
-  const { toast } = useFeedback();
-  const queryClient = useQueryClient();
-  const copy = useMutation({
-    mutationFn: () =>
-      api<NutritionPlanDay>('/api/v1/nutrition/plans/copy', {
-        method: 'POST',
-        body: {
-          source_date: addCalendarDays(day.plan_date, -1),
-          target_date: day.plan_date,
-          expected_revision: day.revision,
-        },
-        headers: { 'Idempotency-Key': requestKey('nutrition-plan-copy') },
-      }),
-    onSuccess: async (nextDay) => {
-      queryClient.setQueryData(queryKeys.nutrition.plans.day(day.plan_date), nextDay);
-      await onChanged(nextDay);
-      toast('Предыдущий день скопирован в план');
-    },
-    onError: (error) =>
-      toast(
-        error instanceof ApiError && error.status === 409
-          ? 'План уже изменился. Обновите его.'
-          : 'Не удалось скопировать день',
-      ),
-  });
   return (
     <>
       <PlanSummary day={day} />
-      {!readOnly && (
-        <Button
-          className="meal-planner__copy"
-          disabled={copy.isPending}
-          onClick={() => copy.mutate()}
-          type="button"
-          variant="secondary"
-        >
-          {copy.isPending ? 'Копируем…' : 'Скопировать предыдущий день'}
-        </Button>
-      )}
+      {!readOnly && <PlanCopy key={day.plan_date} date={day.plan_date} onChanged={onChanged} />}
       {!readOnly && (
         <SourceForm
           day={day}
@@ -983,4 +949,191 @@ export function MealPlanner({
 
 function _itemsCount(day: NutritionPlanDay): number {
   return day.slots.reduce((count, slot) => count + slot.items.length, 0);
+}
+
+function PlanCopy({
+  date,
+  onChanged,
+}: {
+  date: string;
+  onChanged: (day: NutritionPlanDay) => Promise<void>;
+}) {
+  type Request = components['schemas']['PlanRangeRequest'];
+  type Preview = components['schemas']['PlanRangePreview'];
+  const [form, setForm] = useState<Request>({
+    source: 'plan',
+    source_date: addCalendarDays(date, -1),
+    target_date: date,
+    days: 1,
+    meals: [...mealOrder],
+    percent: 100,
+    conflict: 'append',
+  });
+  const [preview, setPreview] = useState<Preview | null>(null);
+  const [message, setMessage] = useState('');
+  const key = useRef('');
+  const { toast } = useFeedback();
+  const update = (patch: Partial<Request>) => {
+    setForm({ ...form, ...patch });
+    setPreview(null);
+    setMessage('');
+  };
+  const check = useMutation({
+    mutationFn: () =>
+      api<Preview>('/api/v1/nutrition/plans/copy/preview', { method: 'POST', body: form }),
+    onSuccess: (data) => {
+      key.current = requestKey('nutrition-plan-copy');
+      setPreview(data);
+      setMessage('');
+    },
+    onError: () =>
+      setMessage('Проверьте даты, порции и доступность исходных продуктов. Дневник не изменён.'),
+  });
+  const apply = useMutation({
+    mutationFn: () =>
+      api<NutritionPlanDay>('/api/v1/nutrition/plans/copy/confirm', {
+        method: 'POST',
+        headers: { 'Idempotency-Key': key.current },
+        body: { ...form, preview_token: preview?.preview_token },
+      }),
+    onSuccess: async (next) => {
+      setPreview(null);
+      setMessage('');
+      await onChanged(next);
+      toast('Сохранено в плане. Дневник не изменился.');
+    },
+    onError: (error) => {
+      if (error instanceof ApiError && error.status === 409) {
+        setPreview(null);
+        setMessage('План изменился. Проверьте даты ещё раз.');
+      } else setMessage('Ответ не получен. Повторите подтверждение.');
+    },
+  });
+  const busy = check.isPending || apply.isPending;
+  return (
+    <details className="meal-planner__copy">
+      <summary className="yfc-disclosure-summary">
+        <span>Копировать день или неделю</span>
+        <DisclosureIcon />
+      </summary>
+      <fieldset disabled={busy} className="meal-planner__copy-fields">
+        <legend>В новый план</legend>
+        <label>
+          Источник
+          <Select
+            value={form.source}
+            onChange={(e) => update({ source: e.target.value as Request['source'] })}
+          >
+            <option value="plan">План</option>
+            <option value="diary">Съеденное</option>
+          </Select>
+        </label>
+        <SegmentedControl
+          ariaLabel="Длительность"
+          value={String(form.days)}
+          options={[
+            { value: '1', label: 'Один день' },
+            { value: '7', label: 'Семь дней' },
+          ]}
+          onChange={(value) => update({ days: value === '1' ? 1 : 7 })}
+        />
+        <label>
+          С какой даты
+          <DateInput
+            value={form.source_date}
+            onChange={(e) => update({ source_date: e.target.value })}
+          />
+        </label>
+        <label>
+          Куда копировать
+          <DateInput
+            value={form.target_date}
+            onChange={(e) => update({ target_date: e.target.value })}
+          />
+        </label>
+        {mealOrder.map((meal) => (
+          <label key={meal}>
+            <input
+              type="checkbox"
+              checked={form.meals.includes(meal)}
+              onChange={(e) =>
+                update({
+                  meals: e.target.checked
+                    ? [...form.meals, meal]
+                    : form.meals.filter((m) => m !== meal),
+                })
+              }
+            />{' '}
+            {mealLabels[meal]}
+          </label>
+        ))}
+        <label>
+          Порции, %
+          <Input
+            type="number"
+            min="0.01"
+            step="0.01"
+            max="1000"
+            inputMode="decimal"
+            value={form.percent}
+            onChange={(e) => update({ percent: e.target.value })}
+          />
+        </label>
+        <label>
+          Если приём уже есть
+          <Select
+            value={form.conflict}
+            onChange={(e) => update({ conflict: e.target.value as Request['conflict'] })}
+          >
+            <option value="append">Сохранить оба</option>
+            <option value="skip">Пропустить совпадения</option>
+          </Select>
+        </label>
+        {!preview && (
+          <Button
+            type="button"
+            disabled={
+              !form.meals.length ||
+              !form.source_date ||
+              !form.target_date ||
+              form.source_date === form.target_date ||
+              !(Number(form.percent) > 0)
+            }
+            onClick={() => check.mutate()}
+          >
+            {check.isPending ? 'Проверяем…' : 'Проверить даты'}
+          </Button>
+        )}
+        {preview && (
+          <>
+            <strong>Будет добавлено приёмов: {preview.meals}</strong>
+            {preview.lines.map((line, index) => (
+              <div key={index}>
+                <b>{mealLabels[line.meal_type]}</b> · {line.source_date} → {line.target_date}
+                <br />
+                {line.name} · {formatNumber(line.amount, 3)}{' '}
+                {line.amount_unit === 'g' ? 'г' : line.amount_unit === 'ml' ? 'мл' : 'порц.'}
+                {line.conflict && (
+                  <p>{line.skipped ? 'Совпадение пропущено' : 'Приём уже есть. Сохраним оба.'}</p>
+                )}
+              </div>
+            ))}
+            <p>
+              Добавится {formatNumber(preview.totals.energy_kcal, 2)} ккал · Б{' '}
+              {formatNumber(preview.totals.protein_g, 2)} г · Ж{' '}
+              {formatNumber(preview.totals.fat_g, 2)} г · У{' '}
+              {formatNumber(preview.totals.carbs_g, 2)} г. Факт не изменится.
+            </p>
+            <Button type="button" disabled={!preview.meals} onClick={() => apply.mutate()}>
+              {apply.isPending ? 'Сохраняем…' : 'Добавить в план'}
+            </Button>
+            <Button type="button" variant="secondary" onClick={() => update({})}>
+              Отменить
+            </Button>
+          </>
+        )}
+        {message && <p role="alert">{message}</p>}
+      </fieldset>
+    </details>
+  );
 }

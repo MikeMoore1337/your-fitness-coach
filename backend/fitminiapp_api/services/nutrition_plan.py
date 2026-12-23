@@ -5,12 +5,13 @@ import hmac
 import json
 from collections.abc import Iterable
 from datetime import date, timedelta
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 from typing import Literal, cast
 
 from sqlalchemy.orm import Session, selectinload
 
 from fitminiapp_api.core.timezone import get_user_timezone_name, today_for_user
+from fitminiapp_api.models.food_diary import FoodDiaryEntry
 from fitminiapp_api.models.nutrition_plan import (
     NutritionPlan,
     NutritionPlanItem,
@@ -32,6 +33,10 @@ from fitminiapp_api.schemas.nutrition_plan import (
     NutritionPlanItemUpdate,
     NutritionPlanSlotResponse,
     NutritionPlanWeekResponse,
+    PlanRangeCommit,
+    PlanRangeLine,
+    PlanRangePreview,
+    PlanRangeRequest,
 )
 from fitminiapp_api.schemas.nutrition_power import (
     FoodDiaryBatchItem,
@@ -1140,6 +1145,153 @@ def copy_plan_day(
             target.revision += 1
         db.commit()
         return _build_day(db, user, payload.target_date)
+    except Exception:
+        db.rollback()
+        raise
+
+
+def _range_preview(
+    db: Session, user: User, request: PlanRangeRequest
+) -> tuple[PlanRangePreview, list[tuple[date, NutritionPlanItem]]]:
+    lines: list[PlanRangeLine] = []
+    pending: list[tuple[date, NutritionPlanItem]] = []
+    versions: list[tuple[object, ...]] = []
+    identities = []
+    for offset in range(request.days):
+        src = request.source_date + timedelta(days=offset)
+        dest = request.target_date + timedelta(days=offset)
+        target = _plan_query(db, user, dest)
+        planned = target.items if target else []
+        actual = (
+            db.query(FoodDiaryEntry.id, FoodDiaryEntry.meal_type, FoodDiaryEntry.updated_at)
+            .filter(FoodDiaryEntry.user_id == user.id, FoodDiaryEntry.diary_date == dest)
+            .order_by(FoodDiaryEntry.id)
+            .all()
+        )
+        occupied = {item.meal_type for item in planned} | {row.meal_type for row in actual}
+        versions.append((dest, target.revision if target else 0, [tuple(row) for row in actual]))
+        sources: list[NutritionPlanItem | FoodDiaryEntry] = []
+        if request.source == "plan":
+            source_plan = _plan_query(db, user, src)
+            if source_plan:
+                sources.extend(source_plan.items)
+        else:
+            sources.extend(
+                db.query(FoodDiaryEntry)
+                .filter(
+                    FoodDiaryEntry.user_id == user.id,
+                    FoodDiaryEntry.diary_date == src,
+                    FoodDiaryEntry.meal_type.in_(request.meals),
+                )
+                .order_by(FoodDiaryEntry.id)
+                .limit(MAX_ITEMS_PER_DAY + 1)
+                .all()
+            )
+        if len(sources) > MAX_ITEMS_PER_DAY:
+            raise NutritionPlanError("too many source items")
+        versions[-1] += ([(row.id, row.updated_at.isoformat()) for row in sources],)
+        count = len(planned)
+        for source in sources:
+            if source.meal_type not in request.meals:
+                continue
+            if source.food_id is None and source.recipe_id is None:
+                raise NutritionPlanError("source without a reusable food or recipe")
+            amount = (source.amount * request.percent / 100).quantize(
+                Decimal("0.001"), rounding=ROUND_HALF_UP
+            )
+            if not 0 < amount < 10_000_000:
+                raise NutritionPlanError("portion outside supported range")
+            item = NutritionPlanItem(
+                food_id=source.food_id,
+                recipe_id=source.recipe_id,
+                source_template_id=source.source_template_id
+                if isinstance(source, NutritionPlanItem)
+                else None,
+                item_kind="food" if source.food_id else "recipe",
+                meal_type=source.meal_type,
+                amount=amount,
+                amount_unit=source.amount_unit,
+                source_name="",
+                status="planned",
+            )
+            name, brand, _, nutrition, available, _ = _item_calculation(db, user, item)
+            if not available or nutrition is None:
+                raise NutritionPlanError("source is no longer available")
+            item.source_name = name
+            item.source_brand = brand
+            conflict = source.meal_type in occupied
+            skip = conflict and request.conflict == "skip"
+            identities.append((source.id, source.food_id, source.recipe_id, brand))
+            lines.append(
+                PlanRangeLine(
+                    source_date=src,
+                    target_date=dest,
+                    meal_type=cast(MealType, item.meal_type),
+                    name=name,
+                    amount=amount,
+                    amount_unit=cast(Literal["g", "ml", "serving"], item.amount_unit),
+                    nutrition=nutrition,
+                    conflict=conflict,
+                    skipped=skip,
+                )
+            )
+            if not skip:
+                count += 1
+                if count > MAX_ITEMS_PER_DAY:
+                    raise NutritionPlanError("daily plan item limit reached")
+                pending.append((dest, item))
+    token = _fingerprint(
+        [
+            user.id,
+            request.model_dump(mode="json", exclude={"preview_token"}),
+            versions,
+            identities,
+            [line.model_dump(mode="json") for line in lines],
+        ]
+    )
+    return PlanRangePreview(
+        lines=lines,
+        meals=len({(d, item.meal_type) for d, item in pending}),
+        totals=_sum_nutrition(line.nutrition for line in lines if not line.skipped),
+        preview_token=token,
+    ), pending
+
+
+def preview_range(db: Session, user: User, request: PlanRangeRequest) -> PlanRangePreview:
+    return _range_preview(db, user, request)[0]
+
+
+def commit_range(
+    db: Session, user: User, request: PlanRangeCommit, key: str
+) -> NutritionPlanDayResponse:
+    try:
+        _lock_user(db, user)
+        op, replayed = _operation(
+            db,
+            user,
+            key=key,
+            kind="copy",
+            target_date=request.target_date,
+            fingerprint=_fingerprint(request.model_dump(mode="json")),
+        )
+        if replayed:
+            return _build_day(db, user, op.target_date, replayed=True)
+        preview, pending = _range_preview(db, user, request)
+        if not hmac.compare_digest(preview.preview_token, request.preview_token):
+            raise NutritionPlanConflictError("review changed", code="stale_plan")
+        if not pending:
+            raise NutritionPlanError("nothing selected")
+        targets: dict[date, NutritionPlan] = {}
+        for dest, item in pending:
+            if dest not in targets:
+                targets[dest] = _plan_for_write(db, user, dest)
+                targets[dest].revision += 1
+            plan = targets[dest]
+            item.position = _next_position(plan, cast(MealType, item.meal_type))
+            item.plan = plan
+            db.add(item)
+        db.commit()
+        return _build_day(db, user, request.target_date)
     except Exception:
         db.rollback()
         raise
