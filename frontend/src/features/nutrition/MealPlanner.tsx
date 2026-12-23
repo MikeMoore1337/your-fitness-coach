@@ -1,3 +1,4 @@
+import { DateInput } from '../../shared/ui/PickerInput';
 import type { components } from '../../shared/api/schema';
 import { useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -870,7 +871,10 @@ function PlanCopy({
   const busy = check.isPending || apply.isPending;
   return (
     <details className="meal-planner__copy">
-      <summary>Копировать день или неделю</summary>
+      <summary className="yfc-disclosure-summary">
+        <span>Копировать день или неделю</span>
+        <DisclosureIcon />
+      </summary>
       <fieldset disabled={busy} className="meal-planner__copy-fields">
         <legend>В новый план</legend>
         <label>
@@ -894,16 +898,14 @@ function PlanCopy({
         />
         <label>
           С какой даты
-          <Input
-            type="date"
+          <DateInput
             value={form.source_date}
             onChange={(e) => update({ source_date: e.target.value })}
           />
         </label>
         <label>
           Куда копировать
-          <Input
-            type="date"
+          <DateInput
             value={form.target_date}
             onChange={(e) => update({ target_date: e.target.value })}
           />
