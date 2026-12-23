@@ -3153,6 +3153,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/coach-nutrition-proposals/clients/{client_id}/{proposal_id}/withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Withdraw */
+        post: operations["withdraw_api_v1_coach_nutrition_proposals_clients__client_id___proposal_id__withdraw_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/coach-nutrition-proposals/{proposal_id}/decision": {
         parameters: {
             query?: never;
@@ -10595,6 +10612,10 @@ export interface components {
             item_id?: number | null;
             /** Item Amount */
             item_amount?: number | string | null;
+            /** Source Date */
+            source_date?: string | null;
+            /** Source Revision */
+            source_revision?: number | null;
             /** Comment */
             comment?: string | null;
         };
@@ -10626,6 +10647,10 @@ export interface components {
             item_id?: number | null;
             /** Item Amount */
             item_amount?: string | null;
+            /** Source Date */
+            source_date?: string | null;
+            /** Source Revision */
+            source_revision?: number | null;
             /** Comment */
             comment?: string | null;
         };
@@ -30114,6 +30139,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CoachNutritionTargetAssignments"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    withdraw_api_v1_coach_nutrition_proposals_clients__client_id___proposal_id__withdraw_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                client_id: number;
+                proposal_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CoachNutritionProposalResponse"];
                 };
             };
             /** @description Validation Error */
