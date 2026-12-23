@@ -1,3 +1,4 @@
+import { DateInput } from '../../shared/ui/PickerInput';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../shared/api/client';
@@ -338,8 +339,7 @@ export function GroceryList({
         <div className="grocery-list__period">
           <label>
             С какой даты
-            <Input
-              type="date"
+            <DateInput
               value={weekStart}
               onChange={(e) => {
                 if (e.target.value) {
@@ -351,8 +351,7 @@ export function GroceryList({
           </label>
           <label>
             По какую дату
-            <Input
-              type="date"
+            <DateInput
               min={weekStart}
               max={addCalendarDays(weekStart, 365)}
               value={lastDay}
