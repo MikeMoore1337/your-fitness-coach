@@ -3153,6 +3153,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/coach-nutrition-proposals/clients/{client_id}/{proposal_id}/withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Withdraw */
+        post: operations["withdraw_api_v1_coach_nutrition_proposals_clients__client_id___proposal_id__withdraw_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/coach-nutrition-proposals/{proposal_id}/decision": {
         parameters: {
             query?: never;
@@ -5205,6 +5222,40 @@ export interface paths {
         put?: never;
         /** Action Nutrition Plan Item */
         post: operations["action_nutrition_plan_item_api_v1_nutrition_plans_items__item_id__action_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/nutrition/plans/copy/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Preview Copy Range */
+        post: operations["preview_copy_range_api_v1_nutrition_plans_copy_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/nutrition/plans/copy/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Confirm Copy Range */
+        post: operations["confirm_copy_range_api_v1_nutrition_plans_copy_confirm_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -10595,6 +10646,10 @@ export interface components {
             item_id?: number | null;
             /** Item Amount */
             item_amount?: number | string | null;
+            /** Source Date */
+            source_date?: string | null;
+            /** Source Revision */
+            source_revision?: number | null;
             /** Comment */
             comment?: string | null;
         };
@@ -10626,6 +10681,10 @@ export interface components {
             item_id?: number | null;
             /** Item Amount */
             item_amount?: string | null;
+            /** Source Date */
+            source_date?: string | null;
+            /** Source Revision */
+            source_revision?: number | null;
             /** Comment */
             comment?: string | null;
         };
@@ -14069,6 +14128,8 @@ export interface components {
              * Format: date
              */
             week_start: string;
+            /** Range End */
+            range_end?: string | null;
         };
         /** GroceryListItemResponse */
         GroceryListItemResponse: {
@@ -16785,7 +16846,8 @@ export interface components {
              * Candidate Kind
              * @enum {string}
              */
-            candidate_kind: "food" | "recipe" | "template";
+            candidate_kind: "food" | "recipe" | "template" | "combination";
+            deviation?: components["schemas"]["FoodDiaryTargets"] | null;
             /** Identity Id */
             identity_id: number;
             /** Name */
@@ -17646,6 +17708,114 @@ export interface components {
              * @constant
              */
             source_photo_retained: false;
+        };
+        /** PlanRangeCommit */
+        PlanRangeCommit: {
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "plan" | "diary";
+            /**
+             * Source Date
+             * Format: date
+             */
+            source_date: string;
+            /**
+             * Target Date
+             * Format: date
+             */
+            target_date: string;
+            /**
+             * Days
+             * @enum {integer}
+             */
+            days: 1 | 7;
+            /** Meals */
+            meals: ("breakfast" | "lunch" | "dinner" | "snacks")[];
+            /** Percent */
+            percent: number | string;
+            /**
+             * Conflict
+             * @enum {string}
+             */
+            conflict: "append" | "skip";
+            /** Preview Token */
+            preview_token: string;
+        };
+        /** PlanRangeLine */
+        PlanRangeLine: {
+            /**
+             * Source Date
+             * Format: date
+             */
+            source_date: string;
+            /**
+             * Target Date
+             * Format: date
+             */
+            target_date: string;
+            /**
+             * Meal Type
+             * @enum {string}
+             */
+            meal_type: "breakfast" | "lunch" | "dinner" | "snacks";
+            /** Name */
+            name: string;
+            /** Amount */
+            amount: string;
+            /**
+             * Amount Unit
+             * @enum {string}
+             */
+            amount_unit: "g" | "ml" | "serving";
+            nutrition: components["schemas"]["FoodDiaryNutrition"];
+            /** Conflict */
+            conflict: boolean;
+            /** Skipped */
+            skipped: boolean;
+        };
+        /** PlanRangePreview */
+        PlanRangePreview: {
+            /** Lines */
+            lines: components["schemas"]["PlanRangeLine"][];
+            /** Meals */
+            meals: number;
+            totals: components["schemas"]["FoodDiaryNutrition"];
+            /** Preview Token */
+            preview_token: string;
+        };
+        /** PlanRangeRequest */
+        PlanRangeRequest: {
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "plan" | "diary";
+            /**
+             * Source Date
+             * Format: date
+             */
+            source_date: string;
+            /**
+             * Target Date
+             * Format: date
+             */
+            target_date: string;
+            /**
+             * Days
+             * @enum {integer}
+             */
+            days: 1 | 7;
+            /** Meals */
+            meals: ("breakfast" | "lunch" | "dinner" | "snacks")[];
+            /** Percent */
+            percent: number | string;
+            /**
+             * Conflict
+             * @enum {string}
+             */
+            conflict: "append" | "skip";
         };
         /** PrescriptionDurationTarget */
         PrescriptionDurationTarget: {
@@ -20100,6 +20270,8 @@ export interface components {
         };
         /** RecipeCreate */
         RecipeCreate: {
+            /** Batch Basis */
+            batch_basis?: ("dry" | "raw" | "mixed") | null;
             /** Name */
             name: string;
             /** Ingredients */
@@ -20175,6 +20347,10 @@ export interface components {
         };
         /** RecipeResponse */
         RecipeResponse: {
+            /** Batch Basis */
+            batch_basis?: ("dry" | "raw" | "mixed") | null;
+            /** Remaining Weight G */
+            remaining_weight_g?: string | null;
             /** Id */
             id: number;
             /** Name */
@@ -30127,6 +30303,38 @@ export interface operations {
             };
         };
     };
+    withdraw_api_v1_coach_nutrition_proposals_clients__client_id___proposal_id__withdraw_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                client_id: number;
+                proposal_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CoachNutritionProposalResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     post_decision_api_v1_coach_nutrition_proposals__proposal_id__decision_post: {
         parameters: {
             query?: never;
@@ -34909,6 +35117,74 @@ export interface operations {
             };
         };
     };
+    preview_copy_range_api_v1_nutrition_plans_copy_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlanRangeRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanRangePreview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    confirm_copy_range_api_v1_nutrition_plans_copy_confirm_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlanRangeCommit"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NutritionPlanDayResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     copy_nutrition_plan_day_api_v1_nutrition_plans_copy_post: {
         parameters: {
             query?: never;
@@ -34979,6 +35255,8 @@ export interface operations {
         parameters: {
             query?: {
                 diary_date?: string | null;
+                actual_only?: boolean;
+                excluded_food_ids?: number[] | null;
             };
             header?: never;
             path?: never;

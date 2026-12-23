@@ -254,6 +254,22 @@ function CandidateCard({
     return (
       <li className={`nutrition-suggestion-card ${styles.compactCard}`}>
         <strong id={nameId}>{candidate.name}</strong>
+        {candidate.deviation && (
+          <>
+            {candidate.items.map((item) => (
+              <span className={styles.facts} key={item.position}>
+                {item.name} · {formatNumber(item.amount, 3)}{' '}
+                {item.amount_unit === 'serving' ? 'порц.' : item.amount_unit === 'ml' ? 'мл' : 'г'}
+              </span>
+            ))}
+            <span className={styles.facts}>
+              Отклонение от остатка: {formatNumber(candidate.deviation.energy_kcal, 2)} ккал · Б{' '}
+              {formatNumber(candidate.deviation.protein_g, 3)} г · Ж{' '}
+              {formatNumber(candidate.deviation.fat_g, 3)} г · У{' '}
+              {formatNumber(candidate.deviation.carbs_g, 3)} г
+            </span>
+          </>
+        )}
         <span className={styles.facts}>
           {formatNumber(candidate.nutrition.energy_kcal, 2)} ккал · {macroLine(candidate.nutrition)}{' '}
           · клетчатка {formatNumber(candidate.nutrition.fiber_g, 3)} г
@@ -594,6 +610,7 @@ function PreviewTable({ preview, mode }: { preview: SuggestionPreview; mode: Sug
 
 function SuggestionReview({
   candidate,
+  initialExcluded,
   diaryDate,
   initialMealType,
   mode,
@@ -604,6 +621,7 @@ function SuggestionReview({
   pending,
 }: {
   candidate: NutritionSuggestion;
+  initialExcluded: FoodChoice[];
   diaryDate: string;
   initialMealType: MealType;
   mode: SuggestionMode;
@@ -635,7 +653,7 @@ function SuggestionReview({
     max_carbs_g: '',
   });
   const [preferredFoods, setPreferredFoods] = useState<FoodChoice[]>([]);
-  const [excludedFoods, setExcludedFoods] = useState<FoodChoice[]>([]);
+  const [excludedFoods, setExcludedFoods] = useState<FoodChoice[]>(initialExcluded);
   const [preferredPending, setPreferredPending] = useState(false);
   const [excludedPending, setExcludedPending] = useState(false);
   const invalidLimits = limitFields.filter(({ key, max, digits }) => {
@@ -995,13 +1013,32 @@ export function NutritionSuggestions({
   const submittedPreview = useRef<string | null>(null);
   const titleId = `nutrition-suggestions-title-${mode}`;
   const contentId = useId();
+  const [actualOnly, setActualOnly] = useState(false);
+  const [toPlan, setToPlan] = useState(false);
+  const actualPlan = actualOnly && toPlan;
+  const destination = actualPlan ? 'plan' : mode;
+  const currentPlan = useQuery({
+    queryKey: queryKeys.nutrition.plans.day(diaryDate),
+    enabled: actualPlan && !demoSafeMode,
+    queryFn: () => api<NutritionPlanDay>(`/api/v1/nutrition/plans/day?plan_date=${diaryDate}`),
+  });
+  const revision = actualPlan ? currentPlan.data?.revision : planRevision;
+  const [excluded, setExcluded] = useState<FoodChoice[]>([]);
+  const [pendingChoice, setPendingChoice] = useState(false);
+  const filter = new URLSearchParams();
+  if (actualOnly) {
+    filter.set('actual_only', 'true');
+    for (const food of excluded) filter.append('excluded_food_ids', String(food.id));
+  }
   const [diaryExpanded, setDiaryExpanded] = useState(false);
   const [selectedCandidate, setSelectedCandidate] = useState<NutritionSuggestion | null>(null);
   const suggestions = useQuery({
     queryKey:
       mode === 'plan'
         ? queryKeys.nutrition.planSuggestions(diaryDate)
-        : queryKeys.nutrition.suggestions(diaryDate),
+        : actualOnly
+          ? [...queryKeys.nutrition.suggestions(diaryDate), filter.toString()]
+          : queryKeys.nutrition.suggestions(diaryDate),
     queryFn: () =>
       api<
         NutritionSuggestionsResponse & {
@@ -1011,7 +1048,7 @@ export function NutritionSuggestions({
       >(
         mode === 'plan'
           ? `/api/v1/nutrition/plans/suggestions?plan_date=${diaryDate}`
-          : `/api/v1/nutrition/diary/suggestions?diary_date=${diaryDate}`,
+          : `/api/v1/nutrition/diary/suggestions?diary_date=${diaryDate}${actualOnly ? '&' + filter.toString() : ''}`,
       ),
     enabled: !demoSafeMode,
   });
@@ -1031,8 +1068,8 @@ export function NutritionSuggestions({
         submittedPreview.current = previewToken;
       }
       idempotencyKey.current ??= requestKey();
-      if (mode === 'plan') {
-        if (planRevision == null || selectedCandidate == null) {
+      if (destination === 'plan') {
+        if (revision == null || selectedCandidate == null) {
           throw new Error('План изменился. Выберите вариант ещё раз.');
         }
         return api<NutritionPlanDay>('/api/v1/nutrition/plans/fill', {
@@ -1043,7 +1080,7 @@ export function NutritionSuggestions({
             meal_type: mealType,
             candidate_id: selectedCandidate.candidate_id,
             items: items.map(planReviewItemPayload),
-            expected_revision: planRevision,
+            expected_revision: revision,
             preview_token: previewToken,
             ...(constraints ? { constraints } : {}),
           } satisfies NutritionPlanFillRequest & {
@@ -1068,7 +1105,8 @@ export function NutritionSuggestions({
       });
     },
     onSuccess: async (result) => {
-      if (mode === 'plan') {
+      if (destination === 'plan') {
+        if (actualPlan) await queryClient.invalidateQueries({ queryKey: ['nutrition'] });
         await onPlanFilled?.(result as NutritionPlanDay);
         await queryClient.invalidateQueries({
           queryKey: queryKeys.nutrition.planSuggestions(diaryDate),
@@ -1159,6 +1197,54 @@ export function NutritionSuggestions({
             ? 'Выберите сохранённый вариант и проверьте его перед добавлением в план.'
             : 'Проверьте состав и количество перед добавлением.'}
         </p>
+        {mode === 'diary' && !selectedCandidate && (
+          <>
+            <Button
+              type="button"
+              variant="secondary"
+              aria-pressed={actualOnly}
+              onClick={() => setActualOnly(!actualOnly)}
+            >
+              {actualOnly ? 'Учитывать и план' : 'Подобрать по факту дня'}
+            </Button>
+            {actualOnly && (
+              <>
+                <p className="muted">
+                  Сравниваем продукты и пары по четырём показателям. Учитываем только съеденное.
+                  Положительное отклонение означает превышение.
+                </p>
+                <label className="nutrition-suggestions__destination">
+                  <input
+                    type="checkbox"
+                    checked={toPlan}
+                    onChange={(event) => setToPlan(event.target.checked)}
+                  />
+                  Добавить в план вместо дневника
+                </label>
+                {actualPlan && currentPlan.isError && (
+                  <p role="alert">Не удалось загрузить план. Обновите страницу.</p>
+                )}
+                <FoodChoiceEditor
+                  kind="excluded"
+                  selected={excluded}
+                  opposite={[]}
+                  disabled={readOnly}
+                  onChange={setExcluded}
+                  onPendingChange={setPendingChoice}
+                />
+                <Button
+                  type="button"
+                  variant="secondary"
+                  className="nutrition-suggestions__retry"
+                  disabled={suggestions.isFetching || pendingChoice}
+                  onClick={() => void suggestions.refetch()}
+                >
+                  Подобрать снова
+                </Button>
+              </>
+            )}
+          </>
+        )}
         {suggestions.data?.remaining && !selectedCandidate && (
           <p className={styles.context}>
             На {formatCalendarDate(diaryDate, { day: 'numeric', month: 'long' })} осталось:{' '}
@@ -1199,7 +1285,11 @@ export function NutritionSuggestions({
                 onSelect={(nextCandidate) => {
                   idempotencyKey.current = null;
                   submittedPreview.current = null;
-                  setSelectedCandidate(nextCandidate);
+                  setSelectedCandidate(
+                    actualPlan
+                      ? { ...nextCandidate, candidate_id: 'actual:' + nextCandidate.candidate_id }
+                      : nextCandidate,
+                  );
                 }}
               />
             ) : suggestions.data.candidates?.length ? (
@@ -1242,11 +1332,12 @@ export function NutritionSuggestions({
         )}
         {selectedCandidate && (
           <SuggestionReview
+            initialExcluded={actualOnly ? excluded : []}
             candidate={selectedCandidate}
             diaryDate={diaryDate}
             initialMealType={initialMealType}
-            mode={mode}
-            planRevision={planRevision}
+            mode={destination}
+            planRevision={revision}
             disabled={readOnly || commit.isPending}
             pending={commit.isPending}
             onCancel={() => {

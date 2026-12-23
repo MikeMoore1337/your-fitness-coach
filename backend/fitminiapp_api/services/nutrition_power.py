@@ -15,7 +15,6 @@ from fitminiapp_api.models.nutrition_power import (
     NutritionMealTemplateItem,
 )
 from fitminiapp_api.models.user import User
-from fitminiapp_api.schemas.food import FoodNutrientsInput
 from fitminiapp_api.schemas.food_diary import FoodDiaryNutrition
 from fitminiapp_api.schemas.nutrition_power import (
     FoodDiaryBatchItem,
@@ -46,7 +45,6 @@ from fitminiapp_api.services.foods import (
     FoodNotFoundError,
     FoodNutrition,
     calculate_food_amount,
-    calculate_food_nutrition,
     get_food_response,
     get_visible_food,
     search_foods,
@@ -164,17 +162,7 @@ def _template_item_calculation(
     try:
         recipe = get_owned_recipe(db, user, item.recipe_id)
         recipe_calculation = calculate_recipe(recipe)
-        nutrients = recipe_calculation.nutrients_per_100g
-        calculation = calculate_food_nutrition(
-            FoodNutrientsInput(
-                energy_kcal_per_100g=nutrients.energy_kcal_per_100g,
-                protein_g_per_100g=nutrients.protein_g_per_100g,
-                fat_g_per_100g=nutrients.fat_g_per_100g,
-                carbs_g_per_100g=nutrients.carbs_g_per_100g,
-                fiber_g_per_100g=nutrients.fiber_g_per_100g,
-            ),
-            item.amount,
-        )
+        calculation = recipe_calculation.portion(item.amount)
         return (
             recipe.name,
             None,

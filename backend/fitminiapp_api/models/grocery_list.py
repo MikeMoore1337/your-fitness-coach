@@ -30,6 +30,7 @@ class GroceryList(Base):
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    range_end: Mapped[date | None] = mapped_column(Date, nullable=True)
     week_start: Mapped[date] = mapped_column(Date, nullable=False)
     generated_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     created_at: Mapped[datetime] = mapped_column(

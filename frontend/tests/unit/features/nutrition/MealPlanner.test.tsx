@@ -224,6 +224,13 @@ describe('MealPlanner', () => {
             replayed: false,
             diagnostic: 'planned_item_consumed',
           });
+        if (path.endsWith('/copy/preview'))
+          return Promise.resolve({
+            meals: 1,
+            lines: [],
+            totals: { energy_kcal: 100, protein_g: 1, fat_g: 1, carbs_g: 1 },
+            preview_token: 'b'.repeat(64),
+          });
         if (options?.method === 'POST') return Promise.resolve(makeDay());
         if (path.includes('/plans/day')) return Promise.resolve(makeDay());
         if (path.includes('/plans/week')) return Promise.resolve(makeWeek());
@@ -248,6 +255,69 @@ describe('MealPlanner', () => {
 
   afterEach(() => cleanup());
 
+  it('показывает план и факт и передаёт версию только после подтверждения отмены', async () => {
+    const fallback = apiMock.getMockImplementation()!;
+    const day = makeDay();
+    Object.assign(day.slots[0]!.items[0]!, { status: 'consumed', diary_entry_id: 44 });
+    const version = '2026-08-19T10:30:00';
+    apiMock.mockImplementation((path: string, opts) => {
+      if (path.includes('/plans/day')) return Promise.resolve(day);
+      if (path.includes('/diary?'))
+        return Promise.resolve({
+          meals: [
+            {
+              entries: [{ id: 44, amount: '75', amount_unit: 'g', nutrition, updated_at: version }],
+            },
+          ],
+        });
+      return fallback(path, opts);
+    });
+    renderPlanner();
+    fireEvent.click(screen.getByText('План питания'));
+    expect(await screen.findByText(/Съедено · 75 г/)).toBeVisible();
+    expect(screen.getByText('План · 100 г')).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: 'Отменить подтверждение' }));
+    expect(apiMock.mock.calls.some(([url]) => url.endsWith('/action'))).toBe(false);
+    fireEvent.click(screen.getByRole('button', { name: 'Убрать из дневника' }));
+    await waitFor(() =>
+      expect(apiMock).toHaveBeenCalledWith(
+        '/api/v1/nutrition/plans/items/7/action',
+        expect.objectContaining({
+          body: {
+            action: 'undo',
+            expected_entry_id: 44,
+            expected_entry_version: version,
+            expected_revision: 1,
+          },
+        }),
+      ),
+    );
+  });
+
+  it('показывает другую порцию до записи и сохраняет исходный план', async () => {
+    renderPlanner();
+    fireEvent.click(screen.getByText('План питания'));
+    fireEvent.change(await screen.findByLabelText('Количество для Овсянка'), {
+      target: { value: '75' },
+    });
+    expect(screen.getByText('Моя порция · 75 г')).toBeVisible();
+    expect(screen.getByText('План · 100 г')).toBeVisible();
+    expect(apiMock.mock.calls.some(([url]) => url.endsWith('/action'))).toBe(false);
+    fireEvent.click(screen.getByRole('button', { name: 'Изменить и записать Овсянка' }));
+    await waitFor(() =>
+      expect(apiMock).toHaveBeenCalledWith(
+        '/api/v1/nutrition/plans/items/7/action',
+        expect.objectContaining({
+          body: expect.objectContaining({
+            action: 'edit_and_consume',
+            amount: '75',
+            expected_revision: 1,
+          }),
+        }),
+      ),
+    );
+  });
+
   it('loads a day plan only after opening, shows target versus planned facts and adds a food', async () => {
     renderPlanner();
     const planner = screen.getByTestId('meal-planner');
@@ -270,6 +340,20 @@ describe('MealPlanner', () => {
         }),
       ),
     );
+  });
+
+  it('cancels a week preview without committing', async () => {
+    renderPlanner();
+    fireEvent.click(screen.getByText('План питания'));
+    fireEvent.click(await screen.findByText('Копировать день или неделю'));
+    fireEvent.click(screen.getByRole('tab', { name: 'Семь дней' }));
+    fireEvent.click(screen.getByText('Проверить даты'));
+    fireEvent.click(await screen.findByText('Отменить'));
+    expect(apiMock).toHaveBeenCalledWith(
+      '/api/v1/nutrition/plans/copy/preview',
+      expect.objectContaining({ body: expect.objectContaining({ days: 7, source: 'plan' }) }),
+    );
+    expect(apiMock.mock.calls.some(([path]) => path.endsWith('/copy/confirm'))).toBe(false);
   });
 
   it('switches to the seven-day plan view with the shared week strip', async () => {

@@ -29,11 +29,21 @@ const scopes = { template: 'шаблон', future: 'повторение', recov
 const key = () =>
   `nutrition-proposal-${typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function' ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(16).slice(2)}`}`;
 
+const statusLabel = (p: Proposal) => (p.before.withdrawn ? 'Отозвано тренером' : labels[p.status]);
+const mealNames = { breakfast: 'Завтрак', lunch: 'Обед', dinner: 'Ужин', snacks: 'Перекус' };
+type Assigned = {
+  meal: keyof typeof mealNames;
+  name: string;
+  amount: string;
+  unit: keyof typeof units;
+  nutrition: components['schemas']['FoodDiaryNutrition'] | null;
+};
 function Comparison({
   proposal,
 }: {
   proposal: { before: Proposal['before']; request: Create | Proposal['request'] };
 }) {
+  const assigned = proposal.before.assignment as Assigned[] | undefined;
   const target = proposal.before.target as Record<string, number> | null;
   const item = proposal.before.item as {
     name: string;
@@ -48,6 +58,28 @@ function Comparison({
   ] as const;
   return (
     <>
+      {assigned?.length ? (
+        <div className="stack">
+          <strong>
+            Добавить в план на{' '}
+            {formatCalendarDate(proposal.request.target_date, { day: 'numeric', month: 'long' })}
+          </strong>
+          <p>
+            Личные позиции сохранятся. Чтобы отметить съеденное, подтвердите его отдельно в плане.
+          </p>
+          {assigned.map((line, i) => (
+            <div key={i}>
+              <strong>
+                {mealNames[line.meal]} · {line.name}
+              </strong>{' '}
+              · {Number(line.amount)} {units[line.unit]}
+              <br />
+              {line.nutrition?.energy_kcal ?? '—'} ккал · Б {line.nutrition?.protein_g ?? '—'} · Ж{' '}
+              {line.nutrition?.fat_g ?? '—'} · У {line.nutrition?.carbs_g ?? '—'} г
+            </div>
+          ))}
+        </div>
+      ) : null}
       <div className="coach-nutrition-comparison">
         <table>
           <thead>
@@ -187,11 +219,31 @@ export function TrainerNutritionProposals({
     },
     onError: (error) => toast((error as Error).message, 'error'),
   });
+  const [sourceDate, setSourceDate] = useState('');
+  const source = useQuery({
+    queryKey: ['coach-assignment-source', sourceDate],
+    enabled: !!sourceDate && editing,
+    queryFn: () => api<Plan['day']>(`/api/v1/nutrition/plans/day?plan_date=${sourceDate}`),
+  });
+  const rows =
+    source.data?.slots.flatMap((slot) => slot.items).filter((item) => item.status === 'planned') ??
+    [];
+  const withdraw = useMutation({
+    mutationFn: (id: number) =>
+      api<Proposal>(`/api/v1/coach-nutrition-proposals/clients/${clientId}/${id}/withdraw`, {
+        method: 'POST',
+      }),
+    onSuccess: async (row) => {
+      setSelectedProposal(row);
+      await queryClient.invalidateQueries({ queryKey: listKey });
+    },
+    onError: (err) => toast(err.message, 'error'),
+  });
   const items =
     planData?.day.slots
       .flatMap((slot) => slot.items)
       .filter((item) => item.status === 'planned' && item.available) ?? [];
-  const selected = items.find((item) => String(item.id) === values.item);
+  const selected = sourceDate ? undefined : items.find((item) => String(item.id) === values.item);
   const update = (name: keyof typeof values, value: string) => {
     setValues((current) => ({ ...current, [name]: value }));
     setPreview(null);
@@ -222,7 +274,9 @@ export function TrainerNutritionProposals({
             ? 'Ожидает ответа'
             : selectedProposal.status === 'accepted'
               ? 'Предложение принято'
-              : 'Предложение отклонено'
+              : selectedProposal.before.withdrawn
+                ? 'Предложение отозвано'
+                : 'Предложение отклонено'
           : preview
             ? 'Что увидит клиент'
             : editing
@@ -232,7 +286,7 @@ export function TrainerNutritionProposals({
       {selectedProposal && (
         <section className="coach-nutrition-selected">
           <p>
-            {labels[selectedProposal.status]} ·{' '}
+            {statusLabel(selectedProposal)} ·{' '}
             {formatCalendarDate(selectedProposal.target_date, {
               day: 'numeric',
               month: 'long',
@@ -240,6 +294,18 @@ export function TrainerNutritionProposals({
             })}
           </p>
           <Comparison proposal={selectedProposal} />
+          {selectedProposal.status === 'pending' && (
+            <div className="coach-nutrition-review-actions">
+              <Button
+                type="button"
+                variant="secondary"
+                disabled={withdraw.isPending}
+                onClick={() => withdraw.mutate(selectedProposal.id)}
+              >
+                Отозвать предложение
+              </Button>
+            </div>
+          )}
           <div className="coach-nutrition-notice">
             <strong>
               {selectedProposal.status === 'accepted'
@@ -300,8 +366,22 @@ export function TrainerNutritionProposals({
             event.preventDefault();
             if (!planData) return;
             setPreview({
-              before,
+              before: sourceDate
+                ? {
+                    ...before,
+                    assignment: rows.map((i) => ({
+                      meal: i.meal_type,
+                      name: i.name,
+                      amount: i.amount,
+                      unit: i.amount_unit,
+                      nutrition: i.nutrition,
+                    })),
+                  }
+                : before,
               request: {
+                ...(sourceDate
+                  ? { source_date: sourceDate, source_revision: source.data?.revision }
+                  : {}),
                 target_date: date,
                 expected_target_id: planData.target_id,
                 expected_plan_revision: planData.day.revision,
@@ -384,8 +464,49 @@ export function TrainerNutritionProposals({
             Подтверждаю возможное расхождение калорийности и БЖУ
           </label>
           <label className="field">
+            <span>Добавить приёмы из моего плана</span>
+            <DateInput
+              value={sourceDate}
+              onChange={(event) => {
+                setSourceDate(event.target.value);
+                update('item', '');
+              }}
+            />
+          </label>
+          {sourceDate && (
+            <div className="stack">
+              <p>
+                Рецепты и шаблоны разложим на продукты общего каталога. Новое предложение заменит
+                ожидающее назначение на эту дату.
+              </p>
+              <p role="status">
+                {source.isError
+                  ? 'Не удалось загрузить план'
+                  : source.isPending
+                    ? 'Загружаем…'
+                    : rows.length
+                      ? rows.map((i) => i.name).join(', ')
+                      : 'Нет запланированных продуктов'}
+              </p>
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={() => {
+                  setSourceDate('');
+                  update('item', '');
+                }}
+              >
+                Убрать приёмы
+              </Button>
+            </div>
+          )}
+          <label className="field">
             <span>Приём пищи</span>
-            <select value={values.item} onChange={(event) => update('item', event.target.value)}>
+            <select
+              disabled={!!sourceDate}
+              value={values.item}
+              onChange={(event) => update('item', event.target.value)}
+            >
               <option value="">Без изменения</option>
               {items.map((item) => (
                 <option key={item.id} value={item.id}>
@@ -418,7 +539,14 @@ export function TrainerNutritionProposals({
           <Button type="button" variant="secondary" onClick={() => setEditing(false)}>
             Отмена
           </Button>
-          <button type="submit" disabled={!planData || send.isPending}>
+          <button
+            type="submit"
+            disabled={
+              !planData ||
+              send.isPending ||
+              (!!sourceDate && (source.isError || !rows.length || rows.some((i) => !i.available)))
+            }
+          >
             Проверить изменения
           </button>
         </form>
@@ -490,7 +618,7 @@ export function TrainerNutritionProposals({
                   variant="secondary"
                   onClick={() => setSelectedProposal(proposal)}
                 >
-                  {labels[proposal.status]} · {proposal.target_date}
+                  {statusLabel(proposal)} · {proposal.target_date}
                 </Button>
               </div>
             ))}
@@ -581,7 +709,7 @@ export function ClientNutritionProposals({
       </h1>
       {proposals.data.map((proposal) => (
         <article key={proposal.id} className="top-gap">
-          <h3>{proposal.status === 'pending' ? 'Проверьте изменения' : labels[proposal.status]}</h3>
+          <h3>{proposal.status === 'pending' ? 'Проверьте изменения' : statusLabel(proposal)}</h3>
           <Comparison proposal={proposal} />
           {decide.error && decide.variables?.proposal.id === proposal.id && (
             <div className="coach-nutrition-notice" role="alert">

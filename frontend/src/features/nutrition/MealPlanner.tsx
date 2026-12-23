@@ -1,3 +1,5 @@
+import { DateInput } from '../../shared/ui/PickerInput';
+import type { components } from '../../shared/api/schema';
 import { useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ApiError, api } from '../../shared/api/client';
@@ -11,6 +13,7 @@ import { invalidateNutritionSummaries, queryKeys } from '../../shared/queryKeys'
 import type {
   Food,
   FoodList,
+  FoodDiaryDay,
   NutritionMealTemplateList,
   NutritionPlanDay,
   NutritionPlanItemActionResponse,
@@ -167,22 +170,61 @@ function WeekSummary({ week }: { week: NutritionPlanWeek }) {
   );
 }
 
+function quantity(amount: string, unit: PlanAmountUnit) {
+  return formatNumber(amount, 3) + ' ' + { g: 'г', ml: 'мл', serving: 'порц.' }[unit];
+}
+
 function PlanItemRow({
+  date,
+  today,
   item,
   revision,
   readOnly,
   onChanged,
 }: {
+  date: string;
+  today: string;
   item: NutritionPlanItem;
   revision: number;
   readOnly: boolean;
   onChanged: (day: NutritionPlanDay) => Promise<void>;
 }) {
   const { toast } = useFeedback();
-  const actionKey = useRef<string | null>(null);
+  const actionKey = useRef<{ key: string; identity: string } | null>(null);
   const [amount, setAmount] = useState(item.amount);
   const [amountUnit, setAmountUnit] = useState<PlanAmountUnit>(item.amount_unit);
   const [mealType, setMealType] = useState<MealType>(item.meal_type);
+  const [moveDate, setMoveDate] = useState(date);
+  const [confirmUndo, setConfirmUndo] = useState(false);
+  const actualDay = useQuery({
+    queryKey: queryKeys.nutrition.diaryDate(date),
+    queryFn: () => api<FoodDiaryDay>('/api/v1/nutrition/diary?diary_date=' + date),
+    enabled: item.diary_entry_id != null && date <= today,
+  });
+  const actual = actualDay.data?.meals
+    .flatMap((meal) => meal.entries)
+    .find((entry) => entry.id === item.diary_entry_id);
+  const move = useMutation({
+    mutationFn: async () => {
+      const destination = await api<NutritionPlanDay>(
+        '/api/v1/nutrition/plans/day?plan_date=' + moveDate,
+      );
+      return api<NutritionPlanDay>('/api/v1/nutrition/plans/items/' + item.id, {
+        method: 'PATCH',
+        body: {
+          source_date: date,
+          target_date: moveDate,
+          expected_revision: revision,
+          expected_target_revision: destination.revision,
+        },
+      });
+    },
+    onSuccess: async (next) => {
+      await onChanged(next);
+      toast('Перенесено на ' + formatCalendarDate(moveDate, { day: 'numeric', month: 'long' }));
+    },
+    onError: () => toast('Не удалось перенести. Обновите план и проверьте дату.'),
+  });
   const update = useMutation({
     mutationFn: () =>
       api<NutritionPlanDay>(`/api/v1/nutrition/plans/items/${item.id}`, {
@@ -227,15 +269,27 @@ function PlanItemRow({
     },
   });
   const action = useMutation({
-    mutationFn: (actionName: 'consume' | 'edit_and_consume' | 'skip') => {
-      actionKey.current ??= requestKey('nutrition-plan-action');
+    mutationFn: (actionName: 'consume' | 'edit_and_consume' | 'skip' | 'undo') => {
+      const identity = JSON.stringify([
+        actionName,
+        revision,
+        amount,
+        amountUnit,
+        mealType,
+        actual?.updated_at,
+      ]);
+      if (actionKey.current?.identity !== identity)
+        actionKey.current = { identity, key: requestKey('nutrition-plan-action') };
       return api<NutritionPlanItemActionResponse>(
         `/api/v1/nutrition/plans/items/${item.id}/action`,
         {
           method: 'POST',
-          headers: { 'Idempotency-Key': actionKey.current },
+          headers: { 'Idempotency-Key': actionKey.current.key },
           body: {
             action: actionName,
+            ...(actionName === 'undo' && actual
+              ? { expected_entry_id: actual.id, expected_entry_version: actual.updated_at }
+              : {}),
             ...(actionName === 'edit_and_consume'
               ? { amount, amount_unit: amountUnit, meal_type: mealType }
               : {}),
@@ -247,7 +301,14 @@ function PlanItemRow({
     onSuccess: async (response) => {
       actionKey.current = null;
       await onChanged(response.day);
-      toast(response.item.status === 'skipped' ? 'Элемент пропущен' : 'Записано в дневник');
+      setConfirmUndo(false);
+      toast(
+        response.action === 'undo'
+          ? 'Возвращено в план'
+          : response.item.status === 'skipped'
+            ? 'Элемент пропущен'
+            : 'Записано в дневник',
+      );
     },
     onError: (error) => {
       toast(
@@ -257,14 +318,39 @@ function PlanItemRow({
       );
     },
   });
-  const pending = update.isPending || remove.isPending || action.isPending;
+  const pending = move.isPending || update.isPending || remove.isPending || action.isPending;
   const resolved = item.status !== 'planned';
+  const changed =
+    Number(amount) !== Number(item.amount) ||
+    amountUnit !== item.amount_unit ||
+    mealType !== item.meal_type;
 
   return (
     <li className="meal-planner__item">
       <div className="meal-planner__item-copy">
         <strong>{item.name}</strong>
         <span>{itemNutritionLabel(item)}</span>
+        <span>План · {quantity(item.amount, item.amount_unit)}</span>
+        {!resolved && changed && Number(amount) > 0 && date <= today && (
+          <span aria-live="polite">Моя порция · {quantity(amount, amountUnit)}</span>
+        )}
+        {actual &&
+          actual.amount_unit === item.amount_unit &&
+          Number(actual.amount) !== Number(item.amount) && (
+            <span>
+              Разница ·{' '}
+              {quantity(String(Number(actual.amount) - Number(item.amount)), item.amount_unit)}
+            </span>
+          )}
+        {actual && (
+          <span>
+            Съедено · {quantity(actual.amount, actual.amount_unit)} ·{' '}
+            {formatNumber(actual.nutrition.energy_kcal)} ккал
+          </span>
+        )}
+        {item.status === 'consumed' && item.diary_entry_id == null && (
+          <span>Запись удалена из дневника</span>
+        )}
         <span className="meal-planner__item-status">
           {item.status === 'consumed'
             ? 'Съедено'
@@ -278,92 +364,139 @@ function PlanItemRow({
           </span>
         )}
       </div>
-      <div className="meal-planner__item-controls">
-        <Select
-          aria-label={`Приём пищи для ${item.name}`}
-          disabled={readOnly || resolved || pending}
-          value={mealType}
-          onChange={(event) => setMealType(event.target.value as MealType)}
-        >
-          {mealOrder.map((value) => (
-            <option key={value} value={value}>
-              {mealLabels[value]}
-            </option>
-          ))}
-        </Select>
-        <Input
-          aria-label={`Количество для ${item.name}`}
-          disabled={readOnly || resolved || pending}
-          min="0.001"
-          step="0.001"
-          type="number"
-          value={amount}
-          onChange={(event) => setAmount(event.target.value)}
-        />
-        {item.item_kind === 'recipe' ? (
-          <span className="meal-planner__unit">г</span>
-        ) : (
-          <Select
-            aria-label={`Единица для ${item.name}`}
-            disabled={readOnly || resolved || pending}
-            value={amountUnit}
-            onChange={(event) => setAmountUnit(event.target.value as PlanAmountUnit)}
+      {resolved && !readOnly && (
+        <div className="meal-planner__item-controls">
+          {confirmUndo && actual && (
+            <span>
+              Убрать из дневника {quantity(actual.amount, actual.amount_unit)} и вернуть в план?
+            </span>
+          )}
+          <Button
+            type="button"
+            variant="secondary"
+            disabled={pending || (item.diary_entry_id != null && !actual)}
+            onClick={() => (actual && !confirmUndo ? setConfirmUndo(true) : action.mutate('undo'))}
           >
-            <option value="g">г</option>
-            <option value="ml">мл</option>
-            <option value="serving">порц.</option>
-          </Select>
-        )}
-        {!readOnly && !resolved && (
-          <>
+            {actual
+              ? confirmUndo
+                ? 'Убрать из дневника'
+                : 'Отменить подтверждение'
+              : 'Вернуть в план'}
+          </Button>
+          {confirmUndo && (
             <Button
-              aria-label={`Сохранить ${item.name}`}
-              disabled={pending}
-              onClick={() => update.mutate()}
-              type="button"
-              variant="secondary"
-            >
-              Сохранить
-            </Button>
-            <Button
-              aria-label={`Удалить ${item.name}`}
-              disabled={pending}
-              onClick={() => remove.mutate()}
-              type="button"
-              variant="danger"
-            >
-              Удалить
-            </Button>
-            <Button
-              aria-label={`Съел ${item.name}`}
-              disabled={pending}
-              onClick={() => action.mutate('consume')}
-              type="button"
-              variant="secondary"
-            >
-              Съел
-            </Button>
-            <Button
-              aria-label={`Изменить и записать ${item.name}`}
-              disabled={pending}
-              onClick={() => action.mutate('edit_and_consume')}
-              type="button"
-              variant="secondary"
-            >
-              Изменить и записать
-            </Button>
-            <Button
-              aria-label={`Пропустить ${item.name}`}
-              disabled={pending}
-              onClick={() => action.mutate('skip')}
               type="button"
               variant="ghost"
+              disabled={pending}
+              onClick={() => setConfirmUndo(false)}
             >
-              Пропустить
+              Отмена
             </Button>
-          </>
-        )}
-      </div>
+          )}
+        </div>
+      )}
+      {!resolved && (
+        <div className="meal-planner__item-controls">
+          <Select
+            aria-label={`Приём пищи для ${item.name}`}
+            disabled={readOnly || resolved || pending}
+            value={mealType}
+            onChange={(event) => setMealType(event.target.value as MealType)}
+          >
+            {mealOrder.map((value) => (
+              <option key={value} value={value}>
+                {mealLabels[value]}
+              </option>
+            ))}
+          </Select>
+          <Input
+            aria-label={`Количество для ${item.name}`}
+            disabled={readOnly || resolved || pending}
+            min="0.001"
+            step="0.001"
+            type="number"
+            value={amount}
+            onChange={(event) => setAmount(event.target.value)}
+          />
+          {item.item_kind === 'recipe' ? (
+            <span className="meal-planner__unit">г</span>
+          ) : (
+            <Select
+              aria-label={`Единица для ${item.name}`}
+              disabled={readOnly || resolved || pending}
+              value={amountUnit}
+              onChange={(event) => setAmountUnit(event.target.value as PlanAmountUnit)}
+            >
+              <option value="g">г</option>
+              <option value="ml">мл</option>
+              <option value="serving">порц.</option>
+            </Select>
+          )}
+          {!readOnly && !resolved && (
+            <>
+              <Button
+                aria-label={`Сохранить ${item.name}`}
+                disabled={pending}
+                onClick={() => update.mutate()}
+                type="button"
+                variant="secondary"
+              >
+                Сохранить
+              </Button>
+              <Button
+                aria-label={`Удалить ${item.name}`}
+                disabled={pending}
+                onClick={() => remove.mutate()}
+                type="button"
+                variant="danger"
+              >
+                Удалить
+              </Button>
+              {date <= today && (
+                <Button
+                  aria-label={changed ? `Изменить и записать ${item.name}` : `Съел ${item.name}`}
+                  disabled={pending || !(Number(amount) > 0)}
+                  onClick={() => action.mutate(changed ? 'edit_and_consume' : 'consume')}
+                  type="button"
+                  variant="secondary"
+                >
+                  {changed ? 'Записать в дневник' : 'Съел'}
+                </Button>
+              )}
+              <Button
+                aria-label={`Пропустить ${item.name}`}
+                disabled={pending}
+                onClick={() => action.mutate('skip')}
+                type="button"
+                variant="ghost"
+              >
+                Пропустить
+              </Button>
+              {date > today && <span>Записать в дневник можно в день приёма.</span>}
+              <details>
+                <summary className="yfc-disclosure-summary">
+                  <span>Перенести на другую дату</span>
+                  <DisclosureIcon />
+                </summary>
+                <DateInput
+                  aria-label={`Новая дата для ${item.name}`}
+                  disabled={pending}
+                  value={moveDate}
+                  onChange={(event) => setMoveDate(event.target.value)}
+                />
+                <Button
+                  type="button"
+                  variant="secondary"
+                  disabled={!moveDate || pending || date === moveDate}
+                  onClick={() => move.mutate()}
+                >
+                  Перенести
+                </Button>
+              </details>
+            </>
+          )}
+        </div>
+      )}
     </li>
   );
 }
@@ -540,6 +673,7 @@ function SourceForm({
 }
 
 function DayPlan({
+  today,
   day,
   foods,
   recipes,
@@ -547,6 +681,7 @@ function DayPlan({
   readOnly,
   onChanged,
 }: {
+  today: string;
   day: NutritionPlanDay;
   foods: Food[];
   recipes: RecipeList['items'];
@@ -554,45 +689,10 @@ function DayPlan({
   readOnly: boolean;
   onChanged: (day: NutritionPlanDay) => Promise<void>;
 }) {
-  const { toast } = useFeedback();
-  const queryClient = useQueryClient();
-  const copy = useMutation({
-    mutationFn: () =>
-      api<NutritionPlanDay>('/api/v1/nutrition/plans/copy', {
-        method: 'POST',
-        body: {
-          source_date: addCalendarDays(day.plan_date, -1),
-          target_date: day.plan_date,
-          expected_revision: day.revision,
-        },
-        headers: { 'Idempotency-Key': requestKey('nutrition-plan-copy') },
-      }),
-    onSuccess: async (nextDay) => {
-      queryClient.setQueryData(queryKeys.nutrition.plans.day(day.plan_date), nextDay);
-      await onChanged(nextDay);
-      toast('Предыдущий день скопирован в план');
-    },
-    onError: (error) =>
-      toast(
-        error instanceof ApiError && error.status === 409
-          ? 'План уже изменился. Обновите его.'
-          : 'Не удалось скопировать день',
-      ),
-  });
   return (
     <>
       <PlanSummary day={day} />
-      {!readOnly && (
-        <Button
-          className="meal-planner__copy"
-          disabled={copy.isPending}
-          onClick={() => copy.mutate()}
-          type="button"
-          variant="secondary"
-        >
-          {copy.isPending ? 'Копируем…' : 'Скопировать предыдущий день'}
-        </Button>
-      )}
+      {!readOnly && <PlanCopy key={day.plan_date} date={day.plan_date} onChanged={onChanged} />}
       {!readOnly && (
         <SourceForm
           day={day}
@@ -626,7 +726,9 @@ function DayPlan({
                 {slot.items.map((item) => (
                   <PlanItemRow
                     item={item}
-                    key={item.id}
+                    date={day.plan_date}
+                    today={today}
+                    key={`${day.plan_date}-${item.id}-${item.status}-${item.amount}-${item.amount_unit}-${item.meal_type}`}
                     onChanged={onChanged}
                     readOnly={readOnly}
                     revision={day.revision}
@@ -699,16 +801,21 @@ export function MealPlanner({
     );
     return [...unique.values()];
   }, [favorites.data?.items, recent.data?.items]);
-  const day = dayQuery.data;
+  const day = open && Array.isArray(dayQuery.data?.slots) ? dayQuery.data : undefined;
   const sourceLoading =
     favorites.isLoading || recent.isLoading || recipes.isLoading || templates.isLoading;
   const onChanged = async (nextDay: NutritionPlanDay) => {
     queryClient.setQueryData(queryKeys.nutrition.plans.day(nextDay.plan_date), nextDay);
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: queryKeys.nutrition.plans.all }),
+      queryClient.invalidateQueries({ queryKey: ['nutrition', 'grocery-list'] }),
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.nutrition.suggestions(nextDay.plan_date),
+      }),
       queryClient.invalidateQueries({
         queryKey: queryKeys.nutrition.planSuggestions(nextDay.plan_date),
       }),
+      queryClient.invalidateQueries({ queryKey: ['nutrition', 'recipes'] }),
       invalidateNutritionSummaries(queryClient),
     ]);
   };
@@ -794,6 +901,7 @@ export function MealPlanner({
         )}
         {view === 'day' && day && (
           <DayPlan
+            today={today}
             day={day}
             foods={foods}
             recipes={recipes.data?.items ?? []}
@@ -841,4 +949,191 @@ export function MealPlanner({
 
 function _itemsCount(day: NutritionPlanDay): number {
   return day.slots.reduce((count, slot) => count + slot.items.length, 0);
+}
+
+function PlanCopy({
+  date,
+  onChanged,
+}: {
+  date: string;
+  onChanged: (day: NutritionPlanDay) => Promise<void>;
+}) {
+  type Request = components['schemas']['PlanRangeRequest'];
+  type Preview = components['schemas']['PlanRangePreview'];
+  const [form, setForm] = useState<Request>({
+    source: 'plan',
+    source_date: addCalendarDays(date, -1),
+    target_date: date,
+    days: 1,
+    meals: [...mealOrder],
+    percent: 100,
+    conflict: 'append',
+  });
+  const [preview, setPreview] = useState<Preview | null>(null);
+  const [message, setMessage] = useState('');
+  const key = useRef('');
+  const { toast } = useFeedback();
+  const update = (patch: Partial<Request>) => {
+    setForm({ ...form, ...patch });
+    setPreview(null);
+    setMessage('');
+  };
+  const check = useMutation({
+    mutationFn: () =>
+      api<Preview>('/api/v1/nutrition/plans/copy/preview', { method: 'POST', body: form }),
+    onSuccess: (data) => {
+      key.current = requestKey('nutrition-plan-copy');
+      setPreview(data);
+      setMessage('');
+    },
+    onError: () =>
+      setMessage('Проверьте даты, порции и доступность исходных продуктов. Дневник не изменён.'),
+  });
+  const apply = useMutation({
+    mutationFn: () =>
+      api<NutritionPlanDay>('/api/v1/nutrition/plans/copy/confirm', {
+        method: 'POST',
+        headers: { 'Idempotency-Key': key.current },
+        body: { ...form, preview_token: preview?.preview_token },
+      }),
+    onSuccess: async (next) => {
+      setPreview(null);
+      setMessage('');
+      await onChanged(next);
+      toast('Сохранено в плане. Дневник не изменился.');
+    },
+    onError: (error) => {
+      if (error instanceof ApiError && error.status === 409) {
+        setPreview(null);
+        setMessage('План изменился. Проверьте даты ещё раз.');
+      } else setMessage('Ответ не получен. Повторите подтверждение.');
+    },
+  });
+  const busy = check.isPending || apply.isPending;
+  return (
+    <details className="meal-planner__copy">
+      <summary className="yfc-disclosure-summary">
+        <span>Копировать день или неделю</span>
+        <DisclosureIcon />
+      </summary>
+      <fieldset disabled={busy} className="meal-planner__copy-fields">
+        <legend>В новый план</legend>
+        <label>
+          Источник
+          <Select
+            value={form.source}
+            onChange={(e) => update({ source: e.target.value as Request['source'] })}
+          >
+            <option value="plan">План</option>
+            <option value="diary">Съеденное</option>
+          </Select>
+        </label>
+        <SegmentedControl
+          ariaLabel="Длительность"
+          value={String(form.days)}
+          options={[
+            { value: '1', label: 'Один день' },
+            { value: '7', label: 'Семь дней' },
+          ]}
+          onChange={(value) => update({ days: value === '1' ? 1 : 7 })}
+        />
+        <label>
+          С какой даты
+          <DateInput
+            value={form.source_date}
+            onChange={(e) => update({ source_date: e.target.value })}
+          />
+        </label>
+        <label>
+          Куда копировать
+          <DateInput
+            value={form.target_date}
+            onChange={(e) => update({ target_date: e.target.value })}
+          />
+        </label>
+        {mealOrder.map((meal) => (
+          <label key={meal}>
+            <input
+              type="checkbox"
+              checked={form.meals.includes(meal)}
+              onChange={(e) =>
+                update({
+                  meals: e.target.checked
+                    ? [...form.meals, meal]
+                    : form.meals.filter((m) => m !== meal),
+                })
+              }
+            />{' '}
+            {mealLabels[meal]}
+          </label>
+        ))}
+        <label>
+          Порции, %
+          <Input
+            type="number"
+            min="0.01"
+            step="0.01"
+            max="1000"
+            inputMode="decimal"
+            value={form.percent}
+            onChange={(e) => update({ percent: e.target.value })}
+          />
+        </label>
+        <label>
+          Если приём уже есть
+          <Select
+            value={form.conflict}
+            onChange={(e) => update({ conflict: e.target.value as Request['conflict'] })}
+          >
+            <option value="append">Сохранить оба</option>
+            <option value="skip">Пропустить совпадения</option>
+          </Select>
+        </label>
+        {!preview && (
+          <Button
+            type="button"
+            disabled={
+              !form.meals.length ||
+              !form.source_date ||
+              !form.target_date ||
+              form.source_date === form.target_date ||
+              !(Number(form.percent) > 0)
+            }
+            onClick={() => check.mutate()}
+          >
+            {check.isPending ? 'Проверяем…' : 'Проверить даты'}
+          </Button>
+        )}
+        {preview && (
+          <>
+            <strong>Будет добавлено приёмов: {preview.meals}</strong>
+            {preview.lines.map((line, index) => (
+              <div key={index}>
+                <b>{mealLabels[line.meal_type]}</b> · {line.source_date} → {line.target_date}
+                <br />
+                {line.name} · {formatNumber(line.amount, 3)}{' '}
+                {line.amount_unit === 'g' ? 'г' : line.amount_unit === 'ml' ? 'мл' : 'порц.'}
+                {line.conflict && (
+                  <p>{line.skipped ? 'Совпадение пропущено' : 'Приём уже есть. Сохраним оба.'}</p>
+                )}
+              </div>
+            ))}
+            <p>
+              Добавится {formatNumber(preview.totals.energy_kcal, 2)} ккал · Б{' '}
+              {formatNumber(preview.totals.protein_g, 2)} г · Ж{' '}
+              {formatNumber(preview.totals.fat_g, 2)} г · У{' '}
+              {formatNumber(preview.totals.carbs_g, 2)} г. Факт не изменится.
+            </p>
+            <Button type="button" disabled={!preview.meals} onClick={() => apply.mutate()}>
+              {apply.isPending ? 'Сохраняем…' : 'Добавить в план'}
+            </Button>
+            <Button type="button" variant="secondary" onClick={() => update({})}>
+              Отменить
+            </Button>
+          </>
+        )}
+        {message && <p role="alert">{message}</p>}
+      </fieldset>
+    </details>
+  );
 }

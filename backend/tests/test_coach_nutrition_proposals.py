@@ -420,3 +420,70 @@ def test_parallel_different_decisions_apply_only_once(client) -> None:
     state = client.get("/api/v1/coach-nutrition-proposals", headers=athlete).json()[0]["status"]
     targets = client.get("/api/v1/nutrition/targets/dates", headers=athlete).json()
     assert len(targets) == (1 if state == "accepted" else 0)
+
+
+def test_coach_assigns_future_meals_withdrawal_and_client_only_acceptance(client):
+    athlete, coach, outsider, athlete_id, _, payload = _setup(client)
+    with get_session_context() as db:
+        food = Food(
+            name="Продукт",
+            energy_kcal_per_100g=Decimal("120"),
+            protein_g_per_100g=Decimal("12"),
+            fat_g_per_100g=Decimal("4"),
+            carbs_g_per_100g=Decimal("8"),
+            food_type="system",
+            provenance="internal",
+            source_name="yfc-test",
+            trust_level="verified",
+            status="active",
+        )
+        db.add(food)
+        db.flush()
+        food_id = food.id
+    added = client.post(
+        "/api/v1/nutrition/plans/items",
+        headers={**coach, "Idempotency-Key": "food-plan-954"},
+        params={"plan_date": payload["target_date"], "meal_type": "lunch", "expected_revision": 0},
+        json={"food_id": food_id, "amount": "100", "amount_unit": "g"},
+    )
+    assert added.status_code == 201, added.text
+
+    payload.update(source_date=payload["target_date"], source_revision=1)
+    root = "/api/v1/coach-nutrition-proposals"
+    url = f"{root}/clients/{athlete_id}"
+
+    def send(key):
+        res = client.post(url, json=payload, headers={**coach, "Idempotency-Key": key})
+        assert res.status_code == 201, res.text
+        return res.json()
+
+    first = send("assignment-first")
+    assert first["before"]["assignment"][0]["name"] == "Продукт"
+    withdraw = f"{url}/{first['id']}/withdraw"
+    assert client.post(withdraw, headers=outsider).status_code == 404
+    assert client.post(withdraw, headers=coach).json()["before"]["withdrawn"]
+
+    def accept(row, actor):
+        return client.post(
+            f"{root}/{row['id']}/decision",
+            json={"decision": "accept", "version": row["version"]},
+            headers={**actor, "Idempotency-Key": "accept-assignment"},
+        )
+
+    assert accept(first, athlete).status_code == 409
+    second = send("assignment-second")
+    third = send("assignment-third")
+    assert accept(second, athlete).status_code == 409
+    assert accept(third, coach).status_code == 404
+    response = accept(third, athlete)
+    assert response.status_code == 200, response.text
+    assert accept(third, athlete).status_code == 200
+    day = client.get(
+        "/api/v1/nutrition/plans/day", headers=athlete, params={"plan_date": payload["target_date"]}
+    ).json()
+    entries = [i for slot in day["slots"] for i in slot["items"]]
+    assert (
+        len(entries) == 1
+        and entries[0]["status"] == "planned"
+        and entries[0]["diary_entry_id"] is None
+    )

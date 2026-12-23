@@ -11,6 +11,7 @@ import { Icon } from '../../shared/ui/Icon';
 import { useSemanticMotion } from '../../shared/ui/useSemanticMotion';
 import type {
   FoodDiaryDay,
+  NutritionPlanDay,
   FoodDiaryEntry,
   FoodDiaryMeal,
   FoodDiaryNutrition,
@@ -995,6 +996,12 @@ export function NutritionDiary({
         `/api/v1/nutrition/diary?diary_date=${selectedDate}`,
       ),
   });
+  const plan = useQuery({
+    queryKey: queryKeys.nutrition.plans.day(selectedDate),
+    queryFn: ({ signal }) =>
+      api<NutritionPlanDay>('/api/v1/nutrition/plans/day?plan_date=' + selectedDate, { signal }),
+    enabled: !demoSafeMode && !readOnlyEntries && Boolean(diary.data),
+  });
   const dateLabel = formatDate(selectedDate, today);
   const meals = useMemo(() => normalizeMeals(diary.data?.meals ?? []), [diary.data?.meals]);
   const hasDiaryEntries = meals.some((meal) => meal.entries.length > 0);
@@ -1181,6 +1188,25 @@ export function NutritionDiary({
       )}
       {diary.data && (
         <>
+          {!demoSafeMode &&
+            !readOnlyEntries &&
+            plan.data?.slots?.some((slot) => slot.items.length > 0) && (
+              <div className="nutrition-plan-comparison">
+                <div>
+                  Съедено<strong>{formatNumber(diary.data.totals.energy_kcal)} ккал</strong>
+                </div>
+                <div>
+                  В плане
+                  <strong>
+                    {plan.isError
+                      ? 'Нет данных'
+                      : plan.data?.nutrition_complete
+                        ? formatNumber(plan.data.planned.energy_kcal) + ' ккал'
+                        : 'Неполные данные'}
+                  </strong>
+                </div>
+              </div>
+            )}
           <DaySummary
             day={diary.data}
             selectedDate={selectedDate}
