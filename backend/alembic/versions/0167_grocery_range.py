@@ -8,6 +8,8 @@ revision = "0167_grocery_range"
 down_revision = "0166_recipe_batches"
 branch_labels = None
 depends_on = None
+online_rollout_phase = "expand"
+online_rollout_notes = "Nullable end date only. Legacy lists retain seven days. Enable custom ranges after rollout."
 
 
 def upgrade() -> None:
