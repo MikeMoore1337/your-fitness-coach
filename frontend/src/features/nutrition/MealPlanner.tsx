@@ -1,3 +1,4 @@
+import { DateInput } from '../../shared/ui/PickerInput';
 import { useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ApiError, api } from '../../shared/api/client';
@@ -461,10 +462,12 @@ function PlanItemRow({
               </Button>
               {date > today && <span>Записать в дневник можно в день приёма.</span>}
               <details>
-                <summary>Перенести на другую дату</summary>
-                <Input
+                <summary className="yfc-disclosure-summary">
+                  <span>Перенести на другую дату</span>
+                  <DisclosureIcon />
+                </summary>
+                <DateInput
                   aria-label={`Новая дата для ${item.name}`}
-                  type="date"
                   disabled={pending}
                   value={moveDate}
                   onChange={(event) => setMoveDate(event.target.value)}
@@ -821,7 +824,7 @@ export function MealPlanner({
     );
     return [...unique.values()];
   }, [favorites.data?.items, recent.data?.items]);
-  const day = dayQuery.data;
+  const day = open && Array.isArray(dayQuery.data?.slots) ? dayQuery.data : undefined;
   const sourceLoading =
     favorites.isLoading || recent.isLoading || recipes.isLoading || templates.isLoading;
   const onChanged = async (nextDay: NutritionPlanDay) => {
