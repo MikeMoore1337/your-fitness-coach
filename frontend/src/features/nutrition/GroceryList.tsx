@@ -216,6 +216,7 @@ export function GroceryList({
   const [weekStart, setWeekStart] = useState(
     () => calendarWeek(initialDate || today)[0] || initialDate || today,
   );
+  const [end, setEnd] = useState<string | null>(null);
   const [manualName, setManualName] = useState('');
   const [manualAmount, setManualAmount] = useState('');
   const [manualUnit, setManualUnit] = useState<GroceryAmountUnit | ''>('');
@@ -232,14 +233,19 @@ export function GroceryList({
     enabled: open,
   });
   const setList = (next: GroceryListResponse) => {
-    queryClient.setQueryData(queryKey, next);
+    queryClient.setQueryData(queryKeys.nutrition.groceryList(next.week_start), next);
   };
   const reportError = (reason: unknown) => toast((reason as Error).message, 'error');
+  const lastDay = end ?? listQuery.data?.week_end ?? addCalendarDays(weekStart, 6);
+  const invalidRange = !lastDay || lastDay < weekStart || lastDay > addCalendarDays(weekStart, 365);
   const generate = useMutation({
     mutationFn: () =>
       api<GroceryListResponse>('/api/v1/nutrition/grocery-list', {
         method: 'PUT',
-        body: { week_start: weekStart },
+        body: {
+          week_start: weekStart,
+          ...(lastDay === addCalendarDays(weekStart, 6) ? {} : { range_end: lastDay }),
+        },
       }),
     onSuccess: (next) => {
       setList(next);
@@ -307,7 +313,7 @@ export function GroceryList({
           <span className="eyebrow">Планирование питания</span>
           <strong>Список покупок</strong>
         </span>
-        <span className="grocery-list__summary-note">По рецептам недели</span>
+        <span className="grocery-list__summary-note">По плану питания</span>
         <DisclosureIcon />
       </summary>
       <div className="grocery-list__body">
@@ -316,13 +322,62 @@ export function GroceryList({
           ariaLabel="Неделя списка покупок"
           mode="overview"
           navigation={{
-            onPrevious: () => setWeekStart(addCalendarDays(weekStart, -7)),
-            onNext: () => setWeekStart(addCalendarDays(weekStart, 7)),
+            onPrevious: () => {
+              setEnd(null);
+              setWeekStart(addCalendarDays(weekStart, -7));
+            },
+            onNext: () => {
+              setEnd(null);
+              setWeekStart(addCalendarDays(weekStart, 7));
+            },
           }}
           rangeStart={weekStart}
           title="Неделя списка покупок"
           today={today}
         />
+        <div className="grocery-list__period">
+          <label>
+            С какой даты
+            <Input
+              type="date"
+              value={weekStart}
+              onChange={(e) => {
+                if (e.target.value) {
+                  setWeekStart(e.target.value);
+                  setEnd(null);
+                }
+              }}
+            />
+          </label>
+          <label>
+            По какую дату
+            <Input
+              type="date"
+              min={weekStart}
+              max={addCalendarDays(weekStart, 365)}
+              value={lastDay}
+              onChange={(e) => setEnd(e.target.value)}
+            />
+          </label>
+          <Button type="button" variant="secondary" onClick={() => setEnd(weekStart)}>
+            Один день
+          </Button>
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={() => setEnd(addCalendarDays(weekStart, 6))}
+          >
+            Семь дней
+          </Button>
+        </div>
+        {invalidRange && <p role="alert">Выберите от одного до 366 дней.</p>}
+        {listQuery.data?.generated && lastDay !== listQuery.data.week_end && (
+          <p role="status">
+            Сейчас показан список по{' '}
+            {formatCalendarDate(listQuery.data.week_end, { day: 'numeric', month: 'long' })}.
+            Обновите список для выбранных дат.
+          </p>
+        )}
         {listQuery.isLoading && <LoadingState label="Загружаем список покупок…" />}
         {listQuery.error && (
           <ErrorState
@@ -338,7 +393,7 @@ export function GroceryList({
                 <span>Обновите список, чтобы увидеть актуальные количества.</span>
                 {!readOnly && (
                   <Button
-                    disabled={generate.isPending}
+                    disabled={generate.isPending || invalidRange}
                     onClick={() => generate.mutate()}
                     type="button"
                   >
@@ -356,7 +411,7 @@ export function GroceryList({
               </div>
               {!readOnly && (
                 <Button
-                  disabled={generate.isPending}
+                  disabled={generate.isPending || invalidRange}
                   onClick={() => generate.mutate()}
                   type="button"
                 >
@@ -397,8 +452,8 @@ export function GroceryList({
               <EmptyState
                 text={
                   listQuery.data.generated
-                    ? 'В выбранной неделе нет рецептов с ингредиентами.'
-                    : 'Список строится из рецептов, запланированных на выбранную неделю.'
+                    ? 'На эти даты нет продуктов в плане.'
+                    : 'В список войдут продукты и ингредиенты рецептов из плана.'
                 }
                 title="Пока нет продуктов"
               />

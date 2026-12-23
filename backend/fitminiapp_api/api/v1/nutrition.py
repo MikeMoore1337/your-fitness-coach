@@ -1103,7 +1103,7 @@ def generate_nutrition_grocery_list(
     db: Session = Depends(get_db),
 ):
     try:
-        return generate_grocery_list(db, current_user, payload.week_start)
+        return generate_grocery_list(db, current_user, payload.week_start, payload.range_end)
     except GroceryListError as exc:
         _raise_grocery_list_http_error(exc)
 

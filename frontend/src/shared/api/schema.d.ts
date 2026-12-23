@@ -14069,6 +14069,8 @@ export interface components {
              * Format: date
              */
             week_start: string;
+            /** Range End */
+            range_end?: string | null;
         };
         /** GroceryListItemResponse */
         GroceryListItemResponse: {
