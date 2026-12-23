@@ -224,6 +224,13 @@ describe('MealPlanner', () => {
             replayed: false,
             diagnostic: 'planned_item_consumed',
           });
+        if (path.endsWith('/copy/preview'))
+          return Promise.resolve({
+            meals: 1,
+            lines: [],
+            totals: { energy_kcal: 100, protein_g: 1, fat_g: 1, carbs_g: 1 },
+            preview_token: 'b'.repeat(64),
+          });
         if (options?.method === 'POST') return Promise.resolve(makeDay());
         if (path.includes('/plans/day')) return Promise.resolve(makeDay());
         if (path.includes('/plans/week')) return Promise.resolve(makeWeek());
@@ -270,6 +277,20 @@ describe('MealPlanner', () => {
         }),
       ),
     );
+  });
+
+  it('cancels a week preview without committing', async () => {
+    renderPlanner();
+    fireEvent.click(screen.getByText('План питания'));
+    fireEvent.click(await screen.findByText('Копировать день или неделю'));
+    fireEvent.click(screen.getByRole('tab', { name: 'Семь дней' }));
+    fireEvent.click(screen.getByText('Проверить даты'));
+    fireEvent.click(await screen.findByText('Отменить'));
+    expect(apiMock).toHaveBeenCalledWith(
+      '/api/v1/nutrition/plans/copy/preview',
+      expect.objectContaining({ body: expect.objectContaining({ days: 7, source: 'plan' }) }),
+    );
+    expect(apiMock.mock.calls.some(([path]) => path.endsWith('/copy/confirm'))).toBe(false);
   });
 
   it('switches to the seven-day plan view with the shared week strip', async () => {

@@ -11612,6 +11612,33 @@ body.public-shell-mode:has(.public-shell.public-shell--design-v2) {
   color: var(--text-muted);
   font-size: 13px;
 }
+details.meal-planner__copy {
+  width: 100%;
+  min-width: 0;
+}
+details.meal-planner__copy summary {
+  padding-block: 12px;
+  cursor: pointer;
+}
+.meal-planner__copy-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow-wrap: anywhere;
+}
+.meal-planner__copy-fields label {
+  min-width: 0;
+  padding-block: 6px;
+}
+.meal-planner__copy-fields input[type='checkbox'] {
+  width: 22px;
+  height: 22px;
+  vertical-align: middle;
+}
 .meal-planner__copy {
   justify-self: start;
 }
