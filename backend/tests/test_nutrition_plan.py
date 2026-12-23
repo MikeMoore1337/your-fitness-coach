@@ -1072,3 +1072,105 @@ def test_nutrition_plan_migration_is_additive_and_reversible(tmp_path: Path) -> 
             "grocery_list_item_sources",
         } & set(schema.get_table_names())
     engine.dispose()
+
+
+def test_undo_checks_link_and_version_then_allows_one_new_confirmation(client) -> None:
+    headers = _auth(client, 74_635)
+    foreign = _auth(client, 74_636)
+    today = _today().isoformat()
+    created = client.post(
+        "/api/v1/nutrition/plans/items",
+        headers={**headers, "Idempotency-Key": "add-before-undo"},
+        params={"plan_date": today, "meal_type": "lunch", "expected_revision": 0},
+        json={"food_id": _store_food("Овсянка"), "amount": "200", "amount_unit": "g"},
+    )
+    assert created.status_code == 201, created.text
+    item_id = _items(created.json())[0]["id"]
+    url = f"/api/v1/nutrition/plans/items/{item_id}/action"
+
+    def act(key, payload, owner=headers):
+        return client.post(url, headers={**owner, "Idempotency-Key": key}, json=payload)
+
+    consume = {
+        "action": "edit_and_consume",
+        "amount": "150",
+        "amount_unit": "g",
+        "expected_revision": 1,
+    }
+    initial = act("consume-before-undo", consume)
+    assert initial.status_code == 200, initial.text
+    entry_id = initial.json()["diary_entry_id"]
+    with get_session_context() as db:
+        entry = db.get(FoodDiaryEntry, entry_id)
+        assert entry is not None
+        version = entry.updated_at.isoformat()
+    undo = {
+        "action": "undo",
+        "expected_revision": 2,
+        "expected_entry_id": entry_id,
+        "expected_entry_version": version,
+    }
+    assert act("foreign-undo", undo, foreign).status_code == 404
+    assert act("wrong-link", {**undo, "expected_entry_id": entry_id + 1}).status_code == 409
+    assert (
+        act("stale-version", {**undo, "expected_entry_version": "2001-01-01T00:00:00"}).status_code
+        == 409
+    )
+    with get_session_context() as db:
+        assert db.get(FoodDiaryEntry, entry_id) is not None
+    restored = act("restore-portion", undo)
+    assert restored.status_code == 200, restored.text
+    assert restored.json()["item"]["status"] == "planned"
+    assert restored.json()["day"]["revision"] == 3
+    assert act("restore-portion", undo).json()["replayed"] is True
+    assert act("consume-before-undo", consume).status_code == 409
+    with get_session_context() as db:
+        assert db.get(FoodDiaryEntry, entry_id) is None
+    second = {**consume, "expected_revision": 3}
+    again = act("consume-again", second)
+    assert again.status_code == 200, again.text
+    assert act("consume-again", second).json()["replayed"] is True
+    assert act("restore-portion", undo).status_code == 409
+    with get_session_context() as db:
+        assert db.query(FoodDiaryEntry).one().amount == 150
+
+
+def test_move_locks_both_dates_and_rejects_repeated_or_stale_edits(client) -> None:
+    headers = _auth(client, 74_639)
+    source = _today().isoformat()
+    target = (_today() + timedelta(days=1)).isoformat()
+    created = client.post(
+        "/api/v1/nutrition/plans/items",
+        headers={**headers, "Idempotency-Key": "add-before-move"},
+        params={"plan_date": source, "meal_type": "lunch", "expected_revision": 0},
+        json={"food_id": _store_food("Овсянка"), "amount": "200", "amount_unit": "g"},
+    )
+    assert created.status_code == 201
+    item_id = _items(created.json())[0]["id"]
+    url = f"/api/v1/nutrition/plans/items/{item_id}"
+    move = {
+        "source_date": source,
+        "target_date": target,
+        "expected_revision": 1,
+        "expected_target_revision": 0,
+    }
+    assert (
+        client.patch(url, headers=headers, json={**move, "expected_target_revision": 1}).status_code
+        == 409
+    )
+    moved = client.patch(url, headers=headers, json=move)
+    assert moved.status_code == 200, moved.text
+    assert _items(moved.json()) == []
+    assert client.patch(url, headers=headers, json=move).status_code == 409
+    assert (
+        client.patch(
+            url, headers=headers, json={"amount": "50", "expected_revision": 1}
+        ).status_code
+        == 409
+    )
+    result = client.get(
+        "/api/v1/nutrition/plans/day", headers=headers, params={"plan_date": target}
+    )
+    assert [item["id"] for item in _items(result.json())] == [item_id]
+    with get_session_context() as db:
+        assert db.query(FoodDiaryEntry).count() == 0

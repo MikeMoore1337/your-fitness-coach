@@ -16103,7 +16103,11 @@ export interface components {
              * Action
              * @enum {string}
              */
-            action: "consume" | "edit_and_consume" | "skip";
+            action: "consume" | "edit_and_consume" | "skip" | "undo";
+            /** Expected Entry Id */
+            expected_entry_id?: number | null;
+            /** Expected Entry Version */
+            expected_entry_version?: string | null;
             /** Amount */
             amount?: number | string | null;
             /** Amount Unit */
@@ -16119,7 +16123,7 @@ export interface components {
              * Action
              * @enum {string}
              */
-            action: "consume" | "edit_and_consume" | "skip";
+            action: "consume" | "edit_and_consume" | "skip" | "undo";
             item: components["schemas"]["NutritionPlanItemResponse"];
             day: components["schemas"]["NutritionPlanDayResponse"];
             /** Diary Entry Id */
@@ -16196,6 +16200,12 @@ export interface components {
         };
         /** NutritionPlanItemUpdate */
         NutritionPlanItemUpdate: {
+            /** Source Date */
+            source_date?: string | null;
+            /** Target Date */
+            target_date?: string | null;
+            /** Expected Target Revision */
+            expected_target_revision?: number | null;
             /** Meal Type */
             meal_type?: ("breakfast" | "lunch" | "dinner" | "snacks") | null;
             /** Amount */
