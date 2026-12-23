@@ -74,6 +74,7 @@ from fitminiapp_api.services.recipes import (
     calculate_recipe,
     get_owned_recipe,
     recipe_portion,
+    used_batch_weights,
 )
 
 MEAL_TYPES: tuple[MealType, ...] = ("breakfast", "lunch", "dinner", "snacks")
@@ -403,6 +404,27 @@ def _repeat_candidate(
     )
 
 
+def _check_batch_balance(db: Session, user: User, ids: set[int | None]) -> None:
+    """All four callers hold the diary user lock until transaction end."""
+    recipe_ids = {rid for rid in ids if rid is not None}
+    if not recipe_ids:
+        return
+    db.flush()
+    batches = (
+        db.query(Recipe.id, Recipe.final_weight_g)
+        .filter(
+            Recipe.owner_user_id == user.id,
+            Recipe.id.in_(recipe_ids),
+            Recipe.batch_basis.is_not(None),
+        )
+        .all()
+    )
+    used = used_batch_weights(db, user, {rid for rid, _ in batches})
+    if any(weight is None or used.get(rid, ZERO) > weight for rid, weight in batches):
+        db.rollback()
+        raise FoodDiaryConflictError("portion exceeds remaining batch weight")
+
+
 def create_food_diary_entry(
     db: Session,
     user: User,
@@ -497,6 +519,7 @@ def create_food_diary_entry(
     )
     record_progress_weekly_action_completion(db, user, "nutrition")
     try:
+        _check_batch_balance(db, user, {entry.recipe_id})
         if commit:
             db.commit()
         else:
@@ -674,6 +697,7 @@ def create_food_diary_batch(
             )
             record_progress_weekly_action_completion(db, user, "nutrition")
         db.flush()
+        _check_batch_balance(db, user, {item.recipe_id for item in items})
         response = _batch_response(db, operation, replayed=False)
         if commit:
             db.commit()
@@ -786,6 +810,7 @@ def update_food_diary_entry(
         entry.weight_g = calculation.weight_g
         _set_nutrition_amount(entry, calculation)
     entry.updated_at = max(now_msk_naive(), entry.updated_at + timedelta(microseconds=1))
+    _check_batch_balance(db, user, {entry.recipe_id})
     record_lifecycle_milestone(
         db,
         user,
@@ -1385,6 +1410,7 @@ def _perform_copy(
         day_scope=True,
     )
     record_progress_weekly_action_completion(db, user, "nutrition")
+    _check_batch_balance(db, user, {entry.recipe_id for entry in source_entries})
     preview.confirmed_at = now_msk_naive()
     try:
         db.commit()

@@ -2,12 +2,14 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from decimal import ROUND_HALF_UP, Decimal
-from typing import cast
+from typing import Literal, cast
 
+from sqlalchemy import func
 from sqlalchemy.orm import Session, selectinload
 
 from fitminiapp_api.core.timezone import now_msk_naive
 from fitminiapp_api.models.food import Food
+from fitminiapp_api.models.food_diary import FoodDiaryEntry
 from fitminiapp_api.models.recipe import Recipe, RecipeIngredient
 from fitminiapp_api.models.user import User
 from fitminiapp_api.schemas.food import FoodNutrientsInput
@@ -204,10 +206,26 @@ def _serialize_ingredient(ingredient: RecipeIngredient) -> RecipeIngredientRespo
     )
 
 
-def serialize_recipe(recipe: Recipe) -> RecipeResponse:
+def used_batch_weights(db: Session, owner: User, recipe_ids: set[int]) -> dict[int, Decimal]:
+    if not recipe_ids:
+        return {}
+    rows = (
+        db.query(FoodDiaryEntry.recipe_id, func.sum(FoodDiaryEntry.amount))
+        .filter(FoodDiaryEntry.user_id == owner.id, FoodDiaryEntry.recipe_id.in_(recipe_ids))
+        .group_by(FoodDiaryEntry.recipe_id)
+        .all()
+    )
+    return {rid: total for rid, total in rows if rid is not None}
+
+
+def serialize_recipe(recipe: Recipe, used: Decimal | None = None) -> RecipeResponse:
     calculation = calculate_recipe(recipe)
     return RecipeResponse(
         id=recipe.id,
+        batch_basis=cast(Literal["dry", "raw", "mixed"] | None, recipe.batch_basis),
+        remaining_weight_g=calculation.effective_weight_g - used
+        if recipe.batch_basis and used is not None
+        else None,
         name=recipe.name,
         ingredients=[_serialize_ingredient(ingredient) for ingredient in recipe.ingredients],
         ingredients_weight_g=calculation.ingredients_weight_g,
@@ -270,13 +288,14 @@ def create_recipe(db: Session, owner: User, payload: RecipeCreate) -> RecipeResp
     recipe = Recipe(
         owner_user_id=owner.id,
         name=payload.name,
+        batch_basis=payload.batch_basis,
         final_weight_g=payload.final_weight_g,
     )
     db.add(recipe)
     _replace_ingredients(db, owner, recipe, payload.ingredients)
     calculate_recipe(recipe)
     db.commit()
-    return serialize_recipe(get_owned_recipe(db, owner, recipe.id))
+    return get_recipe_response(db, owner, recipe.id)
 
 
 def list_recipes(
@@ -295,8 +314,9 @@ def list_recipes(
         .limit(limit)
         .all()
     )
+    used = used_batch_weights(db, owner, {recipe.id for recipe in recipes if recipe.batch_basis})
     return RecipeListResponse(
-        items=[serialize_recipe(recipe) for recipe in recipes],
+        items=[serialize_recipe(recipe, used.get(recipe.id, ZERO)) for recipe in recipes],
         total=total,
         limit=limit,
         offset=offset,
@@ -304,7 +324,9 @@ def list_recipes(
 
 
 def get_recipe_response(db: Session, owner: User, recipe_id: int) -> RecipeResponse:
-    return serialize_recipe(get_owned_recipe(db, owner, recipe_id))
+    recipe = get_owned_recipe(db, owner, recipe_id)
+    used = used_batch_weights(db, owner, {recipe.id}) if recipe.batch_basis else {}
+    return serialize_recipe(recipe, used.get(recipe.id, ZERO))
 
 
 def update_recipe(
@@ -314,6 +336,8 @@ def update_recipe(
     payload: RecipeUpdate,
 ) -> RecipeResponse:
     recipe = get_owned_recipe(db, owner, recipe_id)
+    if recipe.batch_basis:
+        raise RecipeError("measured batch ingredients and yield cannot be edited")
     if "name" in payload.model_fields_set:
         recipe.name = cast(str, payload.name)
     if "final_weight_g" in payload.model_fields_set:
@@ -325,7 +349,7 @@ def update_recipe(
     recipe.updated_at = now_msk_naive()
     calculate_recipe(recipe)
     db.commit()
-    return serialize_recipe(get_owned_recipe(db, owner, recipe.id))
+    return get_recipe_response(db, owner, recipe.id)
 
 
 def delete_recipe(db: Session, owner: User, recipe_id: int) -> None:
