@@ -1174,3 +1174,105 @@ def test_move_locks_both_dates_and_rejects_repeated_or_stale_edits(client) -> No
     assert [item["id"] for item in _items(result.json())] == [item_id]
     with get_session_context() as db:
         assert db.query(FoodDiaryEntry).count() == 0
+
+
+def test_range_copy_preview_stale_week_and_replay(client) -> None:
+    headers = _auth(client, 74692)
+    food_id = _store_food("Овсянка")
+    base = "/api/v1/nutrition/plans"
+
+    def add(day):
+        response = client.post(
+            base + "/items",
+            headers={**headers, "Idempotency-Key": "add-" + day},
+            params={"plan_date": day, "meal_type": "lunch", "expected_revision": 0},
+            json={"food_id": food_id, "amount": "120", "amount_unit": "g"},
+        )
+        assert response.status_code == 201, response.text
+
+    for day in ("2026-12-22", "2026-12-27"):
+        add(day)
+    request = {
+        "source": "plan",
+        "source_date": "2026-12-21",
+        "target_date": "2026-12-28",
+        "days": 7,
+        "meals": ["lunch"],
+        "percent": "50",
+        "conflict": "append",
+    }
+
+    def preview():
+        response = client.post(base + "/copy/preview", headers=headers, json=request)
+        assert response.status_code == 200, response.text
+        return response.json()
+
+    def commit(token):
+        return client.post(
+            base + "/copy/confirm",
+            headers={**headers, "Idempotency-Key": "test-range-copy"},
+            json={**request, "preview_token": token},
+        )
+
+    def items(day):
+        return _items(client.get(base + "/day", headers=headers, params={"plan_date": day}).json())
+
+    first = preview()
+    assert first["meals"] == 2
+    assert [row["target_date"] for row in first["lines"]] == ["2026-12-29", "2027-01-03"]
+    assert Decimal(first["totals"]["energy_kcal"]) == 144
+    assert not items("2026-12-29")
+    add("2027-01-03")
+    assert commit(first["preview_token"]).status_code == 409
+    assert not items("2026-12-29")
+    request["conflict"] = "skip"
+    fresh = preview()
+    assert fresh["lines"][1]["skipped"] and fresh["meals"] == 1
+    assert commit(fresh["preview_token"]).status_code == 200
+    assert commit(fresh["preview_token"]).json()["replayed"] is True
+    assert len(items("2027-01-03")) == 1
+    added = items("2026-12-29")
+    assert len(added) == 1 and Decimal(added[0]["amount"]) == 60 and added[0]["status"] == "planned"
+    with get_session_context() as db:
+        assert db.query(FoodDiaryEntry).count() == 0
+
+
+def test_range_copy_from_diary_is_future_plan_only(client) -> None:
+    headers = _auth(client, 74693)
+    today = _today()
+    tomorrow = (today + timedelta(days=1)).isoformat()
+    created = client.post(
+        "/api/v1/nutrition/diary/entries",
+        headers=headers,
+        json={
+            "food_id": _store_food("Рис"),
+            "diary_date": today.isoformat(),
+            "meal_type": "lunch",
+            "amount": "75",
+            "amount_unit": "g",
+        },
+    )
+    assert created.status_code == 201
+    request = {
+        "source": "diary",
+        "source_date": today.isoformat(),
+        "target_date": tomorrow,
+        "days": 1,
+        "meals": ["lunch"],
+        "percent": "100",
+        "conflict": "append",
+    }
+    url = "/api/v1/nutrition/plans/copy/"
+    preview = client.post(url + "preview", headers=headers, json=request)
+    assert preview.status_code == 200, preview.text
+    other = _auth(client, 74694)
+    assert client.post(url + "preview", headers=other, json=request).json()["lines"] == []
+    response = client.post(
+        url + "confirm",
+        headers={**headers, "Idempotency-Key": "diary-range-copy"},
+        json={**request, "preview_token": preview.json()["preview_token"]},
+    )
+    assert response.status_code == 200, response.text
+    assert _items(response.json())[0]["status"] == "planned"
+    with get_session_context() as db:
+        assert db.query(FoodDiaryEntry).one().diary_date == today

@@ -101,6 +101,9 @@ from fitminiapp_api.schemas.nutrition_plan import (
     NutritionPlanItemCreate,
     NutritionPlanItemUpdate,
     NutritionPlanWeekResponse,
+    PlanRangeCommit,
+    PlanRangePreview,
+    PlanRangeRequest,
 )
 from fitminiapp_api.schemas.nutrition_power import (
     FoodDiaryBatchResponse,
@@ -229,6 +232,7 @@ from fitminiapp_api.services.nutrition_plan import (
     NutritionPlanError,
     NutritionPlanNotFoundError,
     add_plan_item,
+    commit_range,
     copy_plan_day,
     delete_plan_item,
     fill_plan_from_suggestion,
@@ -237,6 +241,7 @@ from fitminiapp_api.services.nutrition_plan import (
     get_plan_week,
     perform_plan_item_action,
     preview_plan_fill,
+    preview_range,
     update_plan_item,
 )
 from fitminiapp_api.services.nutrition_power import (
@@ -1103,7 +1108,7 @@ def generate_nutrition_grocery_list(
     db: Session = Depends(get_db),
 ):
     try:
-        return generate_grocery_list(db, current_user, payload.week_start)
+        return generate_grocery_list(db, current_user, payload.week_start, payload.range_end)
     except GroceryListError as exc:
         _raise_grocery_list_http_error(exc)
 
@@ -1278,6 +1283,31 @@ def remove_nutrition_plan_item(
 ):
     try:
         return delete_plan_item(db, current_user, item_id, expected_revision)
+    except NutritionPlanError as exc:
+        _raise_nutrition_plan_http_error(exc)
+
+
+@router.post("/plans/copy/preview", response_model=PlanRangePreview)
+def preview_copy_range(
+    payload: PlanRangeRequest,
+    current_user: User = Depends(require_user),
+    db: Session = Depends(get_db),
+):
+    try:
+        return preview_range(db, current_user, payload)
+    except NutritionPlanError as exc:
+        _raise_nutrition_plan_http_error(exc)
+
+
+@router.post("/plans/copy/confirm", response_model=NutritionPlanDayResponse)
+def confirm_copy_range(
+    payload: PlanRangeCommit,
+    idempotency_key: IdempotencyKey,
+    current_user: User = Depends(require_user),
+    db: Session = Depends(get_db),
+):
+    try:
+        return commit_range(db, current_user, payload, idempotency_key)
     except NutritionPlanError as exc:
         _raise_nutrition_plan_http_error(exc)
 

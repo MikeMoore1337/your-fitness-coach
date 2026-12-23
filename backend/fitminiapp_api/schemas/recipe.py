@@ -18,6 +18,14 @@ class RecipeIngredientInput(BaseModel):
 
 
 class RecipeCreate(BaseModel):
+    batch_basis: Literal["dry", "raw", "mixed"] | None = None
+
+    @model_validator(mode="after")
+    def require_measured_yield(self) -> RecipeCreate:
+        if self.batch_basis is not None and self.final_weight_g is None:
+            raise ValueError("measured batches require final_weight_g")
+        return self
+
     name: str = Field(min_length=1, max_length=256)
     ingredients: list[RecipeIngredientInput] = Field(min_length=1, max_length=100)
     final_weight_g: Decimal | None = Field(
@@ -97,6 +105,8 @@ class RecipeIngredientResponse(BaseModel):
 
 
 class RecipeResponse(BaseModel):
+    batch_basis: Literal["dry", "raw", "mixed"] | None = None
+    remaining_weight_g: Decimal | None = None
     id: int
     name: str
     ingredients: list[RecipeIngredientResponse]

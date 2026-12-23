@@ -45,6 +45,9 @@ def test_activity_and_cycle_migrations_converge_without_rewriting_facts(starting
     request.addfinalizer(engine.dispose)
     with engine.connect() as connection:
         for statement in (
+            "CREATE TABLE grocery_lists (id INTEGER PRIMARY KEY)",
+            "CREATE TABLE recipes (id INTEGER PRIMARY KEY, final_weight_g NUMERIC)",
+            "INSERT INTO recipes VALUES (1, 840)",
             "CREATE TABLE program_templates (id INTEGER PRIMARY KEY, default_duration_weeks INTEGER)",
             "CREATE TABLE program_imports (id VARCHAR(36) PRIMARY KEY, status VARCHAR(16) NOT NULL)",
             "CREATE TABLE program_template_exercise_weeks (id INTEGER PRIMARY KEY, week_number INTEGER CONSTRAINT ck_program_template_exercise_weeks_number CHECK (week_number >= 1 AND week_number <= 24))",
@@ -88,8 +91,11 @@ def test_activity_and_cycle_migrations_converge_without_rewriting_facts(starting
         command.upgrade(config, "head")
         connection.commit()
         assert connection.exec_driver_sql("SELECT version_num FROM alembic_version").all() == [
-            ("0165_cardio_templates",)
+            ("0167_grocery_range",)
         ]
+        assert connection.exec_driver_sql(
+            "SELECT final_weight_g, batch_basis FROM recipes"
+        ).one() == (840, None)
         assert connection.exec_driver_sql(
             "SELECT duration_minutes, interval_seconds FROM cardio_sessions"
         ).one() == (35, None)

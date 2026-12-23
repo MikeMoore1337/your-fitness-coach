@@ -355,3 +355,35 @@ def test_grocery_list_handles_one_stale_source_in_an_aggregated_item(client) -> 
     assert refreshed.json()["items"][0]["id"] == item_id
     assert refreshed.json()["items"][0]["amount"] == "100.000"
     assert len(refreshed.json()["items"][0]["sources"]) == 1
+
+
+def test_direct_food_range_and_marks(client):
+    headers = _auth(client, 878701)
+    food = _store_food("Рис сухой")
+    url = "/api/v1/nutrition/grocery-list"
+    for day, amount in enumerate((80, 100, 70), 17):
+        response = client.post(
+            "/api/v1/nutrition/plans/items",
+            headers={**headers, "Idempotency-Key": f"grocery-range-{day}"},
+            params={"plan_date": f"2026-08-{day}", "meal_type": "lunch", "expected_revision": 0},
+            json={"food_id": food, "amount": str(amount), "amount_unit": "g"},
+        )
+        assert response.status_code == 201, response.text
+
+    def generate(end):
+        return client.put(
+            url, headers=headers, json={"week_start": "2026-08-17", "range_end": f"2026-08-{end}"}
+        )
+
+    assert generate(16).status_code == 422
+    item = generate(17).json()["items"][0]
+    assert item["amount"] == "80.000"
+    assert (
+        client.patch(f"{url}/items/{item['id']}", headers=headers, json={"checked": True}).json()[
+            "week_end"
+        ]
+        == "2026-08-17"
+    )
+    expanded = generate(19).json()["items"]
+    assert len(expanded) == 1 and expanded[0]["amount"] == "250.000" and not expanded[0]["checked"]
+    assert len(expanded[0]["sources"]) == 3
