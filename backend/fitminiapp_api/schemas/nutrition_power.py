@@ -198,7 +198,7 @@ SuggestionSource = Literal[
     "saved_template",
     "personal_recipe",
 ]
-SuggestionCandidateKind = Literal["food", "recipe", "template"]
+SuggestionCandidateKind = Literal["food", "recipe", "template", "combination"]
 SuggestionItemKind = Literal["food", "recipe"]
 SuggestionReason = Literal[
     "protein_fit",
@@ -237,6 +237,7 @@ class NutritionSuggestionItem(BaseModel):
 class NutritionSuggestionCandidate(BaseModel):
     candidate_id: str
     candidate_kind: SuggestionCandidateKind
+    deviation: FoodDiaryTargets | None = None
     identity_id: int = Field(gt=0)
     name: str
     items: list[NutritionSuggestionItem] = Field(min_length=1, max_length=100)

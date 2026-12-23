@@ -482,6 +482,56 @@ def _limitations(day: FoodDiaryDayResponse, confidence: SuggestionConfidence | N
     return limitations
 
 
+def _rank_actual(
+    candidates: list[NutritionSuggestionCandidate],
+    remaining: FoodDiaryTargets,
+) -> list[NutritionSuggestionCandidate]:
+    """Evaluate singles and pairs at their source portions, with equal weight per known target."""
+    from itertools import combinations
+
+    singles = [c for c in candidates if c.nutrition_confidence != "partial"]
+    ranked = list(singles)
+    # At most 4 * 12 foods and 12 recipes, hence at most 1770 pairs.
+    for left, right in combinations(singles, 2):
+        nutrition = _sum_nutrition([left.nutrition, right.nutrition])
+        sources = _ordered_sources(set(left.sources + right.sources))
+        ranked.append(
+            NutritionSuggestionCandidate(
+                candidate_id=f"{left.candidate_id}+{right.candidate_id}",
+                candidate_kind="combination",
+                identity_id=left.identity_id,
+                name=f"{left.name} + {right.name}",
+                items=[left.items[0], right.items[0].model_copy(update={"position": 1})],
+                nutrition=nutrition,
+                nutrition_confidence="approximate"
+                if "approximate" in (left.nutrition_confidence, right.nutrition_confidence)
+                else "exact",
+                sources=sources,
+                reasons=cast(list[SuggestionReason], sources),
+            )
+        )
+
+    def score(candidate: NutritionSuggestionCandidate) -> tuple[Decimal, str]:
+        result = ZERO
+        for field in ("energy_kcal", "protein_g", "fat_g", "carbs_g"):
+            target = getattr(remaining, field)
+            if target is not None:
+                # A negative remainder is an overage. Never prescribe negative portions.
+                goal = max(target, ZERO)
+                result += abs(getattr(candidate.nutrition, field) - goal) / max(goal, Decimal(1))
+        return result, candidate.candidate_id
+
+    best = sorted(ranked, key=score)[:MAX_CANDIDATES]
+    for candidate in best:
+        candidate.deviation = FoodDiaryTargets.model_validate(
+            {
+                field: getattr(candidate.nutrition, field) - target if target is not None else None
+                for field, target in remaining.model_dump().items()
+            }
+        )
+    return best
+
+
 def get_nutrition_suggestions(
     db: Session,
     user: User,
@@ -491,6 +541,8 @@ def get_nutrition_suggestions(
     remaining_override: FoodDiaryTargets | None = None,
     force_context: bool = False,
     remaining_includes_plan: bool = False,
+    actual_only: bool = False,
+    excluded: frozenset[int] = frozenset(),
 ) -> NutritionSuggestionsResponse:
     day = get_food_diary_day(db, user, diary_date, allow_future=force_context)
     includes_plan = remaining_includes_plan
@@ -507,7 +559,7 @@ def get_nutrition_suggestions(
                 else day.remaining,
             }
         )
-    if not force_context and day.remaining is not None:
+    if not actual_only and not force_context and day.remaining is not None:
         from fitminiapp_api.services.nutrition_plan import _subtract_targets
 
         _, pending, planned = _pending_plan(db, user, day.diary_date)
@@ -524,8 +576,9 @@ def get_nutrition_suggestions(
     limitations = _limitations(day, confidence)
     if includes_plan:
         limitations.append("При подборе учтены запланированные, ещё не съеденные блюда.")
-    not_calculable = _incompatible_target(day.targets)
-    if not_calculable and day.targets is not None:
+    mismatch = _incompatible_target(day.targets)
+    not_calculable = mismatch and not actual_only
+    if mismatch and day.targets is not None:
         limitations.append(
             f"Калории цели ({day.targets.energy_kcal} ккал) не согласуются с суммой БЖУ "
             f"({_target_macro_energy(day.targets)} ккал). Проверьте цель питания."
@@ -546,6 +599,8 @@ def get_nutrition_suggestions(
     candidates: list[NutritionSuggestionCandidate] = []
     foods, sources_by_food = _food_sources(db, user)
     for food in foods:
+        if food.id in excluded:
+            continue
         candidate = _food_candidate(food, sources_by_food, day)
         if candidate is not None:
             candidates.append(candidate)
@@ -559,17 +614,22 @@ def get_nutrition_suggestions(
         .all()
     )
     for recipe in recipes:
+        if excluded and any(x.food_id is None or x.food_id in excluded for x in recipe.ingredients):
+            continue
         candidate = _recipe_candidate(recipe, day)
         if candidate is not None:
             candidates.append(candidate)
 
-    templates = list_meal_templates(db, user, limit=MAX_SOURCE_ITEMS, offset=0)
-    for template in templates.items:
-        candidate = _template_candidate(template, day)
-        if candidate is not None:
-            candidates.append(candidate)
-
-    candidates.sort(key=lambda candidate: _candidate_sort_key(candidate, day))
+    if actual_only:
+        candidates = _rank_actual(candidates, day.remaining)
+    else:
+        if not excluded:
+            templates = list_meal_templates(db, user, limit=MAX_SOURCE_ITEMS, offset=0)
+            for template in templates.items:
+                candidate = _template_candidate(template, day)
+                if candidate is not None:
+                    candidates.append(candidate)
+        candidates.sort(key=lambda candidate: _candidate_sort_key(candidate, day))
     return NutritionSuggestionsResponse(
         diary_date=day.diary_date,
         targets=day.targets,

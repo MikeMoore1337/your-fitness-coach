@@ -1340,11 +1340,21 @@ def get_diary_day(
 @router.get("/diary/suggestions", response_model=NutritionSuggestionsResponse)
 def get_diary_suggestions(
     diary_date: date | None = None,
+    actual_only: bool = False,
+    excluded_food_ids: Annotated[
+        list[Annotated[int, Query(gt=0)]] | None, Query(max_length=50)
+    ] = None,
     current_user: User = Depends(require_user),
     db: Session = Depends(get_db),
 ):
     try:
-        return get_nutrition_suggestions(db, current_user, diary_date)
+        return get_nutrition_suggestions(
+            db,
+            current_user,
+            diary_date,
+            actual_only=actual_only,
+            excluded=frozenset(excluded_food_ids or ()),
+        )
     except FoodDiaryError as exc:
         _raise_diary_http_error(exc)
 
