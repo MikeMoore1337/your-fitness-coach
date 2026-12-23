@@ -798,7 +798,12 @@ def update_food_diary_entry(
 
 
 def delete_food_diary_entry(
-    db: Session, user: User, entry_id: int, expected_version: datetime | None = None
+    db: Session,
+    user: User,
+    entry_id: int,
+    expected_version: datetime | None = None,
+    *,
+    commit: bool = True,
 ) -> None:
     _lock_diary_user(db, user)
     entry = (
@@ -827,7 +832,8 @@ def delete_food_diary_entry(
         )
         if remaining is None:
             db.delete(status)
-    db.commit()
+    if commit:
+        db.commit()
 
 
 def get_food_diary_day(
