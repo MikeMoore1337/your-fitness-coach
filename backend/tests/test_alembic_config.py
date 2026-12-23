@@ -121,7 +121,8 @@ def test_legacy_support_revision_remains_in_the_linear_upgrade_path() -> None:
     assert auth_families is not None
     assert relocated_marker is not None
     assert auth_families.down_revision == legacy_support.revision
-    assert revisions.get_heads() == ["0165_cardio_templates"]
+    assert revisions.get_heads() == ["0166_recipe_batches"]
+    assert revisions.get_revision("0166_recipe_batches").down_revision == "0165_cardio_templates"
     assert (
         revisions.get_revision("0165_cardio_templates").down_revision == "0164_cardio_stage_kinds"
     )

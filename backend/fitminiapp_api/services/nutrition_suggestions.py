@@ -18,7 +18,6 @@ from fitminiapp_api.models.food_diary import FoodDiaryEntry
 from fitminiapp_api.models.nutrition_power import NutritionMealTemplate, NutritionMealTemplateItem
 from fitminiapp_api.models.recipe import Recipe, RecipeIngredient
 from fitminiapp_api.models.user import User
-from fitminiapp_api.schemas.food import FoodNutrientsInput
 from fitminiapp_api.schemas.food_diary import (
     DiaryAmountUnit,
     FoodDiaryDayResponse,
@@ -53,7 +52,6 @@ from fitminiapp_api.services.food_diary import (
     _lock_diary_user,
     _normalize_idempotency_key,
     _owned_recipe,
-    _recipe_as_food,
     _visible_food,
     create_food_diary_batch,
     ensure_suggestion_day_is_mutable,
@@ -63,7 +61,6 @@ from fitminiapp_api.services.foods import (
     FoodError,
     FoodNutrition,
     calculate_food_amount,
-    calculate_food_nutrition,
     list_favorite_foods,
     list_frequent_foods,
     list_recent_foods,
@@ -217,20 +214,8 @@ def _food_item(food: Food) -> NutritionSuggestionItem | None:
 def _recipe_item(recipe: Recipe) -> NutritionSuggestionItem | None:
     try:
         calculation = calculate_recipe(recipe)
-        nutrients = calculation.nutrients_per_100g
         amount = Decimal("100")
-        nutrition = _nutrition_from_calculation(
-            calculate_food_nutrition(
-                FoodNutrientsInput(
-                    energy_kcal_per_100g=nutrients.energy_kcal_per_100g,
-                    protein_g_per_100g=nutrients.protein_g_per_100g,
-                    fat_g_per_100g=nutrients.fat_g_per_100g,
-                    carbs_g_per_100g=nutrients.carbs_g_per_100g,
-                    fiber_g_per_100g=nutrients.fiber_g_per_100g,
-                ),
-                amount,
-            )
-        )
+        nutrition = _nutrition_from_calculation(calculation.portion(amount))
     except FoodError, RecipeError:
         return None
     if nutrition is None:
@@ -607,9 +592,7 @@ def _preview_item(
     else:
         recipe = _owned_recipe(db, user, cast(int, item.recipe_id))
         try:
-            calculation = _calculate_amount(
-                _recipe_as_food(calculate_recipe(recipe)), item.amount, "g"
-            )
+            calculation = calculate_recipe(recipe).portion(item.amount)
         except RecipeError as exc:
             raise NutritionSuggestionError(str(exc)) from exc
         kind, name, brand = "recipe", recipe.name, None

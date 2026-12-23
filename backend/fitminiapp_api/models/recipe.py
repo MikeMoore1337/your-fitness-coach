@@ -33,6 +33,7 @@ class Recipe(Base):
         ForeignKey("users.id", ondelete="CASCADE"), nullable=False
     )
     name: Mapped[str] = mapped_column(String(256), nullable=False)
+    batch_basis: Mapped[str | None] = mapped_column(String(12), nullable=True)
     final_weight_g: Mapped[Decimal | None] = mapped_column(Numeric(10, 3), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime,
