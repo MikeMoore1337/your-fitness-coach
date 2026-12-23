@@ -465,8 +465,7 @@ export function TrainerNutritionProposals({
           </label>
           <label className="field">
             <span>Добавить приёмы из моего плана</span>
-            <input
-              type="date"
+            <DateInput
               value={sourceDate}
               onChange={(event) => {
                 setSourceDate(event.target.value);
