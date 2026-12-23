@@ -14,6 +14,15 @@ GrocerySourceKind = Literal["generated", "manual"]
 
 class GroceryListGenerateRequest(BaseModel):
     week_start: date
+    range_end: date | None = None
+
+    @model_validator(mode="after")
+    def validate_period(self) -> GroceryListGenerateRequest:
+        if self.range_end is not None and not 0 <= (self.range_end - self.week_start).days < 366:
+            raise ValueError("invalid shopping period")
+        if self.range_end is None and (date.max - self.week_start).days < 6:
+            raise ValueError("invalid week")
+        return self
 
 
 class GroceryListManualItemCreate(BaseModel):
