@@ -162,6 +162,7 @@ function RecipeEditor({
 }) {
   const queryClient = useQueryClient();
   const [name, setName] = useState(recipe?.name ?? '');
+  const [basis, setBasis] = useState<RecipeCreate['batch_basis']>(null);
   const [finalWeight, setFinalWeight] = useState(recipe?.final_weight_g ?? '');
   const [ingredients, setIngredients] = useState<IngredientDraft[]>(() =>
     ingredientsFromRecipe(recipe),
@@ -235,6 +236,8 @@ function RecipeEditor({
         )
           return setFormError('Количество каждого продукта должно быть больше нуля.');
         const normalizedWeight = finalWeight.trim() ? Number(finalWeight.replace(',', '.')) : null;
+        if (basis && normalizedWeight === null)
+          return setFormError('Укажите вес всей партии после приготовления.');
         if (
           normalizedWeight !== null &&
           (!Number.isFinite(normalizedWeight) || normalizedWeight <= 0)
@@ -243,6 +246,7 @@ function RecipeEditor({
         setFormError('');
         mutation.mutate({
           name: normalizedName,
+          ...(basis ? { batch_basis: basis } : {}),
           final_weight_g: normalizedWeight,
           ingredients: ingredients.map((item) => ({
             food_id: item.foodId,
@@ -256,6 +260,27 @@ function RecipeEditor({
         <h3>{recipe ? 'Изменить рецепт' : 'Новый рецепт'}</h3>
         <p>Добавьте продукты и при необходимости укажите вес готового блюда после приготовления.</p>
       </div>
+      {!recipe && (
+        <Field label="Основа расчёта" labelFor="recipe-basis">
+          <Select
+            id="recipe-basis"
+            value={basis ?? ''}
+            onChange={(event) =>
+              setBasis((event.target.value || null) as RecipeCreate['batch_basis'])
+            }
+          >
+            <option value="">Обычный рецепт</option>
+            <option value="dry">Партия из сухого продукта</option>
+            <option value="raw">Партия из сырого продукта</option>
+            <option value="mixed">Партия из нескольких продуктов</option>
+          </Select>
+          <small>
+            {basis
+              ? 'Укажите исходный вес ингредиентов и взвесьте готовое блюдо без посуды. Состав партии после сохранения изменить нельзя.'
+              : 'Если КБЖУ уже указаны для готового продукта, добавьте его прямо в дневник.'}
+          </small>
+        </Field>
+      )}
       <div className="nutrition-recipe-editor__heading">
         <Field label="Название *" labelFor="recipe-name">
           <Input
@@ -269,7 +294,11 @@ function RecipeEditor({
             }}
           />
         </Field>
-        <Field label="Итоговый вес" labelFor="recipe-final-weight" hint="необязательно, г">
+        <Field
+          label={basis ? 'После приготовления, г' : 'Итоговый вес'}
+          labelFor="recipe-final-weight"
+          hint={basis ? 'Вес всей партии' : 'необязательно, г'}
+        >
           <Input
             id="recipe-final-weight"
             type="number"
@@ -412,7 +441,13 @@ function RecipeEditor({
       )}
       <div className="nutrition-editor__actions app-action-group">
         <Button type="submit" disabled={mutation.isPending}>
-          {mutation.isPending ? 'Сохраняем…' : recipe ? 'Сохранить рецепт' : 'Создать рецепт'}
+          {mutation.isPending
+            ? 'Сохраняем…'
+            : recipe
+              ? 'Сохранить рецепт'
+              : basis
+                ? 'Сохранить партию'
+                : 'Создать рецепт'}
         </Button>
         <Button type="button" variant="ghost" disabled={mutation.isPending} onClick={onCancel}>
           Отмена
@@ -478,6 +513,9 @@ export function RecipeBrowser({ onSelect }: { onSelect: (recipe: Recipe) => void
               <li className="nutrition-recipe" key={recipe.id}>
                 <button
                   className="nutrition-recipe__select"
+                  disabled={
+                    recipe.remaining_weight_g != null && Number(recipe.remaining_weight_g) <= 0
+                  }
                   type="button"
                   onClick={() => onSelect(recipe)}
                   aria-label={`Добавить рецепт ${recipe.name}`}
@@ -497,6 +535,9 @@ export function RecipeBrowser({ onSelect }: { onSelect: (recipe: Recipe) => void
                   </span>
                 </button>
                 <div className="nutrition-recipe__details">
+                  {recipe.remaining_weight_g != null && (
+                    <strong>Осталось {numberLabel(recipe.remaining_weight_g, 3)} г</strong>
+                  )}
                   <Badge>{recipe.final_weight_g ? 'Итоговый вес задан' : 'Вес ингредиентов'}</Badge>
                   <span>
                     Б {numberLabel(recipe.nutrients_per_100g.protein_g_per_100g, 1)} · Ж{' '}
@@ -507,7 +548,8 @@ export function RecipeBrowser({ onSelect }: { onSelect: (recipe: Recipe) => void
                 <div className="nutrition-recipe__actions app-action-group">
                   <button
                     type="button"
-                    disabled={!editable || remove.isPending}
+                    hidden={Boolean(recipe.batch_basis)}
+                    disabled={!editable || remove.isPending || Boolean(recipe.batch_basis)}
                     title={editable ? undefined : 'Один из исходных продуктов удалён'}
                     onClick={() => setEditing(recipe)}
                   >

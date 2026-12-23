@@ -210,14 +210,16 @@ export function NutritionPage({
             )}
             {!demoSafeMode && (
               <MealPlanner
-                initialDate={initialDate}
+                key={`plan-${selectedDate}`}
+                initialDate={selectedDate}
                 readOnly={readOnlyEntries}
                 timeZone={timeZone}
               />
             )}
             {!demoSafeMode && (
               <GroceryList
-                initialDate={initialDate}
+                key={`shopping-${selectedDate}`}
+                initialDate={selectedDate}
                 readOnly={readOnlyEntries}
                 timeZone={timeZone}
               />

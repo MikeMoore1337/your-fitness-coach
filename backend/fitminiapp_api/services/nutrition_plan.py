@@ -19,7 +19,6 @@ from fitminiapp_api.models.nutrition_plan import (
 )
 from fitminiapp_api.models.nutrition_power import NutritionMealTemplate
 from fitminiapp_api.models.user import User
-from fitminiapp_api.schemas.food import FoodNutrientsInput
 from fitminiapp_api.schemas.food_diary import FoodDiaryNutrition, FoodDiaryTargets, MealType
 from fitminiapp_api.schemas.nutrition_plan import (
     NutritionPlanCopyRequest,
@@ -56,7 +55,6 @@ from fitminiapp_api.services.foods import (
     FoodError,
     FoodNutrition,
     calculate_food_amount,
-    calculate_food_nutrition,
     get_visible_food,
 )
 from fitminiapp_api.services.nutrition import get_nutrition_target_for_date
@@ -155,19 +153,7 @@ def _recipe_calculation(
     amount: Decimal,
 ) -> tuple[str, FoodDiaryNutrition]:
     recipe = get_owned_recipe(db, user, recipe_id)
-    nutrients = calculate_recipe(recipe).nutrients_per_100g
-    nutrition = _nutrition_from_calculation(
-        calculate_food_nutrition(
-            FoodNutrientsInput(
-                energy_kcal_per_100g=nutrients.energy_kcal_per_100g,
-                protein_g_per_100g=nutrients.protein_g_per_100g,
-                fat_g_per_100g=nutrients.fat_g_per_100g,
-                carbs_g_per_100g=nutrients.carbs_g_per_100g,
-                fiber_g_per_100g=nutrients.fiber_g_per_100g,
-            ),
-            amount,
-        )
-    )
+    nutrition = _nutrition_from_calculation(calculate_recipe(recipe).portion(amount))
     return recipe.name, nutrition
 
 
@@ -487,19 +473,7 @@ def _recipe_source(
     amount: Decimal,
 ) -> tuple[int, str]:
     recipe = get_owned_recipe(db, user, recipe_id)
-    nutrients = calculate_recipe(recipe).nutrients_per_100g
-    _nutrition_from_calculation(
-        calculate_food_nutrition(
-            FoodNutrientsInput(
-                energy_kcal_per_100g=nutrients.energy_kcal_per_100g,
-                protein_g_per_100g=nutrients.protein_g_per_100g,
-                fat_g_per_100g=nutrients.fat_g_per_100g,
-                carbs_g_per_100g=nutrients.carbs_g_per_100g,
-                fiber_g_per_100g=nutrients.fiber_g_per_100g,
-            ),
-            amount,
-        )
-    )
+    _nutrition_from_calculation(calculate_recipe(recipe).portion(amount))
     return recipe.id, recipe.name
 
 
