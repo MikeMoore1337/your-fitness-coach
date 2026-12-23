@@ -8,5 +8,6 @@
 <label>Тема<select id="theme"><option value="dark">Тёмная</option><option value="light">Светлая</option></select></label></form>
 <a id="shot"><img alt=""></a></main><script>
 const controls=[...document.querySelectorAll('select')],link=document.querySelector('#shot'),image=link.querySelector('img');
-function update(){const [view,engine,width,theme]=controls.map(x=>x.value);image.alt=controls.map(x=>x.selectedOptions[0].textContent).join(' · ');image.src=link.href=[engine,theme,width,view].join('-')+'.png'}
+const choices=[["navigation", "plan", "future", "amount", "partial", "diary", "week", "copy", "batch", "recipe", "portion", "shopping", "macro", "coach", "client"], ["chromium", "webkit"], ["393", "1280"], ["dark", "light"]];
+function update(){const [view,engine,width,theme]=controls.map((x,i)=>choices[i][x.selectedIndex]);image.alt=controls.map(x=>x.selectedOptions[0].textContent).join(' · ');image.src=link.href=[engine,theme,width,view].join('-')+'.png'}
 document.querySelector('form').addEventListener('change',update);update()</script></html>

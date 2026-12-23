@@ -43,11 +43,11 @@
 
 В приложении сохранены существующие формы дневника, рецептов и предложений тренера. Сравните их с макетом, особенно расположение кнопок, ввод другой порции и выбор дня тренером. Подбор сравнивает исходные порции и пары. Количество можно изменить перед записью. Тренер передаёт продукты общего каталога из своего плана, включая состав доступных рецептов. Отозвать можно предложение до ответа клиента.
 
-Локальная сборка `1c5da20dfe7a84581d01c4eebec0537d6257ebfc` собрана из рабочих веток на базе `7527d21482185ee70f29c957eab51d70fcbd3ced`. Код этой сборки не установлен в DEV или production. Снимки подтверждают отображение интерфейса. Запись и расчёты проверены отдельно тестами API с PostgreSQL.
+Локальная сборка `bf45944d1f1dc04357224cd2fa8cee5a9411e5a3` собрана из рабочих веток на базе `7527d21482185ee70f29c957eab51d70fcbd3ced`. Код этой сборки не установлен в DEV или production. Снимки подтверждают отображение интерфейса. Запись и расчёты проверены отдельно тестами API с PostgreSQL.
 
 | PR | Версия для снимков |
 | --- | --- |
-| [#1795](https://github.com/MikeMoore1337/your-fitness-coach/pull/1795) | [5f3d8d4f89ced7561cd48bb30a9bc5fd7c0203fb](https://github.com/MikeMoore1337/your-fitness-coach/commit/5f3d8d4f89ced7561cd48bb30a9bc5fd7c0203fb) |
+| [#1795](https://github.com/MikeMoore1337/your-fitness-coach/pull/1795) | [1f53745eda2852d4377bfc00f516097822866651](https://github.com/MikeMoore1337/your-fitness-coach/commit/1f53745eda2852d4377bfc00f516097822866651) |
 | [#1796](https://github.com/MikeMoore1337/your-fitness-coach/pull/1796) | [4867ee815e6ae99ba9ee421b3d12cbe497b5cecc](https://github.com/MikeMoore1337/your-fitness-coach/commit/4867ee815e6ae99ba9ee421b3d12cbe497b5cecc) |
 | [#1793](https://github.com/MikeMoore1337/your-fitness-coach/pull/1793) | [586bc32d9f4558ff50eb15afa4efc79bacc55ca5](https://github.com/MikeMoore1337/your-fitness-coach/commit/586bc32d9f4558ff50eb15afa4efc79bacc55ca5) |
 | [#1797](https://github.com/MikeMoore1337/your-fitness-coach/pull/1797) | [00751e7808d79c63a9d25b670b477e2e0c735bd7](https://github.com/MikeMoore1337/your-fitness-coach/commit/00751e7808d79c63a9d25b670b477e2e0c735bd7) |
