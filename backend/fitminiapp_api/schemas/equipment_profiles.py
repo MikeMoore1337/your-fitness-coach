@@ -1,4 +1,4 @@
-from typing import Literal
+from typing import Annotated, Literal
 from uuid import UUID
 
 from pydantic import BaseModel, Field, field_validator, model_validator
@@ -23,6 +23,17 @@ class EquipmentProfileInput(BaseModel):
     id: UUID | None = None
     name: str = Field(min_length=1, max_length=64)
     equipment_ids: list[EquipmentProfileIdentifier] = Field(default_factory=list, max_length=12)
+
+    weight_steps_kg: dict[
+        EquipmentProfileIdentifier,
+        Annotated[float, Field(gt=0, le=1000, strict=True, allow_inf_nan=False, multiple_of=0.01)],
+    ] = Field(default_factory=dict)
+
+    @model_validator(mode="after")
+    def validate_steps(self):
+        if not set(self.weight_steps_kg).issubset(self.equipment_ids):
+            raise ValueError("Шаг веса можно указать только для выбранного оборудования")
+        return self
 
     @field_validator("name", mode="before")
     @classmethod

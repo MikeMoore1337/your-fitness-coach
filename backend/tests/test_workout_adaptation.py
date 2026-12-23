@@ -294,6 +294,11 @@ def test_replacement_requires_curated_compatible_alternative_and_fresh_preview(c
         headers=headers,
     )
     assert alternatives.status_code == 200
+    assert all(
+        "curated_pair" in item["reason_keys"]
+        or {"movement_pattern", "primary_muscle"}.issubset(item["reason_keys"])
+        for item in alternatives.json()
+    )
     replacement = next(item for item in alternatives.json() if item["title"] == "Жим гантелей лежа")
     catalog = client.get("/api/v1/programs/exercises", headers=headers).json()
     matching = next(item for item in catalog if item["id"] == replacement["exercise_id"])
@@ -363,6 +368,170 @@ def test_replacement_requires_curated_compatible_alternative_and_fresh_preview(c
     )
     assert stale.status_code == 409
     assert "preview заново" in stale.json()["detail"]
+
+
+def test_completed_exercise_history_is_private_and_requires_a_logged_set(client) -> None:
+    from fitminiapp_api.services.workout_adaptation import _performed_exercises
+
+    owner = _auth(client, 93071)
+    other = _auth(client, 93072)
+    oid = client.get("/api/v1/me", headers=owner).json()["id"]
+    other_id = client.get("/api/v1/me", headers=other).json()["id"]
+    workout = _assign_today_workout(
+        client, owner, ["dumbbell-bench-press", "squat"], prescribed_sets=1
+    )
+    path = f"/api/v1/workouts/{workout['id']}"
+    active = client.post(path + "/start", headers=owner).json()
+    item = active["exercises"][0]
+    assert (
+        client.patch(
+            f"/api/v1/workouts/sets/{item['sets'][0]['id']}",
+            headers=owner,
+            json={"is_completed": True, "actual_reps": 8, "actual_weight": 20},
+        ).status_code
+        == 200
+    )
+    with get_session_context() as db:
+        assert not _performed_exercises(db, oid)
+    assert (
+        client.post(path + "/finish", headers=owner, json={"confirm_incomplete": True}).status_code
+        == 200
+    )
+    with get_session_context() as db:
+        assert _performed_exercises(db, oid) == {item["exercise_id"]}
+        assert not _performed_exercises(db, other_id)
+
+
+def test_explicit_partial_replacement_keeps_original_facts_and_rejects_stale_preview(
+    client,
+) -> None:
+    owner = _auth(client, 93671)
+    plan = _assign_today_workout(client, owner, ["bench-press", "squat"], prescribed_sets=3)
+    path = f"/api/v1/workouts/{plan['id']}"
+    active = client.post(path + "/start", headers=owner).json()
+    original = active["exercises"][0]
+
+    def log(index):
+        assert (
+            client.patch(
+                f"/api/v1/workouts/sets/{original['sets'][index]['id']}",
+                headers=owner,
+                json={"actual_reps": 8, "actual_weight": 80, "is_completed": True},
+            ).status_code
+            == 200
+        )
+
+    log(0)
+    replacement = _bench_replacement(client, owner, active)
+    payload = _bench_replacement_payload(active, replacement)
+
+    def preview():
+        return client.post(path + "/adaptations/preview", headers=owner, json=payload)
+
+    assert preview().status_code == 409
+    payload["remaining_only"] = True
+    first = preview().json()
+    assert [row["prescribed_sets"] for row in first["adapted_exercises"]] == [1, 2, 3]
+    log(1)
+
+    def apply(data):
+        return client.post(
+            path + "/adaptations/apply",
+            headers=owner,
+            json={**payload, "preview_token": data["preview_token"]},
+        )
+
+    assert apply(first).status_code == 409
+    second = preview().json()
+    response = apply(second)
+    assert response.status_code == 200, response.text
+    rows = response.json()["workout"]["exercises"]
+    assert [row["exercise_id"] for row in rows] == [
+        original["exercise_id"],
+        replacement["exercise_id"],
+        active["exercises"][1]["exercise_id"],
+    ]
+    assert [row["actual_weight"] for row in rows[0]["sets"]] == [80, 80]
+    assert len(rows[1]["sets"]) == 1
+    fresh = rows[1]["sets"][0]
+    assert fresh["actual_weight"] is None
+    assert fresh["id"] not in {row["id"] for row in original["sets"]}
+    assert apply(second).json()["adaptation_id"] == response.json()["adaptation_id"]
+    assert (
+        client.patch(
+            f"/api/v1/workouts/sets/{original['sets'][-1]['id']}",
+            headers=owner,
+            json={"actual_weight": 99},
+        ).status_code
+        == 404
+    )
+    assert (
+        client.patch(
+            f"/api/v1/workouts/sets/{fresh['id']}",
+            headers=owner,
+            json={"actual_reps": 8, "actual_weight": 20, "is_completed": True},
+        ).status_code
+        == 200
+    )
+    assert (
+        client.post(path + "/finish", headers=owner, json={"confirm_incomplete": True}).status_code
+        == 200
+    )
+    history = client.get("/api/v1/workouts/history", headers=owner).json()[0]["exercises"]
+    assert [item["exercise_id"] for item in history[:2]] == [
+        original["exercise_id"],
+        replacement["exercise_id"],
+    ]
+    assert [item["prescribed_sets"] for item in history[:2]] == [2, 1]
+
+
+def test_replacement_does_not_transfer_load_targets(client) -> None:
+    from fitminiapp_api.models.program import UserWorkoutExercise
+
+    headers = _auth(client, 93555)
+    original = _assign_today_workout(client, headers, ["bench-press"], prescribed_sets=1)
+    target = original["exercises"][0]["id"]
+    with get_session_context() as db:
+        row = db.get(UserWorkoutExercise, target)
+        row.prescription = {
+            "metric_type": "strength",
+            "segments": [
+                {
+                    "position": 1,
+                    "role": "working",
+                    "rep_target": {"kind": "exact", "value": 8},
+                    "load_target": {"kind": "absolute", "value": 80},
+                }
+            ],
+        }
+        db.commit()
+    payload = _bench_replacement_payload(original, _bench_replacement(client, headers, original))
+    path = f"/api/v1/workouts/{original['id']}/adaptations"
+    data = client.post(path + "/preview", headers=headers, json=payload).json()
+    assert (
+        data["original_exercises"][0]["prescription"]["segments"][0]["load_target"]["value"] == 80
+    )
+    assert (
+        data["adapted_exercises"][0]["prescription"]["segments"][0]["load_target"]["kind"]
+        == "user_selected"
+    )
+    response = client.post(
+        path + "/apply", headers=headers, json={**payload, "preview_token": data["preview_token"]}
+    )
+    assert response.status_code == 200, response.text
+    with get_session_context() as db:
+        assert (
+            db.get(UserWorkoutExercise, target).prescription["segments"][0]["load_target"]["value"]
+            is None
+        )
+        assert (
+            db.query(WorkoutAdaptation)
+            .one()
+            .original_snapshot["exercises"][0]["prescription"]["segments"][0]["load_target"][
+                "value"
+            ]
+            == 80
+        )
 
 
 def test_in_progress_replacement_preserves_other_results_and_is_exported(client) -> None:
@@ -795,3 +964,206 @@ def test_pain_boundary_never_changes_workout_or_offers_medical_workaround(client
             .one()
         )
         assert safety_event.details["workout_status"] == "in_progress"
+
+
+def test_environment_and_time_share_one_preview(client) -> None:
+    headers = _auth(client, 93991)
+    original = _assign_today_workout(
+        client, headers, ["bench-press", "dumbbell-curl", "crunch", "squat", "standing-calf-raise"]
+    )
+    path = f"/api/v1/workouts/{original['id']}/adaptations"
+    request = {
+        "reason": "different_environment",
+        "time_budget_minutes": 20,
+        "available_equipment_ids": ["dumbbell", "bench", "bodyweight"],
+    }
+    response = client.post(path + "/preview", headers=headers, json=request)
+    assert response.status_code == 200, response.text
+    data = response.json()
+    assert data["adapted_estimated_minutes"] <= 20
+    assert {change["kind"] for change in data["changes"]} == {"removed", "replaced"}
+    ids = [change["workout_exercise_id"] for change in data["changes"]]
+    assert len(set(ids)) == len(ids)
+    assert (
+        client.get("/api/v1/workouts/today", headers=headers).json()["exercises"]
+        == original["exercises"]
+    )
+    applied = client.post(
+        path + "/apply", headers=headers, json={**request, "preview_token": data["preview_token"]}
+    )
+    assert applied.status_code == 200, applied.text
+    assert [
+        row["exercise_id"]
+        for row in client.get("/api/v1/workouts/today", headers=headers).json()["exercises"]
+    ] == [row["exercise_id"] for row in data["adapted_exercises"]]
+
+
+def test_time_budget_counts_segment_rest_and_duration_without_dropping_warmup() -> None:
+    from fitminiapp_api.services.workout_adaptation import _contains_warmup, _estimated_seconds
+
+    strength = {
+        "prescribed_sets": 1,
+        "rest_seconds": 0,
+        "prescription": {
+            "metric_type": "strength",
+            "segments": [
+                {
+                    "position": 1,
+                    "role": "warmup",
+                    "rep_target": {"kind": "exact", "value": 12},
+                    "rest_after_seconds": 120,
+                },
+                {"position": 2, "role": "working", "rep_target": {"kind": "exact", "value": 8}},
+            ],
+        },
+    }
+    cardio = {
+        "prescription": {
+            "metric_type": "cardio",
+            "segments": [
+                {
+                    "position": 1,
+                    "role": "working",
+                    "duration_target": {"kind": "range", "min_minutes": 5, "max_minutes": 8},
+                }
+            ],
+        }
+    }
+    assert _contains_warmup(strength)
+    assert not _contains_warmup(cardio)
+    assert _estimated_seconds([strength, cardio]) == 45 + 120 + 45 + 480 + 120
+    assert _estimated_seconds([{"prescribed_duration_minutes": 12}]) == 780
+
+
+def test_explicit_light_session_reduces_only_one_accessory_set(client):
+    owner = _auth(client, 93677)
+    plan = _assign_today_workout(
+        client, owner, ["bench-press", "squat", "dumbbell-curl"], prescribed_sets=3
+    )
+    path = f"/api/v1/workouts/{plan['id']}/adaptations"
+    request = {"reason": "limited_time", "time_budget_minutes": 90}
+    assert client.post(path + "/preview", headers=owner, json=request).json()["changes"] == []
+    request["reduce_volume"] = True
+    preview = client.post(path + "/preview", headers=owner, json=request).json()
+    assert [row["prescribed_sets"] for row in preview["original_exercises"]] == [3, 3, 3]
+    assert [row["prescribed_sets"] for row in preview["adapted_exercises"]] == [3, 3, 2]
+    assert [row["kind"] for row in preview["changes"]] == ["reduced"]
+    assert preview["adapted_estimated_minutes"] < preview["original_estimated_minutes"]
+    request["time_budget_minutes"] = preview["adapted_estimated_minutes"]
+    preview = client.post(path + "/preview", headers=owner, json=request).json()
+    assert preview["warnings"] == []
+    assert preview["changes"][0]["to_sets"] == 2
+    payload = {**request, "preview_token": preview["preview_token"]}
+    assert (
+        client.post(
+            path + "/apply", headers=owner, json={**payload, "reduce_volume": False}
+        ).status_code
+        == 409
+    )
+    result = client.post(path + "/apply", headers=owner, json=payload)
+    assert result.status_code == 200, result.text
+    assert [len(row["sets"]) for row in result.json()["workout"]["exercises"]] == [3, 3, 2]
+    assert (
+        client.post(path + "/apply", headers=owner, json=payload).json()["adaptation_id"]
+        == result.json()["adaptation_id"]
+    )
+
+
+def test_time_estimate_uses_only_complete_matching_utc_history(client):
+    from datetime import UTC, datetime, timedelta
+
+    from fitminiapp_api.models.program import UserWorkoutExercise, UserWorkoutSet
+
+    headers = _auth(client, 93681)
+    original = _assign_today_workout(client, headers, ["bench-press"], prescribed_sets=2)
+    path = f"/api/v1/workouts/{original['id']}/adaptations/preview"
+
+    def minutes():
+        return client.post(
+            path, headers=headers, json={"reason": "limited_time", "time_budget_minutes": 30}
+        ).json()["original_estimated_minutes"]
+
+    assert minutes() == 4
+    with get_session_context() as db:
+        target = db.get(UserWorkout, original["id"])
+        source = target.exercises[0]
+        for week in range(1, 5):
+            started = datetime.now(UTC).replace(tzinfo=None) - timedelta(weeks=week)
+            previous = UserWorkout(
+                title=target.title,
+                user_program_id=target.user_program_id,
+                day_number=target.day_number,
+                week_number=week + 10,
+                plan_revision_number=target.plan_revision_number,
+                status="completed",
+                scheduled_date=target.scheduled_date - timedelta(weeks=week),
+                started_at_utc=started,
+                completed_at_utc=started + timedelta(minutes=8 if week < 3 else 40),
+            )
+            previous.exercises = [
+                UserWorkoutExercise(
+                    exercise_id=source.exercise_id,
+                    prescribed_sets=2,
+                    prescribed_reps=source.prescribed_reps,
+                    rest_seconds=90 if week != 4 else 120,
+                    sets=[
+                        UserWorkoutSet(
+                            set_number=n, is_completed=week != 3, actual_reps=8, actual_weight=20
+                        )
+                        for n in (1, 2)
+                    ],
+                )
+            ]
+            db.add(previous)
+        db.commit()
+    assert minutes() == 8
+
+
+def test_revert_planned_combination_is_private_idempotent_and_does_not_replay(client):
+    owner = _auth(client, 93687)
+    other = _auth(client, 93688)
+    original = _assign_today_workout(
+        client, owner, ["bench-press", "dumbbell-curl", "crunch", "squat", "standing-calf-raise"]
+    )
+    path = f"/api/v1/workouts/{original['id']}/adaptations"
+    payload = {
+        "reason": "different_environment",
+        "time_budget_minutes": 20,
+        "available_equipment_ids": ["dumbbell", "bench", "bodyweight"],
+    }
+    preview = client.post(path + "/preview", headers=owner, json=payload).json()
+    request = {**payload, "preview_token": preview["preview_token"]}
+    applied = client.post(path + "/apply", headers=owner, json=request).json()
+    undo = path + f"/{applied['adaptation_id']}/revert"
+    assert client.post(undo, headers=other).status_code == 404
+    for _ in range(2):
+        restored = client.post(undo, headers=owner)
+        assert restored.status_code == 200, restored.text
+        assert [(row["exercise_id"], len(row["sets"])) for row in restored.json()["exercises"]] == [
+            (row["exercise_id"], len(row["sets"])) for row in original["exercises"]
+        ]
+    assert client.post(path + "/apply", headers=owner, json=request).status_code == 409
+    assert client.post(f"/api/v1/workouts/{original['id']}/start", headers=owner).status_code == 200
+    assert client.post(undo, headers=owner).status_code == 409
+
+
+def test_revert_rejects_later_set_edit_and_preserves_weight(client):
+    owner = _auth(client, 93690)
+    original = _assign_today_workout(client, owner, ["bench-press", "squat", "dumbbell-curl"])
+    path = f"/api/v1/workouts/{original['id']}/adaptations"
+    request = {"reason": "limited_time", "time_budget_minutes": 90, "reduce_volume": True}
+    preview = client.post(path + "/preview", headers=owner, json=request).json()
+    applied = client.post(
+        path + "/apply", headers=owner, json={**request, "preview_token": preview["preview_token"]}
+    ).json()
+    undo = path + f"/{applied['adaptation_id']}/revert"
+    with get_session_context() as db:
+        target = db.get(UserWorkout, original["id"]).exercises[-1].sets[0]
+        target.actual_weight = 20
+        target.version += 1
+        db.commit()
+    assert client.post(undo, headers=owner).status_code == 409
+    with get_session_context() as db:
+        exercise = db.get(UserWorkout, original["id"]).exercises[-1]
+        assert len(exercise.sets) == 2
+        assert exercise.sets[0].actual_weight == 20

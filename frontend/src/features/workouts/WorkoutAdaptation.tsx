@@ -59,7 +59,7 @@ const reasons: ReadonlyArray<{
   },
 ];
 
-const timePresets = [20, 30, 45] as const;
+const timePresets = [20, 30, 45, 60] as const;
 
 const equipment: ReadonlyArray<{ value: EquipmentId; label: string }> = [
   { value: 'bodyweight', label: 'Собственный вес' },
@@ -91,6 +91,32 @@ function errorTitle(kind: ErrorKind): string {
 }
 
 type WorkoutExercise = Workout['exercises'][number];
+
+export function canReplaceRemaining(workout: Workout, item: WorkoutExercise) {
+  const done = item.sets.filter((s) => s.is_completed).length;
+  return (
+    workout.status === 'in_progress' &&
+    !workout.assigned_by_coach &&
+    !item.prescription &&
+    !item.superset_group &&
+    !item.group_id &&
+    item.metric_type !== 'cardio' &&
+    done > 0 &&
+    done < item.sets.length &&
+    item.prescribed_sets === item.sets.length &&
+    item.sets.every(
+      (set, i) =>
+        set.set_number === i + 1 &&
+        set.set_kind === 'working' &&
+        !set.planned_role &&
+        (i < done
+          ? set.is_completed
+          : set.version === 1 &&
+            !set.execution_mode &&
+            !hasWorkoutExecutionEvidence({ ...item, sets: [set] })),
+    )
+  );
+}
 
 export function hasWorkoutExecutionEvidence(
   exercise: WorkoutExercise,
@@ -159,6 +185,21 @@ export function WorkoutAdaptation({
   const [reason, setReason] = useState<AdaptationReason>(
     initialTargetId ? 'replace_exercise' : 'limited_time',
   );
+  const [limit, limitTime] = useState(false);
+  const [light, reduce] = useState(false);
+  const [undo, setUndo] = useState<{ workout: number; id: number } | null>(null);
+  const revert = useMutation({
+    mutationFn: (id: number) =>
+      api<Workout>('/api/v1/workouts/' + workout.id + '/adaptations/' + id + '/revert', {
+        method: 'POST',
+      }),
+    onSuccess: async () => {
+      setUndo(null);
+      await queryClient.invalidateQueries({ queryKey: ['workout'] });
+      toast('План восстановлен');
+    },
+    onError: () => toast('Не удалось вернуть план. Обновите тренировку и проверьте изменения.'),
+  });
   const [timeBudget, setTimeBudget] = useState('30');
   const [targetId, setTargetId] = useState(initialTargetId ? String(initialTargetId) : '');
   const [replacementId, setReplacementId] = useState('');
@@ -290,6 +331,8 @@ export function WorkoutAdaptation({
 
   const resetDraft = () => {
     setReason('limited_time');
+    reduce(false);
+    limitTime(false);
     setTimeBudget('30');
     setTargetId('');
     setReplacementId('');
@@ -302,13 +345,18 @@ export function WorkoutAdaptation({
   };
 
   const buildRequest = (): WorkoutAdaptationRequest | null => {
-    if (activeReason === 'limited_time') {
+    if (activeReason === 'limited_time' || (activeReason === 'different_environment' && limit)) {
       const minutes = Number(timeBudget);
       if (!Number.isInteger(minutes) || minutes < 10 || minutes > 240) {
         setError({ kind: 'validation', message: 'Укажите от 10 до 240 минут.' });
         return null;
       }
-      return { reason: activeReason, time_budget_minutes: minutes };
+      if (activeReason === 'limited_time')
+        return {
+          reason: activeReason,
+          time_budget_minutes: minutes,
+          ...(light ? { reduce_volume: true } : {}),
+        };
     }
     if (activeReason === 'pain_or_injury') return { reason: activeReason };
     if (needsEquipment && equipmentIds.length === 0) {
@@ -319,13 +367,23 @@ export function WorkoutAdaptation({
       return null;
     }
     if (activeReason === 'different_environment') {
-      return { reason: activeReason, available_equipment_ids: equipmentIds };
+      return {
+        reason: activeReason,
+        available_equipment_ids: equipmentIds,
+        ...(limit ? { time_budget_minutes: Number(timeBudget) } : {}),
+        ...(light ? { reduce_volume: true } : {}),
+      };
     }
     if (!targetId) {
       setError({ kind: 'validation', message: 'Выберите упражнение.' });
       return null;
     }
-    if (activeReason === 'replace_exercise' && !selectedReplacementId) {
+    if (
+      activeReason === 'replace_exercise' &&
+      (!selectedReplacementId ||
+        (isQuickReplacement &&
+          !visibleAlternatives.some((item) => String(item.exercise_id) === selectedReplacementId)))
+    ) {
       setError({
         kind: 'validation',
         message:
@@ -337,6 +395,11 @@ export function WorkoutAdaptation({
     }
     return {
       reason: activeReason,
+      ...(activeReason === 'replace_exercise' &&
+      selectedTarget &&
+      canReplaceRemaining(workout, selectedTarget)
+        ? { remaining_only: true }
+        : {}),
       target_workout_exercise_id: Number(targetId),
       replacement_exercise_id:
         activeReason === 'replace_exercise' ? Number(selectedReplacementId) : undefined,
@@ -362,7 +425,9 @@ export function WorkoutAdaptation({
         method: 'POST',
         body: { ...request, preview_token: token },
       }),
-    onSuccess: async () => {
+    onSuccess: async (result) => {
+      if (result.adaptation_id && workout.status === 'planned' && !workout.assigned_by_coach)
+        setUndo({ workout: workout.id, id: result.adaptation_id });
       trackProductEvent({
         name: 'workout_adaptation_completed',
         surface: productEventSurface(),
@@ -405,7 +470,7 @@ export function WorkoutAdaptation({
   const resolvedEntryLabel =
     entryLabel ?? (safetyOnly ? 'Боль или травма во время тренировки' : 'Адаптировать тренировку');
 
-  if (initialTargetStarted) {
+  if (initialTargetStarted && !canReplaceRemaining(workout, initialTarget)) {
     return (
       <div
         className={`workout-adaptation-entry workout-adaptation-entry--${entryContext}`}
@@ -448,6 +513,19 @@ export function WorkoutAdaptation({
       >
         {resolvedEntryLabel}
       </Button>
+      {undo?.workout === workout.id && workout.status === 'planned' && (
+        <div className="adaptation-restoration">
+          <p role="status">Только сегодня · Вариант применён</p>
+          <Button
+            type="button"
+            variant="secondary"
+            disabled={!online || revert.isPending}
+            onClick={() => revert.mutate(undo.id)}
+          >
+            Вернуть план
+          </Button>
+        </div>
+      )}
       {!online && !safetyOnly && (
         <p className="muted" role="status">
           Замена требует подключения к интернету. Текущая тренировка на устройстве не изменяется.
@@ -529,10 +607,48 @@ export function WorkoutAdaptation({
                   </fieldset>
                 )}
 
-                {activeReason === 'limited_time' && (
+                {activeReason === 'different_environment' && (
+                  <fieldset className="adaptation-section">
+                    <legend>Где тренируетесь?</legend>
+                    <div className="adaptation-time__presets">
+                      {(['Дома', 'В зале'] as const).map((text, i) => (
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          key={text}
+                          onClick={() => {
+                            setEquipmentIds(
+                              i
+                                ? equipment.map((x) => x.value)
+                                : ['bodyweight', 'dumbbell', 'bench'],
+                            );
+                            setReplacementId('');
+                            resetPreview();
+                          }}
+                        >
+                          {text}
+                        </Button>
+                      ))}
+                    </div>
+                    <p>Проверьте инвентарь ниже. Снимите отметки с занятого оборудования.</p>
+                    <label>
+                      <input
+                        type="checkbox"
+                        checked={limit}
+                        onChange={(e) => {
+                          limitTime(e.target.checked);
+                          resetPreview();
+                        }}
+                      />{' '}
+                      Ограничить время
+                    </label>
+                  </fieldset>
+                )}
+                {(activeReason === 'limited_time' ||
+                  (activeReason === 'different_environment' && limit)) && (
                   <fieldset className="adaptation-section adaptation-time">
                     <legend>Сколько времени есть?</legend>
-                    <p>Быстрый выбор или точное значение от 10 до 240 минут.</p>
+                    <p>Разминка и отдых сохраняются.</p>
                     <div className="adaptation-time__presets" aria-label="Бюджет времени">
                       {timePresets.map((minutes) => (
                         <Button
@@ -571,6 +687,29 @@ export function WorkoutAdaptation({
                   </fieldset>
                 )}
 
+                {(activeReason === 'limited_time' || activeReason === 'different_environment') &&
+                  !workout.assigned_by_coach && (
+                    <fieldset className="adaptation-section">
+                      <legend>Лёгкий день</legend>
+                      <label>
+                        <input
+                          type="checkbox"
+                          checked={light}
+                          onChange={(e) => {
+                            reduce(e.target.checked);
+                            resetPreview();
+                          }}
+                        />{' '}
+                        Снизить объём
+                      </label>
+                      {light && (
+                        <p>
+                          На один подход меньше в дополнительном упражнении. Разминка и паузы
+                          сохраняются.
+                        </p>
+                      )}
+                    </fieldset>
+                  )}
                 {showTargetSelector && (
                   <div className="adaptation-section">
                     <Field label="Какое упражнение изменить?" labelFor={`${titleId}-target`}>
@@ -588,7 +727,11 @@ export function WorkoutAdaptation({
                           <option
                             value={item.id}
                             key={item.id}
-                            disabled={isWorkoutInProgress && hasWorkoutExecutionEvidence(item)}
+                            disabled={
+                              isWorkoutInProgress &&
+                              hasWorkoutExecutionEvidence(item) &&
+                              !canReplaceRemaining(workout, item)
+                            }
                           >
                             {item.exercise_title}
                             {isWorkoutInProgress && hasWorkoutExecutionEvidence(item)
@@ -620,8 +763,10 @@ export function WorkoutAdaptation({
                         <span className="eyebrow">Меняем</span>
                         <h3 id={`${titleId}-original`}>{selectedTarget.exercise_title}</h3>
                         <p>
-                          Подходы не начаты · {selectedTarget.prescribed_sets} ×{' '}
-                          {selectedTarget.prescribed_reps}
+                          {canReplaceRemaining(workout, selectedTarget)
+                            ? 'Меняем только оставшиеся подходы. Выполненные останутся в истории. Вес выберите заново.'
+                            : 'Подходы не начаты'}{' '}
+                          · {selectedTarget.prescribed_sets} × {selectedTarget.prescribed_reps}
                         </p>
                       </div>
                     </div>
@@ -737,7 +882,7 @@ export function WorkoutAdaptation({
                   <fieldset className="adaptation-section adaptation-alternatives">
                     <legend>Проверенные варианты</legend>
                     <div className="adaptation-alternatives__heading">
-                      <p>Показаны только результаты текущего ответа сервиса.</p>
+                      <p>Вес выберите заново. Выполненные подходы останутся в истории.</p>
                       {alternatives.data && alternatives.data.length > 3 && (
                         <Button
                           type="button"
@@ -749,7 +894,8 @@ export function WorkoutAdaptation({
                       )}
                     </div>
 
-                    {alternativesExpanded && alternatives.data?.length ? (
+                    {(alternativesExpanded || (alternatives.data?.length ?? 0) <= 3) &&
+                    alternatives.data?.length ? (
                       <>
                         <label className="sr-only" htmlFor={`${titleId}-alternative-search`}>
                           Поиск по полному ответу сервиса
@@ -757,9 +903,12 @@ export function WorkoutAdaptation({
                         <Input
                           id={`${titleId}-alternative-search`}
                           type="search"
-                          placeholder="Поиск по этому списку"
+                          placeholder="Поиск по каталогу"
                           value={alternativeSearch}
-                          onChange={(event) => setAlternativeSearch(event.target.value)}
+                          onChange={(event) => {
+                            resetPreview();
+                            setAlternativeSearch(event.target.value);
+                          }}
                         />
                         {alternativeEquipmentOptions.length > 0 && (
                           <div
@@ -774,13 +923,14 @@ export function WorkoutAdaptation({
                                 variant="ghost"
                                 aria-pressed={alternativeFilters.includes(id)}
                                 key={id}
-                                onClick={() =>
+                                onClick={() => {
+                                  resetPreview();
                                   setAlternativeFilters((current) =>
                                     current.includes(id)
                                       ? current.filter((value) => value !== id)
                                       : [...current, id],
-                                  )
-                                }
+                                  );
+                                }}
                               >
                                 {equipment.find((entry) => entry.value === id)?.label ??
                                   localizedEquipmentLabel(id)}
@@ -813,7 +963,7 @@ export function WorkoutAdaptation({
                       </p>
                     ) : alternatives.data?.length && displayedAlternatives.length === 0 ? (
                       <p className="adaptation-inline-status">
-                        В этом ответе ничего не найдено. Измените поиск или фильтр.
+                        Нет подходящих замен. Измените поиск или фильтр.
                       </p>
                     ) : (
                       <div className="adaptation-alternatives__list">
@@ -852,7 +1002,17 @@ export function WorkoutAdaptation({
                                   )
                                   .join(' · ')}
                               </span>
-                              <small>Допустимо при выбранном оборудовании</small>
+                              <small>
+                                {item.reason_keys?.includes('curated_pair')
+                                  ? 'Проверенная пара'
+                                  : item.reason_keys?.includes('movement_pattern') &&
+                                      item.reason_keys.includes('primary_muscle')
+                                    ? 'Совпадают движение и основные мышцы'
+                                    : 'Допустимо при выбранном оборудовании'}
+                                {item.reason_keys?.includes('previously_performed')
+                                  ? ' · Выполняли раньше'
+                                  : ''}
+                              </small>
                             </span>
                           </label>
                         ))}
@@ -878,6 +1038,19 @@ export function WorkoutAdaptation({
                   </div>
                 )}
 
+                {undo?.workout === workout.id && workout.status === 'planned' && (
+                  <div>
+                    <p role="status">Только сегодня · Вариант применён</p>
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      disabled={!online || revert.isPending}
+                      onClick={() => revert.mutate(undo.id)}
+                    >
+                      Вернуть план
+                    </Button>
+                  </div>
+                )}
                 {!online && !safetyOnly && (
                   <p className="adaptation-inline-status" role="status">
                     Замена требует подключения. После восстановления связи повторно загрузите
@@ -901,6 +1074,21 @@ export function WorkoutAdaptation({
                             : 'Что изменится'}
                       </h3>
                       <p>{preview.message}</p>
+                      {preview.time_budget_minutes != null &&
+                        preview.adapted_estimated_minutes > preview.time_budget_minutes && (
+                          <p role="status">
+                            Нужно около {preview.adapted_estimated_minutes} мин. В лимит{' '}
+                            {preview.time_budget_minutes} мин не помещаются основные упражнения,
+                            разминка и отдых.
+                          </p>
+                        )}
+                      {preview.status === 'preview' && (
+                        <p>
+                          По плану около {preview.original_estimated_minutes} мин. После изменений —
+                          около {preview.adapted_estimated_minutes} мин. Следующее занятие останется
+                          по плану.
+                        </p>
+                      )}
                       <p className="adaptation-preview__reason">
                         Причина: <strong>{selectedReason.label}</strong>
                       </p>
@@ -930,7 +1118,11 @@ export function WorkoutAdaptation({
                               <span>{change.from_title}</span>
                               <Icon name="arrow-right" size={16} />
                               <strong>
-                                {change.kind === 'removed' ? 'Убрать' : change.to_title}
+                                {change.kind === 'removed'
+                                  ? 'Убрать'
+                                  : change.kind === 'reduced'
+                                    ? change.to_sets + ' вместо ' + change.from_sets + ' подх.'
+                                    : change.to_title}
                               </strong>
                             </span>
                           </div>

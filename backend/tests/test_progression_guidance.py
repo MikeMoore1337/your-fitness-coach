@@ -40,12 +40,17 @@ def _assigned_workout(
     client,
     headers: dict[str, str],
     *,
+    slug: str | None = None,
     prescribed_sets: int = 2,
     prescribed_reps: str = "8–10",
     prescription: dict | None = None,
 ) -> dict:
     exercises = client.get("/api/v1/programs/exercises", headers=headers).json()
-    exercise_id = next(item["id"] for item in exercises if item["metric_type"] == "strength")
+    exercise_id = next(
+        item["id"]
+        for item in exercises
+        if item["metric_type"] == "strength" and (slug is None or item["slug"] == slug)
+    )
     template = client.post(
         "/api/v1/programs/templates",
         headers=headers,
@@ -1696,3 +1701,95 @@ def test_side_records_do_not_mix_modes_sides_or_legacy_facts(client):
     assert records[("per_side", "right")]["best_authoritative_load"]["value_kg"] == 16
     assert records[("alternating", "left")]["best_authoritative_load"]["value_kg"] == 100
     assert records[("alternating", "right")]["best_authoritative_load"]["value_kg"] == 9
+
+
+@pytest.mark.parametrize(
+    "latest",
+    [
+        _facts(day=27, reps=(10,), complete=False),
+        _facts(day=27, reps=(10,)),
+    ],
+)
+def test_recent_incompatible_session_stops_old_progression(latest) -> None:
+    result = evaluate_progression(
+        prescribed_sets=2,
+        prescribed_reps="8-10",
+        configured_increment=2.5,
+        sessions=[latest, *[_facts(day=d, reps=(10, 10)) for d in (20, 13, 6)]],
+    )
+    assert result["outcome"] == "review"
+    assert result["suggested_weight"] is None
+    assert "incomplete_session_facts" in result["evidence"]["reason_keys"]
+
+
+@pytest.mark.parametrize(("step", "action"), [(5, "hold"), (1.25, "set_load"), (None, "set_load")])
+def test_configured_increment_must_be_available_on_equipment(step, action) -> None:
+    from fitminiapp_api.services.progression_guidance import _guard_load_step
+
+    result = evaluate_progression(
+        prescribed_sets=2,
+        prescribed_reps="8-10",
+        configured_increment=2.5,
+        sessions=[_facts(day=d, reps=(10, 10)) for d in (20, 13, 6)],
+    )
+    assert _guard_load_step(result, "set_load", step) == action
+    assert result["suggested_weight"] == (None if action == "hold" else 42.5)
+
+
+def test_step_profile_changes_proposal_without_mutating_rule(client) -> None:
+    headers = _auth(client, 64081)
+    workout = _assigned_workout(client, headers, slug="bench-press")
+    _add_history(workout["id"], [[(10, 40, "2", "working", False)] * 2] * 2)
+    _set_coaching_rules(workout["id"], [_double_rule()])
+
+    def proposal():
+        return client.get("/api/v1/workouts/today", headers=headers).json()["exercises"][0][
+            "progression_guidance"
+        ]["proposal"]
+
+    before = proposal()
+    assert before["proposed_weight"] == 42.5
+    path = "/api/v1/me/equipment-profiles"
+    state = client.put(
+        path,
+        headers=headers,
+        json={
+            "revision": 0,
+            "profiles": [
+                {
+                    "name": "Зал",
+                    "equipment_ids": ["barbell", "bench", "rack"],
+                    "weight_steps_kg": {"barbell": 5},
+                }
+            ],
+        },
+    ).json()
+    state["active_profile_id"] = state["profiles"][0]["id"]
+    state = client.put(path, headers=headers, json=state).json()
+    blocked = proposal()
+    assert blocked["proposed_weight"] is None
+    assert "equipment_step_unavailable" in blocked["reason_codes"]
+    assert blocked["proposal_id"] != before["proposal_id"]
+    assert blocked["rule_snapshot"] == before["rule_snapshot"]
+    state["profiles"][0]["weight_steps_kg"]["barbell"] = 1.25
+    assert client.put(path, headers=headers, json=state).status_code == 200
+    assert proposal()["proposed_weight"] == 42.5
+
+
+@pytest.mark.parametrize("method", ["double_progression", "linear_load"])
+def test_personal_preview_is_private_and_does_not_change_plan(client, method):
+    headers = _auth(client, 64971)
+    workout = _assigned_workout(client, headers)
+    _add_history(workout["id"], [[(10, 40, "2", "working", False)] * 2] * 2)
+    before = client.get("/api/v1/workouts/today", headers=headers).json()["exercises"][0]
+    path = f"/api/v1/workouts/{workout['id']}/exercises/{before['id']}/progression-preview"
+    body = {"method": method, "minimum": 8, "maximum": 10, "sets": 2, "step": 2.5}
+    assert client.post(path, headers=_auth(client, 64972), json=body).status_code == 404
+    assert client.post(path, headers=headers, json={**body, "minimum": 11}).status_code == 422
+    assert client.post(path, headers=headers, json={**body, "sets": 3}).status_code == 409
+    response = client.post(path, headers=headers, json=body)
+    assert response.status_code == 200, response.text
+    assert response.json()["proposal"]["proposed_weight"] == 42.5
+    assert client.get("/api/v1/workouts/today", headers=headers).json()["exercises"][0] == before
+    _set_coaching_rules(workout["id"], [_double_rule()])
+    assert client.post(path, headers=headers, json=body).status_code == 409

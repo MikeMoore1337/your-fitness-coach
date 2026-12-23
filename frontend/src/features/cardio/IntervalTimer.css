@@ -1,0 +1,66 @@
+.interval-panel {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+  width: 100%;
+  max-width: 600px;
+  margin-inline: auto;
+  overflow-wrap: anywhere;
+}
+.interval-panel h3,
+.interval-panel h4,
+.interval-panel output {
+  font: 600 clamp(30px, 4vw, 48px)/1.15 var(--font-display);
+  text-transform: uppercase;
+  margin: 0;
+}
+.interval-panel h4 {
+  font-size: 26px;
+}
+.interval-panel article {
+  border-block: 1px solid var(--border);
+  padding-block: 16px;
+  min-width: 0;
+}
+.interval-panel label,
+.interval-panel footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-block: 6px;
+  min-height: 46px;
+}
+.interval-panel footer {
+  flex-wrap: wrap;
+}
+.interval-panel footer > * {
+  flex: 1;
+}
+.interval-panel label > * {
+  width: 48%;
+  min-width: 0;
+}
+.interval-panel label input[type='checkbox'] {
+  width: 24px;
+  height: 24px;
+  accent-color: var(--accent);
+}
+.interval-panel summary {
+  cursor: pointer;
+  padding-block: 12px;
+}
+.interval-panel output {
+  display: block;
+  font-size: clamp(54px, 17vw, 104px);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.interval-panel progress {
+  width: 100%;
+  accent-color: var(--accent);
+}
+.interval-panel > button {
+  min-height: 54px;
+  width: 100%;
+}

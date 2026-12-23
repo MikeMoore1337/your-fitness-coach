@@ -62,6 +62,7 @@ class CardioSession(Base):
     )
     client_request_id: Mapped[str] = mapped_column(String(36), nullable=False)
     activity_type: Mapped[str] = mapped_column(String(32), nullable=False)
+    interval_kinds: Mapped[list[str] | None] = mapped_column(JSON(none_as_null=True))
     interval_seconds: Mapped[list[int] | None] = mapped_column(JSON(none_as_null=True))
     duration_minutes: Mapped[int] = mapped_column(Integer, nullable=False)
     distance_km: Mapped[Decimal | None] = mapped_column(Numeric(7, 2), nullable=True)
@@ -79,3 +80,14 @@ class CardioSession(Base):
         default=utc_now_naive,
         onupdate=utc_now_naive,
     )
+
+
+class CardioTemplateLibrary(Base):
+    __tablename__ = "cardio_template_libraries"
+    __table_args__ = (CheckConstraint("revision > 0", name="ck_cardio_library_revision"),)
+
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    revision: Mapped[int] = mapped_column(Integer, nullable=False)
+    templates: Mapped[list[dict]] = mapped_column(JSON, nullable=False)
