@@ -603,6 +603,22 @@ def _fill_item_matches_candidate(
     )
 
 
+def _review_sources(
+    db: Session, user: User, payload: NutritionPlanFillPreviewRequest
+) -> NutritionSuggestionsResponse:
+    if not payload.candidate_id.startswith("actual:"):
+        return get_plan_fill_suggestions(db, user, payload.plan_date)
+    from fitminiapp_api.services.nutrition_suggestions import get_nutrition_suggestions
+
+    excluded = frozenset(payload.constraints.excluded_food_ids if payload.constraints else [])
+    result = get_nutrition_suggestions(
+        db, user, payload.plan_date, actual_only=True, excluded=excluded
+    )
+    for candidate in result.candidates:
+        candidate.candidate_id = f"actual:{candidate.candidate_id}"
+    return result
+
+
 def preview_plan_fill(
     db: Session, user: User, payload: NutritionPlanFillPreviewRequest
 ) -> NutritionSuggestionPreviewResponse:
@@ -618,7 +634,7 @@ def preview_plan_fill(
                 "current_revision": plan.revision,
             },
         )
-    suggestions = get_plan_fill_suggestions(db, user, payload.plan_date)
+    suggestions = _review_sources(db, user, payload)
     candidate = next(
         (item for item in suggestions.candidates if item.candidate_id == payload.candidate_id),
         None,
@@ -712,7 +728,7 @@ def fill_plan_from_suggestion(
         ensure_suggestion_day_is_mutable(db, user, payload.plan_date)
         plan = _plan_for_write(db, user, payload.plan_date)
         _check_revision(plan, payload.expected_revision)
-        suggestions = get_plan_fill_suggestions(db, user, payload.plan_date)
+        suggestions = _review_sources(db, user, payload)
         candidate = next(
             (item for item in suggestions.candidates if item.candidate_id == payload.candidate_id),
             None,

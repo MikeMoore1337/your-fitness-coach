@@ -1656,6 +1656,35 @@ def test_actual_matching_pairs_are_stable_and_exclude_recipe_ingredients(client)
     assert Decimal(pair["nutrition"]["energy_kcal"]) == 240
     assert Decimal(pair["deviation"]["energy_kcal"]) == -1760
     assert Decimal(pair["deviation"]["protein_g"]) == -126
+    body = {
+        "plan_date": result.json()["diary_date"],
+        "expected_revision": 0,
+        "meal_type": "lunch",
+        "candidate_id": "actual:" + pair["candidate_id"],
+        "items": [
+            {k: i[k] for k in ("food_id", "position", "amount", "amount_unit")}
+            for i in pair["items"]
+        ],
+    }
+    preview = client.post("/api/v1/nutrition/plans/suggestions/preview", headers=headers, json=body)
+    assert preview.status_code == 200, preview.text
+    filled = client.post(
+        "/api/v1/nutrition/plans/fill",
+        headers={**headers, "Idempotency-Key": "actual-pair-plan"},
+        json={**body, "preview_token": preview.json()["preview_token"]},
+    )
+    assert filled.status_code == 201, filled.text
+    assert (
+        len(
+            [
+                item
+                for slot in filled.json()["slots"]
+                for item in slot["items"]
+                if item["status"] == "planned"
+            ]
+        )
+        == 2
+    )
     filtered = client.get(url, headers=headers, params={**params, "excluded_food_ids": [first]})
     assert filtered.status_code == 200, filtered.text
     assert [c["candidate_id"] for c in filtered.json()["candidates"]] == [f"food:{second}"]

@@ -11435,6 +11435,21 @@ body.public-shell-mode:has(.public-shell.public-shell--design-v2) {
   color: var(--text-muted);
   font-size: 13px;
 }
+.nutrition-suggestions__retry {
+  margin-top: 12px;
+}
+.nutrition-suggestions__destination {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  margin-block: 8px;
+}
+.nutrition-suggestions__destination input {
+  width: 20px;
+  height: 20px;
+  flex: none;
+}
 .meal-planner__body {
   display: grid;
   gap: 18px;
