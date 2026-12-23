@@ -22,6 +22,7 @@ from fitminiapp_api.services.coach_nutrition_proposals import (
     create_proposal,
     decide_proposal,
     list_proposals,
+    withdraw_proposal,
 )
 from fitminiapp_api.services.nutrition import (
     NutritionError,
@@ -139,6 +140,22 @@ def get_client_target_assignments(
         dates=list_nutrition_date_overrides(db, client),
         schedule=list_nutrition_schedule_rules(db, client),
     )
+
+
+@router.post(
+    "/clients/{client_id}/{proposal_id}/withdraw", response_model=CoachNutritionProposalResponse
+)
+def withdraw(
+    client_id: int,
+    proposal_id: int,
+    coach: User = Depends(require_coach),
+    db: Session = Depends(get_db),
+):
+    try:
+        return withdraw_proposal(db, coach, client_id, proposal_id)
+    except (CoachNutritionProposalError, IntegrityError) as exc:
+        db.rollback()
+        raise _error(exc) from exc
 
 
 @router.post("/{proposal_id}/decision", response_model=CoachNutritionProposalResponse)

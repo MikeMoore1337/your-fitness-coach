@@ -1,7 +1,10 @@
 from __future__ import annotations
 
 import hashlib
+from decimal import ROUND_HALF_UP, Decimal
+from typing import Any
 
+from pydantic import ValidationError
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
@@ -11,6 +14,7 @@ from fitminiapp_api.core.timezone import (
     user_local_naive_to_utc_naive,
 )
 from fitminiapp_api.models.coach_nutrition_proposal import CoachNutritionProposal
+from fitminiapp_api.models.food import Food
 from fitminiapp_api.models.notification import Notification
 from fitminiapp_api.models.nutrition import NutritionTarget, NutritionTargetDateOverride
 from fitminiapp_api.models.program import UserProgram
@@ -20,13 +24,19 @@ from fitminiapp_api.schemas.coach_nutrition_proposal import (
     CoachNutritionProposalDecision,
 )
 from fitminiapp_api.schemas.nutrition import NutritionDateOverrideSave
-from fitminiapp_api.schemas.nutrition_plan import NutritionPlanDayResponse, NutritionPlanItemUpdate
+from fitminiapp_api.schemas.nutrition_plan import (
+    NutritionPlanDayResponse,
+    NutritionPlanItemCreate,
+    NutritionPlanItemUpdate,
+)
+from fitminiapp_api.services import nutrition_plan as plans
 from fitminiapp_api.services.nutrition import (
     _validate_manual_target_energy,
     get_nutrition_target_for_date,
     save_nutrition_date_override,
 )
 from fitminiapp_api.services.nutrition_plan import get_plan_day, update_plan_item
+from fitminiapp_api.services.recipes import RecipeError, calculate_recipe, get_owned_recipe
 
 
 class CoachNutritionProposalError(ValueError):
@@ -72,7 +82,8 @@ def _lock_client(db: Session, client_id: int) -> User:
 
 
 def _fingerprint(payload: CoachNutritionProposalCreate) -> str:
-    return hashlib.sha256(payload.model_dump_json().encode()).hexdigest()
+    exclude = {"source_date", "source_revision"} if payload.source_date is None else set()
+    return hashlib.sha256(payload.model_dump_json(exclude=exclude).encode()).hexdigest()
 
 
 def _program_revision(db: Session, client_id: int) -> dict[str, int] | None:
@@ -96,6 +107,129 @@ def _current(
     if day.revision != payload.expected_plan_revision:
         raise CoachNutritionProposalError("План изменился; обновите данные")
     return target, day
+
+
+def _assignment(
+    db: Session,
+    coach: User,
+    client: User,
+    payload: CoachNutritionProposalCreate,
+    day: NutritionPlanDayResponse,
+    *,
+    apply: bool = False,
+) -> list[dict[str, Any]]:
+    if payload.source_date is None:
+        return []
+    source = get_plan_day(db, coach, payload.source_date)
+    if source.revision != payload.source_revision:
+        raise CoachNutritionProposalError("Исходный план изменился")
+    size = sum(len(slot.items) for slot in day.slots)
+    result: list[dict[str, Any]] = []
+    target = plans._plan_for_write(db, client, payload.target_date) if apply else None
+    try:
+        for slot in source.slots:
+            for entry in slot.items:
+                if entry.status != "planned":
+                    continue
+                if not entry.available:
+                    raise CoachNutritionProposalError("Проверьте состав исходного плана")
+                portions = [(entry.food_id, entry.amount, str(entry.amount_unit))]
+                if entry.recipe_id is not None:
+                    recipe = get_owned_recipe(db, coach, entry.recipe_id)
+                    scale = entry.amount / calculate_recipe(recipe).effective_weight_g
+                    portions = [
+                        (
+                            i.food_id,
+                            (i.amount * scale).quantize(Decimal("0.001"), rounding=ROUND_HALF_UP),
+                            i.amount_unit,
+                        )
+                        for i in recipe.ingredients
+                    ]
+                for food_id, amount, unit in portions:
+                    if size + len(result) >= plans.MAX_ITEMS_PER_DAY:
+                        raise CoachNutritionProposalError("Слишком много продуктов в плане")
+                    food = (
+                        db.query(Food)
+                        .filter_by(id=food_id, owner_user_id=None, status="active")
+                        .first()
+                    )
+                    if food is None:
+                        raise CoachNutritionProposalError(
+                            "Для назначения нужны продукты общего каталога"
+                        )
+                    portion = NutritionPlanItemCreate.model_validate(
+                        {"food_id": food.id, "amount": amount, "amount_unit": unit}
+                    )
+                    calc = plans.calculate_food_amount(food, amount, unit)
+                    result.append(
+                        {
+                            "food_id": food.id,
+                            "name": food.name,
+                            "amount": str(amount),
+                            "unit": unit,
+                            "meal": entry.meal_type,
+                            "nutrition": plans._nutrition_from_calculation(calc).model_dump(
+                                mode="json"
+                            ),
+                        }
+                    )
+                    if target is not None:
+                        db.add(
+                            plans._item_from_source(
+                                db,
+                                client,
+                                target,
+                                entry.meal_type,
+                                portion,
+                                position=plans._next_position(target, entry.meal_type),
+                            )
+                        )
+    except (
+        ValidationError,
+        RecipeError,
+        plans.FoodError,
+        plans.NutritionPlanError,
+        ArithmeticError,
+    ) as exc:
+        raise CoachNutritionProposalError("Проверьте порции и доступность продуктов") from exc
+    if not result:
+        raise CoachNutritionProposalError("На выбранную дату нет запланированных продуктов")
+    if target is not None:
+        target.revision += 1
+    return result
+
+
+def _withdraw(proposal: CoachNutritionProposal, client: User) -> None:
+    proposal.before = {**proposal.before, "withdrawn": True}
+    proposal.status = "rejected"
+    proposal.decided_at = now_for_user_naive(client)
+
+
+def withdraw_proposal(
+    db: Session, coach: User, client_id: int, proposal_id: int
+) -> CoachNutritionProposal:
+    client = _lock_client(db, client_id)
+    relation = _relationship(db, coach.id, client.id)
+    row = (
+        db.query(CoachNutritionProposal)
+        .filter_by(
+            id=proposal_id,
+            relationship_id=relation.id,
+            client_user_id=client.id,
+            coach_user_id=coach.id,
+        )
+        .with_for_update()
+        .first()
+    )
+    if row is None:
+        raise CoachNutritionProposalError("Предложение недоступно", 404)
+    if row.status == "pending":
+        _withdraw(row, client)
+        db.commit()
+        db.refresh(row)
+    elif not row.before.get("withdrawn"):
+        raise CoachNutritionProposalError("Клиент уже ответил")
+    return row
 
 
 def create_proposal(
@@ -138,6 +272,18 @@ def create_proposal(
         "item": item.model_dump(mode="json") if item else None,
         "program": _program_revision(db, client.id),
     }
+    if payload.source_date is not None:
+        before["assignment"] = _assignment(db, coach, client, payload, day)
+        for previous in (
+            db.query(CoachNutritionProposal)
+            .filter_by(
+                relationship_id=relation.id, target_date=payload.target_date, status="pending"
+            )
+            .with_for_update()
+            .all()
+        ):
+            if previous.before.get("assignment"):
+                _withdraw(previous, client)
     proposal = CoachNutritionProposal(
         relationship_id=relation.id,
         coach_user_id=coach.id,
@@ -233,7 +379,13 @@ def decide_proposal(
     if payload.decision == "accept":
         if _program_revision(db, client.id) != proposal.before.get("program"):
             raise CoachNutritionProposalError("Программа изменилась; запросите новое предложение")
-        _current(db, client, request)
+        _, day = _current(db, client, request)
+        if request.source_date is not None:
+            coach = db.query(User).filter_by(id=proposal.coach_user_id).one()
+            if _assignment(db, coach, client, request, day, apply=True) != proposal.before.get(
+                "assignment"
+            ):
+                raise CoachNutritionProposalError("Состав изменился. Запросите новую версию.")
         target_payload = NutritionDateOverrideSave(
             effective_from=request.target_date,
             calories=request.calories,
