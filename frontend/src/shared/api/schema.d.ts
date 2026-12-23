@@ -16775,7 +16775,8 @@ export interface components {
              * Candidate Kind
              * @enum {string}
              */
-            candidate_kind: "food" | "recipe" | "template";
+            candidate_kind: "food" | "recipe" | "template" | "combination";
+            deviation?: components["schemas"]["FoodDiaryTargets"] | null;
             /** Identity Id */
             identity_id: number;
             /** Name */
@@ -34969,6 +34970,8 @@ export interface operations {
         parameters: {
             query?: {
                 diary_date?: string | null;
+                actual_only?: boolean;
+                excluded_food_ids?: number[] | null;
             };
             header?: never;
             path?: never;
