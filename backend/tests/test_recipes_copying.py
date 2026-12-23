@@ -1,17 +1,19 @@
 from __future__ import annotations
 
 import importlib.util
+from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
 
+import pytest
 from alembic.migration import MigrationContext
 from alembic.operations import Operations
 from sqlalchemy import Column, Integer, MetaData, Table, create_engine, inspect
 
 from fitminiapp_api import main as main_module
 from fitminiapp_api.core import timezone as timezone_module
-from fitminiapp_api.db.session import get_session_context
+from fitminiapp_api.db.session import engine, get_session_context
 from fitminiapp_api.models.food import Food
 from fitminiapp_api.models.user import User
 
@@ -496,3 +498,137 @@ def test_recipes_copying_migration_upgrades_and_downgrades(tmp_path: Path) -> No
         }
 
     engine.dispose()
+
+
+def test_measured_yield_uses_unrounded_totals_for_each_portion(client) -> None:
+    headers = _auth(client, 18_011)
+    today = timezone_module.today_in_timezone("Europe/Moscow")
+    # Independent reference values for synthetic foods with 10/4/12 g per 100 g.
+    for raw, cooked, serving, kcal, expected in [
+        ("300", "840", "210", "100", ("75", "7.5", "3", "9")),
+        ("1000", "750", "150", "100", ("200", "20", "8", "24")),
+        ("800", "1200", "300", "300", ("600", "20", "8", "24")),
+        ("300", "840", "10.5", "100", ("3.75", "0.375", "0.15", "0.45")),
+    ]:
+        food_id = _store_food(name=f"Продукт {serving}", energy_kcal_per_100g=Decimal(kcal))
+        recipe = client.post(
+            "/api/v1/nutrition/recipes",
+            headers=headers,
+            json={
+                "name": f"Блюдо {serving}",
+                "final_weight_g": cooked,
+                "ingredients": [{"food_id": food_id, "amount": raw, "amount_unit": "g"}],
+            },
+        )
+        assert recipe.status_code == 201, recipe.text
+        entry = client.post(
+            "/api/v1/nutrition/diary/entries",
+            headers=headers,
+            json={
+                "recipe_id": recipe.json()["id"],
+                "diary_date": today.isoformat(),
+                "meal_type": "lunch",
+                "amount": serving,
+                "amount_unit": "g",
+            },
+        )
+        assert entry.status_code == 201, entry.text
+        nutrition = entry.json()["nutrition"]
+        fields = ("energy_kcal", "protein_g", "fat_g", "carbs_g")
+        assert tuple(Decimal(nutrition[k]) for k in fields) == tuple(map(Decimal, expected))
+
+
+def test_measured_batch_tracks_consumption_across_dates_and_rejects_overdraw(client) -> None:
+    headers = _auth(client, 18_012)
+    today = timezone_module.today_in_timezone("Europe/Moscow")
+    rice = _store_food(name="Сухой рис")
+    url = "/api/v1/nutrition/recipes"
+    draft = {
+        "name": "Партия риса",
+        "batch_basis": "dry",
+        "ingredients": [{"food_id": rice, "amount": "300", "amount_unit": "g"}],
+    }
+    for invalid in (None, "0", "-1"):
+        assert (
+            client.post(url, headers=headers, json={**draft, "final_weight_g": invalid}).status_code
+            == 422
+        )
+    batch = client.post(url, headers=headers, json={**draft, "final_weight_g": "840"})
+    assert batch.status_code == 201, batch.text
+    recipe_id = batch.json()["id"]
+    detail = f"{url}/{recipe_id}"
+    assert Decimal(batch.json()["remaining_weight_g"]) == 840
+    assert client.patch(detail, headers=headers, json={"final_weight_g": "999"}).status_code == 422
+
+    def log(amount, day):
+        return client.post(
+            "/api/v1/nutrition/diary/entries",
+            headers=headers,
+            json={
+                "recipe_id": recipe_id,
+                "amount": amount,
+                "amount_unit": "g",
+                "meal_type": "lunch",
+                "diary_date": day.isoformat(),
+            },
+        )
+
+    first = log("210", today - timedelta(days=1))
+    assert first.status_code == 201, first.text
+    assert Decimal(first.json()["nutrition"]["energy_kcal"]) == 75
+    assert log("630.001", today).status_code == 409
+    assert Decimal(client.get(detail, headers=headers).json()["remaining_weight_g"]) == 630
+    assert log("630", today).status_code == 201
+    assert log("0.001", today).status_code == 409
+    assert Decimal(client.get(detail, headers=headers).json()["remaining_weight_g"]) == 0
+    assert (
+        client.delete(
+            f"/api/v1/nutrition/diary/entries/{first.json()['id']}", headers=headers
+        ).status_code
+        == 204
+    )
+    assert Decimal(client.get(detail, headers=headers).json()["remaining_weight_g"]) == 210
+
+
+@pytest.mark.skipif(engine.dialect.name != "postgresql", reason="requires PostgreSQL row locks")
+def test_batch_last_serving_can_only_be_taken_once(client) -> None:
+    headers = _auth(client, 18_013)
+    food_id = _store_food(name="Сырая грудка")
+    batch = client.post(
+        "/api/v1/nutrition/recipes",
+        headers=headers,
+        json={
+            "name": "Партия",
+            "batch_basis": "raw",
+            "final_weight_g": "750",
+            "ingredients": [{"food_id": food_id, "amount": "1000", "amount_unit": "g"}],
+        },
+    )
+    assert batch.status_code == 201
+    recipe_id = batch.json()["id"]
+    payload = {
+        "diary_date": timezone_module.today_in_timezone("Europe/Moscow").isoformat(),
+        "meal_type": "lunch",
+        "recipe_id": recipe_id,
+        "amount": "500",
+        "amount_unit": "g",
+    }
+
+    def take(key):
+        return client.post(
+            "/api/v1/nutrition/diary/entries",
+            headers={**headers, "Idempotency-Key": key},
+            json=payload,
+        )
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        results = list(pool.map(take, ["batch-portion-a", "batch-portion-b"]))
+    assert sorted(result.status_code for result in results) == [201, 409]
+    winner = next(
+        key
+        for key, result in zip(["batch-portion-a", "batch-portion-b"], results, strict=True)
+        if result.status_code == 201
+    )
+    assert take(winner).status_code == 201
+    response = client.get(f"/api/v1/nutrition/recipes/{recipe_id}", headers=headers)
+    assert Decimal(response.json()["remaining_weight_g"]) == 250

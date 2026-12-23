@@ -89,6 +89,18 @@ describe('компактные рекомендации дневника', () =>
   });
   afterEach(() => cleanup());
 
+  it('вычисляет варианты по факту отдельно от обычного подбора', async () => {
+    apiMock.mockResolvedValue(response(1));
+    setup();
+    fireEvent.click(await screen.findByRole('button', { name: 'Подобрать по факту дня' }));
+    await waitFor(() =>
+      expect(apiMock).toHaveBeenCalledWith(
+        '/api/v1/nutrition/diary/suggestions?diary_date=2026-11-06&actual_only=true',
+      ),
+    );
+    expect(await screen.findByText('Исключить продукты')).toBeVisible();
+  });
+
   it('сворачивает подбор и сохраняет варианты при повторном раскрытии', async () => {
     apiMock.mockResolvedValue(response(1));
     setup('diary', false);

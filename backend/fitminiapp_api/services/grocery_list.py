@@ -79,10 +79,6 @@ def _week_end(week_start: date) -> date:
     return week_start + timedelta(days=WEEK_LENGTH - 1)
 
 
-def _normalize_key(value: str | None) -> str:
-    return " ".join((value or "").split()).casefold()
-
-
 def _amount(value: Decimal) -> Decimal:
     return value.quantize(AMOUNT_QUANTUM, rounding=ROUND_HALF_UP)
 
@@ -94,7 +90,7 @@ def _aggregation_key(
     if ingredient.food_id is not None:
         identity = f"food:{ingredient.food_id}"
     else:
-        identity = f"snapshot:{_normalize_key(ingredient.food_name)}|{_normalize_key(ingredient.food_brand)}"
+        identity = f"ingredient:{ingredient.id}"
     return f"{identity}|unit:{amount_unit}"
 
 
@@ -103,13 +99,13 @@ def _ingredient_amount(
     scale: Decimal,
 ) -> tuple[Decimal, GroceryAmountUnit]:
     if ingredient.amount_unit == "g":
-        return _amount(ingredient.amount * scale), "g"
+        return ingredient.amount * scale, "g"
     if ingredient.amount_unit != "serving":
         raise RecipeError("recipe ingredient unit is unavailable")
     serving_unit = ingredient.serving_unit
     if ingredient.serving_amount is None or serving_unit not in GROCERY_UNITS:
         raise RecipeError("recipe ingredient serving unit is unavailable")
-    return _amount(ingredient.amount * ingredient.serving_amount * scale), cast(
+    return ingredient.amount * ingredient.serving_amount * scale, cast(
         GroceryAmountUnit, serving_unit
     )
 
@@ -134,8 +130,9 @@ def _collect_derived(
     db: Session,
     user: User,
     week_start: date,
+    range_end: date | None = None,
 ) -> tuple[list[_DerivedItem], list[_StaleSource]]:
-    week_end = _week_end(week_start)
+    week_end = range_end or _week_end(week_start)
     rows = (
         db.query(NutritionPlanItem, NutritionPlan.plan_date)
         .join(NutritionPlan, NutritionPlan.id == NutritionPlanItem.plan_id)
@@ -143,7 +140,7 @@ def _collect_derived(
             NutritionPlan.user_id == user.id,
             NutritionPlan.plan_date >= week_start,
             NutritionPlan.plan_date <= week_end,
-            NutritionPlanItem.item_kind == "recipe",
+            (NutritionPlanItem.status.is_(None) | (NutritionPlanItem.status == "planned")),
         )
         .order_by(
             NutritionPlan.plan_date.asc(),
@@ -167,6 +164,33 @@ def _collect_derived(
     stale: list[_StaleSource] = []
 
     for item, plan_date in rows:
+        if item.item_kind == "food":
+            if item.food_id is None:
+                stale.append(
+                    _stale_source(
+                        item,
+                        plan_date=plan_date,
+                        reason="Продукт недоступен. Проверьте количество в плане.",
+                    )
+                )
+                continue
+            key = f"food:{item.food_id}|unit:{item.amount_unit}"
+            direct = derived.setdefault(
+                key,
+                _DerivedItem(
+                    key,
+                    item.food_id,
+                    item.source_name,
+                    item.source_brand,
+                    Decimal(0),
+                    cast(GroceryAmountUnit, item.amount_unit),
+                ),
+            )
+            direct.amount += item.amount
+            direct.sources.append(
+                _Source(item.id, None, plan_date, item.meal_type, item.source_name)
+            )
+            continue
         recipe = recipes_by_id.get(item.recipe_id) if item.recipe_id is not None else None
         if recipe is None:
             stale.append(
@@ -215,10 +239,14 @@ def _collect_derived(
                     sources=[source],
                 )
             else:
-                current.amount = _amount(current.amount + amount)
+                current.amount += amount
                 if source not in current.sources:
                     current.sources.append(source)
 
+    for value in derived.values():
+        value.amount = _amount(value.amount)
+        if not 0 < value.amount < 1_000_000_000:
+            raise GroceryListError("amount outside supported range")
     return sorted(
         derived.values(),
         key=lambda value: (value.name.casefold(), value.amount_unit, value.aggregation_key),
@@ -326,12 +354,14 @@ def _serialize_list(
     current_derived = derived
     current_stale = stale
     if grocery_list.generated_at is not None and current_derived is None:
-        current_derived, current_stale = _collect_derived(db, user, grocery_list.week_start)
+        current_derived, current_stale = _collect_derived(
+            db, user, grocery_list.week_start, grocery_list.range_end
+        )
     current_stale = current_stale or []
     return GroceryListResponse(
         id=grocery_list.id,
         week_start=grocery_list.week_start,
-        week_end=_week_end(grocery_list.week_start),
+        week_end=grocery_list.range_end or _week_end(grocery_list.week_start),
         generated=grocery_list.generated_at is not None,
         refresh_required=(
             bool(current_stale)
@@ -379,11 +409,14 @@ def _lock_user(db: Session, user: User) -> None:
     db.query(User.id).filter(User.id == user.id).with_for_update().one()
 
 
-def generate_grocery_list(db: Session, user: User, week_start: date) -> GroceryListResponse:
+def generate_grocery_list(
+    db: Session, user: User, week_start: date, range_end: date | None = None
+) -> GroceryListResponse:
     try:
         _lock_user(db, user)
         grocery_list = _get_or_create_list(db, user, week_start)
-        derived, _stale = _collect_derived(db, user, week_start)
+        grocery_list.range_end = range_end
+        derived, _stale = _collect_derived(db, user, week_start, range_end)
         existing_generated = {
             item.aggregation_key: item
             for item in grocery_list.items
@@ -402,6 +435,8 @@ def generate_grocery_list(db: Session, user: User, week_start: date) -> GroceryL
                     owned=False,
                 )
                 db.add(item)
+            if item.amount is not None and item.amount < value.amount:
+                item.checked = item.owned = False
             item.food_id = value.food_id
             item.name = value.name
             item.brand = value.brand

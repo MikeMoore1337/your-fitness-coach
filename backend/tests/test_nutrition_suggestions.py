@@ -349,6 +349,14 @@ def test_suggestions_account_for_pending_plan_without_double_counting_consumed_i
     assert suggestions.status_code == 200
     assert Decimal(suggestions.json()["remaining"]["protein_g"]) == 126
     assert suggestions.json()["remaining_includes_plan"] is True
+    actual = client.get(
+        "/api/v1/nutrition/diary/suggestions",
+        headers=headers,
+        params={"diary_date": selected_date, "actual_only": True},
+    )
+    assert actual.status_code == 200, actual.text
+    assert actual.json()["remaining_includes_plan"] is False
+    assert Decimal(actual.json()["remaining"]["protein_g"]) == 138
     consumed = client.post(
         f"/api/v1/nutrition/plans/items/{item_id}/action",
         headers={**headers, "Idempotency-Key": "suggestion-consume-52317"},
@@ -1613,3 +1621,77 @@ def test_shared_food_does_not_block_confirmations_from_different_users(client, m
         responses = [first_result.result(timeout=15), second_result.result(timeout=15)]
     assert [response.status_code for response in responses] == [201, 201]
     assert all(response.json()["replayed"] is False for response in responses)
+
+
+def test_actual_matching_pairs_are_stable_and_exclude_recipe_ingredients(client) -> None:
+    headers = _auth(client, 52_389)
+    _add_target(52_389)
+    first, second = _store_food("Один"), _store_food("Два")
+    for food_id in (first, second):
+        assert (
+            client.put(f"/api/v1/nutrition/foods/{food_id}/favorite", headers=headers).status_code
+            == 200
+        )
+    recipe = client.post(
+        "/api/v1/nutrition/recipes",
+        headers=headers,
+        json={
+            "name": "С первым",
+            "ingredients": [{"food_id": first, "amount": "100", "amount_unit": "g"}],
+        },
+    )
+    assert recipe.status_code == 201
+    url = "/api/v1/nutrition/diary/suggestions"
+    params = {"actual_only": "true"}
+    result = client.get(url, headers=headers, params=params)
+    assert result.status_code == 200, result.text
+    assert result.json() == client.get(url, headers=headers, params=params).json()
+    candidates = result.json()["candidates"]
+    pair = next(
+        c
+        for c in candidates
+        if c["candidate_kind"] == "combination" and all(x["food_id"] for x in c["items"])
+    )
+    assert [x["position"] for x in pair["items"]] == [0, 1]
+    assert Decimal(pair["nutrition"]["energy_kcal"]) == 240
+    assert Decimal(pair["deviation"]["energy_kcal"]) == -1760
+    assert Decimal(pair["deviation"]["protein_g"]) == -126
+    body = {
+        "plan_date": result.json()["diary_date"],
+        "expected_revision": 0,
+        "meal_type": "lunch",
+        "candidate_id": "actual:" + pair["candidate_id"],
+        "items": [
+            {k: i[k] for k in ("food_id", "position", "amount", "amount_unit")}
+            for i in pair["items"]
+        ],
+    }
+    preview = client.post("/api/v1/nutrition/plans/suggestions/preview", headers=headers, json=body)
+    assert preview.status_code == 200, preview.text
+    filled = client.post(
+        "/api/v1/nutrition/plans/fill",
+        headers={**headers, "Idempotency-Key": "actual-pair-plan"},
+        json={**body, "preview_token": preview.json()["preview_token"]},
+    )
+    assert filled.status_code == 201, filled.text
+    assert (
+        len(
+            [
+                item
+                for slot in filled.json()["slots"]
+                for item in slot["items"]
+                if item["status"] == "planned"
+            ]
+        )
+        == 2
+    )
+    filtered = client.get(url, headers=headers, params={**params, "excluded_food_ids": [first]})
+    assert filtered.status_code == 200, filtered.text
+    assert [c["candidate_id"] for c in filtered.json()["candidates"]] == [f"food:{second}"]
+    for invalid in ([0], [-1], list(range(1, 52))):
+        assert (
+            client.get(
+                url, headers=headers, params={**params, "excluded_food_ids": invalid}
+            ).status_code
+            == 422
+        )
