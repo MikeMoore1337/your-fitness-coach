@@ -43,6 +43,7 @@ from fitminiapp_api.schemas.nutrition_power import (
 from fitminiapp_api.services.food_diary import (
     FoodDiaryError,
     create_food_diary_batch,
+    delete_food_diary_entry,
     ensure_suggestion_day_is_mutable,
     get_food_diary_day,
 )
@@ -785,7 +786,7 @@ def _action_response(
     user: User,
     item: NutritionPlanItem,
     *,
-    action: Literal["consume", "edit_and_consume", "skip"],
+    action: Literal["consume", "edit_and_consume", "skip", "undo"],
     replayed: bool,
     diagnostic: str,
 ) -> NutritionPlanItemActionResponse:
@@ -826,17 +827,9 @@ def perform_plan_item_action(
                 "expected_revision": payload.expected_revision,
             }
         )
-        if item.action_idempotency_key is not None:
-            if item.action_idempotency_key != idempotency_key:
-                raise NutritionPlanConflictError(
-                    "planned item has already been resolved",
-                    code="planned_item_already_resolved",
-                    details={
-                        "item_id": item.id,
-                        "status": item.status,
-                        "diary_entry_id": item.diary_entry_id,
-                    },
-                )
+        if payload.action == "undo":
+            fingerprint = _fingerprint({"item_id": item_id, **payload.model_dump(mode="json")})
+        if item.action_idempotency_key == idempotency_key:
             if item.action_request_fingerprint != fingerprint:
                 raise NutritionPlanConflictError(
                     "idempotency key was reused for another planned item action",
@@ -850,6 +843,31 @@ def perform_plan_item_action(
                 action=payload.action,
                 replayed=True,
                 diagnostic="planned_item_action_replayed",
+            )
+        if payload.action == "undo":
+            _check_revision(plan, payload.expected_revision)
+            if item.status not in ("consumed", "skipped") or (
+                payload.expected_entry_id != item.diary_entry_id
+                or (item.diary_entry_id is None) != (payload.expected_entry_version is None)
+            ):
+                raise NutritionPlanConflictError("planned entry changed", code="stale_plan")
+            if item.diary_entry_id is not None:
+                try:
+                    delete_food_diary_entry(
+                        db, user, item.diary_entry_id, payload.expected_entry_version, commit=False
+                    )
+                except FoodDiaryError as exc:
+                    raise NutritionPlanConflictError(
+                        "diary entry changed", code="stale_plan"
+                    ) from exc
+            item.diary_entry_id = None
+            item.status = "planned"
+            item.action_idempotency_key = idempotency_key
+            item.action_request_fingerprint = fingerprint
+            plan.revision += 1
+            db.commit()
+            return _action_response(
+                db, user, item, action="undo", replayed=False, diagnostic="planned_item_restored"
             )
         if (item.status or "planned") != "planned":
             raise NutritionPlanConflictError(
@@ -877,31 +895,32 @@ def perform_plan_item_action(
                 diagnostic="planned_item_skipped",
             )
 
-        if payload.action == "edit_and_consume":
-            if payload.meal_type is not None and payload.meal_type != item.meal_type:
-                item.meal_type = payload.meal_type
-                item.position = _next_position(plan, payload.meal_type)
-            item.amount = cast(Decimal, payload.amount)
-            item.amount_unit = cast(str, payload.amount_unit)
-            if item.item_kind == "recipe" and item.amount_unit != "g":
-                raise NutritionPlanError("recipe plan items must use grams")
+        # Consumption can differ from the plan. Keep the original portion and slot.
+        actual_amount = payload.amount if payload.amount is not None else item.amount
+        actual_unit = payload.amount_unit or item.amount_unit
+        if item.item_kind == "recipe" and actual_unit != "g":
+            raise NutritionPlanError("recipe plan items must use grams")
         _validate_item_source(db, user, item)
+        batch_key = f"planned-item-{item.id}"
+        if item.action_idempotency_key is not None:
+            # A prior confirmation may still have a durable batch receipt after undo.
+            batch_key += f"-revision-{plan.revision}"
         item.action_idempotency_key = idempotency_key
         item.action_request_fingerprint = fingerprint
         diary_item = FoodDiaryBatchItem(
             food_id=item.food_id,
             recipe_id=item.recipe_id,
-            amount=item.amount,
-            amount_unit=cast(Literal["g", "ml", "serving"], item.amount_unit),
+            amount=actual_amount,
+            amount_unit=cast(Literal["g", "ml", "serving"], actual_unit),
         )
         try:
             batch = create_food_diary_batch(
                 db,
                 user,
                 diary_date=plan.plan_date,
-                meal_type=cast(MealType, item.meal_type),
+                meal_type=payload.meal_type or cast(MealType, item.meal_type),
                 items=[diary_item],
-                idempotency_key=f"planned-item-{item.id}",
+                idempotency_key=batch_key,
                 operation_kind="planned_item",
                 commit=False,
             )
@@ -1016,6 +1035,7 @@ def update_plan_item(
     commit: bool = True,
 ) -> NutritionPlanDayResponse:
     try:
+        _lock_user(db, user)
         item = _owned_item_query(db, user, item_id)
         if item is None:
             raise NutritionPlanNotFoundError("planned item not found")
@@ -1026,7 +1046,6 @@ def update_plan_item(
                 details={"item_id": item.id, "status": item.status},
             )
         plan_date = item.plan.plan_date
-        _lock_user(db, user)
         plan = _plan_for_write(db, user, plan_date)
         _check_revision(plan, payload.expected_revision)
         if payload.meal_type is not None and payload.meal_type != item.meal_type:
@@ -1052,6 +1071,17 @@ def update_plan_item(
                 _recipe_calculation(db, user, cast(int, item.recipe_id), item.amount)
             except (RecipeError, FoodError, NutritionPlanError) as exc:
                 raise NutritionPlanError("planned source cannot be recalculated") from exc
+        if payload.target_date is not None and payload.expected_target_revision is not None:
+            if payload.source_date != plan_date:
+                raise NutritionPlanConflictError("source date changed", code="stale_plan")
+            target = _plan_for_write(db, user, payload.target_date)
+            _check_revision(target, payload.expected_target_revision)
+            if len(target.items) >= MAX_ITEMS_PER_DAY:
+                raise NutritionPlanError("daily plan item limit reached")
+            item.position = _next_position(target, cast(MealType, item.meal_type))
+            item.plan = target
+            # Keep stale edits from the original date from matching the destination revision.
+            target.revision = max(plan.revision, target.revision) + 1
         plan.revision += 1
         if commit:
             db.commit()
@@ -1070,6 +1100,7 @@ def delete_plan_item(
     expected_revision: int,
 ) -> NutritionPlanDayResponse:
     try:
+        _lock_user(db, user)
         item = _owned_item_query(db, user, item_id)
         if item is None:
             raise NutritionPlanNotFoundError("planned item not found")
@@ -1080,7 +1111,6 @@ def delete_plan_item(
                 details={"item_id": item.id, "status": item.status},
             )
         plan_date = item.plan.plan_date
-        _lock_user(db, user)
         plan = _plan_for_write(db, user, plan_date)
         _check_revision(plan, expected_revision)
         db.delete(item)
