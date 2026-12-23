@@ -496,3 +496,41 @@ def test_recipes_copying_migration_upgrades_and_downgrades(tmp_path: Path) -> No
         }
 
     engine.dispose()
+
+
+def test_measured_yield_uses_unrounded_totals_for_each_portion(client) -> None:
+    headers = _auth(client, 18_011)
+    today = timezone_module.today_in_timezone("Europe/Moscow")
+    # Independent reference values for synthetic foods with 10/4/12 g per 100 g.
+    for raw, cooked, serving, kcal, expected in [
+        ("300", "840", "210", "100", ("75", "7.5", "3", "9")),
+        ("1000", "750", "150", "100", ("200", "20", "8", "24")),
+        ("800", "1200", "300", "300", ("600", "20", "8", "24")),
+        ("300", "840", "10.5", "100", ("3.75", "0.375", "0.15", "0.45")),
+    ]:
+        food_id = _store_food(name=f"Продукт {serving}", energy_kcal_per_100g=Decimal(kcal))
+        recipe = client.post(
+            "/api/v1/nutrition/recipes",
+            headers=headers,
+            json={
+                "name": f"Блюдо {serving}",
+                "final_weight_g": cooked,
+                "ingredients": [{"food_id": food_id, "amount": raw, "amount_unit": "g"}],
+            },
+        )
+        assert recipe.status_code == 201, recipe.text
+        entry = client.post(
+            "/api/v1/nutrition/diary/entries",
+            headers=headers,
+            json={
+                "recipe_id": recipe.json()["id"],
+                "diary_date": today.isoformat(),
+                "meal_type": "lunch",
+                "amount": serving,
+                "amount_unit": "g",
+            },
+        )
+        assert entry.status_code == 201, entry.text
+        nutrition = entry.json()["nutrition"]
+        fields = ("energy_kcal", "protein_g", "fat_g", "carbs_g")
+        assert tuple(Decimal(nutrition[k]) for k in fields) == tuple(map(Decimal, expected))

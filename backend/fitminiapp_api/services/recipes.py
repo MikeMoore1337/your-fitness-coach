@@ -27,6 +27,7 @@ from fitminiapp_api.services.foods import (
     MACRO_QUANTUM,
     WEIGHT_QUANTUM,
     FoodError,
+    FoodNutrition,
     calculate_food_nutrition,
     calculate_food_servings,
     get_visible_food,
@@ -50,6 +51,29 @@ class RecipeCalculation:
     effective_weight_g: Decimal
     totals: FoodDiaryNutrition
     nutrients_per_100g: RecipeNutrientsPer100g
+
+    def portion(self, amount: Decimal) -> FoodNutrition:
+        return recipe_portion(self.totals, self.effective_weight_g, amount)
+
+
+def recipe_portion(totals: FoodDiaryNutrition, weight: Decimal, amount: Decimal) -> FoodNutrition:
+    """Scale the batch before rounding. Per-100 g values are for display only."""
+    if not all(value.is_finite() and value > 0 for value in (weight, amount)):
+        raise RecipeError("invalid recipe portion or yield")
+
+    def scale(value: Decimal | None, quantum: Decimal) -> Decimal | None:
+        if value is None:
+            return None
+        return (value * amount / weight).quantize(quantum, rounding=ROUND_HALF_UP)
+
+    return FoodNutrition(
+        weight_g=amount,
+        energy_kcal=scale(totals.energy_kcal, ENERGY_QUANTUM),
+        protein_g=scale(totals.protein_g, MACRO_QUANTUM),
+        fat_g=scale(totals.fat_g, MACRO_QUANTUM),
+        carbs_g=scale(totals.carbs_g, MACRO_QUANTUM),
+        fiber_g=scale(totals.fiber_g, MACRO_QUANTUM),
+    )
 
 
 def _calculate_food_amount(
