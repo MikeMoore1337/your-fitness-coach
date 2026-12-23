@@ -189,7 +189,7 @@ function PlanItemRow({
   onChanged: (day: NutritionPlanDay) => Promise<void>;
 }) {
   const { toast } = useFeedback();
-  const actionKey = useRef<string | null>(null);
+  const actionKey = useRef<{ key: string; identity: string } | null>(null);
   const [amount, setAmount] = useState(item.amount);
   const [amountUnit, setAmountUnit] = useState<PlanAmountUnit>(item.amount_unit);
   const [mealType, setMealType] = useState<MealType>(item.meal_type);
@@ -269,12 +269,21 @@ function PlanItemRow({
   });
   const action = useMutation({
     mutationFn: (actionName: 'consume' | 'edit_and_consume' | 'skip' | 'undo') => {
-      actionKey.current ??= requestKey('nutrition-plan-action');
+      const identity = JSON.stringify([
+        actionName,
+        revision,
+        amount,
+        amountUnit,
+        mealType,
+        actual?.updated_at,
+      ]);
+      if (actionKey.current?.identity !== identity)
+        actionKey.current = { identity, key: requestKey('nutrition-plan-action') };
       return api<NutritionPlanItemActionResponse>(
         `/api/v1/nutrition/plans/items/${item.id}/action`,
         {
           method: 'POST',
-          headers: { 'Idempotency-Key': actionKey.current },
+          headers: { 'Idempotency-Key': actionKey.current.key },
           body: {
             action: actionName,
             ...(actionName === 'undo' && actual
@@ -310,6 +319,10 @@ function PlanItemRow({
   });
   const pending = move.isPending || update.isPending || remove.isPending || action.isPending;
   const resolved = item.status !== 'planned';
+  const changed =
+    Number(amount) !== Number(item.amount) ||
+    amountUnit !== item.amount_unit ||
+    mealType !== item.meal_type;
 
   return (
     <li className="meal-planner__item">
@@ -317,6 +330,17 @@ function PlanItemRow({
         <strong>{item.name}</strong>
         <span>{itemNutritionLabel(item)}</span>
         <span>План · {quantity(item.amount, item.amount_unit)}</span>
+        {!resolved && changed && Number(amount) > 0 && date <= today && (
+          <span aria-live="polite">Моя порция · {quantity(amount, amountUnit)}</span>
+        )}
+        {actual &&
+          actual.amount_unit === item.amount_unit &&
+          Number(actual.amount) !== Number(item.amount) && (
+            <span>
+              Разница ·{' '}
+              {quantity(String(Number(actual.amount) - Number(item.amount)), item.amount_unit)}
+            </span>
+          )}
         {actual && (
           <span>
             Съедено · {quantity(actual.amount, actual.amount_unit)} ·{' '}
@@ -427,30 +451,17 @@ function PlanItemRow({
               >
                 Удалить
               </Button>
-              <Button
-                aria-label={`Съел ${item.name}`}
-                disabled={
-                  pending ||
-                  date > today ||
-                  amount !== item.amount ||
-                  amountUnit !== item.amount_unit ||
-                  mealType !== item.meal_type
-                }
-                onClick={() => action.mutate('consume')}
-                type="button"
-                variant="secondary"
-              >
-                Съел
-              </Button>
-              <Button
-                aria-label={`Изменить и записать ${item.name}`}
-                disabled={pending || date > today || !(Number(amount) > 0)}
-                onClick={() => action.mutate('edit_and_consume')}
-                type="button"
-                variant="secondary"
-              >
-                Записать в дневник
-              </Button>
+              {date <= today && (
+                <Button
+                  aria-label={changed ? `Изменить и записать ${item.name}` : `Съел ${item.name}`}
+                  disabled={pending || !(Number(amount) > 0)}
+                  onClick={() => action.mutate(changed ? 'edit_and_consume' : 'consume')}
+                  type="button"
+                  variant="secondary"
+                >
+                  {changed ? 'Записать в дневник' : 'Съел'}
+                </Button>
+              )}
               <Button
                 aria-label={`Пропустить ${item.name}`}
                 disabled={pending}
@@ -831,6 +842,10 @@ export function MealPlanner({
     queryClient.setQueryData(queryKeys.nutrition.plans.day(nextDay.plan_date), nextDay);
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: queryKeys.nutrition.plans.all }),
+      queryClient.invalidateQueries({ queryKey: ['nutrition', 'grocery-list'] }),
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.nutrition.suggestions(nextDay.plan_date),
+      }),
       queryClient.invalidateQueries({
         queryKey: queryKeys.nutrition.planSuggestions(nextDay.plan_date),
       }),

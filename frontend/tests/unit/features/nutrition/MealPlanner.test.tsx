@@ -287,6 +287,30 @@ describe('MealPlanner', () => {
     );
   });
 
+  it('показывает другую порцию до записи и сохраняет исходный план', async () => {
+    renderPlanner();
+    fireEvent.click(screen.getByText('План питания'));
+    fireEvent.change(await screen.findByLabelText('Количество для Овсянка'), {
+      target: { value: '75' },
+    });
+    expect(screen.getByText('Моя порция · 75 г')).toBeVisible();
+    expect(screen.getByText('План · 100 г')).toBeVisible();
+    expect(apiMock.mock.calls.some(([url]) => url.endsWith('/action'))).toBe(false);
+    fireEvent.click(screen.getByRole('button', { name: 'Изменить и записать Овсянка' }));
+    await waitFor(() =>
+      expect(apiMock).toHaveBeenCalledWith(
+        '/api/v1/nutrition/plans/items/7/action',
+        expect.objectContaining({
+          body: expect.objectContaining({
+            action: 'edit_and_consume',
+            amount: '75',
+            expected_revision: 1,
+          }),
+        }),
+      ),
+    );
+  });
+
   it('loads a day plan only after opening, shows target versus planned facts and adds a food', async () => {
     renderPlanner();
     const planner = screen.getByTestId('meal-planner');
