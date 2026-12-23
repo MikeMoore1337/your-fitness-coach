@@ -11729,6 +11729,17 @@ body.public-shell-mode:has(.public-shell.public-shell--design-v2) {
 .grocery-list[open] > .grocery-list__summary {
   border-bottom-color: var(--glass-edge);
 }
+.grocery-list__period {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
+  align-items: end;
+}
+.grocery-list__period label {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
 .grocery-list__body {
   display: grid;
   gap: 18px;

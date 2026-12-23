@@ -14069,6 +14069,8 @@ export interface components {
              * Format: date
              */
             week_start: string;
+            /** Range End */
+            range_end?: string | null;
         };
         /** GroceryListItemResponse */
         GroceryListItemResponse: {
@@ -20100,6 +20102,8 @@ export interface components {
         };
         /** RecipeCreate */
         RecipeCreate: {
+            /** Batch Basis */
+            batch_basis?: ("dry" | "raw" | "mixed") | null;
             /** Name */
             name: string;
             /** Ingredients */
@@ -20175,6 +20179,10 @@ export interface components {
         };
         /** RecipeResponse */
         RecipeResponse: {
+            /** Batch Basis */
+            batch_basis?: ("dry" | "raw" | "mixed") | null;
+            /** Remaining Weight G */
+            remaining_weight_g?: string | null;
             /** Id */
             id: number;
             /** Name */

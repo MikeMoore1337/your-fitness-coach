@@ -73,6 +73,8 @@ from fitminiapp_api.services.recipes import (
     RecipeNotFoundError,
     calculate_recipe,
     get_owned_recipe,
+    recipe_portion,
+    used_batch_weights,
 )
 
 MEAL_TYPES: tuple[MealType, ...] = ("breakfast", "lunch", "dinner", "snacks")
@@ -150,17 +152,6 @@ def _calculate_amount(
     if calculation.energy_kcal is None:
         raise FoodDiaryError("food has no known energy value")
     return calculation
-
-
-def _recipe_as_food(calculation: RecipeCalculation) -> Food:
-    nutrients = calculation.nutrients_per_100g
-    return Food(
-        energy_kcal_per_100g=nutrients.energy_kcal_per_100g,
-        protein_g_per_100g=nutrients.protein_g_per_100g,
-        fat_g_per_100g=nutrients.fat_g_per_100g,
-        carbs_g_per_100g=nutrients.carbs_g_per_100g,
-        fiber_g_per_100g=nutrients.fiber_g_per_100g,
-    )
 
 
 def _entry_snapshot_as_food(entry: FoodDiaryEntry) -> Food:
@@ -413,6 +404,27 @@ def _repeat_candidate(
     )
 
 
+def _check_batch_balance(db: Session, user: User, ids: set[int | None]) -> None:
+    """All four callers hold the diary user lock until transaction end."""
+    recipe_ids = {rid for rid in ids if rid is not None}
+    if not recipe_ids:
+        return
+    db.flush()
+    batches = (
+        db.query(Recipe.id, Recipe.final_weight_g)
+        .filter(
+            Recipe.owner_user_id == user.id,
+            Recipe.id.in_(recipe_ids),
+            Recipe.batch_basis.is_not(None),
+        )
+        .all()
+    )
+    used = used_batch_weights(db, user, {rid for rid, _ in batches})
+    if any(weight is None or used.get(rid, ZERO) > weight for rid, weight in batches):
+        db.rollback()
+        raise FoodDiaryConflictError("portion exceeds remaining batch weight")
+
+
 def create_food_diary_entry(
     db: Session,
     user: User,
@@ -462,7 +474,7 @@ def create_food_diary_entry(
             recipe_calculation = calculate_recipe(recipe)
         except RecipeError as exc:
             raise FoodDiaryError(str(exc)) from exc
-        calculation = _calculate_amount(_recipe_as_food(recipe_calculation), payload.amount, "g")
+        calculation = recipe_calculation.portion(payload.amount)
         _copy_recipe_snapshot(entry, recipe, recipe_calculation)
         entry.entry_kind = "recipe"
         entry.weight_g = calculation.weight_g
@@ -507,6 +519,7 @@ def create_food_diary_entry(
     )
     record_progress_weekly_action_completion(db, user, "nutrition")
     try:
+        _check_batch_balance(db, user, {entry.recipe_id})
         if commit:
             db.commit()
         else:
@@ -670,9 +683,7 @@ def create_food_diary_batch(
                     recipe_calculation = calculate_recipe(recipe)
                 except RecipeError as exc:
                     raise FoodDiaryError(str(exc)) from exc
-                calculation = _calculate_amount(
-                    _recipe_as_food(recipe_calculation), item.amount, "g"
-                )
+                calculation = recipe_calculation.portion(item.amount)
                 _copy_recipe_snapshot(entry, recipe, recipe_calculation)
                 entry.weight_g = calculation.weight_g
                 _set_nutrition_amount(entry, calculation)
@@ -686,6 +697,7 @@ def create_food_diary_batch(
             )
             record_progress_weekly_action_completion(db, user, "nutrition")
         db.flush()
+        _check_batch_balance(db, user, {item.recipe_id for item in items})
         response = _batch_response(db, operation, replayed=False)
         if commit:
             db.commit()
@@ -742,7 +754,7 @@ def update_food_diary_entry(
     )
 
     if (
-        recipe is not None or (food is None and entry.recipe_id is not None)
+        recipe is not None or (food is None and entry.entry_kind == "recipe")
     ) and amount_unit != "g":
         raise FoodDiaryError("recipe diary entries must use grams")
     photo_quick_add = entry.entry_kind == "quick_add" and entry.nutrition_source == "photo"
@@ -750,17 +762,30 @@ def update_food_diary_entry(
     if imported and amount_unit != entry.amount_unit:
         raise FoodDiaryError("imported portion unit cannot be changed")
     if food is not None:
-        calculation_food = food
+        calculation = _calculate_amount(food, amount, amount_unit)
     elif recipe is not None:
         try:
             recipe_calculation = calculate_recipe(recipe)
         except RecipeError as exc:
             raise FoodDiaryError(str(exc)) from exc
-        calculation_food = _recipe_as_food(recipe_calculation)
+        calculation = recipe_calculation.portion(amount)
+    elif (
+        entry.entry_kind == "recipe"
+        and entry.nutrition_snapshot
+        and "totals" in entry.nutrition_snapshot
+        and "effective_weight_g" in entry.nutrition_snapshot
+    ):
+        snapshot = entry.nutrition_snapshot
+        try:
+            calculation = recipe_portion(
+                FoodDiaryNutrition.model_validate(snapshot["totals"]),
+                Decimal(str(snapshot["effective_weight_g"])),
+                amount,
+            )
+        except (ValueError, ArithmeticError) as exc:
+            raise FoodDiaryError("invalid recipe snapshot") from exc
     elif not photo_quick_add and not imported:
-        calculation_food = _entry_snapshot_as_food(entry)
-    if not photo_quick_add and not imported:
-        calculation = _calculate_amount(calculation_food, amount, amount_unit)
+        calculation = _calculate_amount(_entry_snapshot_as_food(entry), amount, amount_unit)
     if imported:
         imported_nutrition = _scale_imported_nutrition(entry, amount)
 
@@ -785,6 +810,7 @@ def update_food_diary_entry(
         entry.weight_g = calculation.weight_g
         _set_nutrition_amount(entry, calculation)
     entry.updated_at = max(now_msk_naive(), entry.updated_at + timedelta(microseconds=1))
+    _check_batch_balance(db, user, {entry.recipe_id})
     record_lifecycle_milestone(
         db,
         user,
@@ -1390,6 +1416,7 @@ def _perform_copy(
         day_scope=True,
     )
     record_progress_weekly_action_completion(db, user, "nutrition")
+    _check_batch_balance(db, user, {entry.recipe_id for entry in source_entries})
     preview.confirmed_at = now_msk_naive()
     try:
         db.commit()
