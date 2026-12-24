@@ -18,6 +18,7 @@ from fitminiapp_api.api.v1 import (
     nutrition_notes,
     program_imports,
     programs,
+    progress_events,
     public,
     report_handoffs,
     shares,
@@ -31,6 +32,7 @@ from fitminiapp_api.api.v1 import (
 
 api_router = APIRouter(prefix="/v1")
 
+api_router.include_router(progress_events.router, prefix="/workouts", tags=["workouts"])
 api_router.include_router(public.router, tags=["public"])
 api_router.include_router(demo.router, prefix="/demo", tags=["demo"])
 api_router.include_router(auth.router, prefix="/auth", tags=["auth"])

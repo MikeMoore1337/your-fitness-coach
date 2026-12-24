@@ -4,6 +4,23 @@
  */
 
 export interface paths {
+    "/api/v1/workouts/progress/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Progress Events */
+        get: operations["progress_events_api_v1_workouts_progress_events_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/public/config": {
         parameters: {
             query?: never;
@@ -19467,6 +19484,27 @@ export interface components {
             anthropometry: components["schemas"]["DataSufficiencySignal"];
             schedule_adherence: components["schemas"]["DataSufficiencySignal"];
         };
+        /** ProgressEvent */
+        ProgressEvent: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "program" | "adaptation" | "nutrition";
+            /** Object Id */
+            object_id: number;
+            /** Kind */
+            kind: string;
+            /** Before */
+            before?: string | number | null;
+            /** After */
+            after?: string | number | null;
+        };
         /**
          * ProgressPeriodDays
          * @enum {integer}
@@ -23771,6 +23809,39 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    progress_events_api_v1_workouts_progress_events_get: {
+        parameters: {
+            query: {
+                date_from: string;
+                date_to: string;
+                source?: ("program" | "adaptation" | "nutrition") | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProgressEvent"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     public_config_api_v1_public_config_get: {
         parameters: {
             query?: never;
