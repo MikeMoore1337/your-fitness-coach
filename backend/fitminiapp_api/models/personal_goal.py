@@ -12,7 +12,7 @@ class PersonalGoalVersion(Base):
     __tablename__ = "personal_goal_versions"
     __table_args__ = (
         CheckConstraint(
-            "version > 0 AND baseline > 0 AND target > 0 AND deadline >= started_on",
+            "version > 0 AND baseline >= 0 AND target > 0 AND deadline >= started_on",
             name="ck_personal_goal_bounds",
         ),
     )
@@ -27,5 +27,7 @@ class PersonalGoalVersion(Base):
     target: Mapped[Decimal] = mapped_column(Numeric(8, 2))
     started_on: Mapped[date] = mapped_column(Date)
     deadline: Mapped[date] = mapped_column(Date)
+    exercise_id: Mapped[int | None]
+    condition_value: Mapped[Decimal | None] = mapped_column(Numeric(8, 2))
     archived: Mapped[bool]
     created_at: Mapped[datetime] = mapped_column(DateTime, default=now_msk_naive)

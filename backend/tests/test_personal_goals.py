@@ -113,10 +113,119 @@ def test_migration_retains_versions_on_rollback():
         migration.upgrade()
         connection.exec_driver_sql(
             "INSERT INTO personal_goal_versions VALUES "
-            "(1,'goal',1,'Вес','weight_kg',85,75,'2024-01-01','2024-03-01',0,CURRENT_TIMESTAMP)"
+            "(1,'goal',1,'Вес','weight_kg',85,75,'2024-01-01','2024-03-01',NULL,NULL,0,CURRENT_TIMESTAMP)"
         )
         with pytest.raises(RuntimeError, match="Retain personal goal history"):
             migration.downgrade()
         assert (
             connection.exec_driver_sql("SELECT target FROM personal_goal_versions").scalar() == 75
         )
+
+
+def test_training_goals_only_count_matching_completed_facts(client):
+    from fitminiapp_api.models.cardio import CardioSession
+    from fitminiapp_api.models.program import (
+        UserProgram,
+        UserWorkout,
+        UserWorkoutExercise,
+        UserWorkoutSet,
+    )
+    from fitminiapp_api.services.exercise_catalog import get_visible_exercise_display_map
+
+    uid = 67195
+    headers = {
+        "Authorization": "Bearer "
+        + client.post("/api/v1/auth/dev-login", json={"telegram_user_id": uid}).json()[
+            "access_token"
+        ]
+    }
+    day = date(2024, 1, 1)
+    with get_session_context() as db:
+        user = db.query(User).filter_by(telegram_user_id=uid).one()
+        exercise_id = next(iter(get_visible_exercise_display_map(db, user)))
+        program = UserProgram(
+            user_id=user.id,
+            start_date=day,
+            duration_weeks=8,
+            schedule_weekdays=[0],
+            status="active",
+            is_active=True,
+        )
+        db.add(program)
+        db.flush()
+        for n in (1, 2, 8):
+            workout = UserWorkout(
+                user_program_id=program.id,
+                scheduled_date=date(2024, 1, n),
+                day_number=n,
+                week_number=1,
+                title="Тест",
+                status="completed",
+            )
+            db.add(workout)
+            db.flush()
+            exercise = UserWorkoutExercise(
+                workout_id=workout.id,
+                exercise_id=exercise_id,
+                sort_order=1,
+                prescribed_sets=1,
+                prescribed_reps="5",
+                rest_seconds=90,
+            )
+            db.add(exercise)
+            db.flush()
+            for index, (kind, reps, kg) in enumerate(
+                [("working", 5, 90), ("warmup", 5, 110), ("working", 1, 100), ("drop", 8, 90)], 1
+            ):
+                db.add(
+                    UserWorkoutSet(
+                        workout_exercise_id=exercise.id,
+                        set_number=index,
+                        actual_reps=reps,
+                        actual_weight=Decimal(kg),
+                        is_completed=True,
+                        set_kind=kind,
+                    )
+                )
+        db.add(
+            CardioSession(
+                user_id=user.id,
+                client_request_id="00000000-0000-0000-0000-000000000022",
+                activity_type="running",
+                interval_seconds=[30, 60],
+                duration_minutes=2,
+                scheduled_at=datetime(2024, 1, 3, 14),
+                status="completed",
+            )
+        )
+    url = "/api/v1/me/goals"
+    base = {
+        "title": "Цель",
+        "baseline": 0,
+        "target": 10,
+        "started_on": "2024-01-01",
+        "deadline": "2024-01-31",
+    }
+    for metric in ("workouts", "active_weeks", "cardio_minutes", "working_kg", "reps"):
+        fields = {}
+        if metric in ("working_kg", "reps"):
+            fields = {
+                "exercise_id": exercise_id,
+                "condition_value": 5 if metric == "working_kg" else 90,
+            }
+        if metric == "working_kg":
+            fields.update(baseline=80, target=100)
+        response = client.post(url, headers=headers, json={**base, "metric": metric, **fields})
+        assert response.status_code == 201, response.text
+    by_metric = {r["goal"]["metric"]: r for r in client.get(url, headers=headers).json()}
+    assert {k: float(v["current"]) for k, v in by_metric.items()} == {
+        "workouts": 3,
+        "active_weeks": 2,
+        "cardio_minutes": 1.5,
+        "working_kg": 90,
+        "reps": 5,
+    }
+    assert by_metric["working_kg"]["percent"] == 50
+    assert (
+        client.post(url, headers=headers, json={**base, "metric": "working_kg"}).status_code == 422
+    )
