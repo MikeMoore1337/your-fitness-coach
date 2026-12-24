@@ -628,6 +628,26 @@ def create_communication_template(
     return _template_payload(template, version)
 
 
+def set_communication_template_active(
+    db: Session, coach: User, template_id: int, active: bool
+) -> None:
+    template = _template_or_404(db, coach, template_id, "communication", lock=True)
+    if template.is_active == active:
+        return
+    template.is_active = active
+    template.updated_at = now_msk_naive()
+    record_audit_event(
+        db,
+        actor_user_id=coach.id,
+        action="coach.communication_template_restored"
+        if active
+        else "coach.communication_template_archived",
+        resource_type="coach_workflow_template",
+        resource_id=template.id,
+    )
+    db.commit()
+
+
 def create_communication_template_version(
     db: Session,
     coach: User,
@@ -737,6 +757,16 @@ def create_communication_draft(
         if existing_version is None:
             raise CoachWorkflowTemplateError("Версия черновика не найдена", 404)
         return _draft_payload(existing, client, existing_version)
+    if "{Имя}" in subject or "{Имя}" in body:
+        first_name = " ".join((client.first_name or "").split())
+        if not first_name:
+            raise CoachWorkflowTemplateError(
+                "У клиента не указано имя. Введите обращение вручную.", 422
+            )
+        subject = subject.replace("{Имя}", first_name)
+        body = body.replace("{Имя}", first_name)
+        if len(subject) > 128 or len(body) > 4000:
+            raise CoachWorkflowTemplateError("После подстановки имени текст слишком длинный", 422)
     draft = CoachCommunicationDraft(
         template_id=template.id,
         template_version_id=version.id,
@@ -909,5 +939,6 @@ __all__ = [
     "get_communication_draft",
     "list_communication_templates",
     "list_onboarding_templates",
+    "set_communication_template_active",
     "update_communication_draft",
 ]

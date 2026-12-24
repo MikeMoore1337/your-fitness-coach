@@ -190,6 +190,7 @@ from fitminiapp_api.services.coach_workflow_templates import (
     get_communication_draft,
     list_communication_templates,
     list_onboarding_templates,
+    set_communication_template_active,
     update_communication_draft,
 )
 from fitminiapp_api.services.exercise_catalog import _effective_exercise_id, list_exercises
@@ -756,6 +757,20 @@ def create_coach_communication_template(
         )
     except CoachWorkflowTemplateError as exc:
         raise _workflow_template_error(exc) from exc
+
+
+@router.put("/workflow-templates/communication/{template_id}/active", status_code=204)
+def change_coach_communication_template_activity(
+    template_id: int,
+    active: bool,
+    current_user: User = Depends(require_coach),
+    db: Session = Depends(get_db),
+) -> Response:
+    try:
+        set_communication_template_active(db, current_user, template_id, active)
+    except CoachWorkflowTemplateError as exc:
+        raise _workflow_template_error(exc) from exc
+    return Response(status_code=204)
 
 
 @router.post(
