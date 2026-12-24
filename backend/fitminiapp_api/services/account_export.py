@@ -102,6 +102,7 @@ from fitminiapp_api.models.weekly_digest import WeeklyDigestDelivery, WeeklyDige
 from fitminiapp_api.models.workout_history_import import ImportedWorkout
 from fitminiapp_api.models.workout_rest import WorkoutRestSession
 from fitminiapp_api.services.cardio_templates import read_library
+from fitminiapp_api.services.coach_groups import list_groups
 from fitminiapp_api.services.coach_reviews import current_weekly_record, visible_feedback_query
 from fitminiapp_api.services.profile import serialize_body_priority
 from fitminiapp_api.services.workout_sides import serialize_sides
@@ -186,6 +187,8 @@ ACCOUNT_EXPORT_DATA_INVENTORY: dict[str, str] = {
     "exercise_guide_metadata": "custom_exercises",
     "exercise_alternatives": "custom_exercises",
     "coach_clients": "coaching_relationships",
+    "coach_groups": "coach_groups",
+    "coach_group_members": "coach_groups",
     "coach_nutrition_proposals": "coach_nutrition_proposals",
     "coach_session_series": "coach_session_series",
     "coach_business_sessions": "coach_business_sessions",
@@ -1978,6 +1981,9 @@ def build_account_export(db: Session, user: User) -> dict[str, object]:
                 ),
             )
             for proposal in coach_nutrition_proposals
+        ],
+        "coach_groups": [
+            group.model_dump() for group in list_groups(db, user, search="", offset=0, limit=None)
         ],
         "coach_session_series": [
             _fields(

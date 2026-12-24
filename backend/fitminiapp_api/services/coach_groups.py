@@ -21,7 +21,9 @@ def _view(group: CoachGroup, ids: list[int]) -> GroupView:
     )
 
 
-def list_groups(db: Session, coach: User, search: str, offset: int, limit: int) -> list[GroupView]:
+def list_groups(
+    db: Session, coach: User, search: str, offset: int, limit: int | None
+) -> list[GroupView]:
     groups = (
         db.query(CoachGroup)
         .filter(

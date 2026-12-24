@@ -66,6 +66,12 @@ def test_private_groups_follow_active_links_and_reject_stale_writes(client):
     changed = client.put(item, headers=coach, json=update)
     assert changed.status_code == 200, changed.text
     assert changed.json()["client_ids"] == [member]
+    assert client.get("/api/v1/me/export", headers=coach).json()["coach_groups"] == [changed.json()]
+    assert client.get("/api/v1/me/export", headers=athlete).json()["coach_groups"] == []
+    foreign_groups = client.get("/api/v1/me/export", headers=other).json()["coach_groups"]
+    assert len(foreign_groups) == 1
+    assert foreign_groups[0]["id"] != group["id"]
+    assert foreign_groups[0]["client_ids"] == []
     assert client.put(item, headers=coach, json=update).status_code == 409
     assert client.get(url, headers=coach, params={"search": "ДОМ"}).json() == [changed.json()]
     assert client.post(url, headers=coach, json={**data, "client_ids": [member]}).status_code == 201
