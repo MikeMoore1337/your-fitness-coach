@@ -1,0 +1,498 @@
+<!doctype html>
+<html lang="ru">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1,viewport-fit=cover"
+  />
+  <title>Прогресс · Макет V22</title>
+  <style>
+    @font-face {
+      font-family: Oswald;
+      src: url(../../../frontend/public/assets/fonts/oswald-cyrillic.woff2);
+    }
+    @font-face {
+      font-family: Inter;
+      src: url(../../../frontend/public/assets/fonts/inter-cyrillic.woff2);
+    }
+    * {
+      box-sizing: border-box;
+      min-width: 0;
+    }
+    body {
+      --paper: #090b0b;
+      --panel: #161919;
+      --line: #393e3d;
+      --ink: #fafafa;
+      --sub: #b6bcbb;
+      --accent: #bef447;
+      color-scheme: dark;
+      margin: auto;
+      max-width: 1080px;
+      padding: max(14px, env(safe-area-inset-top)) 14px
+        max(36px, env(safe-area-inset-bottom));
+      background: var(--paper);
+      color: var(--ink);
+      font:
+        15px/1.48 Inter,
+        Arial,
+        sans-serif;
+      overflow-wrap: anywhere;
+      font-variant-numeric: tabular-nums;
+    }
+    .light {
+      --paper: #f6f7f5;
+      --panel: white;
+      --line: #c7ccc7;
+      --ink: #141816;
+      --sub: #4c5650;
+      --accent: #406600;
+      color-scheme: light;
+    }
+    header,
+    nav,
+    .row,
+    .pair,
+    footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    header {
+      font-weight: bold;
+      font-size: 12px;
+      letter-spacing: 1px;
+    }
+    button,
+    input,
+    select {
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: var(--panel);
+      color: inherit;
+      padding: 10px 12px;
+      font: inherit;
+      min-height: 46px;
+      max-width: 100%;
+    }
+    button,
+    select {
+      cursor: pointer;
+    }
+    button:hover,
+    :focus-visible:not(h2) {
+      outline: 2px solid var(--accent);
+      outline-offset: 1px;
+    }
+    nav {
+      border: 1px solid var(--line);
+      padding: 4px;
+      border-radius: 20px;
+      gap: 2px;
+      background: var(--panel);
+    }
+    nav button {
+      flex: 1 1 auto;
+      padding: 8px 6px;
+      border-color: transparent;
+      font-size: 14px;
+      font-weight: 600;
+    }
+    [aria-pressed="true"] {
+      color: var(--accent);
+      background: color-mix(in srgb, var(--accent) 10%, var(--panel));
+      border-color: var(--accent);
+    }
+    h1,
+    h2 {
+      font:
+        600 32px/1.2 Oswald,
+        Arial,
+        sans-serif;
+      margin: 18px 0;
+    }
+    h2 {
+      font-size: 25px;
+      margin: 6px 0 16px;
+    }
+    article,
+    aside {
+      background: var(--panel);
+      border-radius: 22px;
+      border: 1px solid var(--line);
+      padding: 18px;
+      margin: 14px 0;
+    }
+    small,
+    p,
+    footer {
+      color: var(--sub);
+    }
+    small {
+      font-size: 14px;
+    }
+    em {
+      font:
+        700 12px Inter,
+        Arial;
+      color: var(--accent);
+      text-transform: uppercase;
+      letter-spacing: 1.3px;
+    }
+    .row {
+      padding: 13px 0;
+      border-top: 1px solid var(--line);
+    }
+    .row b {
+      font-size: 18px;
+    }
+    .row span {
+      flex: 1 1 36%;
+    }
+    .cta {
+      background: #bef447;
+      color: #102000;
+      border: 0;
+      font-weight: bold;
+      width: 100%;
+      margin-top: 14px;
+    }
+    .pair > * {
+      flex: 1 1 120px;
+    }
+    label {
+      display: block;
+      margin: 10px 0;
+    }
+    label input,
+    label select {
+      display: block;
+      width: 100%;
+      margin-top: 5px;
+    }
+    input[type="checkbox"] {
+      display: inline;
+      width: 20px;
+      min-height: 20px;
+      vertical-align: middle;
+    }
+    strong {
+      display: block;
+      font: 700 37px/1.3 Arial;
+      margin: 12px 0;
+    }
+    .bars {
+      display: flex;
+      align-items: end;
+      gap: 5px;
+      margin: 16px 0;
+    }
+    .bars button {
+      flex: 1;
+      padding: 2px 0;
+      border: 0;
+      font-size: 13px;
+    }
+    .bars i {
+      display: block;
+      border-radius: 6px;
+      background: var(--accent);
+      margin-bottom: 8px;
+    }
+    .bars button:hover i {
+      opacity: 0.7;
+    }
+    svg {
+      width: 100%;
+      max-height: 300px;
+      background: #272e30;
+      border-radius: 15px;
+    }
+    footer {
+      margin-top: 22px;
+      font-size: 13px;
+    }
+    progress {
+      width: 100%;
+      accent-color: var(--accent);
+    }
+    aside button {
+      display: block;
+      width: 100%;
+      text-align: left;
+      margin: 6px 0;
+    }
+    @media (min-width: 800px) {
+      main {
+        display: grid;
+        grid-template-columns: 2fr 1fr;
+        gap: 20px;
+        align-items: start;
+      }
+      article,
+      aside {
+        padding: 26px;
+      }
+      body {
+        padding: 32px;
+      }
+      h1 {
+        font-size: 42px;
+      }
+    }
+  </style>
+  <header>
+    <span>YOUR FITNESS COACH</span><button id="theme">Светлая тема</button>
+  </header>
+  <h1>Прогресс</h1>
+  <nav id="tabs"></nav>
+  <main>
+    <article id="view" aria-live="polite"></article>
+    <aside id="links"></aside>
+  </main>
+  <footer>
+    Макет V22 · Пример данных<select id="state" aria-label="Сценарий">
+      <option>История за 5 лет</option>
+      <option>Нет записей</option>
+      <option>Мало данных</option>
+      <option>Ошибка</option>
+      <option>Загрузка</option>
+      <option>Длинные значения</option></select
+    ><select id="jump" aria-label="Экран"></select>
+  </footer>
+  <script>
+    const names =
+      "Обзор|Итог недели|Подробный отчёт|Периоды|Вес и замеры|Тренировки|Питание|События|Что изменилось|Новая цель|Мои цели|История цели|Добавить фото|Мои фото|Сравнить фото|Доступ тренера|Удаление и отзыв".split(
+        "|",
+      );
+    let page = 0,
+      grant = false,
+      removed = false,
+      dates = ["2026-12-07", "2026-12-13", "2026-12-14", "2026-12-20"];
+    const btn = (i, t = names[i], c = "") =>
+        '<button class="' + c + '" onclick="go(' + i + ')">' + t + "</button>",
+      cta = (i, t) => btn(i, t, "cta"),
+      row = (a, b) =>
+        '<div class="row"><span>' + a + "</span><b>" + b + "</b></div>",
+      field = (a, b, t = "text") =>
+        "<label>" + a + '<input type="' + t + '" value="' + b + '"></label>';
+    const photo = (w) =>
+      '<svg viewBox="0 0 170 240" role="img" aria-label="Условный силуэт в одежде"><path d="M25 35H145M25 205H145M85 10V230" stroke="#647274" stroke-dasharray="4 5"/><circle cx="85" cy="40" r="18" fill="#b3bfbc"/><path d="M56 69Q85 54 114 69L132 133L122 137L110 93L' +
+      (85 + w) +
+      " 134H" +
+      (85 - w) +
+      'L60 93L48 137L38 133Z" fill="#afda57"/><path d="M' +
+      (85 - w) +
+      " 134H" +
+      (85 + w) +
+      'L107 215H89L85 161L81 215H63Z" fill="#96a5a9"/></svg>';
+    function go(i) {
+      page = i;
+      jump.selectedIndex = i;
+      render();
+      window.scrollTo(0, 0);
+      view.querySelector("h2").focus({ preventScroll: true });
+    }
+    function render() {
+      let i = page,
+        g = i < 3 ? 0 : i < 7 ? 3 : i < 9 ? 7 : i < 12 ? 10 : 13;
+      tabs.innerHTML = [0, 3, 7, 10, 13]
+        .map((n, j) =>
+          btn(n, ["Обзор", "Сравнить", "События", "Цели", "Фото"][j]).replace(
+            "<button",
+            '<button aria-pressed="' + (g === n) + '"',
+          ),
+        )
+        .join("");
+      links.innerHTML =
+        "<em>Перейти</em>" +
+        [
+          [1, 2, 4, 8],
+          [2, 4, 5, 6],
+          [1, 7, 8],
+          [4, 5, 6],
+          [3, 5, 6, 7],
+          [3, 4, 6, 7],
+          [3, 4, 5, 7],
+          [8, 3],
+          [7, 4, 5],
+          [10, 11],
+          [9, 11],
+          [10, 9],
+          [13, 15],
+          [12, 14, 15, 16],
+          [13, 15],
+          [13, 16],
+          [13, 15],
+        ][i]
+          .map((n) => btn(n))
+          .join("");
+      let range = dates
+        .map((d) => d.slice(8) + "." + d.slice(5, 7) + "." + d.slice(0, 4))
+        .join(" · ");
+      const weight = row("Средний вес", "79,2 → 78,8 кг"),
+        work = row("По плану выполнено", "3 из 4 → 4 из 4"),
+        food = row("В среднем за день", "2 450 → 2 380 ккал"),
+        volume = row("Объём", "32 400 → 34 100 кг"),
+        waist = row("Талия", "84 → 83,5 см");
+      let screens = [
+        "<small>14–20 декабря 2026 · относительно 7–13 декабря</small><strong>4 из 4</strong><p>Все тренировки по плану выполнены. На прошлой неделе было три.</p>" +
+          weight +
+          waist +
+          cta(1, "Итог недели"),
+        weight +
+          work +
+          volume +
+          food +
+          "<p>Вес отмечен в 5 из 7 дней, питание — в 6 из 7. За прошлую неделю по 7 записей.</p>" +
+          cta(2, "Посмотреть подробности"),
+        weight +
+          waist +
+          work +
+          volume +
+          row("Кардио", "45 → 52 мин") +
+          row("Рекорды", "1 → 2") +
+          food +
+          row("Белок", "181 → 193 г") +
+          row("Жиры", "82 → 76 г") +
+          row("Углеводы", "247 → 231 г") +
+          cta(7, "События недели"),
+        "<p>Выберите две пары дат включительно.</p>" +
+          [0, 2]
+            .map(
+              (n) =>
+                "<b>Период " +
+                (n ? "Б" : "А") +
+                '</b><div class="pair">' +
+                field("С", dates[n], "date") +
+                field("По", dates[n + 1], "date") +
+                "</div>",
+            )
+            .join("") +
+          '<button class="cta" onclick="choose()">Сравнить</button><p id="notice"></p>',
+        weight +
+          '<strong>−0,4 кг</strong><small>−0,51 % · Вес по дням, кг · период Б</small><div class="bars">' +
+          [79, 78.8, null, 78.6, 78.9, null, 78.7]
+            .map(
+              (v, n) =>
+                '<button onclick="point.textContent=this.title" title="' +
+                (14 + n) +
+                " декабря · " +
+                (v ? String(v).replace(".", ",") + " кг" : "нет замера") +
+                '">' +
+                (v
+                  ? '<i style="height:' +
+                    Math.round((v - 78) * 100) +
+                    'px"></i>'
+                  : "—") +
+                (14 + n) +
+                "</button>",
+            )
+            .join("") +
+          '</div><p id="point">Шкала от 78 кг. Выберите день. Есть 5 замеров из 7.</p>' +
+          waist +
+          cta(7, "События за период"),
+        work +
+          volume +
+          row("За тренировку", "10 800 → 8 525 кг") +
+          row("Жим штанги лёжа · 5 повторений", "85 → 90 кг") +
+          "<p>Объём за неделю вырос на 5,25 %. Упражнения после замены учитываются отдельно.</p>",
+        food +
+          row("Белок", "181 → 193 г") +
+          "<p>Учтено 7 и 6 дней соответственно. План на воскресенье не подтверждён и не входит в среднее.</p>" +
+          cta(7, "Изменения калорийности"),
+        '<select aria-label="Источник" onchange="document.querySelectorAll(&quot;section&quot;).forEach((s,n)=>s.hidden=this.selectedIndex>0&&this.selectedIndex!==n+1)"><option>Все события</option><option>Программа</option><option>Питание</option></select><section>' +
+          row("17 дек · Программа", "Жим в тренажёре вместо отжиманий") +
+          row("14 дек · Версия 3", "Добавлен один подход") +
+          "</section><section>" +
+          row("12 дек · Цель питания", "2 500 → 2 400 ккал") +
+          "</section>" +
+          cta(8, "Посмотреть динамику"),
+        "<strong>+5 кг</strong><p>Жим штанги лёжа на 5 повторений вырос с 85 до 90 кг. На этой же неделе добавлен подход. Двух тренировок мало, чтобы связать изменения.</p>" +
+          cta(5, "Сверить тренировки"),
+        '<label>Показатель<select><option>Жим штанги лёжа, кг</option><option>Вес тела, кг</option><option>Талия, см</option></select></label><div class="pair">' +
+          field("Сейчас", "80", "number") +
+          field("Цель", "100", "number") +
+          "</div>" +
+          field("Срок", "2027-03-01", "date") +
+          cta(10, "Посмотреть пример цели"),
+        '<em>До 1 марта</em><h2>Жим штанги лёжа</h2><strong>90 из 100 кг</strong><progress value="50" max="100" aria-label="Пройдено 50 процентов"></progress><p>От 80 кг до цели пройдена половина пути.</p>' +
+          row("Достигнута 12 декабря", "Талия · 84 см") +
+          cta(11, "Как менялась цель"),
+        row("18 декабря", "Срок перенесён на 1 марта") +
+          row("1 декабря", "80 → 100 кг до 1 февраля") +
+          cta(9, "Изменить цель"),
+        field("Дата", "2026-12-20", "date") +
+          "<label>Ракурс<select><option>Спереди</option><option>Сбоку</option><option>Со спины</option></select></label>" +
+          photo(24) +
+          '<label><input type="checkbox" onchange="save.disabled=!this.checked"> Согласен хранить снимок в личном кабинете</label><button id="save" class="cta" disabled onclick="go(13)">Сохранить пример</button>',
+        '<p>По умолчанию снимки видны только вам.</p><div class="pair"><div>' +
+          photo(27) +
+          "7 декабря</div>" +
+          (removed ? "" : "<div>" + photo(24) + "20 декабря</div>") +
+          "</div>" +
+          cta(12, "Добавить фото"),
+        removed
+          ? "<p>Для сравнения нужен второй снимок.</p>"
+          : '<p>Спереди · 7 и 20 декабря</p><div style="position:relative">' +
+            photo(27) +
+            '<div id="overlay" style="position:absolute;inset:0;clip-path:inset(0 0 0 50%)">' +
+            photo(24) +
+            '</div></div><label>Граница сравнения<input type="range" oninput="overlay.style.clipPath=\'inset(0 0 0 \'+this.value+\'%)\'"></label><label>Прозрачность<input type="range" value="100" oninput="overlay.style.opacity=this.value/100"></label>' +
+            waist,
+        removed
+          ? "Снимок удалён."
+          : "<p>Тренер Анна · Только снимок спереди от 20 декабря. Общий доступ к прогрессу не открывает фотографии.</p>" +
+            row("Просмотр", grant ? "Разрешён" : "Закрыт") +
+            '<button class="cta" onclick="grant=!grant;render()">' +
+            (grant ? "Отозвать доступ" : "Разрешить просмотр") +
+            "</button>",
+        removed
+          ? "Снимок удалён."
+          : '<p>Фото от 20 декабря и миниатюра станут недоступны. Доступ тренера прекратится. Резервные копии хранятся до 30 дней по предлагаемым правилам.</p><button onclick="grant=false;render();this.textContent=\'Доступ закрыт\'">Только отозвать доступ</button><button class="cta" onclick="removed=true;grant=false;go(13)">Удалить снимок и миниатюру</button>' +
+            btn(13, "Отмена"),
+      ];
+      if (i >= 4 && i <= 6)
+        screens[i] =
+          "<p>" +
+          range +
+          "</p>" +
+          (dates.join() == "2026-12-07,2026-12-13,2026-12-14,2026-12-20"
+            ? screens[i]
+            : "Нет примера для этих дат. Выберите исходные периоды.");
+      view.innerHTML =
+        '<em>Личный прогресс</em><h2 tabindex="-1">' +
+        (i ? names[i] : "Неделя в цифрах") +
+        "</h2>" +
+        [
+          screens[i],
+          "<p>Записей пока нет. Начните с первого замера.</p>",
+          "<p>Один замер за неделю. Для сравнения нужен замер за прошлую неделю.</p>",
+          '<p role="alert">Не удалось загрузить данные.</p><button onclick="state.selectedIndex=0;render()">Повторить</button>',
+          '<p role="status">Загружаем записи…</p>',
+          row(
+            "Тяга горизонтального блока с независимыми рукоятками и паузой в конечной точке",
+            "1 234 567,75 кг",
+          ),
+        ][state.selectedIndex];
+    }
+    function choose() {
+      let d = [...view.querySelectorAll("input")].map((e) => e.value);
+      if (d.includes("") || d[0] > d[1] || d[2] > d[3]) {
+        notice.textContent = "Проверьте начало и конец каждого периода.";
+        return;
+      }
+      dates = d;
+      go(4);
+    }
+    jump.innerHTML = names.map((n) => "<option>" + n + "</option>").join("");
+    jump.onchange = () => go(jump.selectedIndex);
+    state.onchange = render;
+    theme.onclick = () =>
+      (theme.textContent = document.body.classList.toggle("light")
+        ? "Тёмная тема"
+        : "Светлая тема");
+    render();
+  </script>
+</html>
