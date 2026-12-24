@@ -1,4 +1,4 @@
-from datetime import date, datetime
+from datetime import date, datetime, time, timedelta
 from decimal import Decimal
 from typing import Literal
 from uuid import uuid4
@@ -9,10 +9,36 @@ from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from fitminiapp_api.core.timezone import today_for_user
+from fitminiapp_api.core.timezone import (
+    get_user_timezone_name,
+    local_naive_to_utc_naive,
+    today_for_user,
+    utc_naive_to_timezone_naive,
+)
+from fitminiapp_api.models.cardio import CardioSession
 from fitminiapp_api.models.personal_goal import PersonalGoalVersion as Goal
+from fitminiapp_api.models.program import (
+    UserProgram,
+    UserWorkout,
+    UserWorkoutExercise,
+    UserWorkoutSet,
+)
 from fitminiapp_api.models.user import BodyMeasurement, User
-from fitminiapp_api.services.progress import BODY_METRIC_UNITS
+from fitminiapp_api.models.workout_history_import import ImportedWorkout
+from fitminiapp_api.services.exercise_catalog import get_visible_exercise_display_map
+from fitminiapp_api.services.progress import BODY_METRIC_UNITS, _elapsed_seconds
+from fitminiapp_api.services.workout_ownership import workout_owner_id
+
+TOTALS = {"workouts", "active_weeks", "cardio_minutes"}
+EXERCISE = {"working_kg", "reps"}
+UNITS = {
+    **BODY_METRIC_UNITS,
+    "working_kg": "kg",
+    "reps": "reps",
+    "workouts": "sessions",
+    "active_weeks": "weeks",
+    "cardio_minutes": "min",
+}
 
 
 class GoalEdit(BaseModel):
@@ -23,8 +49,22 @@ class GoalEdit(BaseModel):
 
 
 class GoalCreate(GoalEdit):
-    metric: Literal["weight_kg", "waist_cm", "chest_cm", "hips_cm", "biceps_cm", "thigh_cm"]
-    baseline: Decimal = Field(gt=0, max_digits=6, decimal_places=2)
+    metric: Literal[
+        "weight_kg",
+        "waist_cm",
+        "chest_cm",
+        "hips_cm",
+        "biceps_cm",
+        "thigh_cm",
+        "working_kg",
+        "reps",
+        "active_weeks",
+        "workouts",
+        "cardio_minutes",
+    ]
+    exercise_id: int | None = Field(default=None, ge=1, le=2147483647)
+    condition_value: Decimal | None = Field(default=None, ge=0, max_digits=6, decimal_places=2)
+    baseline: Decimal = Field(ge=0, max_digits=6, decimal_places=2)
     started_on: date
 
 
@@ -60,7 +100,7 @@ def evaluate(goal: GoalRecord, current: Decimal | None, day: date | None, today:
             ratio = 100.0
     result = GoalView(
         goal=goal,
-        unit=BODY_METRIC_UNITS[goal.metric],
+        unit=UNITS[goal.metric],
         current=current,
         measured_on=day,
         percent=ratio,
@@ -75,6 +115,93 @@ def evaluate(goal: GoalRecord, current: Decimal | None, day: date | None, today:
     elif goal.deadline < today:
         result.status = "overdue"
     return result
+
+
+def training_points(
+    db: Session, user: User, goals: list[Goal], today: date
+) -> dict[str, tuple[Decimal, date]]:
+    facts: dict[str, tuple[Decimal, date]] = {}
+    if not goals:
+        return facts
+    start = min(g.started_on for g in goals)
+    if any(g.metric == "cardio_minutes" for g in goals):
+        zone = get_user_timezone_name(user)
+        rows = (
+            db.query(CardioSession)
+            .filter(
+                CardioSession.user_id == user.id,
+                CardioSession.status == "completed",
+                CardioSession.scheduled_at
+                >= local_naive_to_utc_naive(datetime.combine(start, time.min), zone),
+                CardioSession.scheduled_at
+                < local_naive_to_utc_naive(
+                    datetime.combine(today + timedelta(days=1), time.min), zone
+                ),
+            )
+            .yield_per(64)
+        )
+        cardio = [
+            (utc_naive_to_timezone_naive(r.scheduled_at, zone).date(), _elapsed_seconds(r))
+            for r in rows
+        ]
+        for g in goals:
+            if g.metric == "cardio_minutes":
+                seconds = [(d, s) for d, s in cardio if g.started_on <= d <= g.deadline]
+                if seconds:
+                    facts[g.goal_id] = (
+                        Decimal(sum(s for _, s in seconds)) / 60,
+                        max(d for d, _ in seconds),
+                    )
+    base = (
+        db.query(UserWorkout.scheduled_date)
+        .select_from(UserWorkout)
+        .outerjoin(UserProgram, UserProgram.id == UserWorkout.user_program_id)
+        .outerjoin(ImportedWorkout, ImportedWorkout.workout_id == UserWorkout.id)
+        .filter(
+            workout_owner_id() == user.id,
+            UserWorkout.status == "completed",
+            UserWorkout.scheduled_date.between(start, today),
+        )
+    )
+    if any(g.metric in ("workouts", "active_weeks") for g in goals):
+        days = [d for (d,) in base]
+        for g in goals:
+            if g.metric in ("workouts", "active_weeks"):
+                active = [d for d in days if g.started_on <= d <= g.deadline]
+                if active:
+                    n = (
+                        len(active)
+                        if g.metric == "workouts"
+                        else len({d.isocalendar()[:2] for d in active})
+                    )
+                    facts[g.goal_id] = (Decimal(n), max(active))
+    exercises = [g for g in goals if g.metric in EXERCISE]
+    if exercises:
+        sets = (
+            base.join(UserWorkoutExercise, UserWorkoutExercise.workout_id == UserWorkout.id)
+            .join(UserWorkoutSet, UserWorkoutSet.workout_exercise_id == UserWorkoutExercise.id)
+            .add_columns(
+                UserWorkoutExercise.exercise_id,
+                UserWorkoutSet.actual_reps,
+                UserWorkoutSet.actual_weight,
+            )
+            .filter(
+                UserWorkoutExercise.exercise_id.in_({g.exercise_id for g in exercises}),
+                UserWorkoutSet.is_completed.is_(True),
+                UserWorkoutSet.set_kind == "working",
+                func.coalesce(UserWorkoutSet.execution_mode, "bilateral") == "bilateral",
+                UserWorkoutSet.actual_reps > 0,
+                UserWorkoutSet.actual_weight.is_not(None),
+            )
+        )
+        for day, exercise, reps, kg in sets.yield_per(128):
+            for g in exercises:
+                if exercise != g.exercise_id or not g.started_on <= day <= g.deadline:
+                    continue
+                value, condition = (kg, reps) if g.metric == "working_kg" else (Decimal(reps), kg)
+                if condition == g.condition_value:
+                    facts[g.goal_id] = max((value, day), facts.get(g.goal_id, (value, day)))
+    return facts
 
 
 def views(db: Session, user: User) -> list[GoalView]:
@@ -94,18 +221,25 @@ def views(db: Session, user: User) -> list[GoalView]:
     )
     if not latest:
         return []
-    metrics = sorted({g.metric for g in latest})
+    training = training_points(
+        db, user, [g for g in latest if g.metric not in BODY_METRIC_UNITS], today
+    )
+    metrics = sorted({g.metric for g in latest if g.metric in BODY_METRIC_UNITS})
     columns = [getattr(BodyMeasurement, k) for k in metrics]
     points: dict[str, tuple[Decimal, date]] = {}
     for row in (
-        db.query(BodyMeasurement.measured_on, *columns)
-        .filter(
-            BodyMeasurement.user_id == user.id,
-            BodyMeasurement.measured_on >= min(g.started_on for g in latest),
-            BodyMeasurement.measured_on <= today,
+        (
+            db.query(BodyMeasurement.measured_on, *columns)
+            .filter(
+                BodyMeasurement.user_id == user.id,
+                BodyMeasurement.measured_on >= min(g.started_on for g in latest),
+                BodyMeasurement.measured_on <= today,
+            )
+            .order_by(BodyMeasurement.measured_on.desc())
+            .yield_per(64)
         )
-        .order_by(BodyMeasurement.measured_on.desc())
-        .yield_per(64)
+        if metrics
+        else ()
     ):
         for key in metrics:
             if getattr(row, key) is not None:
@@ -114,7 +248,7 @@ def views(db: Session, user: User) -> list[GoalView]:
             break
     result = []
     for goal in latest:
-        value, day = points.get(goal.metric, (None, None))
+        value, day = training.get(goal.goal_id, points.get(goal.metric, (None, None)))
         if day is not None and day < goal.started_on:
             value, day = None, None
         result.append(evaluate(GoalRecord.model_validate(goal), value, day, today))
@@ -145,10 +279,37 @@ def save(
             version=prev.version + 1,
             baseline=prev.baseline,
             metric=prev.metric,
+            exercise_id=prev.exercise_id,
+            condition_value=prev.condition_value,
             started_on=prev.started_on,
             **data.model_dump(exclude={"version"}),
         )
-    if item.deadline < item.started_on or item.started_on > today_for_user(user):
+    if item.metric in TOTALS and item.baseline != 0:
+        raise HTTPException(422, "Накопительная цель начинается с нуля")
+    if item.metric in BODY_METRIC_UNITS and item.baseline <= 0:
+        raise HTTPException(422, "Укажите исходный замер")
+    if item.metric in ("active_weeks", "workouts", "reps") and (
+        item.target != int(item.target) or item.baseline != int(item.baseline)
+    ):
+        raise HTTPException(422, "Укажите целое количество")
+    if item.metric in EXERCISE:
+        if item.condition_value is None or item.exercise_id is None or item.target <= item.baseline:
+            raise HTTPException(422, "Проверьте упражнение, условия и цель роста")
+        if item.metric == "working_kg" and (
+            item.condition_value < 1 or int(item.condition_value) != item.condition_value
+        ):
+            raise HTTPException(422, "Укажите количество повторений")
+        if isinstance(
+            data, GoalCreate
+        ) and item.exercise_id not in get_visible_exercise_display_map(db, user):
+            raise HTTPException(404, "Упражнение не найдено")
+    elif item.exercise_id is not None or item.condition_value is not None:
+        raise HTTPException(422, "Для этого показателя не требуется упражнение")
+    if (
+        item.started_on.year < 2
+        or item.deadline < item.started_on
+        or item.started_on > today_for_user(user)
+    ):
         raise HTTPException(422, "Проверьте даты цели")
     db.add(item)
     try:

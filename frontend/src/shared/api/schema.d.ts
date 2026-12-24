@@ -14188,7 +14188,11 @@ export interface components {
              * Metric
              * @enum {string}
              */
-            metric: "weight_kg" | "waist_cm" | "chest_cm" | "hips_cm" | "biceps_cm" | "thigh_cm";
+            metric: "weight_kg" | "waist_cm" | "chest_cm" | "hips_cm" | "biceps_cm" | "thigh_cm" | "working_kg" | "reps" | "active_weeks" | "workouts" | "cardio_minutes";
+            /** Exercise Id */
+            exercise_id?: number | null;
+            /** Condition Value */
+            condition_value?: number | string | null;
             /** Baseline */
             baseline: number | string;
             /**
@@ -14212,7 +14216,11 @@ export interface components {
              * Metric
              * @enum {string}
              */
-            metric: "weight_kg" | "waist_cm" | "chest_cm" | "hips_cm" | "biceps_cm" | "thigh_cm";
+            metric: "weight_kg" | "waist_cm" | "chest_cm" | "hips_cm" | "biceps_cm" | "thigh_cm" | "working_kg" | "reps" | "active_weeks" | "workouts" | "cardio_minutes";
+            /** Exercise Id */
+            exercise_id?: number | null;
+            /** Condition Value */
+            condition_value?: string | null;
             /** Baseline */
             baseline: string;
             /**

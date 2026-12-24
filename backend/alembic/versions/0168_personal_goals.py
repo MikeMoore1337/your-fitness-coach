@@ -26,10 +26,12 @@ def upgrade() -> None:
         sa.Column("target", sa.Numeric(8, 2), nullable=False),
         sa.Column("started_on", sa.Date(), nullable=False),
         sa.Column("deadline", sa.Date(), nullable=False),
+        sa.Column("exercise_id", sa.Integer(), nullable=True),
+        sa.Column("condition_value", sa.Numeric(8, 2), nullable=True),
         sa.Column("archived", sa.Boolean(), nullable=False),
         sa.Column("created_at", sa.DateTime(), nullable=False),
         sa.CheckConstraint(
-            "version > 0 AND baseline > 0 AND target > 0 AND deadline >= started_on",
+            "version > 0 AND baseline >= 0 AND target > 0 AND deadline >= started_on",
             name="ck_personal_goal_bounds",
         ),
     )

@@ -1660,6 +1660,8 @@ def build_account_export(db: Session, user: User) -> dict[str, object]:
                 row,
                 (
                     "goal_id",
+                    "exercise_id",
+                    "condition_value",
                     "version",
                     "title",
                     "metric",
