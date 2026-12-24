@@ -403,6 +403,7 @@ async function mockCoachWorkspace(
     client_id: 11,
     client_name: 'Анна Петрова',
     check_in_id: 901,
+    relationship_id: 11,
     week_start: '2026-08-10',
     week_end: '2026-08-16',
     submitted_on: '2026-08-17',
@@ -3867,4 +3868,46 @@ test('Product V10 B5 rollout preview keeps compatible and manual cases visible',
   });
   await expect(tmaRollout).toBeVisible();
   await tmaContext.close();
+});
+
+test('Ещё разделяет инструменты тренера и элементы форм', async ({ page }) => {
+  await page.setViewportSize({ width: 393, height: 852 });
+  await mockCoachWorkspace(page, { attention: 'actionable', operations: 'seeded' });
+  await page.goto('/coach');
+  await page.getByRole('button', { name: 'Тренер' }).click();
+  const hub = page.getByTestId('coach-tools-hub');
+  const checkSpacing = async (selector: string) => {
+    const target = page.locator(selector).first();
+    await expect(target).toBeVisible();
+    const gap = await target.evaluate((element) => {
+      const previous = element.previousElementSibling;
+      if (!previous) throw new Error('Нет соседнего элемента');
+      return element.getBoundingClientRect().top - previous.getBoundingClientRect().bottom;
+    });
+    expect(gap, selector).toBeGreaterThanOrEqual(8);
+  };
+  for (const [title, selectors] of [
+    [
+      'Проверка итогов',
+      ['.coach-review-list', '.coach-review-card__form > p', '.coach-review-card__follow-up'],
+    ],
+    [
+      'Шаблоны проверок',
+      ['.coach-check-in-template__assign', '.coach-check-in-template__assignments'],
+    ],
+    [
+      'Подключение и сообщения',
+      [
+        '.coach-workflow-templates__section > .practice-check',
+        '.coach-workflow-templates__section > .practice-check + .empty-state',
+      ],
+    ],
+    ['Каталог упражнений', ['.exercise-catalog__count + .empty-state']],
+  ] as const) {
+    await trainerDestination(page, 'Ещё').click();
+    await expect(hub.locator('button')).toHaveCount(9);
+    await checkSpacing('.coach-tools-hub__link + .coach-tools-hub__link');
+    await hub.getByRole('button', { name: title }).click();
+    for (const selector of selectors) await checkSpacing(selector);
+  }
 });
