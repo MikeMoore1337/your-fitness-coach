@@ -228,6 +228,7 @@ class CoachPaymentUpdate(BaseModel):
 
 
 class CoachPaymentResponse(BaseModel):
+    period_id: int | None = None
     model_config = ConfigDict(extra="forbid")
 
     id: int

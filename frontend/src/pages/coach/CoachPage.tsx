@@ -1268,6 +1268,7 @@ export default function CoachPage({
     );
   }, [activeClients.length, runtime.kind, user?.is_coach]);
   const pendingCount = (clients.data ?? []).filter((client) => client.status === 'pending').length;
+  const [paymentPeriod, setPaymentPeriod] = useState<number>();
   const [memberFilter, setMemberFilter] = useState<number[] | null>(null);
   const [programTargets, setProgramTargets] = useState<number[]>([]);
   const filteredClients = useMemo(
@@ -1354,6 +1355,7 @@ export default function CoachPage({
   };
 
   const openCoachTool = (tool: CoachTool) => {
+    setPaymentPeriod(undefined);
     setLocalTab('tools');
     setLocalTool(tool);
     setLocalClientDetailOpen(false);
@@ -1861,6 +1863,7 @@ export default function CoachPage({
                     clients={activeClients}
                     onTool={openCoachTool}
                     onClient={openClient}
+                    initialPeriod={paymentPeriod}
                     analytics
                   />
                 )}
@@ -1877,6 +1880,10 @@ export default function CoachPage({
                 onDemoStep={markDemoStep}
                 onNavigate={openCoachTool}
                 onOpenClient={openClient}
+                onPeriod={(id) => {
+                  openCoachTool('analytics');
+                  setPaymentPeriod(id);
+                }}
                 surface={activeTool}
                 timezone={user.profile?.timezone}
               />

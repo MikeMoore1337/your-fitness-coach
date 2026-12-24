@@ -206,8 +206,11 @@ def _payment_status(payment: CoachPayment) -> str:
     return payment_state(payment.expected_amount_minor, payment.paid_amount_minor)
 
 
-def _payment_response(payment: CoachPayment, name: str) -> CoachPaymentResponse:
+def _payment_response(
+    payment: CoachPayment, name: str, period_id: int | None = None
+) -> CoachPaymentResponse:
     return CoachPaymentResponse(
+        period_id=period_id,
         id=payment.id,
         client_id=payment.client_user_id,
         client_name=name,
@@ -918,13 +921,23 @@ def update_package_state(
 def list_payments(
     db: Session, coach: User, client_id: int | None = None
 ) -> list[CoachPaymentResponse]:
-    query = db.query(CoachPayment).filter(CoachPayment.coach_user_id == coach.id)
+    query = (
+        db.query(CoachPayment, CoachPeriod.id)
+        .outerjoin(
+            CoachPeriod,
+            (CoachPeriod.payment_id == CoachPayment.id) & (CoachPeriod.coach_id == coach.id),
+        )
+        .filter(CoachPayment.coach_user_id == coach.id)
+    )
     if client_id is not None:
         _managed_client(db, coach, client_id)
         query = query.filter(CoachPayment.client_user_id == client_id)
     rows = query.order_by(CoachPayment.payment_date.desc(), CoachPayment.id.desc()).all()
-    names = _client_names(db, {row.client_user_id for row in rows})
-    return [_payment_response(row, names.get(row.client_user_id, "Клиент")) for row in rows]
+    names = _client_names(db, {row.client_user_id for row, _ in rows})
+    return [
+        _payment_response(row, names.get(row.client_user_id, "Клиент"), period_id)
+        for row, period_id in rows
+    ]
 
 
 def create_payment(

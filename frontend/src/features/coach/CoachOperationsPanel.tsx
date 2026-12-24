@@ -335,6 +335,7 @@ export function CoachOperationsPanel({
   timezone,
   onDemoStep,
   surface = 'overview',
+  onPeriod,
   onNavigate,
 }: {
   clients: Client[];
@@ -342,6 +343,7 @@ export function CoachOperationsPanel({
   timezone?: string | null;
   onDemoStep?: (step: 'task') => void;
   surface?: CoachOperationsSurface;
+  onPeriod?: (id: number) => void;
   onNavigate?: (tool: CoachTool) => void;
 }) {
   const queryClient = useQueryClient();
@@ -1270,9 +1272,19 @@ export function CoachOperationsPanel({
                     </div>
                     <div className="coach-operations__fact-actions">
                       <Badge tone="warning">{paymentStatusLabels[item.status]}</Badge>
-                      <Button onClick={() => editPayment(item)} type="button" variant="secondary">
-                        Изменить
-                      </Button>
+                      {item.period_id ? (
+                        <Button
+                          onClick={() => onPeriod?.(item.period_id!)}
+                          type="button"
+                          variant="secondary"
+                        >
+                          История оплаты
+                        </Button>
+                      ) : (
+                        <Button onClick={() => editPayment(item)} type="button" variant="secondary">
+                          Изменить
+                        </Button>
+                      )}
                     </div>
                   </div>
                 ))}

@@ -11279,6 +11279,8 @@ export interface components {
         };
         /** CoachPaymentResponse */
         CoachPaymentResponse: {
+            /** Period Id */
+            period_id?: number | null;
             /** Id */
             id: number;
             /** Client Id */

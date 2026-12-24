@@ -27,7 +27,7 @@ from fitminiapp_api.models.coach_crm import (
     CoachTask,
 )
 from fitminiapp_api.models.coach_nutrition_proposal import CoachNutritionProposal
-from fitminiapp_api.models.coach_practice import CoachMovement, CoachPeriod
+from fitminiapp_api.models.coach_practice import CoachMovement, CoachPeriod, CoachSignalReceipt
 from fitminiapp_api.models.coach_reviews import ClientCheckInFeedback, CoachCheckInReview
 from fitminiapp_api.models.daily_wellbeing import DailyWellbeingCheckIn
 from fitminiapp_api.models.exercise import (
@@ -188,6 +188,7 @@ ACCOUNT_EXPORT_DATA_INVENTORY: dict[str, str] = {
     "exercise_guide_metadata": "custom_exercises",
     "exercise_alternatives": "custom_exercises",
     "coach_clients": "coaching_relationships",
+    "coach_signal_receipts": "coach_signal_receipts",
     "coach_periods": "coach_periods",
     "coach_movements": "coach_movements",
     "coach_groups": "coach_groups",
@@ -1984,6 +1985,13 @@ def build_account_export(db: Session, user: User) -> dict[str, object]:
                 ),
             )
             for proposal in coach_nutrition_proposals
+        ],
+        "coach_signal_receipts": [
+            _fields(receipt, ("link_id", "signal", "handled_at"))
+            for receipt in db.query(CoachSignalReceipt)
+            .join(CoachClient, CoachSignalReceipt.link_id == CoachClient.id)
+            .filter(CoachClient.coach_user_id == user.id)
+            .order_by(CoachSignalReceipt.link_id, CoachSignalReceipt.signal)
         ],
         "coach_periods": [
             _fields(period, ("id", "payment_id", "service", "starts_on", "ends_on", "version"))

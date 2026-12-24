@@ -120,6 +120,7 @@ def test_practice_period_payments_corrections_and_access(client, practice):
         == 200100
     )
     assert len(client.get(url, headers=owner).json()) == 4
+    assert client.get(API + "/payments", headers=owner).json()[0]["period_id"] == pid
     next_period = create(
         request_key="period02",
         renew_id=pid,
@@ -289,6 +290,10 @@ def test_inactivity_receipt_is_scoped_and_repeatable(client, practice):
     for _ in range(2):
         assert client.put(path, headers=owner).status_code == 204
         assert signals() == []
+    for h, count in [(owner, 1), (athlete, 0), (other, 0)]:
+        assert (
+            len(client.get("/api/v1/me/export", headers=h).json()["coach_signal_receipts"]) == count
+        )
 
 
 def test_package_charges_never_generate_additional_receipts(client, practice):

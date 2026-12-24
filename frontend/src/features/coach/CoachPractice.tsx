@@ -38,6 +38,7 @@ type Props = {
   onTool: (tool: CoachTool) => void;
   onClient: (id: number) => void;
   initialClient?: number;
+  initialPeriod?: number;
   analytics?: boolean;
 };
 export function CoachPractice({
@@ -46,14 +47,15 @@ export function CoachPractice({
   onTool,
   onClient,
   initialClient,
+  initialPeriod,
   analytics,
 }: Props) {
   const cache = useQueryClient();
   const [range, setRange] = useState({ start: '', end: '' });
   const [filter, setFilter] = useState(String(initialClient ?? ''));
-  const [selected, setSelected] = useState<number>();
+  const [selected, setSelected] = useState<number | undefined>(initialPeriod);
   const [mode, setMode] = useState<'overview' | 'period' | 'money' | 'history' | 'analytics'>(
-    analytics ? 'analytics' : 'overview',
+    initialPeriod ? 'history' : analytics ? 'analytics' : 'overview',
   );
   const [renew, setRenew] = useState<Period>();
   const [key, setKey] = useState(() => createIdempotencyKey());
