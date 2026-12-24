@@ -712,6 +712,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/goals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Goals */
+        get: operations["goals_api_v1_me_goals_get"];
+        put?: never;
+        /** Create Goal */
+        post: operations["create_goal_api_v1_me_goals_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/goals/{goal_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update Goal */
+        put: operations["update_goal_api_v1_me_goals__goal_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/goals/{goal_id}/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Goal Versions */
+        get: operations["goal_versions_api_v1_me_goals__goal_id__versions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me": {
         parameters: {
             query?: never;
@@ -14121,6 +14173,101 @@ export interface components {
             /** Provider Statuses */
             provider_statuses?: components["schemas"]["FoodProviderStatusResponse"][];
         };
+        /** GoalCreate */
+        GoalCreate: {
+            /** Title */
+            title: string;
+            /** Target */
+            target: number | string;
+            /**
+             * Deadline
+             * Format: date
+             */
+            deadline: string;
+            /**
+             * Metric
+             * @enum {string}
+             */
+            metric: "weight_kg" | "waist_cm" | "chest_cm" | "hips_cm" | "biceps_cm" | "thigh_cm";
+            /** Baseline */
+            baseline: number | string;
+            /**
+             * Started On
+             * Format: date
+             */
+            started_on: string;
+        };
+        /** GoalRecord */
+        GoalRecord: {
+            /** Title */
+            title: string;
+            /** Target */
+            target: string;
+            /**
+             * Deadline
+             * Format: date
+             */
+            deadline: string;
+            /**
+             * Metric
+             * @enum {string}
+             */
+            metric: "weight_kg" | "waist_cm" | "chest_cm" | "hips_cm" | "biceps_cm" | "thigh_cm";
+            /** Baseline */
+            baseline: string;
+            /**
+             * Started On
+             * Format: date
+             */
+            started_on: string;
+            /** Version */
+            version: number;
+            /** Goal Id */
+            goal_id: string;
+            /** Archived */
+            archived: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** GoalUpdate */
+        GoalUpdate: {
+            /** Title */
+            title: string;
+            /** Target */
+            target: number | string;
+            /**
+             * Deadline
+             * Format: date
+             */
+            deadline: string;
+            /** Version */
+            version: number;
+            /**
+             * Archived
+             * @default false
+             */
+            archived: boolean;
+        };
+        /** GoalView */
+        GoalView: {
+            goal: components["schemas"]["GoalRecord"];
+            /** Unit */
+            unit: string;
+            /** Current */
+            current: string | null;
+            /** Measured On */
+            measured_on: string | null;
+            /** Percent */
+            percent: number | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "active" | "achieved" | "overdue" | "archived" | "insufficient";
+        };
         /** GroceryListGenerateRequest */
         GroceryListGenerateRequest: {
             /**
@@ -25147,6 +25294,125 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AiCoachResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    goals_api_v1_me_goals_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoalView"][];
+                };
+            };
+        };
+    };
+    create_goal_api_v1_me_goals_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GoalCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoalRecord"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_goal_api_v1_me_goals__goal_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                goal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GoalUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoalRecord"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    goal_versions_api_v1_me_goals__goal_id__versions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                goal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoalRecord"][];
                 };
             };
             /** @description Validation Error */
