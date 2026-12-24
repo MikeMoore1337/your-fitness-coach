@@ -1,8 +1,8 @@
 # Практика тренера · V23
 
-Рабочий макет для #1756. Откройте index.html из рабочей копии. Выбор экрана, темы, размера списка и поиск работают локально. Переходы иллюстрируют сценарии на фиксированных примерах. Формы не записывают данные. Это черновик до независимой критики.
+Рабочий макет для #1756. Откройте index.html из рабочей копии. Выбор экрана, темы, размера списка и поиск работают локально. Переходы иллюстрируют сценарии на фиксированных примерах. Формы не записывают данные. Самопроверка в одной модели. Независимая критика не проводилась.
 
-Слева в каждой паре тёмная тема, справа светлая. Мобильное окно 393 × 852, настольное 1440 × 900. Снимки на всю высоту документа.
+Слева в каждой паре тёмная тема, справа светлая. Мобильное окно 393 × 852, настольное 1440 × 900. Снимки на всю высоту документа, для 56 клиентов показана первая область просмотра.
 
 | Экран | Chromium мобильный | Chromium настольный | WebKit мобильный | WebKit настольный |
 |---|---|---|---|---|
@@ -26,6 +26,12 @@
 | Практика | [Т](chromium-393-dark-17.png) · [С](chromium-393-light-17.png) | [Т](chromium-1440-dark-17.png) · [С](chromium-1440-light-17.png) | [Т](webkit-393-dark-17.png) · [С](webkit-393-light-17.png) | [Т](webkit-1440-dark-17.png) · [С](webkit-1440-light-17.png) |
 | Поступления | [Т](chromium-393-dark-18.png) · [С](chromium-393-light-18.png) | [Т](chromium-1440-dark-18.png) · [С](chromium-1440-light-18.png) | [Т](webkit-393-dark-18.png) · [С](webkit-393-light-18.png) | [Т](webkit-1440-dark-18.png) · [С](webkit-1440-light-18.png) |
 | Завершение сопровождения | [Т](chromium-393-dark-19.png) · [С](chromium-393-light-19.png) | [Т](chromium-1440-dark-19.png) · [С](chromium-1440-light-19.png) | [Т](webkit-393-dark-19.png) · [С](webkit-393-light-19.png) | [Т](webkit-1440-dark-19.png) · [С](webkit-1440-light-19.png) |
+| Новый тренер | [Т](chromium-393-dark-empty.png) · [С](chromium-393-light-empty.png) | [Т](chromium-1440-dark-empty.png) · [С](chromium-1440-light-empty.png) | [Т](webkit-393-dark-empty.png) · [С](webkit-393-light-empty.png) | [Т](webkit-1440-dark-empty.png) · [С](webkit-1440-light-empty.png) |
+| Загрузка | [Т](chromium-393-dark-loading.png) · [С](chromium-393-light-loading.png) | [Т](chromium-1440-dark-loading.png) · [С](chromium-1440-light-loading.png) | [Т](webkit-393-dark-loading.png) · [С](webkit-393-light-loading.png) | [Т](webkit-1440-dark-loading.png) · [С](webkit-1440-light-loading.png) |
+| 56 клиентов и длинные имена | [Т](chromium-393-dark-list.png) · [С](chromium-393-light-list.png) | [Т](chromium-1440-dark-list.png) · [С](chromium-1440-light-list.png) | [Т](webkit-393-dark-list.png) · [С](webkit-393-light-list.png) | [Т](webkit-1440-dark-list.png) · [С](webkit-1440-light-list.png) |
+| Крупные суммы и две валюты | [Т](chromium-393-dark-large.png) · [С](chromium-393-light-large.png) | [Т](chromium-1440-dark-large.png) · [С](chromium-1440-light-large.png) | [Т](webkit-393-dark-large.png) · [С](webkit-393-light-large.png) | [Т](webkit-1440-dark-large.png) · [С](webkit-1440-light-large.png) |
+
+В каждом браузере проверены переходы по пяти сценариям. Откройте экран выбора получателей, проверьте частичный результат и повтор только для Ильи. В редакторе смените Анну на Илью после правки сообщения. Запишите доплату 5 000 ₽ и сверьте поступления. Подтвердите занятие, затем верните его. Откройте пустую форму новой группы из списка клиентов.
 
 ## Что проверить до реализации
 
