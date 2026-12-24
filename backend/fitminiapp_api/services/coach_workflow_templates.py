@@ -15,7 +15,7 @@ from fitminiapp_api.models.coach_workflow_templates import (
     CoachWorkflowTemplate,
     CoachWorkflowTemplateVersion,
 )
-from fitminiapp_api.models.user import User, UserProfile
+from fitminiapp_api.models.user import CoachClient, User, UserProfile
 from fitminiapp_api.schemas.coach_workflow_templates import (
     CommunicationDraftCreate,
     CommunicationDraftUpdate,
@@ -309,12 +309,41 @@ def list_onboarding_templates(db: Session, coach: User) -> dict[str, object]:
     }
 
 
+def _draft_recipient(
+    db: Session, coach: User, draft: CoachCommunicationDraft, *, lock: bool = False
+) -> User:
+    query = (
+        db.query(User)
+        .join(CoachClient, CoachClient.client_user_id == User.id)
+        .filter(
+            User.id == draft.client_user_id,
+            User.is_active.is_(True),
+            CoachClient.coach_user_id == coach.id,
+            CoachClient.status == "active",
+            CoachClient.created_at <= draft.created_at,
+        )
+    )
+    if lock:
+        query = query.with_for_update(of=CoachClient)
+    client = query.one_or_none()
+    if client is None:
+        raise CoachWorkflowTemplateError("Черновик недоступен", 404)
+    return client
+
+
 def list_communication_templates(db: Session, coach: User) -> dict[str, object]:
     templates, latest = _workflow_rows(db, coach, "communication")
     template_ids = [template.id for template in templates]
     rows = (
         db.query(CoachCommunicationDraft, User, UserProfile, CoachWorkflowTemplateVersion)
         .join(User, User.id == CoachCommunicationDraft.client_user_id)
+        .join(CoachClient, CoachClient.client_user_id == User.id)
+        .filter(
+            User.is_active.is_(True),
+            CoachClient.coach_user_id == coach.id,
+            CoachClient.status == "active",
+            CoachClient.created_at <= CoachCommunicationDraft.created_at,
+        )
         .outerjoin(UserProfile, UserProfile.user_id == User.id)
         .join(
             CoachWorkflowTemplateVersion,
@@ -700,6 +729,7 @@ def create_communication_draft(
                 "Idempotency-Key уже использован для другого черновика",
                 409,
             )
+        _draft_recipient(db, coach, existing)
         existing_version = db.get(
             CoachWorkflowTemplateVersion,
             existing.template_version_id,
@@ -759,7 +789,7 @@ def update_communication_draft(
     draft.subject = subject
     draft.body = body
     draft.updated_at = now_msk_naive()
-    client = db.get(User, draft.client_user_id)
+    client = _draft_recipient(db, coach, draft, lock=True)
     version = db.get(CoachWorkflowTemplateVersion, draft.template_version_id)
     if client is None or version is None:
         raise CoachWorkflowTemplateError("Данные черновика недоступны", 404)
@@ -792,7 +822,7 @@ def get_communication_draft(
     )
     if draft is None:
         raise CoachWorkflowTemplateError("Черновик сообщения не найден", 404)
-    client = db.get(User, draft.client_user_id)
+    client = _draft_recipient(db, coach, draft)
     version = db.get(CoachWorkflowTemplateVersion, draft.template_version_id)
     if client is None or version is None:
         raise CoachWorkflowTemplateError("Данные черновика недоступны", 404)
@@ -831,18 +861,12 @@ def confirm_communication_draft(
     )
     if draft is None:
         raise CoachWorkflowTemplateError("Черновик сообщения не найден", 404)
-    client = db.get(User, draft.client_user_id)
+    client = _draft_recipient(db, coach, draft, lock=True)
     version = db.get(CoachWorkflowTemplateVersion, draft.template_version_id)
     if client is None or version is None:
         raise CoachWorkflowTemplateError("Данные черновика недоступны", 404)
     if draft.status == "confirmed":
         return _draft_payload(draft, client, version)
-    try:
-        get_client_managed_by_coach(db, coach, draft.client_user_id)
-    except ProgramError as exc:
-        raise CoachWorkflowTemplateError(
-            "Клиент больше не находится под управлением тренера", 409
-        ) from exc
     notification = queue_notification(
         db,
         client,
