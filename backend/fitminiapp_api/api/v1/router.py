@@ -8,6 +8,7 @@ from fitminiapp_api.api.v1 import (
     check_ins,
     coach,
     coach_nutrition_proposals,
+    coach_practice,
     demo,
     hermes,
     hermes_articles,
@@ -47,6 +48,7 @@ api_router.include_router(
     program_imports.router, prefix="/programs/imports", tags=["program-imports"]
 )
 api_router.include_router(coach.router, prefix="/coach", tags=["coach"])
+api_router.include_router(coach_practice.router, prefix="/coach", tags=["coach"])
 api_router.include_router(
     coach_nutrition_proposals.router,
     prefix="/coach-nutrition-proposals",

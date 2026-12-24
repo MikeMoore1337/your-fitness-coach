@@ -121,7 +121,8 @@ def test_legacy_support_revision_remains_in_the_linear_upgrade_path() -> None:
     assert auth_families is not None
     assert relocated_marker is not None
     assert auth_families.down_revision == legacy_support.revision
-    assert revisions.get_heads() == ["0170_coach_groups"]
+    assert revisions.get_heads() == ["0171_coach_practice"]
+    assert revisions.get_revision("0171_coach_practice").down_revision == "0170_coach_groups"
     assert revisions.get_revision("0170_coach_groups").down_revision == "0169_progress_photos"
     assert revisions.get_revision("0169_progress_photos").down_revision == "0168_personal_goals"
     assert revisions.get_revision("0168_personal_goals").down_revision == "0167_grocery_range"
@@ -242,6 +243,7 @@ def test_lifecycle_milestone_migration_passes_the_online_rollout_gate(monkeypatc
         Path("backend/alembic/versions/0114_lifecycle_missed_workout_constraint.py")
     )
     checker["validate_added_migration"](Path("backend/alembic/versions/0170_coach_groups.py"))
+    checker["validate_added_migration"](Path("backend/alembic/versions/0171_coach_practice.py"))
     checker["check_online_migrations"](active_revision, target_revision)
 
 

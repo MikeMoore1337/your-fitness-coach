@@ -1,3 +1,5 @@
+import { CoachPractice } from '../../features/coach/CoachPractice';
+import { CoachGroups } from '../../features/coach/CoachGroups';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AppShell, type DemoAppShellConfig } from '../../app/AppShell';
@@ -1266,17 +1268,29 @@ export default function CoachPage({
     );
   }, [activeClients.length, runtime.kind, user?.is_coach]);
   const pendingCount = (clients.data ?? []).filter((client) => client.status === 'pending').length;
+  const [memberFilter, setMemberFilter] = useState<number[] | null>(null);
+  const [programTargets, setProgramTargets] = useState<number[]>([]);
   const filteredClients = useMemo(
     () =>
       filterCoachClients({
-        clients: clients.data ?? [],
+        clients: (clients.data ?? []).filter(
+          (c) => !memberFilter || memberFilter.includes(Number(c.id)),
+        ),
         filter: clientFilter,
         labelFilter: clientLabelFilter,
         programs: programs.data ?? [],
         search: clientSearch,
         summaries: summaryMap,
       }),
-    [clientLabelFilter, clientFilter, clientSearch, clients.data, programs.data, summaryMap],
+    [
+      memberFilter,
+      clientLabelFilter,
+      clientFilter,
+      clientSearch,
+      clients.data,
+      programs.data,
+      summaryMap,
+    ],
   );
   const selectedSummary = selected?.id ? summaryMap.get(selected.id) : undefined;
   if (!user?.is_coach) return <Redirect to="/app" />;
@@ -1491,6 +1505,15 @@ export default function CoachPage({
       >
         {tab === 'today' && (
           <>
+            {runtime.kind !== 'demo' && capabilities.canManageCoach && (
+              <CoachPractice
+                key={user.id}
+                owner={user.id}
+                clients={activeClients}
+                onTool={openCoachTool}
+                onClient={openClient}
+              />
+            )}
             <CoachToday
               clients={clients.data ?? []}
               programs={programs.data ?? []}
@@ -1504,6 +1527,18 @@ export default function CoachPage({
         )}
         {tab === 'clients' && (
           <>
+            {runtime.kind !== 'demo' && capabilities.canManageCoach && !clientDetailOpen && (
+              <CoachGroups
+                key={user.id}
+                owner={user.id}
+                clients={activeClients}
+                onFilter={setMemberFilter}
+                onPrograms={(ids) => {
+                  setProgramTargets(ids);
+                  navigateCoach('programs');
+                }}
+              />
+            )}
             {clientSummaries.error && activeClients.length > 0 && (
               <div className="coach-summary-warning" role="status">
                 Краткие показатели временно недоступны. Список клиентов и подробные разделы
@@ -1699,7 +1734,11 @@ export default function CoachPage({
           </>
         )}
         {tab === 'programs' && (
-          <CoachProgramOperations clients={clients.data ?? []} programs={programs.data ?? []} />
+          <CoachProgramOperations
+            initialTargets={programTargets}
+            clients={clients.data ?? []}
+            programs={programs.data ?? []}
+          />
         )}
         {tab === 'programs' && (
           <Card className="coach-programs-card" title="Программы клиентов">
@@ -1814,12 +1853,24 @@ export default function CoachPage({
                 clients={activeClients}
               />
             ) : activeTool === 'analytics' ? (
-              <CoachRosterAnalytics
-                clients={clients.data ?? []}
-                onOpenClient={openClient}
-                programs={programs.data ?? []}
-                summaries={clientSummaries.data}
-              />
+              <>
+                {runtime.kind !== 'demo' && capabilities.canManageCoach && (
+                  <CoachPractice
+                    key={user.id}
+                    owner={user.id}
+                    clients={activeClients}
+                    onTool={openCoachTool}
+                    onClient={openClient}
+                    analytics
+                  />
+                )}
+                <CoachRosterAnalytics
+                  clients={clients.data ?? []}
+                  onOpenClient={openClient}
+                  programs={programs.data ?? []}
+                  summaries={clientSummaries.data}
+                />
+              </>
             ) : activeTool === 'schedule' || activeTool === 'tasks' || activeTool === 'finance' ? (
               <CoachOperationsPanel
                 clients={activeClients}

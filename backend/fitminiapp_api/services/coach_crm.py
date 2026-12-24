@@ -23,6 +23,7 @@ from fitminiapp_api.models.coach_crm import (
     CoachSessionSeries,
     CoachTask,
 )
+from fitminiapp_api.models.coach_practice import CoachPeriod
 from fitminiapp_api.models.program import UserProgram, UserWorkout
 from fitminiapp_api.models.user import CoachClient, User, UserProfile
 from fitminiapp_api.schemas.coach_crm import (
@@ -437,6 +438,11 @@ def _charge_package(db: Session, coach: User, session: CoachBusinessSession) -> 
         )
         if active_reversal is None:
             return
+    meeting_day = _local_response(session.starts_at_utc, session.timezone).date()
+    if (package.starts_on and meeting_day < package.starts_on) or (
+        package.expires_on and meeting_day > package.expires_on
+    ):
+        raise CoachCrmError("Встреча за пределами срока действия пакета", 409)
     if package.state != "active":
         raise CoachCrmError("Нельзя списать занятие из неактивного пакета", 409)
     totals = _ledger_totals(db, {package.id}).get(package.id, {})
@@ -997,6 +1003,8 @@ def update_payment(
     )
     if payment is None:
         raise CoachCrmError("Запись об оплате не найдена", 404)
+    if db.query(CoachPeriod.id).filter_by(payment_id=payment.id).first():
+        raise CoachCrmError("Измените оплату в журнале сопровождения", 409)
     client = _managed_client(db, coach, payment.client_user_id)
     expected_amount_minor = payload.expected_amount_minor or payment.expected_amount_minor
     paid_amount_minor = (

@@ -31,6 +31,7 @@ from fitminiapp_api.models.coach_crm import (
 )
 from fitminiapp_api.models.coach_groups import CoachGroup, CoachGroupMember
 from fitminiapp_api.models.coach_nutrition_proposal import CoachNutritionProposal
+from fitminiapp_api.models.coach_practice import CoachMovement, CoachPeriod
 from fitminiapp_api.models.coach_reviews import CoachCheckInReview
 from fitminiapp_api.models.coach_workflow_templates import (
     CoachCommunicationDraft,
@@ -191,10 +192,12 @@ __all__ = [
     "CoachCommunicationDraft",
     "CoachGroup",
     "CoachGroupMember",
+    "CoachMovement",
     "CoachNutritionProposal",
     "CoachPackage",
     "CoachPackageLedgerEntry",
     "CoachPayment",
+    "CoachPeriod",
     "CoachRoleApplication",
     "CoachSessionSeries",
     "CoachTask",

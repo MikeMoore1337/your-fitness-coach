@@ -1,0 +1,81 @@
+.practice,
+.practice form {
+  display: grid;
+  min-width: 0;
+  gap: var(--v2-space-3);
+  overflow-wrap: anywhere;
+}
+.practice {
+  padding: var(--v2-space-4);
+  border: 1px solid var(--coach-line);
+  border-radius: var(--v2-radius-lg, 20px);
+  background: var(--coach-soft);
+  font-variant-numeric: tabular-nums;
+}
+.practice :is(h2, h3, p) {
+  margin: 0;
+}
+.practice p {
+  color: var(--v2-text-secondary);
+}
+.practice-actions,
+.practice-row {
+  display: flex;
+  align-items: center;
+  gap: var(--v2-space-2);
+  flex-wrap: wrap;
+}
+.practice-row {
+  border-top: 1px solid var(--coach-line);
+  justify-content: space-between;
+  padding-block: var(--v2-space-3);
+}
+.practice-row > div,
+.practice-row > span {
+  flex: 1 1 11rem;
+}
+.practice-grid {
+  display: grid;
+  gap: var(--v2-space-3);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+}
+.practice :is(label, input, select, form, div, section) {
+  min-width: 0;
+  max-width: 100%;
+}
+.practice summary,
+.practice-check {
+  display: flex;
+  align-items: center;
+  gap: var(--v2-space-2);
+  min-height: 44px;
+  cursor: pointer;
+}
+.practice-check input {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+}
+.practice-list {
+  max-height: min(50dvh, 28rem);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.practice-desk {
+  display: grid;
+  align-items: start;
+  gap: var(--v2-space-4);
+}
+.practice-number {
+  font-size: clamp(1.375rem, 4vw, 2rem);
+  line-height: 1.2;
+}
+#coach-inbox-title {
+  scroll-margin-block-start: 5rem;
+}
+@media (min-width: 860px) {
+  .practice-desk {
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  }
+}
