@@ -4,6 +4,7 @@ import { api, getUserFacingErrorMessage } from '../../shared/api/client';
 import type { ApiSchemas, Exercise } from '../../shared/api/types';
 import { queryKeys } from '../../shared/queryKeys';
 import s from './PersonalProgress.module.css';
+const dayLabel = (day: string) => day.split('-').reverse().join('.');
 const units: Record<string, string> = {
   kg: 'кг',
   cm: 'см',
@@ -217,7 +218,7 @@ export function PersonalGoals({
               {g.archived ? ' · В архиве' : ''}
             </span>
             <b>
-              {g.target} · до {g.deadline}
+              {Number(g.target).toLocaleString('ru-RU')} · до {dayLabel(g.deadline)}
             </b>
           </div>
         ))}
@@ -240,7 +241,7 @@ export function PersonalGoals({
               : Number(g.target) < Number(g.baseline)
                 ? 'Снижение'
                 : 'Поддержание'}{' '}
-            · {status[state]} · до {g.deadline}
+            · {status[state]} · до {dayLabel(g.deadline)}
           </small>
           <strong>
             {current == null ? '—' : Number(current).toLocaleString('ru-RU')} из{' '}
@@ -257,8 +258,8 @@ export function PersonalGoals({
             </>
           )}
           <p>
-            Начало · {g.baseline} на {g.started_on}
-            {measured_on ? ' · Данные на ' + measured_on : ''}
+            Начало · {Number(g.baseline).toLocaleString('ru-RU')} на {dayLabel(g.started_on)}
+            {measured_on ? ' · Данные на ' + dayLabel(measured_on) : ''}
           </p>
           <button
             onClick={() => {

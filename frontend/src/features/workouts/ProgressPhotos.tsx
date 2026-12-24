@@ -74,7 +74,7 @@ function Measurements({ day }: { day: string }) {
     );
   return (
     <p>
-      {day} ·{' '}
+      {day.split('-').reverse().join('.')} ·{' '}
       {q.isError
         ? 'Замеры недоступны'
         : q.isPending
@@ -108,8 +108,8 @@ function Compare({ first, others }: { first: Photo; others: Photo[] }) {
         Сравнение
         <select value={mode} onChange={(e) => show(e.target.value)}>
           <option value="pair">Рядом</option>
-          <option value="first">{first.day}</option>
-          <option value="second">{second.day}</option>
+          <option value="first">{first.day.split('-').reverse().join('.')}</option>
+          <option value="second">{second.day.split('-').reverse().join('.')}</option>
           <option value="split">Разделитель</option>
           <option value="opacity">Наложение</option>
         </select>
