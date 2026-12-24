@@ -1,3 +1,4 @@
+import { DateInput } from '../../shared/ui/PickerInput';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, getUserFacingErrorMessage } from '../../shared/api/client';
@@ -169,12 +170,12 @@ export function PersonalGoals({
         {!editing && (
           <label>
             Начало
-            <input type="date" name="started_on" defaultValue={today} required />
+            <DateInput name="started_on" defaultValue={today} required />
           </label>
         )}
         <label>
           Срок
-          <input type="date" name="deadline" required defaultValue={editing?.deadline} />
+          <DateInput name="deadline" required defaultValue={editing?.deadline} />
         </label>
         {failure}
         <button className={s.cta} disabled={save.isPending}>

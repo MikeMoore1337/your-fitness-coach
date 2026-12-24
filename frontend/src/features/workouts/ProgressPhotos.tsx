@@ -1,3 +1,4 @@
+import { DateInput } from '../../shared/ui/PickerInput';
 import { useEffect, useState } from 'react';
 import { useInfiniteQuery, useMutation, useQuery } from '@tanstack/react-query';
 import { api, apiFile, getUserFacingErrorMessage } from '../../shared/api/client';
@@ -233,7 +234,7 @@ export function ProgressPhotos({
     <div className={s.pair} key={p?.id}>
       <label>
         Дата
-        <input type="date" name="day" required max={today} defaultValue={p?.day ?? today} />
+        <DateInput name="day" required max={today} defaultValue={p?.day ?? today} />
       </label>
       <label>
         Ракурс

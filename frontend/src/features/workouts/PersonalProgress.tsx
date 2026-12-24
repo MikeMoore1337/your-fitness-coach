@@ -1,3 +1,4 @@
+import { DateInput } from '../../shared/ui/PickerInput';
 import { useState, useRef, useEffect, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { AppLink } from '../../shared/navigation/router';
@@ -284,8 +285,7 @@ function Summary({
               {[n, n + 1].map((i) => (
                 <label key={i}>
                   {i % 2 ? 'По' : 'С'}
-                  <input
-                    type="date"
+                  <DateInput
                     required
                     value={draft[i]}
                     onChange={(e) => setDraft(draft.map((d, j) => (j === i ? e.target.value : d)))}
