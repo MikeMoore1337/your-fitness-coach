@@ -891,6 +891,13 @@ def test_personal_comparison(client) -> None:
     }
     result = client.get(url, headers=headers, params=params).json()
     assert result["overlaps"]
+    assert result["next_action"] is None
+    assert result["current"]["exercises"][0]["max_external_load_kg"] == 50
+    assert result["current"]["nutrition_samples"]["calories"] == 1
+    assert (
+        result["previous"]["exercises"][0]["exercise_id"]
+        == result["current"]["exercises"][0]["exercise_id"]
+    )
     assert result["previous"]["measurement_days"]["weight_kg"] == 2
     assert result["previous"]["nutrition_days"] == 1
     assert result["metrics"]["weight_kg"]["previous"] == 79.5
@@ -916,14 +923,19 @@ def test_normalized_load_and_zero_baseline() -> None:
                 "planned_workouts": 2,
                 "new_personal_records": 0,
                 "volume_recorded_sets": 10,
+                "exercises": [],
                 "external_load_volume_kg": volume,
             },
             "cardio": {"completed_sessions": 0},
             "nutrition": {
                 "summary": {
                     "logged_days": 0,
+                    "calorie_tolerance_evaluated_days": 0,
+                    "protein_target_evaluated_days": 0,
+                    "days_within_calorie_tolerance": 0,
+                    "days_meeting_protein_target": 0,
                     **{
-                        key: {"average": None}
+                        key: {"average": None, "sample_days": 0}
                         for key in ("calories", "protein_g", "fat_g", "carbs_g")
                     },
                 }

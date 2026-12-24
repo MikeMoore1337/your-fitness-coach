@@ -11785,6 +11785,20 @@ export interface components {
             };
             /** Volume Sets */
             volume_sets: number;
+            /** Exercises */
+            exercises: components["schemas"]["ExerciseFacts"][];
+            /** Nutrition Samples */
+            nutrition_samples: {
+                [key: string]: number;
+            };
+            /** Evaluated Days */
+            evaluated_days: {
+                [key: string]: number;
+            };
+            /** Target Met Days */
+            target_met_days: {
+                [key: string]: number;
+            };
         };
         /** DailyValuePercent */
         DailyValuePercent: {
@@ -12653,6 +12667,25 @@ export interface components {
             reps: number;
             /** Load Kg */
             load_kg: number;
+        };
+        /** ExerciseFacts */
+        ExerciseFacts: {
+            /** Exercise Id */
+            exercise_id: number;
+            /** Exercise Title */
+            exercise_title: string;
+            /** Performed Session Count */
+            performed_session_count: number;
+            /** Completed Set Count */
+            completed_set_count: number;
+            /** Reps Total */
+            reps_total: number | null;
+            /** Max External Load Kg */
+            max_external_load_kg: number | null;
+            /** External Load Volume Kg */
+            external_load_volume_kg: number | null;
+            /** Volume Recorded Sets */
+            volume_recorded_sets: number;
         };
         /** ExerciseGuide */
         ExerciseGuide: {
@@ -19447,6 +19480,7 @@ export interface components {
             timezone: string;
             /** Overlaps */
             overlaps: boolean;
+            next_action: components["schemas"]["ProgressWeeklyActionResponse"] | null;
             /** Metrics */
             metrics: {
                 [key: string]: components["schemas"]["ComparisonMetric"];

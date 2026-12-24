@@ -4,10 +4,16 @@ from decimal import Decimal
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
+from fitminiapp_api.core.timezone import get_user_timezone_name
+from fitminiapp_api.models.check_in import WeeklyCheckIn
 from fitminiapp_api.models.user import User
+from fitminiapp_api.schemas.check_in import ProgressWeeklyActionResponse
 from fitminiapp_api.schemas.progress import NutritionReportPeriod
+from fitminiapp_api.services.analytics import build_training_analytics_for_range
+from fitminiapp_api.services.nutrition_reports import build_nutrition_report
 from fitminiapp_api.services.period_bounds import PeriodBoundsError, resolve_report_bounds
-from fitminiapp_api.services.progress_reports import build_progress_report
+from fitminiapp_api.services.progress import build_progress_summary_for_range
+from fitminiapp_api.services.progress_weekly_action import build_progress_weekly_action
 
 
 class ComparisonMetric(BaseModel):
@@ -17,6 +23,17 @@ class ComparisonMetric(BaseModel):
     percent: float | None
 
 
+class ExerciseFacts(BaseModel):
+    exercise_id: int
+    exercise_title: str
+    performed_session_count: int
+    completed_set_count: int
+    reps_total: int | None
+    max_external_load_kg: float | None
+    external_load_volume_kg: float | None
+    volume_recorded_sets: int
+
+
 class ComparisonRange(BaseModel):
     start: date
     end: date
@@ -24,6 +41,10 @@ class ComparisonRange(BaseModel):
     nutrition_days: int
     measurement_days: dict[str, int]
     volume_sets: int
+    exercises: list[ExerciseFacts]
+    nutrition_samples: dict[str, int]
+    evaluated_days: dict[str, int]
+    target_met_days: dict[str, int]
 
 
 class ProgressComparison(BaseModel):
@@ -31,6 +52,7 @@ class ProgressComparison(BaseModel):
     current: ComparisonRange
     timezone: str
     overlaps: bool
+    next_action: ProgressWeeklyActionResponse | None
     metrics: dict[str, ComparisonMetric]
 
 
@@ -82,12 +104,25 @@ def summarize(report: dict) -> tuple[ComparisonRange, dict[str, Decimal | None]]
         nutrition_days=nutrition["logged_days"],
         measurement_days=counts,
         volume_sets=sets,
+        exercises=[ExerciseFacts.model_validate(e) for e in training["exercises"]],
+        nutrition_samples={
+            k: nutrition[k]["sample_days"] for k in ("calories", "protein_g", "fat_g", "carbs_g")
+        },
+        evaluated_days={
+            "calories": nutrition["calorie_tolerance_evaluated_days"],
+            "protein_g": nutrition["protein_target_evaluated_days"],
+        },
+        target_met_days={
+            "calories": nutrition["days_within_calorie_tolerance"],
+            "protein_g": nutrition["days_meeting_protein_target"],
+        },
     ), values
 
 
 def build_comparison(db: Session, user: User, dates: tuple[date | None, ...]) -> ProgressComparison:
     custom = NutritionReportPeriod.CUSTOM
-    if all(d is None for d in dates):
+    weekly = all(d is None for d in dates)
+    if weekly:
         week = resolve_report_bounds(user, NutritionReportPeriod.CURRENT_WEEK)
         dates = (week.start - timedelta(days=7), week.end - timedelta(days=7), week.start, week.end)
     bounds = [
@@ -99,11 +134,42 @@ def build_comparison(db: Session, user: User, dates: tuple[date | None, ...]) ->
 
     def load(index: int) -> dict:
         b = bounds[index]
-        return build_progress_report(db, user, custom, date_from=b.start, date_to=b.end)
+        summary = build_progress_summary_for_range(db, user, b.start, b.end)
+        analytics = build_training_analytics_for_range(
+            db, user, b.start, b.end, exercise_history_limit=1
+        )
+        nutrition = build_nutrition_report(db, user, custom, date_from=b.start, date_to=b.end)
+        return {
+            "period_start": b.start.isoformat(),
+            "period_end": b.end.isoformat(),
+            "summary": summary,
+            "body": summary["body"],
+            "cardio": summary["cardio"],
+            "nutrition": nutrition,
+            "training": {
+                **summary["training"],
+                "exercises": analytics["exercises"],
+                "volume_recorded_sets": analytics["volume_recorded_sets"],
+                "external_load_volume_kg": analytics["external_load_volume_kg"],
+            },
+        }
 
     first = load(0)
     a, left = summarize(first)
-    b, right = summarize(load(1)) if bounds[0] != bounds[1] else (a, left)
+    second = load(1) if bounds[0] != bounds[1] else first
+    b, right = summarize(second)
+    action = None
+    if weekly and (
+        b.measurement_days
+        or b.nutrition_days
+        or b.volume_sets
+        or right.get("planned_workouts")
+        or right.get("cardio_minutes")
+    ):
+        existing = db.query(WeeklyCheckIn).filter_by(user_id=user.id, week_start=b.start).first()
+        candidate = build_progress_weekly_action(second["summary"], existing=existing)
+        if candidate["status"] == "available" and candidate["kind"] != "none":
+            action = ProgressWeeklyActionResponse.model_validate(candidate)
     keys = sorted(
         left.keys()
         | right.keys()
@@ -112,7 +178,8 @@ def build_comparison(db: Session, user: User, dates: tuple[date | None, ...]) ->
     return ProgressComparison(
         previous=a,
         current=b,
-        timezone=first["timezone"],
+        timezone=get_user_timezone_name(user),
+        next_action=action,
         overlaps=max(a.start, b.start) <= min(a.end, b.end),
         metrics={k: compare(left.get(k), right.get(k)) for k in keys},
     )
