@@ -38,6 +38,49 @@ def _link(coach_telegram_id: int, client_telegram_id: int) -> tuple[int, int]:
     return coach_id, client_id
 
 
+def test_private_groups_follow_active_links_and_reject_stale_writes(client):
+    coach = _auth(client, 81901, is_coach=True)
+    other = _auth(client, 81902, is_coach=True)
+    athlete = _auth(client, 81903)
+    _auth(client, 81904)
+    owner, member = _link(81901, 81903)
+    _, outsider = _link(81902, 81904)
+    url = "/api/v1/coach/groups"
+    assert client.get(url, headers=athlete).status_code == 403
+    data = {"name": "Онлайн", "client_ids": []}
+    created = client.post(url, headers=coach, json=data)
+    assert created.status_code == 201, created.text
+    group = created.json()
+    assert group["count"] == 0
+    item = f"{url}/{group['id']}"
+    assert client.post(url, headers=coach, json={**data, "name": " онлайн "}).status_code == 409
+    assert client.post(url, headers=other, json=data).status_code == 201
+    update = {"version": 1, "name": "Дом", "client_ids": [member, member]}
+    assert client.put(item, headers=other, json=update).status_code == 404
+    assert (
+        client.put(
+            item, headers=coach, json={**update, "client_ids": [member, outsider]}
+        ).status_code
+        == 409
+    )
+    changed = client.put(item, headers=coach, json=update)
+    assert changed.status_code == 200, changed.text
+    assert changed.json()["client_ids"] == [member]
+    assert client.put(item, headers=coach, json=update).status_code == 409
+    assert client.get(url, headers=coach, params={"search": "ДОМ"}).json() == [changed.json()]
+    assert client.post(url, headers=coach, json={**data, "client_ids": [member]}).status_code == 201
+    assert client.delete(item, headers=other, params={"version": 2}).status_code == 404
+    assert client.delete(item, headers=coach, params={"version": 1}).status_code == 409
+    assert client.delete(item, headers=coach, params={"version": 2}).status_code == 204
+    assert client.get(url, headers=coach).json()[0]["client_ids"] == [member]
+    with get_session_context() as db:
+        link = db.query(CoachClient).filter_by(coach_user_id=owner, client_user_id=member).one()
+        link.status = "ended"
+    assert client.get(url, headers=coach).json()[0]["client_ids"] == []
+    _link(81901, 81903)
+    assert client.get(url, headers=coach).json()[0]["client_ids"] == []
+
+
 def test_crm_sessions_are_separate_from_workouts_and_package_ledger_is_traceable(client) -> None:
     coach_headers = _auth(client, 29_201, is_coach=True)
     other_coach_headers = _auth(client, 29_203, is_coach=True)
