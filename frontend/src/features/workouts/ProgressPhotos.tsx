@@ -274,7 +274,10 @@ export function ProgressPhotos({
           }}
         >
           {controls()}
-          <p>JPEG или PNG до 12 МБ и 24 мегапикселей. На iPhone экспортируйте HEIC в JPEG.</p>
+          <p>
+            До 12 МБ и 24 мегапикселей. Если формат не поддерживается, сохраните копию в режиме
+            «Наиболее совместимый».
+          </p>
           <label>
             <input type="checkbox" checked={camera} onChange={() => set(!camera)} /> Использовать
             камеру, если доступна
