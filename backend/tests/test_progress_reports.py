@@ -871,3 +871,82 @@ def test_coach_report_accepts_same_day_lifecycle_and_restart_revisions(client):
     pdf = client.get(link.json()["url"])
     assert pdf.status_code == 200 and pdf.content.startswith(b"%PDF-")
     assert "Служебное пояснение" not in extract_pdf_text(pdf.content)
+
+
+def test_personal_comparison(client) -> None:
+    url = "/api/v1/workouts/progress/comparison"
+    headers = _auth(client, 67099)
+    today = today_msk()
+    _seed_report_data(_user_id(67099))
+    assert client.get(url).status_code == 401
+    assert client.get(url, headers=headers, params={"previous_from": today}).status_code == 422
+    week = client.get(url, headers=headers).json()
+    assert week["previous"]["days"] == week["current"]["days"] == today.weekday() + 1
+    assert week["previous"]["end"] == (today - timedelta(days=7)).isoformat()
+    params = {
+        "previous_from": today - timedelta(days=29),
+        "previous_to": today,
+        "current_from": today - timedelta(days=6),
+        "current_to": today,
+    }
+    result = client.get(url, headers=headers, params=params).json()
+    assert result["overlaps"]
+    assert result["next_action"] is None
+    assert result["current"]["exercises"][0]["max_external_load_kg"] == 50
+    assert result["current"]["nutrition_samples"]["calories"] == 1
+    assert (
+        result["previous"]["exercises"][0]["exercise_id"]
+        == result["current"]["exercises"][0]["exercise_id"]
+    )
+    assert result["previous"]["measurement_days"]["weight_kg"] == 2
+    assert result["previous"]["nutrition_days"] == 1
+    assert result["metrics"]["weight_kg"]["previous"] == 79.5
+    assert result["metrics"]["waist_cm"]["delta"] == -0.5
+    assert result["metrics"]["volume_kg_week"]["current"] == 400
+    empty = client.get(url, headers=_auth(client, 67098), params=params).json()
+    for key in ("weight_kg", "volume_kg", "calories"):
+        assert all(v is None for v in empty["metrics"][key].values())
+
+
+def test_normalized_load_and_zero_baseline() -> None:
+    from decimal import Decimal
+
+    from fitminiapp_api.services.progress_comparison import compare, summarize
+
+    def period(end: str, volume: int) -> Decimal | None:
+        report = {
+            "period_start": "2024-02-26",
+            "period_end": end,
+            "body": {"trends": []},
+            "training": {
+                "completed_workouts": 2,
+                "planned_workouts": 2,
+                "new_personal_records": 0,
+                "volume_recorded_sets": 10,
+                "exercises": [],
+                "external_load_volume_kg": volume,
+            },
+            "cardio": {"completed_sessions": 0},
+            "nutrition": {
+                "summary": {
+                    "logged_days": 0,
+                    "calorie_tolerance_evaluated_days": 0,
+                    "protein_target_evaluated_days": 0,
+                    "days_within_calorie_tolerance": 0,
+                    "days_meeting_protein_target": 0,
+                    **{
+                        key: {"average": None, "sample_days": 0}
+                        for key in ("calories", "protein_g", "fat_g", "carbs_g")
+                    },
+                }
+            },
+        }
+        return summarize(report)[1]["volume_kg_week"]
+
+    change = compare(period("2024-03-03", 30000), period("2024-03-10", 56000))
+    assert change.previous == 30000
+    assert change.current == 28000
+    assert change.delta == -2000
+    assert change.percent is not None and round(change.percent, 2) == -6.67
+    assert compare(Decimal(0), Decimal(1)).percent is None
+    assert compare(None, Decimal(1)).delta is None

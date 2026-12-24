@@ -79,6 +79,7 @@ function CoachScheduleForm({
   );
 }
 
+import { CoachPhotos } from '../workouts/ProgressPhotos';
 export function ClientAnalytics({
   clientId,
   clientName,
@@ -148,6 +149,7 @@ export function ClientAnalytics({
 
   return (
     <div className="stack">
+      <CoachPhotos key={clientId} clientId={clientId} />
       {focusedCheckIn && (
         <section className="coach-weekly-check-in" aria-labelledby="coach-weekly-check-in-title">
           <h3 id="coach-weekly-check-in-title">Недельный итог клиента</h3>

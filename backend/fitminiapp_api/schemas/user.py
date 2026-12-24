@@ -289,6 +289,7 @@ class AppFocusUpdate(BaseModel):
 
 
 class UserResponse(BaseModel):
+    personal_progress: bool | None = None
     app_focus: AppFocus | Literal["pending"] | None = None
     id: int
     telegram_user_id: int | None = None

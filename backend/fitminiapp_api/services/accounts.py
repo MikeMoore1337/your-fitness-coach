@@ -249,6 +249,9 @@ def _delete_or_anonymize_user_exercises(db: Session, user_id: int) -> None:
 def delete_user_cascade(db: Session, user: User) -> None:
     """Delete one account while preserving other users' historical snapshots."""
 
+    # Serialize enumeration of private objects with concurrent uploads.
+    db.query(User.id).filter(User.id == user.id).with_for_update().one()
+
     if user.telegram_user_id is not None:
         db.query(BotSupportCase).filter(
             BotSupportCase.telegram_user_id == user.telegram_user_id
@@ -545,4 +548,8 @@ def delete_user_cascade(db: Session, user: User) -> None:
     db.query(AuditEvent).filter(AuditEvent.target_user_id == user.id).update(
         {"target_user_id": None}, synchronize_session=False
     )
+    from fitminiapp_api.models.progress_photo import ProgressPhoto
+    from fitminiapp_api.services.progress_photos import schedule_delete
+
+    schedule_delete(db, db.query(ProgressPhoto).filter_by(user_id=user.id).all())
     db.delete(user)

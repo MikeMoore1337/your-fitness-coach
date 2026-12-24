@@ -87,6 +87,9 @@ services:
     environment:
       <<: *dev-env
       YFC_DB_APPLICATION_NAME: yfc-backend
+      PROGRESS_PHOTO_ROOT: /var/lib/yfc-progress
+    volumes:
+      - dev_progress_photos:/var/lib/yfc-progress
     depends_on:
       db:
         condition: service_healthy
@@ -105,6 +108,7 @@ services:
     networks: [dev_internal, dev_access]
 
 volumes:
+  dev_progress_photos:
   dev_postgres_data:
 
 networks:

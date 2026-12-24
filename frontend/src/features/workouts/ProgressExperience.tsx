@@ -1537,7 +1537,29 @@ function useTrainingAnalytics(selection: ProgressSelection, enabled: boolean) {
   });
 }
 
+import { PersonalProgress } from './PersonalProgress';
 export function ProgressExperience({
+  personal = false,
+  ...props
+}: Parameters<typeof ProgressDetails>[0] & { personal?: boolean }) {
+  const [details, setDetails] = useState(false);
+  if (
+    !personal ||
+    props.focusMeasurements ||
+    props.progressView !== 'overview' ||
+    new URLSearchParams(window.location.search).has('progress_period')
+  )
+    return <ProgressDetails {...props} />;
+  return details ? (
+    <>
+      <button onClick={() => setDetails(false)}>Личный прогресс</button>
+      <ProgressDetails {...props} />
+    </>
+  ) : (
+    <PersonalProgress timeZone={props.timeZone} details={() => setDetails(true)} />
+  );
+}
+function ProgressDetails({
   canExport = true,
   detailContent,
   focusMeasurements = false,

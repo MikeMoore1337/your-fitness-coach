@@ -143,6 +143,7 @@ from fitminiapp_api.services.program_versioning import (
 from fitminiapp_api.services.progress import (
     build_progress_summary_for_range,
 )
+from fitminiapp_api.services.progress_comparison import ProgressComparison, build_comparison
 from fitminiapp_api.services.progress_report_downloads import (
     create_progress_report_download_token,
     read_progress_report_download_token,
@@ -1349,6 +1350,25 @@ def workout_nutrition_report(
     db: Session = Depends(get_db),
 ):
     return _nutrition_report_or_422(db, current_user, period, date_from, date_to)
+
+
+@router.get("/progress/comparison", response_model=ProgressComparison)
+def workout_progress_comparison(
+    previous_from: date | None = None,
+    previous_to: date | None = None,
+    current_from: date | None = None,
+    current_to: date | None = None,
+    current_user: User = Depends(require_user),
+    db: Session = Depends(get_db),
+):
+    try:
+        return build_comparison(
+            db, current_user, (previous_from, previous_to, current_from, current_to)
+        )
+    except NutritionReportError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(exc)
+        ) from exc
 
 
 @router.get("/progress/report", response_model=ProgressReportResponse)
