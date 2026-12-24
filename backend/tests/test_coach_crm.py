@@ -38,6 +38,49 @@ def _link(coach_telegram_id: int, client_telegram_id: int) -> tuple[int, int]:
     return coach_id, client_id
 
 
+def test_private_groups_follow_active_links_and_reject_stale_writes(client):
+    coach = _auth(client, 81901, is_coach=True)
+    other = _auth(client, 81902, is_coach=True)
+    athlete = _auth(client, 81903)
+    _auth(client, 81904)
+    owner, member = _link(81901, 81903)
+    _, outsider = _link(81902, 81904)
+    url = "/api/v1/coach/groups"
+    assert client.get(url, headers=athlete).status_code == 403
+    data = {"name": "Онлайн", "client_ids": []}
+    created = client.post(url, headers=coach, json=data)
+    assert created.status_code == 201, created.text
+    group = created.json()
+    assert group["count"] == 0
+    item = f"{url}/{group['id']}"
+    assert client.post(url, headers=coach, json={**data, "name": " онлайн "}).status_code == 409
+    assert client.post(url, headers=other, json=data).status_code == 201
+    update = {"version": 1, "name": "Дом", "client_ids": [member, member]}
+    assert client.put(item, headers=other, json=update).status_code == 404
+    assert (
+        client.put(
+            item, headers=coach, json={**update, "client_ids": [member, outsider]}
+        ).status_code
+        == 409
+    )
+    changed = client.put(item, headers=coach, json=update)
+    assert changed.status_code == 200, changed.text
+    assert changed.json()["client_ids"] == [member]
+    assert client.put(item, headers=coach, json=update).status_code == 409
+    assert client.get(url, headers=coach, params={"search": "ДОМ"}).json() == [changed.json()]
+    assert client.post(url, headers=coach, json={**data, "client_ids": [member]}).status_code == 201
+    assert client.delete(item, headers=other, params={"version": 2}).status_code == 404
+    assert client.delete(item, headers=coach, params={"version": 1}).status_code == 409
+    assert client.delete(item, headers=coach, params={"version": 2}).status_code == 204
+    assert client.get(url, headers=coach).json()[0]["client_ids"] == [member]
+    with get_session_context() as db:
+        link = db.query(CoachClient).filter_by(coach_user_id=owner, client_user_id=member).one()
+        link.status = "ended"
+    assert client.get(url, headers=coach).json()[0]["client_ids"] == []
+    _link(81901, 81903)
+    assert client.get(url, headers=coach).json()[0]["client_ids"] == []
+
+
 def test_crm_sessions_are_separate_from_workouts_and_package_ledger_is_traceable(client) -> None:
     coach_headers = _auth(client, 29_201, is_coach=True)
     other_coach_headers = _auth(client, 29_203, is_coach=True)
@@ -240,22 +283,33 @@ def test_crm_sessions_are_separate_from_workouts_and_package_ledger_is_traceable
     ]
     assert all(item["series_id"] == series_id for item in recurrence.json())
 
+    payment_data = {
+        "client_id": client_id,
+        "package_id": package_payload["id"],
+        "expected_amount_minor": 12_500,
+        "paid_amount_minor": 5_000,
+        "currency": "RUB",
+        "payment_date": "2026-09-19",
+        "method": "перевод",
+    }
     payment = client.post(
         "/api/v1/coach/payments",
         headers={**coach_headers, "Idempotency-Key": "payment-crm-0001"},
-        json={
-            "client_id": client_id,
-            "package_id": package_payload["id"],
-            "expected_amount_minor": 12_500,
-            "paid_amount_minor": 5_000,
-            "currency": "RUB",
-            "payment_date": "2026-09-19",
-            "method": "перевод",
-        },
+        json=payment_data,
     )
     assert payment.status_code == 201, payment.text
     assert payment.json()["status"] == "partial"
     assert payment.json()["expected_amount_minor"] == 12_500
+    replay_headers = {**coach_headers, "Idempotency-Key": "payment-crm-0001"}
+    replay = client.post("/api/v1/coach/payments", headers=replay_headers, json=payment_data)
+    assert replay.status_code == 201
+    assert replay.json() == payment.json()
+    conflict = client.post(
+        "/api/v1/coach/payments",
+        headers=replay_headers,
+        json={**payment_data, "paid_amount_minor": 1},
+    )
+    assert conflict.status_code == 409
     edited_payment = client.patch(
         f"/api/v1/coach/payments/{payment.json()['id']}",
         headers=coach_headers,
@@ -304,7 +358,7 @@ def test_crm_sessions_are_separate_from_workouts_and_package_ledger_is_traceable
     assert client_payload["coach_package_ledger"] == []
     assert client_payload["coach_tasks"] == []
     assert all("private_note" not in item for item in client_payload["coach_business_sessions"])
-    assert all("note" not in item for item in client_payload["coach_payments"])
+    assert client_payload["coach_payments"] == []
     assert all("note" not in item for item in client_payload["coach_packages"])
     assert all(
         "operational_status" not in item for item in client_payload["coaching_relationships"]
@@ -510,3 +564,41 @@ def test_second_occurrence_of_ambiguous_time_keeps_utc_offset():
 
     value = _local_response(datetime(2026, 10, 25, 1, 30), "Europe/Berlin")
     assert value.isoformat() == "2026-10-25T02:30:00+01:00"
+
+
+def test_concurrent_payment_replay_creates_one_receipt(client):
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Barrier
+
+    with get_session_context() as db:
+        if db.get_bind().dialect.name != "postgresql":
+            pytest.skip("Requires PostgreSQL row locks")
+    headers = _auth(client, 29_901, is_coach=True)
+    _auth(client, 29_902)
+    coach_id, client_id = _link(29_901, 29_902)
+    ready = Barrier(2, timeout=10)
+
+    def pay():
+        ready.wait()
+        return client.post(
+            "/api/v1/coach/payments",
+            headers={**headers, "Idempotency-Key": "concurrent-payment-1760"},
+            json={
+                "client_id": client_id,
+                "expected_amount_minor": 1_500_000,
+                "paid_amount_minor": 1_000_000,
+                "currency": "RUB",
+                "payment_date": "2026-12-31",
+            },
+        )
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        futures = [pool.submit(pay) for _ in range(2)]
+        responses = [future.result(timeout=30) for future in futures]
+    assert [r.status_code for r in responses] == [201, 201]
+    assert responses[0].json() == responses[1].json()
+    with get_session_context() as db:
+        assert (
+            db.query(CoachPayment).filter_by(coach_user_id=coach_id).one().paid_amount_minor
+            == 1_000_000
+        )

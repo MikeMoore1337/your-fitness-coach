@@ -1,4 +1,5 @@
 from fitminiapp_api.db.session import get_session_context
+from fitminiapp_api.models.coach_workflow_templates import CoachCommunicationDraft
 from fitminiapp_api.models.notification import Notification
 from fitminiapp_api.models.user import CoachClient, User
 
@@ -228,3 +229,47 @@ def test_communication_workflow_requires_explicit_confirmation_and_isolated_acce
         "/api/v1/coach/workflow-templates/communication",
         headers=other_coach_headers,
     ).json() == {"items": []}
+
+    base = "/api/v1/coach/workflow-templates/communication"
+    pending = client.post(
+        f"{base}/{template_id}/drafts",
+        json={"client_id": client_id},
+        headers={**coach_headers, "Idempotency-Key": "second-pending-draft"},
+    )
+    assert pending.status_code == 201
+    url = f"/api/v1/coach/communication-drafts/{pending.json()['id']}"
+    with get_session_context() as db:
+        db.query(CoachClient).filter_by(client_user_id=client_id).one().status = "ended"
+
+    for reconnect in (False, True):
+        if reconnect:
+            _link_coach_client(756101, 756102)
+        assert client.get(base, headers=coach_headers).json()["items"][0]["drafts"] == []
+        assert client.get(url, headers=coach_headers).status_code == 404
+        assert (
+            client.patch(
+                url, headers=coach_headers, json={"subject": "Тема", "body": "Текст сообщения"}
+            ).status_code
+            == 404
+        )
+        assert (
+            client.post(
+                f"{url}/confirm", headers={**coach_headers, "Idempotency-Key": "blocked-draft-756"}
+            ).status_code
+            == 404
+        )
+        assert (
+            client.post(
+                f"/api/v1/coach/communication-drafts/{draft_id}/confirm",
+                headers={**coach_headers, "Idempotency-Key": "communication-confirm-756"},
+            ).status_code
+            == 404
+        )
+    with get_session_context() as db:
+        assert db.query(Notification).filter_by(user_id=client_id).count() == 1
+        newest = db.get(CoachCommunicationDraft, pending.json()["id"])
+        db.query(CoachClient).filter_by(
+            client_user_id=client_id, status="active"
+        ).one().created_at = newest.created_at
+    assert client.get(url, headers=coach_headers).status_code == 404
+    assert client.get(base, headers=coach_headers).json()["items"][0]["drafts"] == []
