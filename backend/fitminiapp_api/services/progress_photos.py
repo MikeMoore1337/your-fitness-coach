@@ -2,6 +2,7 @@ import logging
 import os
 from io import BytesIO
 from pathlib import Path
+from threading import BoundedSemaphore
 from uuid import UUID
 
 from fastapi import HTTPException
@@ -43,7 +44,20 @@ def path(root: Path, key: str, thumb: bool) -> Path:
     return root / (UUID(key).hex + (".small.jpg" if thumb else ".jpg"))
 
 
+_decode_slot = BoundedSemaphore(1)
+
+
 def normalize(data: bytes) -> tuple[bytes, bytes]:
+    # Keep peak decode memory bounded inside the DEV backend container.
+    if not _decode_slot.acquire(blocking=False):
+        raise HTTPException(429, "Обрабатываем другой снимок. Повторите через несколько секунд.")
+    try:
+        return _decode(data)
+    finally:
+        _decode_slot.release()
+
+
+def _decode(data: bytes) -> tuple[bytes, bytes]:
     if len(data) > 12 * 1024**2:
         raise HTTPException(413, "Размер файла не должен превышать 12 МБ.")
     try:

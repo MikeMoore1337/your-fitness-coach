@@ -213,6 +213,7 @@ export function ProgressPhotos({
     refetchInterval: clientId ? 30000 : false,
   });
   const change = useMutation({
+    gcTime: 0,
     mutationFn: ({ method, path, body }: { method: string; path: string; body?: unknown }) =>
       api<Photo | undefined>(url + path, { method, body }),
     onSuccess: async (result) => {

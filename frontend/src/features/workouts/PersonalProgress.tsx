@@ -1,5 +1,7 @@
 import { useState, useRef, useEffect, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { AppLink } from '../../shared/navigation/router';
+import { progressViewPath } from './progressPeriods';
 import { api } from '../../shared/api/client';
 import type { ApiSchemas } from '../../shared/api/types';
 import { queryKeys } from '../../shared/queryKeys';
@@ -200,13 +202,27 @@ function Events({
     </>
   );
 }
+export function periodPreset(today: string, preset: string) {
+  const end = Date.parse(today);
+  const shift = (day: number, n: number) => new Date(day + n * 86400000).toISOString().slice(0, 10);
+  if (preset === 'month') {
+    const month = Date.parse(today.slice(0, 7) + '-01');
+    const last = shift(month, -1);
+    return [last.slice(0, 7) + '-01', last, shift(month, 0), today];
+  }
+  const n = preset === 'week' ? new Date(end).getUTCDay() || 7 : Number(preset);
+  const lag = preset === 'week' ? 7 : n;
+  return [shift(end, 1 - n - lag), shift(end, -lag), shift(end, 1 - n), today];
+}
 function Summary({
+  today,
   page,
   data,
   go,
   params,
   choose,
 }: {
+  today: string;
   page: number;
   data: Comparison;
   go: (n: number) => void;
@@ -240,6 +256,27 @@ function Summary({
         }}
       >
         <p>Выберите две пары дат включительно.</p>
+        <label>
+          Быстрый выбор
+          <select
+            value=""
+            onChange={(e) => {
+              setDraft(periodPreset(today, e.target.value));
+              setError('');
+            }}
+          >
+            <option value="" disabled>
+              Периоды
+            </option>
+            <option value="week">Эта неделя и те же дни прошлой</option>
+            <option value="month">Этот месяц и предыдущий</option>
+            {[7, 30, 90].map((n) => (
+              <option key={n} value={n}>
+                Последние {n} дней и предыдущие {n}
+              </option>
+            ))}
+          </select>
+        </label>
         {[0, 2].map((n) => (
           <div key={n}>
             <b>Период {n ? 'Б' : 'А'}</b>
@@ -278,10 +315,10 @@ function Summary({
                   ? ' мин'
                   : '';
       return (
-        <Row key={k} title={labels[k] ?? k}>
+        <Row key={k} title={labels[k] ?? 'Замер'}>
           {fmt(v?.previous)} → {fmt(v?.current)}
           {unit}
-          {page >= 4 && v?.delta != null && (
+          {page > 0 && v?.delta != null && (
             <small>
               {' '}
               · {v.delta > 0 ? '+' : ''}
@@ -304,8 +341,8 @@ function Summary({
   const exercises = new Map(
     [...a.exercises, ...b.exercises].map((e) => [e.exercise_id, e.exercise_title]),
   );
-  const volume = (r: typeof a, id: number) =>
-    r.exercises.find((e) => e.exercise_id === id)?.max_external_load_kg;
+  const facts = (r: typeof a, id: number) => r.exercises.find((e) => e.exercise_id === id);
+  const frequency = (r: typeof a, n?: number | null) => (n == null ? '—' : fmt((n * 7) / r.days));
   return (
     <>
       <small>
@@ -348,17 +385,30 @@ function Summary({
           {action && (
             <p>
               Следующий шаг ·{' '}
-              {
+              <AppLink
+                to={
+                  {
+                    today: '/app?section=today',
+                    nutrition: '/app?section=nutrition',
+                    body: progressViewPath(window.location.search, 'body'),
+                    weekly_review: progressViewPath(window.location.search, 'wellbeing'),
+                    progress: '/app?section=progress',
+                  }[action.target]
+                }
+              >
                 {
-                  workout: 'Сверьтесь с планом тренировки',
-                  nutrition: 'Запишите питание',
-                  measurement: 'Добавьте замер',
-                  weekly_review: 'Подведите итоги недели',
-                  none: '',
-                }[action.kind]
-              }
+                  {
+                    workout: 'Сверьтесь с планом тренировки',
+                    nutrition: 'Запишите питание',
+                    measurement: 'Добавьте замер',
+                    weekly_review: 'Подведите итоги недели',
+                    none: '',
+                  }[action.kind]
+                }
+              </AppLink>
             </p>
           )}
+          <AppLink to={progressViewPath(window.location.search, 'body')}>Дневник замеров</AppLink>
           {page === 1 ? cta(2, 'Посмотреть подробности') : cta(7, 'События недели')}
         </>
       )}
@@ -387,14 +437,25 @@ function Summary({
             'cardio_minutes',
             'new_personal_records',
           )}
+          <Row title="Тренировок за 7 дней">
+            {frequency(a, m.completed_workouts?.previous)} →{' '}
+            {frequency(b, m.completed_workouts?.current)}
+          </Row>
           {Array.from(exercises, ([id, title]) => (
             <Row key={id} title={title + ' · максимальный вес'}>
-              {fmt(volume(a, id))} → {fmt(volume(b, id))} кг
+              {fmt(facts(a, id)?.max_external_load_kg)} → {fmt(facts(b, id)?.max_external_load_kg)}{' '}
+              кг
+              <small>
+                {' '}
+                · Всего повторений {fmt(facts(a, id)?.reps_total)} → {fmt(facts(b, id)?.reps_total)}{' '}
+                · Подходов {fmt(facts(a, id)?.completed_set_count)} →{' '}
+                {fmt(facts(b, id)?.completed_set_count)}
+              </small>
             </Row>
           ))}
           <p>
-            После замены упражнения учитываются отдельно. Подходов с весом — {a.volume_sets} и{' '}
-            {b.volume_sets}.
+            Максимальный вес может относиться к разному числу повторений. После замены упражнения
+            учитываются отдельно. Подходов с весом — {a.volume_sets} и {b.volume_sets}.
           </p>
         </>
       )}
@@ -403,9 +464,11 @@ function Summary({
           {rows('calories', 'protein_g', 'fat_g', 'carbs_g')}
           {coverage}
           <p>
-            Дней в пределах цели по калориям — {a.target_met_days.calories} из{' '}
-            {a.evaluated_days.calories} и {b.target_met_days.calories} из{' '}
-            {b.evaluated_days.calories}.
+            Дней с выполненной целью по белку — {a.target_met_days.protein_g} из{' '}
+            {a.evaluated_days.protein_g} и {b.target_met_days.protein_g} из{' '}
+            {b.evaluated_days.protein_g}. Дней в пределах цели по калориям —{' '}
+            {a.target_met_days.calories} из {a.evaluated_days.calories} и{' '}
+            {b.target_met_days.calories} из {b.evaluated_days.calories}.
           </p>
           {cta(7, 'Изменения калорийности')}
         </>
@@ -475,6 +538,7 @@ export function PersonalProgress({
             </>
           ) : q.data ? (
             <Summary
+              today={today}
               key={page}
               page={page}
               params={params}

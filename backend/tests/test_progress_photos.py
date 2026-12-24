@@ -6,6 +6,7 @@ from PIL import Image
 from fitminiapp_api.db.session import get_session_context
 from fitminiapp_api.models.user import CoachClient, User
 from fitminiapp_api.services import progress_photos
+from fitminiapp_api.services.accounts import delete_user_cascade
 
 
 def test_private_progress(client, tmp_path, monkeypatch):
@@ -83,3 +84,18 @@ def test_private_progress(client, tmp_path, monkeypatch):
     assert client.delete(key, headers=owner).status_code == 204
     assert not list(tmp_path.iterdir())
     assert client.get(key, headers=owner).status_code == 404
+
+    # Storage outages must not leave the database entry readable or lose cleanup work.
+    result = post(buf.getvalue())
+    assert result.status_code == 201
+    key = url + "/" + result.json()["id"]
+    monkeypatch.setattr(progress_photos, "storage", lambda: None)
+    assert client.delete(key, headers=owner).status_code == 204
+    assert client.get(key, headers=owner).status_code == 404
+    assert len(list(tmp_path.iterdir())) == 2
+    monkeypatch.setattr(progress_photos, "storage", lambda: tmp_path)
+    assert post(buf.getvalue()).status_code == 201
+    assert len(list(tmp_path.iterdir())) == 2
+    with get_session_context() as db:
+        delete_user_cascade(db, db.get(User, uid))
+    assert not list(tmp_path.iterdir())

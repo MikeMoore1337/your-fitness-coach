@@ -1,7 +1,6 @@
 """Private progress photos and pending object deletions."""
 
 import sqlalchemy as sa
-from sqlalchemy import Date, DateTime, ForeignKey, Integer, String
 
 from alembic import op
 
@@ -16,18 +15,23 @@ online_rollout_notes = "New isolated table only. Deploy readers and writers afte
 def upgrade() -> None:
     op.create_table(
         "progress_photos",
-        sa.Column("id", String(36), primary_key=True),
-        sa.Column("user_id", Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False),
-        sa.Column("day", Date, nullable=False),
-        sa.Column("pose", String(8), nullable=False),
-        sa.Column("consented_at", DateTime, nullable=False),
+        sa.Column("id", sa.String(36), primary_key=True),
         sa.Column(
-            "link_id", Integer, ForeignKey("coach_clients.id", ondelete="SET NULL"), nullable=True
+            "user_id", sa.Integer(), sa.ForeignKey("users.id", ondelete="CASCADE"), nullable=False
         ),
-        sa.Column("accepted_at", DateTime, nullable=True),
+        sa.Column("day", sa.Date(), nullable=False),
+        sa.Column("pose", sa.String(8), nullable=False),
+        sa.Column("consented_at", sa.DateTime(), nullable=False),
+        sa.Column(
+            "link_id",
+            sa.Integer(),
+            sa.ForeignKey("coach_clients.id", ondelete="SET NULL"),
+            nullable=True,
+        ),
+        sa.Column("accepted_at", sa.DateTime(), nullable=True),
     )
     op.create_index("ix_progress_photos_owner_day", "progress_photos", ["user_id", "day"])
-    op.create_table("pending_photo_deletions", sa.Column("id", String(36), primary_key=True))
+    op.create_table("pending_photo_deletions", sa.Column("id", sa.String(36), primary_key=True))
 
 
 def downgrade() -> None:

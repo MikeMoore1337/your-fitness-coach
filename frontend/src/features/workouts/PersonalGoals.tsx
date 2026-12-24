@@ -4,6 +4,14 @@ import { api, getUserFacingErrorMessage } from '../../shared/api/client';
 import type { ApiSchemas, Exercise } from '../../shared/api/types';
 import { queryKeys } from '../../shared/queryKeys';
 import s from './PersonalProgress.module.css';
+const units: Record<string, string> = {
+  kg: 'кг',
+  cm: 'см',
+  min: 'мин',
+  weeks: 'нед.',
+  sessions: 'трен.',
+  reps: 'повт.',
+};
 const url = '/api/v1/me/goals';
 const metrics = {
   weight_kg: 'Вес тела, кг',
@@ -222,10 +230,21 @@ export function PersonalGoals({
         <section key={g.goal_id}>
           <h3>{g.title}</h3>
           <small>
-            {metrics[g.metric]} · {status[state]} · до {g.deadline}
+            {metrics[g.metric]}
+            {g.condition_value != null
+              ? ' при ' + g.condition_value + (g.metric === 'working_kg' ? ' повт.' : ' кг')
+              : ''}{' '}
+            ·{' '}
+            {Number(g.target) > Number(g.baseline)
+              ? 'Рост'
+              : Number(g.target) < Number(g.baseline)
+                ? 'Снижение'
+                : 'Поддержание'}{' '}
+            · {status[state]} · до {g.deadline}
           </small>
           <strong>
-            {current ?? '—'} из {g.target} {unit}
+            {current == null ? '—' : Number(current).toLocaleString('ru-RU')} из{' '}
+            {Number(g.target).toLocaleString('ru-RU')} {units[unit] ?? unit}
           </strong>
           {percent != null && (
             <>

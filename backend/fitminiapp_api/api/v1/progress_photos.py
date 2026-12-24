@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from fitminiapp_api.api.dependencies.auth import require_user
 from fitminiapp_api.core.rate_limit import limiter
-from fitminiapp_api.core.timezone import now_msk_naive
+from fitminiapp_api.core.timezone import now_msk_naive, today_for_user
 from fitminiapp_api.db.session import get_db
 from fitminiapp_api.models.progress_photo import ProgressPhoto
 from fitminiapp_api.models.user import CoachClient, User
@@ -75,7 +75,7 @@ def view(photo: ProgressPhoto, link: CoachClient | None) -> Photo:
 
 
 def lookup(db: Session, user: User, key: UUID, read: bool = False) -> ProgressPhoto:
-    photo = db.get(ProgressPhoto, str(key))
+    photo = db.get(ProgressPhoto, str(key), with_for_update=not read)
     if photo:
         if photo.user_id == user.id:
             return photo
@@ -109,8 +109,8 @@ def gallery(
     )
 
 
-def check_date(day: date) -> None:
-    if day > now_msk_naive().date():
+def check_date(day: date, user: User) -> None:
+    if day > today_for_user(user):
         raise HTTPException(422, "Дата снимка в будущем.")
 
 
@@ -127,10 +127,11 @@ def upload(
 ) -> Photo:
     if not consent:
         raise HTTPException(422, "Подтвердите хранение фотографии.")
-    check_date(day)
+    check_date(day, user)
     root = required_root()
     images = normalize(file.file.read(12 * 1024**2 + 1))
-    db.query(User).filter_by(id=user.id).with_for_update().one()
+    if db.query(User.id).filter_by(id=user.id).with_for_update().first() is None:
+        raise HTTPException(404, "Аккаунт недоступен.")
     if (
         db.query(ProgressPhoto).filter_by(user_id=user.id).count() >= 100
         or shutil.disk_usage(root).free < 1024**3
@@ -185,7 +186,7 @@ def update(
     key: UUID, data: Details, user: User = Depends(require_user), db: Session = Depends(get_db)
 ) -> Photo:
     photo = lookup(db, user, key)
-    check_date(data.day)
+    check_date(data.day, user)
     photo.day = data.day
     photo.pose = data.pose
     db.commit()
