@@ -240,22 +240,33 @@ def test_crm_sessions_are_separate_from_workouts_and_package_ledger_is_traceable
     ]
     assert all(item["series_id"] == series_id for item in recurrence.json())
 
+    payment_data = {
+        "client_id": client_id,
+        "package_id": package_payload["id"],
+        "expected_amount_minor": 12_500,
+        "paid_amount_minor": 5_000,
+        "currency": "RUB",
+        "payment_date": "2026-09-19",
+        "method": "перевод",
+    }
     payment = client.post(
         "/api/v1/coach/payments",
         headers={**coach_headers, "Idempotency-Key": "payment-crm-0001"},
-        json={
-            "client_id": client_id,
-            "package_id": package_payload["id"],
-            "expected_amount_minor": 12_500,
-            "paid_amount_minor": 5_000,
-            "currency": "RUB",
-            "payment_date": "2026-09-19",
-            "method": "перевод",
-        },
+        json=payment_data,
     )
     assert payment.status_code == 201, payment.text
     assert payment.json()["status"] == "partial"
     assert payment.json()["expected_amount_minor"] == 12_500
+    replay_headers = {**coach_headers, "Idempotency-Key": "payment-crm-0001"}
+    replay = client.post("/api/v1/coach/payments", headers=replay_headers, json=payment_data)
+    assert replay.status_code == 201
+    assert replay.json() == payment.json()
+    conflict = client.post(
+        "/api/v1/coach/payments",
+        headers=replay_headers,
+        json={**payment_data, "paid_amount_minor": 1},
+    )
+    assert conflict.status_code == 409
     edited_payment = client.patch(
         f"/api/v1/coach/payments/{payment.json()['id']}",
         headers=coach_headers,
