@@ -521,3 +521,41 @@ def test_second_occurrence_of_ambiguous_time_keeps_utc_offset():
 
     value = _local_response(datetime(2026, 10, 25, 1, 30), "Europe/Berlin")
     assert value.isoformat() == "2026-10-25T02:30:00+01:00"
+
+
+def test_concurrent_payment_replay_creates_one_receipt(client):
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Barrier
+
+    with get_session_context() as db:
+        if db.get_bind().dialect.name != "postgresql":
+            pytest.skip("Requires PostgreSQL row locks")
+    headers = _auth(client, 29_901, is_coach=True)
+    _auth(client, 29_902)
+    coach_id, client_id = _link(29_901, 29_902)
+    ready = Barrier(2, timeout=10)
+
+    def pay():
+        ready.wait()
+        return client.post(
+            "/api/v1/coach/payments",
+            headers={**headers, "Idempotency-Key": "concurrent-payment-1760"},
+            json={
+                "client_id": client_id,
+                "expected_amount_minor": 1_500_000,
+                "paid_amount_minor": 1_000_000,
+                "currency": "RUB",
+                "payment_date": "2026-12-31",
+            },
+        )
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        futures = [pool.submit(pay) for _ in range(2)]
+        responses = [future.result(timeout=30) for future in futures]
+    assert [r.status_code for r in responses] == [201, 201]
+    assert responses[0].json() == responses[1].json()
+    with get_session_context() as db:
+        assert (
+            db.query(CoachPayment).filter_by(coach_user_id=coach_id).one().paid_amount_minor
+            == 1_000_000
+        )
