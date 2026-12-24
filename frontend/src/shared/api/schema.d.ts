@@ -2537,6 +2537,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/coach/workflow-templates/communication/{template_id}/active": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change Coach Communication Template Activity */
+        put: operations["change_coach_communication_template_activity_api_v1_coach_workflow_templates_communication__template_id__active_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/coach/workflow-templates/communication/{template_id}/versions": {
         parameters: {
             query?: never;
@@ -3203,6 +3220,179 @@ export interface paths {
         post?: never;
         /** Remove Coach Client Invite By Id */
         delete: operations["remove_coach_client_invite_by_id_api_v1_coach_client_invites_id__invite_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/coach/groups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Coach Groups */
+        get: operations["list_coach_groups_api_v1_coach_groups_get"];
+        put?: never;
+        /** Create Coach Group */
+        post: operations["create_coach_group_api_v1_coach_groups_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/coach/groups/{group_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Replace Coach Group */
+        put: operations["replace_coach_group_api_v1_coach_groups__group_id__put"];
+        post?: never;
+        /** Remove Coach Group */
+        delete: operations["remove_coach_group_api_v1_coach_groups__group_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/coach/practice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Practice */
+        get: operations["practice_api_v1_coach_practice_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/coach/periods": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create Period */
+        post: operations["create_period_api_v1_coach_periods_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/coach/periods/{period_id}/movements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Period History */
+        get: operations["period_history_api_v1_coach_periods__period_id__movements_get"];
+        put?: never;
+        /** Post Movement */
+        post: operations["post_movement_api_v1_coach_periods__period_id__movements_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/coach/periods/{period_id}/acknowledge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Acknowledge */
+        put: operations["acknowledge_api_v1_coach_periods__period_id__acknowledge_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/coach/bulk/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Preview Bulk */
+        post: operations["preview_bulk_api_v1_coach_bulk_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/coach/bulk/target": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Apply Target */
+        post: operations["apply_target_api_v1_coach_bulk_target_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/coach/packages/{package_id}/ledger": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Package Records */
+        get: operations["package_records_api_v1_coach_packages__package_id__ledger_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/coach/signals/{signal}/handled": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Handle Attention */
+        put: operations["handle_attention_api_v1_coach_signals__signal__handled_put"];
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -9576,6 +9766,50 @@ export interface components {
             /** Timezone */
             timezone: string;
         };
+        /** BulkRecipient */
+        BulkRecipient: {
+            /** Client Id */
+            client_id: number;
+            /** Link Id */
+            link_id?: number | null;
+            /** Eligible */
+            eligible: boolean;
+            /** Reason */
+            reason?: string | null;
+        };
+        /** BulkSelection */
+        BulkSelection: {
+            /** Groups */
+            groups?: {
+                [key: string]: number;
+            };
+            /** Client Ids */
+            client_ids?: number[];
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "task" | "draft" | "report" | "program";
+        };
+        /** BulkTarget */
+        BulkTarget: {
+            /** Client Id */
+            client_id: number;
+            /** Link Id */
+            link_id: number;
+            /** Groups */
+            groups?: {
+                [key: string]: number;
+            };
+            /** Request Key */
+            request_key: string;
+            /** Task Title */
+            task_title?: string | null;
+            /** Due On */
+            due_on?: string | null;
+            /** Template Id */
+            template_id?: number | null;
+        };
         /** CanonicalDraft */
         CanonicalDraft: {
             /**
@@ -9821,6 +10055,25 @@ export interface components {
             zone: number;
             /** Duration Minutes */
             duration_minutes: number;
+        };
+        /** CashRow */
+        CashRow: {
+            /** Client Id */
+            client_id: number;
+            /**
+             * Occurred On
+             * Format: date
+             */
+            occurred_on: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "receipt" | "refund" | "correction";
+            /** Amount Minor */
+            amount_minor: number;
+            /** Period Id */
+            period_id: number | null;
         };
         /** CatalogAliasConfirmRequest */
         CatalogAliasConfirmRequest: {
@@ -10426,7 +10679,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "workout_feedback" | "weekly_check_in" | "missed_workout" | "skipped_workout" | "without_program" | "program_ending_soon";
+            kind: "workout_feedback" | "weekly_check_in" | "missed_workout" | "skipped_workout" | "inactive_week" | "without_program" | "program_ending_soon";
             client: components["schemas"]["CoachAttentionClient"];
             /** Title */
             title: string;
@@ -11026,6 +11279,8 @@ export interface components {
         };
         /** CoachPaymentResponse */
         CoachPaymentResponse: {
+            /** Period Id */
+            period_id?: number | null;
             /** Id */
             id: number;
             /** Client Id */
@@ -11956,6 +12211,48 @@ export interface components {
             target_met_days: {
                 [key: string]: number;
             };
+        };
+        /** CurrencySummary */
+        CurrencySummary: {
+            /** Entries */
+            entries?: components["schemas"]["CashRow"][];
+            /**
+             * Undated Minor
+             * @default 0
+             */
+            undated_minor: number;
+            /** Currency */
+            currency: string;
+            /**
+             * Received Minor
+             * @default 0
+             */
+            received_minor: number;
+            /**
+             * Refunds Minor
+             * @default 0
+             */
+            refunds_minor: number;
+            /**
+             * Corrections Minor
+             * @default 0
+             */
+            corrections_minor: number;
+            /**
+             * Outstanding Minor
+             * @default 0
+             */
+            outstanding_minor: number;
+            /**
+             * Future Minor
+             * @default 0
+             */
+            future_minor: number;
+            /**
+             * Service Minor
+             * @default 0
+             */
+            service_minor: number;
         };
         /** DailyValuePercent */
         DailyValuePercent: {
@@ -14631,6 +14928,35 @@ export interface components {
             /** Reason */
             reason: string;
         };
+        /** GroupInput */
+        GroupInput: {
+            /** Name */
+            name: string;
+            /** Client Ids */
+            client_ids: number[];
+        };
+        /** GroupUpdate */
+        GroupUpdate: {
+            /** Name */
+            name: string;
+            /** Client Ids */
+            client_ids: number[];
+            /** Version */
+            version: number;
+        };
+        /** GroupView */
+        GroupView: {
+            /** Id */
+            id: number;
+            /** Version */
+            version: number;
+            /** Name */
+            name: string;
+            /** Client Ids */
+            client_ids: number[];
+            /** Count */
+            count: number;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -15811,6 +16137,24 @@ export interface components {
             /** Action Token */
             action_token?: string | null;
         };
+        /** MovementView */
+        MovementView: {
+            /** Id */
+            id: number;
+            /** Period Id */
+            period_id: number;
+            /** Kind */
+            kind: string;
+            /**
+             * Occurred On
+             * Format: date
+             */
+            occurred_on: string;
+            /** Amount Minor */
+            amount_minor: number;
+            /** Note */
+            note: string | null;
+        };
         /** MuscleSetExposure */
         MuscleSetExposure: {
             /** Muscle Id */
@@ -15945,6 +16289,59 @@ export interface components {
             candidates?: components["schemas"]["NaturalFoodCandidate"][];
             /** Message */
             message?: string | null;
+        };
+        /** NewMovement */
+        NewMovement: {
+            /** Request Key */
+            request_key: string;
+            /** Version */
+            version: number;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "receipt" | "refund" | "correction";
+            /** Amount Minor */
+            amount_minor: number;
+            /**
+             * Occurred On
+             * Format: date
+             */
+            occurred_on: string;
+            /** Note */
+            note?: string | null;
+        };
+        /** NewPeriod */
+        NewPeriod: {
+            /** Client Id */
+            client_id: number;
+            /** Service */
+            service: string;
+            /**
+             * Starts On
+             * Format: date
+             */
+            starts_on: string;
+            /**
+             * Ends On
+             * Format: date
+             */
+            ends_on: string;
+            /**
+             * Currency
+             * @enum {string}
+             */
+            currency: "RUB" | "EUR" | "USD";
+            /** Price Minor */
+            price_minor: number;
+            /** Note */
+            note?: string | null;
+            /** Sessions */
+            sessions?: number | null;
+            /** Renew Id */
+            renew_id?: number | null;
+            /** Request Key */
+            request_key: string;
         };
         /** NextWorkoutSummary */
         NextWorkoutSummary: {
@@ -17985,12 +18382,68 @@ export interface components {
              */
             unit: "g" | "ml";
         };
+        /** PackageRecord */
+        PackageRecord: {
+            /** Entry Type */
+            entry_type: string;
+            /** Quantity */
+            quantity: number;
+            /** Session Id */
+            session_id: number | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
         /** PasswordResetConfirmRequest */
         PasswordResetConfirmRequest: {
             /** Token */
             token: string;
             /** Password */
             password: string;
+        };
+        /** PeriodView */
+        PeriodView: {
+            /** Id */
+            id: number;
+            /** Client Id */
+            client_id: number;
+            /** Service */
+            service: string;
+            /**
+             * Starts On
+             * Format: date
+             */
+            starts_on: string;
+            /**
+             * Ends On
+             * Format: date
+             */
+            ends_on: string;
+            /** Currency */
+            currency: string;
+            /** Price Minor */
+            price_minor: number;
+            /** Paid Minor */
+            paid_minor: number;
+            /** Outstanding Minor */
+            outstanding_minor: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "active" | "future" | "ended";
+            /** Payment Status */
+            payment_status: string;
+            /** Version */
+            version: number;
+            /** Reminder */
+            reminder: boolean;
+            /** Package Id */
+            package_id: number | null;
+            /** Note */
+            note: string | null;
         };
         /** Permission */
         Permission: {
@@ -18250,6 +18703,38 @@ export interface components {
              * @enum {string}
              */
             conflict: "append" | "skip";
+        };
+        /** PracticeOverview */
+        PracticeOverview: {
+            /**
+             * Today
+             * Format: date
+             */
+            today: string;
+            /**
+             * Starts On
+             * Format: date
+             */
+            starts_on: string;
+            /**
+             * Ends On
+             * Format: date
+             */
+            ends_on: string;
+            /** Periods */
+            periods: components["schemas"]["PeriodView"][];
+            /** Totals */
+            totals: components["schemas"]["CurrencySummary"][];
+            /** Active Clients */
+            active_clients: number;
+            /** New Clients */
+            new_clients: number;
+            /** Ended Clients */
+            ended_clients: number;
+            /** Completed Sessions */
+            completed_sessions: number;
+            /** Upcoming Sessions */
+            upcoming_sessions: number;
         };
         /** PrescriptionDurationTarget */
         PrescriptionDurationTarget: {
@@ -29540,6 +30025,37 @@ export interface operations {
             };
         };
     };
+    change_coach_communication_template_activity_api_v1_coach_workflow_templates_communication__template_id__active_put: {
+        parameters: {
+            query: {
+                active: boolean;
+            };
+            header?: never;
+            path: {
+                template_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     create_coach_communication_template_version_api_v1_coach_workflow_templates_communication__template_id__versions_post: {
         parameters: {
             query?: never;
@@ -30971,6 +31487,424 @@ export interface operations {
             header?: never;
             path: {
                 invite_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_coach_groups_api_v1_coach_groups_get: {
+        parameters: {
+            query?: {
+                search?: string;
+                offset?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GroupView"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_coach_group_api_v1_coach_groups_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GroupInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GroupView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    replace_coach_group_api_v1_coach_groups__group_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                group_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GroupUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GroupView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_coach_group_api_v1_coach_groups__group_id__delete: {
+        parameters: {
+            query: {
+                version: number;
+            };
+            header?: never;
+            path: {
+                group_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    practice_api_v1_coach_practice_get: {
+        parameters: {
+            query?: {
+                start?: string | null;
+                end?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PracticeOverview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_period_api_v1_coach_periods_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewPeriod"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PeriodView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    period_history_api_v1_coach_periods__period_id__movements_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                period_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MovementView"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_movement_api_v1_coach_periods__period_id__movements_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                period_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewMovement"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PeriodView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    acknowledge_api_v1_coach_periods__period_id__acknowledge_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                period_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_bulk_api_v1_coach_bulk_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BulkSelection"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BulkRecipient"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    apply_target_api_v1_coach_bulk_target_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BulkTarget"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": number;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    package_records_api_v1_coach_packages__package_id__ledger_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                package_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PackageRecord"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    handle_attention_api_v1_coach_signals__signal__handled_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                signal: string;
             };
             cookie?: never;
         };

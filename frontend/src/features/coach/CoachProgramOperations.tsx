@@ -47,9 +47,11 @@ function clientName(client: Client): string {
 }
 
 export function CoachProgramOperations({
+  initialTargets = [],
   clients,
   programs,
 }: {
+  initialTargets?: number[];
   clients: Client[];
   programs: CoachAssignedProgram[];
 }) {
@@ -57,7 +59,7 @@ export function CoachProgramOperations({
   const queryClient = useQueryClient();
   const attempts = useRef(new Map<string, string>());
   const [templateId, setTemplateId] = useState('');
-  const [selectedClientIds, setSelectedClientIds] = useState<number[]>([]);
+  const [selectedClientIds, setSelectedClientIds] = useState<number[]>(initialTargets);
   const [outcomes, setOutcomes] = useState<AssignmentOutcome[]>([]);
   const activeClients = useMemo(
     () => clients.filter((client) => client.status === 'active' && client.id != null),
