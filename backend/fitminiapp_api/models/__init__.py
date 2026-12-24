@@ -130,6 +130,7 @@ from fitminiapp_api.models.program import (
     WorkoutSetMutation,
 )
 from fitminiapp_api.models.program_import import ProgramImport
+from fitminiapp_api.models.progress_photo import PendingPhotoDeletion, ProgressPhoto
 from fitminiapp_api.models.public_share import PublicShare, PublicShareImport
 from fitminiapp_api.models.recipe import Recipe, RecipeIngredient
 from fitminiapp_api.models.reminder_template import ReminderTemplateSchedule
@@ -258,6 +259,7 @@ __all__ = [
     "NutritionTargetScheduleRule",
     "OAuthTransaction",
     "Payment",
+    "PendingPhotoDeletion",
     "PersonalGoalVersion",
     "PhotoMealDraft",
     "Plan",
@@ -267,6 +269,7 @@ __all__ = [
     "ProgramTemplateDay",
     "ProgramTemplateExercise",
     "ProgramTemplateExerciseWeekPrescription",
+    "ProgressPhoto",
     "PublicShare",
     "PublicShareImport",
     "Recipe",

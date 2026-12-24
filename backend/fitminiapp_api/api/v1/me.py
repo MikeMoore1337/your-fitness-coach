@@ -237,6 +237,7 @@ def _build_user_response(db: Session, user) -> UserResponse:
         user.profile.goal if user.profile else None,
     )
     return UserResponse(
+        personal_progress=True,
         id=user.id,
         app_focus=user.app_focus,
         telegram_user_id=user.telegram_user_id,

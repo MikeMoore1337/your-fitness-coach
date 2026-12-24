@@ -746,6 +746,60 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/progress-photos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Gallery */
+        get: operations["gallery_api_v1_me_progress_photos_get"];
+        put?: never;
+        /** Upload */
+        post: operations["upload_api_v1_me_progress_photos_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/progress-photos/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download */
+        get: operations["download_api_v1_me_progress_photos__key__get"];
+        /** Update */
+        put: operations["update_api_v1_me_progress_photos__key__put"];
+        post?: never;
+        /** Remove */
+        delete: operations["remove_api_v1_me_progress_photos__key__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/progress-photos/{key}/permission": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Permission */
+        put: operations["permission_api_v1_me_progress_photos__key__permission_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/goals": {
         parameters: {
             query?: never;
@@ -9180,6 +9234,23 @@ export interface components {
             /** File */
             file: string;
         };
+        /** Body_upload_api_v1_me_progress_photos_post */
+        Body_upload_api_v1_me_progress_photos_post: {
+            /** File */
+            file: string;
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /**
+             * Pose
+             * @enum {string}
+             */
+            pose: "front" | "side" | "back";
+            /** Consent */
+            consent: boolean;
+        };
         /** Body_upload_api_v1_nutrition_imports_post */
         Body_upload_api_v1_nutrition_imports_post: {
             /** File */
@@ -12434,6 +12505,19 @@ export interface components {
             sodium_mg?: components["schemas"]["DerivedFact"] | null;
             cholesterol_mg?: components["schemas"]["DerivedFact"] | null;
         };
+        /** Details */
+        Details: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /**
+             * Pose
+             * @enum {string}
+             */
+            pose: "front" | "side" | "back";
+        };
         /** DevLoginRequest */
         DevLoginRequest: {
             /** Telegram User Id */
@@ -14304,6 +14388,17 @@ export interface components {
             provider_status: "not_requested" | "not_needed" | "disabled" | "available" | "unavailable" | "rate_limited";
             /** Provider Statuses */
             provider_statuses?: components["schemas"]["FoodProviderStatusResponse"][];
+        };
+        /** Gallery */
+        Gallery: {
+            /** Available */
+            available: boolean;
+            /** Link Id */
+            link_id: number | null;
+            /** Items */
+            items: components["schemas"]["Photo"][];
+            /** More */
+            more: boolean;
         };
         /** GoalCreate */
         GoalCreate: {
@@ -17897,6 +17992,11 @@ export interface components {
             /** Password */
             password: string;
         };
+        /** Permission */
+        Permission: {
+            /** Link Id */
+            link_id: number | null;
+        };
         /** PersonalProgressionSettings */
         PersonalProgressionSettings: {
             /**
@@ -17912,6 +18012,20 @@ export interface components {
             sets: number;
             /** Step */
             step: number;
+        };
+        /** Photo */
+        Photo: {
+            /** Id */
+            id: string;
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Pose */
+            pose: string;
+            /** Shared */
+            shared: boolean;
         };
         /** PhotoMealCandidate */
         PhotoMealCandidate: {
@@ -22242,6 +22356,8 @@ export interface components {
         };
         /** UserResponse */
         UserResponse: {
+            /** Personal Progress */
+            personal_progress?: boolean | null;
             /** App Focus */
             app_focus?: ("training" | "nutrition" | "both" | "guided" | "coaching" | "skipped") | "pending" | null;
             /** Id */
@@ -25569,6 +25685,203 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AiCoachResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    gallery_api_v1_me_progress_photos_get: {
+        parameters: {
+            query?: {
+                client_id?: number | null;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Gallery"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    upload_api_v1_me_progress_photos_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_upload_api_v1_me_progress_photos_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Photo"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    download_api_v1_me_progress_photos__key__get: {
+        parameters: {
+            query?: {
+                thumbnail?: boolean;
+            };
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_api_v1_me_progress_photos__key__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Details"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Photo"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_api_v1_me_progress_photos__key__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    permission_api_v1_me_progress_photos__key__permission_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Permission"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Photo"];
                 };
             };
             /** @description Validation Error */

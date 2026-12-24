@@ -91,7 +91,7 @@ def test_activity_and_cycle_migrations_converge_without_rewriting_facts(starting
         command.upgrade(config, "head")
         connection.commit()
         assert connection.exec_driver_sql("SELECT version_num FROM alembic_version").all() == [
-            ("0168_personal_goals",)
+            ("0169_progress_photos",)
         ]
         assert connection.exec_driver_sql(
             "SELECT final_weight_g, batch_basis FROM recipes"

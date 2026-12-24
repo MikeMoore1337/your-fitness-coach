@@ -1,0 +1,257 @@
+.progress {
+  --paper: #090b0b;
+  --panel: #161919;
+  --line: #393e3d;
+  --ink: #fafafa;
+  --sub: #b6bcbb;
+  --accent: #bef447;
+  color-scheme: dark;
+  width: 100%;
+  min-width: 0;
+  margin: auto;
+  max-width: 1080px;
+  padding: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font:
+    15px/1.48 Inter,
+    Arial,
+    sans-serif;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+:global(html[data-color-scheme='light']) .progress {
+  --paper: #f6f7f5;
+  --panel: white;
+  --line: #c7ccc7;
+  --ink: #141816;
+  --sub: #4c5650;
+  --accent: #406600;
+  color-scheme: light;
+}
+.progress {
+  .row,
+  .pair,
+  & .footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  article button,
+  aside button,
+  input,
+  select {
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: var(--panel);
+    color: inherit;
+    padding: 10px 12px;
+    font: inherit;
+    min-height: 46px;
+    max-width: 100%;
+  }
+  article button,
+  aside button,
+  select {
+    cursor: pointer;
+  }
+  article button:hover,
+  aside button:hover,
+  :focus-visible:not(h2) {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+  }
+  .tabs {
+    border: 1px solid var(--line);
+    padding: 4px;
+    border-radius: 20px;
+    gap: 2px;
+    background: var(--panel);
+  }
+  .tabs button {
+    flex: 1 1 auto;
+    padding: 8px 6px;
+    border-color: transparent;
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  h2 {
+    font:
+      600 32px/1.2 Oswald,
+      Arial,
+      sans-serif;
+    margin: 18px 0;
+  }
+  h2 {
+    font-size: 25px;
+    margin: 6px 0 16px;
+  }
+  article,
+  aside {
+    background: var(--panel);
+    border-radius: 22px;
+    border: 1px solid var(--line);
+    padding: 18px;
+    margin: 14px 0;
+  }
+  small,
+  p,
+  & .footer {
+    color: var(--sub);
+  }
+  small {
+    font-size: 14px;
+  }
+  em {
+    font:
+      700 12px Inter,
+      Arial;
+    color: var(--accent);
+    text-transform: uppercase;
+    letter-spacing: 1.3px;
+  }
+  .row {
+    padding: 13px 0;
+    border-top: 1px solid var(--line);
+  }
+  .row b {
+    font-size: 18px;
+  }
+  .row span {
+    flex: 1 1 36%;
+  }
+  article button.cta {
+    background: #bef447;
+    color: #102000;
+    border: 0;
+    font-weight: bold;
+    width: 100%;
+    margin-top: 14px;
+  }
+  .pair > * {
+    flex: 1 1 120px;
+  }
+  label {
+    display: block;
+    margin: 10px 0;
+  }
+  label input,
+  label select {
+    display: block;
+    width: 100%;
+    margin-top: 5px;
+  }
+  input[type='checkbox'] {
+    display: inline;
+    width: 20px;
+    min-height: 20px;
+    vertical-align: middle;
+  }
+  strong {
+    display: block;
+    font: 700 37px/1.3 Arial;
+    margin: 12px 0;
+  }
+  .bars {
+    display: flex;
+    align-items: end;
+    gap: 5px;
+    margin: 16px 0;
+  }
+  .bars button {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    align-items: stretch;
+    flex: 1;
+    padding: 2px 0;
+    border: 0;
+    font-size: 13px;
+  }
+  .bars i {
+    width: 100%;
+    display: block;
+    border-radius: 6px;
+    background: var(--accent);
+    margin-bottom: 8px;
+  }
+  .bars button:hover i {
+    opacity: 0.7;
+  }
+  progress {
+    width: 100%;
+    accent-color: var(--accent);
+  }
+  aside button {
+    display: block;
+    width: 100%;
+    text-align: left;
+    margin: 6px 0;
+  }
+  .layout,
+  .layout > * {
+    min-width: 0;
+  }
+  .tabs {
+    overflow-x: auto;
+  }
+  .tabs > div {
+    width: 100%;
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .bars {
+    overflow-x: auto;
+  }
+  .bars button {
+    min-width: 36px;
+  }
+  @media (min-width: 800px) {
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+      gap: 20px;
+      align-items: start;
+    }
+    article,
+    aside {
+      padding: 26px;
+    }
+  }
+  .frames {
+    display: flex;
+    position: relative;
+    overflow: hidden;
+    background: #272e30;
+    border-radius: 15px;
+  }
+  .frames img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+  .frame {
+    height: clamp(230px, 40vh, 460px);
+    min-width: 0;
+    flex: 1;
+    overflow: hidden;
+  }
+  .grid::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background:
+      linear-gradient(90deg, transparent 49.8%, #ffffff80 50%, transparent 50.2%),
+      repeating-linear-gradient(0deg, #ffffff60 0 1px, transparent 1px 25%);
+  }
+  .thumb {
+    width: 84px;
+    height: 110px;
+    object-fit: contain;
+  }
+}

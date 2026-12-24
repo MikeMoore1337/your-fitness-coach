@@ -545,4 +545,8 @@ def delete_user_cascade(db: Session, user: User) -> None:
     db.query(AuditEvent).filter(AuditEvent.target_user_id == user.id).update(
         {"target_user_id": None}, synchronize_session=False
     )
+    from fitminiapp_api.models.progress_photo import ProgressPhoto
+    from fitminiapp_api.services.progress_photos import schedule_delete
+
+    schedule_delete(db, db.query(ProgressPhoto).filter_by(user_id=user.id).all())
     db.delete(user)

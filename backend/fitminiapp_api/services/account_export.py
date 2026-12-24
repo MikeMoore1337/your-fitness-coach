@@ -85,6 +85,7 @@ from fitminiapp_api.models.program import (
     UserWorkoutExercise,
     UserWorkoutSet,
 )
+from fitminiapp_api.models.progress_photo import ProgressPhoto
 from fitminiapp_api.models.public_share import PublicShare, PublicShareImport
 from fitminiapp_api.models.recipe import Recipe
 from fitminiapp_api.models.reminder_template import ReminderTemplateSchedule
@@ -109,7 +110,7 @@ if TYPE_CHECKING:
     from fitminiapp_api.models.recipe import RecipeIngredient
 
 
-ACCOUNT_EXPORT_SCHEMA_VERSION = 31
+ACCOUNT_EXPORT_SCHEMA_VERSION = 32
 
 # Every ORM table whose rows can be reached from users through ownership or actor FKs must be
 # classified here. Tests compare this inventory with SQLAlchemy metadata so a new persistent user
@@ -121,6 +122,7 @@ ACCOUNT_EXPORT_DATA_INVENTORY: dict[str, str] = {
     "local_credentials": "local_credential",
     "user_profiles": "profile",
     "user_profile_priority_muscles": "profile",
+    "progress_photos": "progress_photos",
     "personal_goal_versions": "personal_goals",
     "body_measurements": "measurements",
     "body_measurement_definitions": "measurements",
@@ -1654,6 +1656,16 @@ def build_account_export(db: Session, user: User) -> dict[str, object]:
                 "updated_at": definition.updated_at,
             }
             for definition in measurement_definitions
+        ],
+        "progress_photos": [
+            {
+                "id": photo.id,
+                "day": photo.day.isoformat(),
+                "pose": photo.pose,
+                "consented_at": photo.consented_at.isoformat(),
+                "link_id": photo.link_id,
+            }
+            for photo in db.query(ProgressPhoto).filter_by(user_id=user.id).all()
         ],
         "personal_goals": [
             _fields(
