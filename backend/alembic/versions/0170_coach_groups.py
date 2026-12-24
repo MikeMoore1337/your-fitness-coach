@@ -8,6 +8,8 @@ revision = "0170_coach_groups"
 down_revision = "0169_progress_photos"
 branch_labels = None
 depends_on = None
+online_rollout_phase = "expand"
+online_rollout_notes = "Create isolated group and membership tables before deploying the API. Retain both tables on application rollback."
 
 
 def upgrade() -> None:
