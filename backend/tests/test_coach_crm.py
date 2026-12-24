@@ -304,7 +304,7 @@ def test_crm_sessions_are_separate_from_workouts_and_package_ledger_is_traceable
     assert client_payload["coach_package_ledger"] == []
     assert client_payload["coach_tasks"] == []
     assert all("private_note" not in item for item in client_payload["coach_business_sessions"])
-    assert all("note" not in item for item in client_payload["coach_payments"])
+    assert client_payload["coach_payments"] == []
     assert all("note" not in item for item in client_payload["coach_packages"])
     assert all(
         "operational_status" not in item for item in client_payload["coaching_relationships"]

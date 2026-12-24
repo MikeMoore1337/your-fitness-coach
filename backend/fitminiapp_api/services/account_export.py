@@ -1315,7 +1315,7 @@ def build_account_export(db: Session, user: User) -> dict[str, object]:
     )
     payments = (
         db.query(CoachPayment)
-        .filter(or_(CoachPayment.coach_user_id == user.id, CoachPayment.client_user_id == user.id))
+        .filter(CoachPayment.coach_user_id == user.id)
         .order_by(CoachPayment.created_at.asc(), CoachPayment.id.asc())
         .all()
     )
