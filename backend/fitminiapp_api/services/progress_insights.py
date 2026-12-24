@@ -36,7 +36,7 @@ class Event(Protocol):
     @property
     def source(self) -> str: ...
     @property
-    def object_id(self) -> int: ...
+    def object_id(self) -> int | str: ...
     @property
     def kind(self) -> str: ...
 
@@ -44,7 +44,7 @@ class Event(Protocol):
 class EventLink(BaseModel):
     day: date
     source: str
-    object_id: int
+    object_id: int | str
     kind: str
 
 

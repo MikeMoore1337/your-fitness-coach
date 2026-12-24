@@ -21,6 +21,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/workouts/progress/insights": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Progress Insights */
+        get: operations["progress_insights_api_v1_workouts_progress_insights_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/public/config": {
         parameters: {
             query?: never;
@@ -12610,6 +12627,20 @@ export interface components {
             /** Profiles */
             profiles?: components["schemas"]["EquipmentProfileInput"][];
         };
+        /** EventLink */
+        EventLink: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Source */
+            source: string;
+            /** Object Id */
+            object_id: number | string;
+            /** Kind */
+            kind: string;
+        };
         /** ExerciseAlternativeItem */
         ExerciseAlternativeItem: {
             /** Id */
@@ -15544,6 +15575,39 @@ export interface components {
              * @enum {string}
              */
             publication_rights: "unknown" | "owner_reported" | "verified" | "prohibited";
+        };
+        /** Insight */
+        Insight: {
+            /** Metric */
+            metric: string;
+            /** Source */
+            source: string;
+            /**
+             * Previous From
+             * Format: date
+             */
+            previous_from: string;
+            /**
+             * Previous To
+             * Format: date
+             */
+            previous_to: string;
+            /**
+             * Current From
+             * Format: date
+             */
+            current_from: string;
+            /**
+             * Current To
+             * Format: date
+             */
+            current_to: string;
+            /** Text */
+            text: string;
+            /** Limitations */
+            limitations: string[];
+            /** Events */
+            events: components["schemas"]["EventLink"][];
         };
         /** LatestBodyMeasurement */
         LatestBodyMeasurement: {
@@ -19684,9 +19748,9 @@ export interface components {
              * Source
              * @enum {string}
              */
-            source: "program" | "adaptation" | "nutrition";
+            source: "program" | "adaptation" | "nutrition" | "goal";
             /** Object Id */
-            object_id: number;
+            object_id: number | string;
             /** Kind */
             kind: string;
             /** Before */
@@ -24003,7 +24067,7 @@ export interface operations {
             query: {
                 date_from: string;
                 date_to: string;
-                source?: ("program" | "adaptation" | "nutrition") | null;
+                source?: ("program" | "adaptation" | "nutrition" | "goal") | null;
             };
             header?: never;
             path?: never;
@@ -24018,6 +24082,40 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProgressEvent"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    progress_insights_api_v1_workouts_progress_insights_get: {
+        parameters: {
+            query?: {
+                previous_from?: string | null;
+                previous_to?: string | null;
+                current_from?: string | null;
+                current_to?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Insight"][];
                 };
             };
             /** @description Validation Error */

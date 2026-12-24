@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 
 from fitminiapp_api.core.timezone import MSK_TZ, get_timezone, get_user_timezone_name
 from fitminiapp_api.models.nutrition import NutritionTarget
+from fitminiapp_api.models.personal_goal import PersonalGoalVersion as Goal
 from fitminiapp_api.models.program import (
     ProgramRevision,
     UserProgram,
@@ -16,13 +17,13 @@ from fitminiapp_api.models.user import User
 from fitminiapp_api.schemas.progress import NutritionReportPeriod
 from fitminiapp_api.services.period_bounds import PeriodBoundsError, resolve_report_bounds
 
-Source = Literal["program", "adaptation", "nutrition"]
+Source = Literal["program", "adaptation", "nutrition", "goal"]
 
 
 class ProgressEvent(BaseModel):
     day: date
     source: Source
-    object_id: int
+    object_id: int | str
     kind: str
     before: str | int | None = None
     after: str | int | None = None
@@ -38,11 +39,29 @@ def timeline(
     lo = datetime.combine(start, time.min)
     hi = datetime.combine(end + timedelta(days=1), time.min)
     events: list[ProgressEvent] = []
+
+    def moscow(t: datetime) -> datetime:
+        return t.replace(tzinfo=local).astimezone(MSK_TZ).replace(tzinfo=None)
+
+    if source in (None, "goal"):
+        goals = (
+            db.query(Goal.goal_id, Goal.version, Goal.archived, Goal.created_at)
+            .filter(
+                Goal.user_id == user.id, Goal.created_at >= moscow(lo), Goal.created_at < moscow(hi)
+            )
+            .order_by(Goal.created_at, Goal.goal_id, Goal.version)
+        )
+        for goal_id, version, archived, created in goals:
+            events.append(
+                ProgressEvent(
+                    day=created.replace(tzinfo=MSK_TZ).astimezone(local).date(),
+                    source="goal",
+                    object_id=goal_id,
+                    kind="archived" if archived else "created" if version == 1 else "updated",
+                    after=version,
+                )
+            )
     if source in (None, "program"):
-
-        def moscow(t: datetime) -> datetime:
-            return t.replace(tzinfo=local).astimezone(MSK_TZ).replace(tzinfo=None)
-
         revisions = (
             db.query(
                 ProgramRevision.user_program_id,
