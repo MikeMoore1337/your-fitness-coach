@@ -16,6 +16,7 @@ from fitminiapp_api.api.v1 import (
     nutrition,
     nutrition_imports,
     nutrition_notes,
+    personal_goals,
     program_imports,
     programs,
     progress_events,
@@ -37,6 +38,7 @@ api_router.include_router(public.router, tags=["public"])
 api_router.include_router(demo.router, prefix="/demo", tags=["demo"])
 api_router.include_router(auth.router, prefix="/auth", tags=["auth"])
 api_router.include_router(ai_coach.router, prefix="/ai-coach", tags=["ai-coach"])
+api_router.include_router(personal_goals.router, prefix="/me/goals", tags=["me"])
 api_router.include_router(me.router, prefix="/me", tags=["me"])
 api_router.include_router(programs.router, prefix="/programs", tags=["programs"])
 api_router.include_router(
