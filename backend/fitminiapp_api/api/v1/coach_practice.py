@@ -92,3 +92,12 @@ def package_records(package_id: int, db: Database, coach: Coach) -> list[Package
         return coach_practice.package_records(db, coach, package_id)
     except CoachCrmError as exc:
         raise HTTPException(exc.status_code, exc.detail) from exc
+
+
+@router.put("/signals/{signal}/handled", status_code=204)
+def handle_attention(signal: str, db: Database, coach: Coach) -> Response:
+    try:
+        coach_practice.handle_attention(db, coach, signal)
+        return Response(status_code=204)
+    except CoachCrmError as exc:
+        raise HTTPException(exc.status_code, exc.detail) from exc

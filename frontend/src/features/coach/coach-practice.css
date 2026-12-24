@@ -6,14 +6,18 @@
   overflow-wrap: anywhere;
 }
 .practice {
-  padding: var(--v2-space-4);
+  padding: 18px;
   border: 1px solid var(--coach-line);
-  border-radius: var(--v2-radius-lg, 20px);
-  background: var(--coach-soft);
+  border-radius: 22px;
+  background: var(--v2-surface);
   font-variant-numeric: tabular-nums;
 }
 .practice :is(h2, h3, p) {
   margin: 0;
+}
+.practice :is(h2, h3) {
+  font: 600 1.5625rem/1.2 var(--font-display);
+  margin-block: 6px 4px;
 }
 .practice p {
   color: var(--v2-text-secondary);
@@ -74,8 +78,11 @@
 #coach-inbox-title {
   scroll-margin-block-start: 5rem;
 }
-@media (min-width: 860px) {
+@media (min-width: 800px) {
+  .practice {
+    padding: 26px;
+  }
   .practice-desk {
-    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
   }
 }

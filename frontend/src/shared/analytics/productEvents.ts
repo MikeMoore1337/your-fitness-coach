@@ -69,6 +69,7 @@ export type CoachAttentionKind =
   | 'missed_workout'
   | 'skipped_workout'
   | 'without_program'
+  | 'inactive_week'
   | 'program_ending_soon';
 export type CoachAttentionLatencyBucket = 'under_250ms' | '250_1000ms' | 'over_1s';
 export type CoachQuickActionKind =
@@ -764,6 +765,7 @@ const COACH_ATTENTION_KINDS = new Set<CoachAttentionKind>([
   'missed_workout',
   'skipped_workout',
   'without_program',
+  'inactive_week',
   'program_ending_soon',
 ]);
 const COACH_ATTENTION_LATENCY_BUCKETS = new Set<CoachAttentionLatencyBucket>([

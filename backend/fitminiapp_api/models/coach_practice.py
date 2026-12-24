@@ -48,3 +48,12 @@ class CoachMovement(Base):
     amount_minor: Mapped[int]
     note: Mapped[str | None] = mapped_column(String(500))
     created_at: Mapped[datetime] = mapped_column(default=now_msk_naive)
+
+
+class CoachSignalReceipt(Base):
+    __tablename__ = "coach_signal_receipts"
+    link_id: Mapped[int] = mapped_column(
+        ForeignKey("coach_clients.id", ondelete="CASCADE"), primary_key=True
+    )
+    signal: Mapped[str] = mapped_column(String(96), primary_key=True)
+    handled_at: Mapped[datetime] = mapped_column(default=now_msk_naive)

@@ -4,7 +4,7 @@ from threading import Barrier
 
 import pytest
 
-from fitminiapp_api.core.timezone import today_msk
+from fitminiapp_api.core.timezone import now_msk_naive, today_msk
 from fitminiapp_api.db.session import get_session_context
 from fitminiapp_api.models.coach_crm import CoachPayment
 from fitminiapp_api.models.coach_practice import CoachMovement
@@ -268,3 +268,85 @@ def test_legacy_receipts_by_date_and_currency(client, practice):
     (eur,) = totals(owner)
     assert eur["received_minor"] == 200 and eur["undated_minor"] == 100
     assert [r["amount_minor"] for r in eur["entries"]] == [200]
+
+
+def test_inactivity_receipt_is_scoped_and_repeatable(client, practice):
+    owner, other, athlete, data = practice
+    with get_session_context() as db:
+        db.query(CoachClient).filter_by(client_user_id=data["client_id"]).one().accepted_at = (
+            now_msk_naive() - timedelta(days=8)
+        )
+
+    def signals():
+        res = client.get(API + "/inbox", headers=owner)
+        assert res.status_code == 200, res.text
+        return [r["key"] for r in res.json()["items"] if "inactive_week" in r["key"]]
+
+    (signal,) = signals()
+    path = API + "/signals/" + signal.removeprefix("attention:") + "/handled"
+    for h in (other, athlete):
+        assert client.put(path, headers=h).status_code in (403, 404)
+    for _ in range(2):
+        assert client.put(path, headers=owner).status_code == 204
+        assert signals() == []
+
+
+def test_package_charges_never_generate_additional_receipts(client, practice):
+    owner, _, _, data = practice
+    periods = API + "/periods"
+    for service, currency, price, count in [
+        ("Зал", "RUB", 2000000, 10),
+        ("Онлайн", "RUB", 1000000, None),
+        ("План", "EUR", 20000, None),
+    ]:
+        period = client.post(
+            periods,
+            headers=owner,
+            json={
+                **data,
+                "request_key": f"package-{price}",
+                "service": service,
+                "price_minor": price,
+                "sessions": count,
+                "currency": currency,
+            },
+        ).json()
+        movement = client.post(
+            f"{periods}/{period['id']}/movements",
+            headers=owner,
+            json={
+                "request_key": "paid-full",
+                "version": 1,
+                "occurred_on": "2024-01-01",
+                "kind": "receipt",
+                "amount_minor": price,
+            },
+        )
+        assert movement.status_code == 201, movement.text
+        if count:
+            for day in range(1, 5):
+                appointment = client.post(
+                    API + "/sessions",
+                    headers=owner,
+                    json={
+                        "client_id": data["client_id"],
+                        "package_id": period["package_id"],
+                        "starts_at": f"2024-01-0{day}T10:00:00",
+                        "timezone": "Europe/Moscow",
+                        "duration_minutes": 60,
+                        "format": "gym",
+                    },
+                )
+                assert appointment.status_code == 201, appointment.text
+                result = client.patch(
+                    API + f"/sessions/{appointment.json()[0]['id']}",
+                    headers=owner,
+                    json={"status": "completed"},
+                )
+                assert result.json()["package_balance"] == 10 - day
+    report = client.get(API + "/practice?start=2024-01-01&end=2024-01-31", headers=owner).json()
+    assert {t["currency"]: t["received_minor"] for t in report["totals"]} == {
+        "RUB": 3000000,
+        "EUR": 20000,
+    }
+    assert report["completed_sessions"] == 4

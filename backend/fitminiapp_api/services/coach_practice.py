@@ -20,7 +20,7 @@ from fitminiapp_api.models.coach_crm import (
     CoachPayment,
 )
 from fitminiapp_api.models.coach_groups import CoachGroup, CoachGroupMember
-from fitminiapp_api.models.coach_practice import CoachMovement, CoachPeriod
+from fitminiapp_api.models.coach_practice import CoachMovement, CoachPeriod, CoachSignalReceipt
 from fitminiapp_api.models.program import UserProgram
 from fitminiapp_api.models.user import CoachClient, User
 from fitminiapp_api.schemas.coach_crm import CoachTaskCreate
@@ -513,3 +513,34 @@ def package_records(db: Session, coach: User, package_id: int) -> list[PackageRe
         .filter_by(package_id=package_id)
         .order_by(CoachPackageLedgerEntry.id.desc())
     ]
+
+
+def handle_attention(db: Session, coach: User, signal: str) -> None:
+    from fitminiapp_api.services.coach_attention import build_coach_attention
+
+    parts = signal.split(":")
+    if (
+        len(parts) != 3
+        or parts[0]
+        not in {"missed_workout", "skipped_workout", "inactive_week", "program_ending_soon"}
+        or not parts[1].isascii()
+        or not parts[1].isdigit()
+        or len(parts[1]) > 9
+    ):
+        raise CoachCrmError("Сигнал недоступен", 404)
+    link = (
+        db.query(CoachClient)
+        .filter_by(coach_user_id=coach.id, client_user_id=int(parts[1]), status="active")
+        .with_for_update()
+        .one_or_none()
+    )
+    if not link:
+        raise CoachCrmError("Сигнал недоступен", 404)
+    if db.get(CoachSignalReceipt, (link.id, signal)):
+        return
+    if not any(
+        item["key"] == signal for item in build_coach_attention(db, coach, limit=100)["items"]
+    ):
+        raise CoachCrmError("Сигнал устарел", 409)
+    db.add(CoachSignalReceipt(link_id=link.id, signal=signal))
+    db.commit()

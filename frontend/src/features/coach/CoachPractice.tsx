@@ -100,7 +100,15 @@ export function CoachPractice({
     mutationFn: ({ path, body, ack }: { path: string; body?: unknown; ack?: boolean }) =>
       api<Period | undefined>(base + path, { method: ack ? 'PUT' : 'POST', body }),
     onSuccess: async (result) => {
-      await cache.invalidateQueries({ queryKey: ['practice', owner] });
+      await Promise.all(
+        [
+          ['practice', owner],
+          queryKeys.trainer.payments,
+          queryKeys.trainer.packages,
+          queryKeys.trainer.inbox,
+          queryKeys.trainer.operationsToday,
+        ].map((queryKey) => cache.invalidateQueries({ queryKey })),
+      );
       change(result ? 'history' : 'overview', result);
       setMessage(result ? 'Запись сохранена' : 'Напоминание обработано');
     },

@@ -3381,6 +3381,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/coach/signals/{signal}/handled": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Handle Attention */
+        put: operations["handle_attention_api_v1_coach_signals__signal__handled_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/coach-nutrition-proposals": {
         parameters: {
             query?: never;
@@ -10662,7 +10679,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "workout_feedback" | "weekly_check_in" | "missed_workout" | "skipped_workout" | "without_program" | "program_ending_soon";
+            kind: "workout_feedback" | "weekly_check_in" | "missed_workout" | "skipped_workout" | "inactive_week" | "without_program" | "program_ending_soon";
             client: components["schemas"]["CoachAttentionClient"];
             /** Title */
             title: string;
@@ -31868,6 +31885,35 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["PackageRecord"][];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    handle_attention_api_v1_coach_signals__signal__handled_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                signal: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

@@ -66,7 +66,20 @@ def upgrade() -> None:
     )
     op.create_index("ix_coach_movement_date", "coach_movements", ["period_id", "occurred_on"])
 
+    op.create_table(
+        "coach_signal_receipts",
+        sa.Column(
+            "link_id",
+            sa.Integer(),
+            sa.ForeignKey("coach_clients.id", ondelete="CASCADE"),
+            primary_key=True,
+        ),
+        sa.Column("signal", sa.String(96), primary_key=True),
+        sa.Column("handled_at", sa.DateTime(), nullable=False),
+    )
+
 
 def downgrade() -> None:
+    op.drop_table("coach_signal_receipts")
     op.drop_table("coach_movements")
     op.drop_table("coach_periods")

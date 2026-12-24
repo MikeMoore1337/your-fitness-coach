@@ -148,6 +148,8 @@ function defaultSessionDraft(date: string, clients: Client[]): SessionDraft {
 
 function invalidateCrm(queryClient: ReturnType<typeof useQueryClient>): Promise<void> {
   return Promise.all([
+    queryClient.invalidateQueries({ queryKey: ['practice'] }),
+    queryClient.invalidateQueries({ queryKey: queryKeys.trainer.inbox }),
     queryClient.invalidateQueries({ queryKey: queryKeys.trainer.operationsToday }),
     queryClient.invalidateQueries({ queryKey: ['coach', 'agenda'] }),
     queryClient.invalidateQueries({ queryKey: queryKeys.trainer.packages }),
