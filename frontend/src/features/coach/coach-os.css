@@ -470,6 +470,7 @@
 
 .coach-tools-hub__list {
   display: grid;
+  gap: var(--v2-space-3);
 }
 
 .coach-tools-hub__link {
@@ -479,11 +480,10 @@
   width: 100%;
   min-height: 64px;
   gap: var(--v2-space-3);
-  padding: var(--v2-space-3) 0;
-  border: 0;
-  border-top: 1px solid var(--coach-line);
-  border-radius: 0;
-  background: transparent;
+  padding: var(--v2-space-3);
+  border: 1px solid var(--coach-line);
+  border-radius: var(--v2-control-radius);
+  background: var(--coach-soft);
   color: var(--v2-text-primary);
   text-align: left;
 }
@@ -791,9 +791,7 @@
 
 .coach-attention-item__copy,
 .coach-review-card__header > div,
-.coach-roster-row__identity,
-.coach-review-card__form,
-.coach-review-card__follow-up {
+.coach-roster-row__identity {
   display: grid;
   min-width: 0;
   gap: var(--v2-space-1);
@@ -839,6 +837,29 @@
 .coach-review-workspace > .card,
 .coach-roster-analytics > .card {
   min-width: 0;
+}
+
+.coach-check-in-template > .coach-check-in-template__actions ~ *,
+.coach-workflow-templates__section > .practice-check,
+.coach-workflow-templates__section > .practice-check + *,
+.coach-os .exercise-catalog__count + .empty-state {
+  margin-block-start: var(--v2-space-3);
+}
+
+.coach-review-workspace__intro > button {
+  margin-bottom: var(--v2-space-4);
+}
+
+.coach-review-card__form,
+.coach-review-card__follow-up {
+  display: grid;
+  min-width: 0;
+  gap: var(--v2-space-3);
+}
+
+.coach-review-card__form > p {
+  margin: 0;
+  color: var(--v2-text-secondary);
 }
 
 .coach-review-list {
