@@ -320,7 +320,7 @@ def _draft_recipient(
             User.is_active.is_(True),
             CoachClient.coach_user_id == coach.id,
             CoachClient.status == "active",
-            CoachClient.created_at <= draft.created_at,
+            CoachClient.created_at < draft.created_at,
         )
     )
     if lock:
@@ -342,7 +342,7 @@ def list_communication_templates(db: Session, coach: User) -> dict[str, object]:
             User.is_active.is_(True),
             CoachClient.coach_user_id == coach.id,
             CoachClient.status == "active",
-            CoachClient.created_at <= CoachCommunicationDraft.created_at,
+            CoachClient.created_at < CoachCommunicationDraft.created_at,
         )
         .outerjoin(UserProfile, UserProfile.user_id == User.id)
         .join(

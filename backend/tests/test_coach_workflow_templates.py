@@ -1,4 +1,5 @@
 from fitminiapp_api.db.session import get_session_context
+from fitminiapp_api.models.coach_workflow_templates import CoachCommunicationDraft
 from fitminiapp_api.models.notification import Notification
 from fitminiapp_api.models.user import CoachClient, User
 
@@ -266,3 +267,9 @@ def test_communication_workflow_requires_explicit_confirmation_and_isolated_acce
         )
     with get_session_context() as db:
         assert db.query(Notification).filter_by(user_id=client_id).count() == 1
+        newest = db.get(CoachCommunicationDraft, pending.json()["id"])
+        db.query(CoachClient).filter_by(
+            client_user_id=client_id, status="active"
+        ).one().created_at = newest.created_at
+    assert client.get(url, headers=coach_headers).status_code == 404
+    assert client.get(base, headers=coach_headers).json()["items"][0]["drafts"] == []
