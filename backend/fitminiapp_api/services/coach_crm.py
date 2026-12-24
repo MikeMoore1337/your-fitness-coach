@@ -23,6 +23,7 @@ from fitminiapp_api.models.coach_crm import (
     CoachSessionSeries,
     CoachTask,
 )
+from fitminiapp_api.models.coach_practice import CoachPeriod
 from fitminiapp_api.models.program import UserProgram, UserWorkout
 from fitminiapp_api.models.user import CoachClient, User, UserProfile
 from fitminiapp_api.schemas.coach_crm import (
@@ -40,6 +41,7 @@ from fitminiapp_api.schemas.coach_crm import (
 )
 from fitminiapp_api.services.audit import record_audit_event
 from fitminiapp_api.services.coach_clients import get_client_managed_by_coach
+from fitminiapp_api.services.coach_receipts import payment_state
 from fitminiapp_api.services.program_common import ProgramError
 
 
@@ -55,7 +57,9 @@ def _client_name(user: User) -> str:
     return profile_name or user.username or f"Клиент #{user.id}"
 
 
-def current_relationship(model: type[CoachBusinessSession] | type[CoachTask]) -> Exists:
+def current_relationship(
+    model: type[CoachBusinessSession] | type[CoachTask] | type[CoachPayment] | type[CoachPackage],
+) -> Exists:
     """Legacy rows have no link ID. Only the original relationship can read them."""
     return exists(
         select(CoachClient.id)
@@ -201,15 +205,14 @@ def _package_response(
 def _payment_status(payment: CoachPayment) -> str:
     if payment.status == "cancelled":
         return "cancelled"
-    if payment.paid_amount_minor == 0:
-        return "expected"
-    if payment.paid_amount_minor < payment.expected_amount_minor:
-        return "partial"
-    return "paid"
+    return payment_state(payment.expected_amount_minor, payment.paid_amount_minor)
 
 
-def _payment_response(payment: CoachPayment, name: str) -> CoachPaymentResponse:
+def _payment_response(
+    payment: CoachPayment, name: str, period_id: int | None = None
+) -> CoachPaymentResponse:
     return CoachPaymentResponse(
+        period_id=period_id,
         id=payment.id,
         client_id=payment.client_user_id,
         client_name=name,
@@ -440,6 +443,11 @@ def _charge_package(db: Session, coach: User, session: CoachBusinessSession) -> 
         )
         if active_reversal is None:
             return
+    meeting_day = _local_response(session.starts_at_utc, session.timezone).date()
+    if (package.starts_on and meeting_day < package.starts_on) or (
+        package.expires_on and meeting_day > package.expires_on
+    ):
+        raise CoachCrmError("Встреча за пределами срока действия пакета", 409)
     if package.state != "active":
         raise CoachCrmError("Нельзя списать занятие из неактивного пакета", 409)
     totals = _ledger_totals(db, {package.id}).get(package.id, {})
@@ -915,13 +923,23 @@ def update_package_state(
 def list_payments(
     db: Session, coach: User, client_id: int | None = None
 ) -> list[CoachPaymentResponse]:
-    query = db.query(CoachPayment).filter(CoachPayment.coach_user_id == coach.id)
+    query = (
+        db.query(CoachPayment, CoachPeriod.id)
+        .outerjoin(
+            CoachPeriod,
+            (CoachPeriod.payment_id == CoachPayment.id) & (CoachPeriod.coach_id == coach.id),
+        )
+        .filter(CoachPayment.coach_user_id == coach.id)
+    )
     if client_id is not None:
         _managed_client(db, coach, client_id)
         query = query.filter(CoachPayment.client_user_id == client_id)
     rows = query.order_by(CoachPayment.payment_date.desc(), CoachPayment.id.desc()).all()
-    names = _client_names(db, {row.client_user_id for row in rows})
-    return [_payment_response(row, names.get(row.client_user_id, "Клиент")) for row in rows]
+    names = _client_names(db, {row.client_user_id for row, _ in rows})
+    return [
+        _payment_response(row, names.get(row.client_user_id, "Клиент"), period_id)
+        for row, period_id in rows
+    ]
 
 
 def create_payment(
@@ -935,6 +953,8 @@ def create_payment(
     if payload.package_id is not None:
         _get_package(db, coach, client.id, payload.package_id, lock=False)
     if idempotency_key:
+        # Serialize first use of a coach-scoped key even when no payment exists yet.
+        db.query(User.id).filter(User.id == coach.id).with_for_update().one()
         existing = (
             db.query(CoachPayment)
             .filter(
@@ -944,6 +964,17 @@ def create_payment(
             .first()
         )
         if existing:
+            if (
+                existing.client_user_id != client.id
+                or existing.package_id != payload.package_id
+                or existing.expected_amount_minor != payload.expected_amount_minor
+                or existing.paid_amount_minor != payload.paid_amount_minor
+                or existing.currency != payload.currency
+                or existing.payment_date != payload.payment_date
+                or existing.method != (payload.method.strip() if payload.method else None)
+                or existing.note != (payload.note.strip() if payload.note else None)
+            ):
+                raise CoachCrmError("Ключ уже использован для другой записи об оплате", 409)
             return _payment_response(existing, _client_name(client))
     payment = CoachPayment(
         coach_user_id=coach.id,
@@ -956,13 +987,7 @@ def create_payment(
         payment_date=payload.payment_date,
         method=payload.method.strip() if payload.method else None,
         note=payload.note.strip() if payload.note else None,
-        status=(
-            "expected"
-            if payload.paid_amount_minor == 0
-            else "partial"
-            if payload.paid_amount_minor < payload.expected_amount_minor
-            else "paid"
-        ),
+        status=payment_state(payload.expected_amount_minor, payload.paid_amount_minor),
     )
     db.add(payment)
     db.flush()
@@ -993,6 +1018,8 @@ def update_payment(
     )
     if payment is None:
         raise CoachCrmError("Запись об оплате не найдена", 404)
+    if db.query(CoachPeriod.id).filter_by(payment_id=payment.id).first():
+        raise CoachCrmError("Измените оплату в журнале сопровождения", 409)
     client = _managed_client(db, coach, payment.client_user_id)
     expected_amount_minor = payload.expected_amount_minor or payment.expected_amount_minor
     paid_amount_minor = (
@@ -1016,11 +1043,7 @@ def update_payment(
     payment.status = (
         "cancelled"
         if payload.status == "cancelled"
-        else "expected"
-        if paid_amount_minor == 0
-        else "partial"
-        if paid_amount_minor < expected_amount_minor
-        else "paid"
+        else payment_state(expected_amount_minor, paid_amount_minor)
     )
     payment.updated_at = now_msk_naive()
     record_audit_event(
@@ -1181,7 +1204,11 @@ def operations_today(db: Session, coach: User) -> dict[str, object]:
     ]
     package_rows = (
         db.query(CoachPackage)
-        .filter(CoachPackage.coach_user_id == coach.id, CoachPackage.state == "active")
+        .filter(
+            CoachPackage.coach_user_id == coach.id,
+            CoachPackage.state == "active",
+            current_relationship(CoachPackage),
+        )
         .all()
     )
     package_names = _client_names(db, {row.client_user_id for row in package_rows})
@@ -1203,6 +1230,7 @@ def operations_today(db: Session, coach: User) -> dict[str, object]:
         .filter(
             CoachPayment.coach_user_id == coach.id,
             CoachPayment.status.in_(("expected", "partial")),
+            current_relationship(CoachPayment),
         )
         .order_by(CoachPayment.payment_date.asc(), CoachPayment.id.asc())
         .limit(20)

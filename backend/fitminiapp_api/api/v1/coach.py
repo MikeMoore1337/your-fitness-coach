@@ -51,6 +51,7 @@ from fitminiapp_api.schemas.coach_crm import (
     CoachTaskResponse,
     CoachTaskStateUpdate,
 )
+from fitminiapp_api.schemas.coach_groups import GroupInput, GroupUpdate, GroupView
 from fitminiapp_api.schemas.coach_inbox import CoachInboxResponse
 from fitminiapp_api.schemas.coach_program_rollout import (
     CoachProgramRolloutApplyRequest,
@@ -119,6 +120,7 @@ from fitminiapp_api.schemas.workout import (
     WorkoutScheduleItem,
     WorkoutTimelineItem,
 )
+from fitminiapp_api.services import coach_groups
 from fitminiapp_api.services.analytics import (
     build_training_analytics_for_range,
     build_user_progress,
@@ -188,6 +190,7 @@ from fitminiapp_api.services.coach_workflow_templates import (
     get_communication_draft,
     list_communication_templates,
     list_onboarding_templates,
+    set_communication_template_active,
     update_communication_draft,
 )
 from fitminiapp_api.services.exercise_catalog import _effective_exercise_id, list_exercises
@@ -754,6 +757,20 @@ def create_coach_communication_template(
         )
     except CoachWorkflowTemplateError as exc:
         raise _workflow_template_error(exc) from exc
+
+
+@router.put("/workflow-templates/communication/{template_id}/active", status_code=204)
+def change_coach_communication_template_activity(
+    template_id: int,
+    active: bool,
+    current_user: User = Depends(require_coach),
+    db: Session = Depends(get_db),
+) -> Response:
+    try:
+        set_communication_template_active(db, current_user, template_id, active)
+    except CoachWorkflowTemplateError as exc:
+        raise _workflow_template_error(exc) from exc
+    return Response(status_code=204)
 
 
 @router.post(
@@ -1727,3 +1744,51 @@ def remove_coach_client_invite_by_id(
         revoke_coach_invite(db, current_user, invite_id)
     except ProgramError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@router.get("/groups")
+def list_coach_groups(
+    search: str = Query("", max_length=80),
+    offset: int = Query(0, ge=0),
+    limit: int = Query(50, ge=1, le=100),
+    current_user: User = Depends(require_coach),
+    db: Session = Depends(get_db),
+) -> list[GroupView]:
+    return coach_groups.list_groups(db, current_user, search, offset, limit)
+
+
+@router.post("/groups", status_code=201)
+def create_coach_group(
+    payload: GroupInput, current_user: User = Depends(require_coach), db: Session = Depends(get_db)
+) -> GroupView:
+    try:
+        return coach_groups.save_group(db, current_user, payload)
+    except CoachCrmError as exc:
+        raise _crm_error(exc) from exc
+
+
+@router.put("/groups/{group_id}")
+def replace_coach_group(
+    group_id: int,
+    payload: GroupUpdate,
+    current_user: User = Depends(require_coach),
+    db: Session = Depends(get_db),
+) -> GroupView:
+    try:
+        return coach_groups.save_group(db, current_user, payload, group_id, payload.version)
+    except CoachCrmError as exc:
+        raise _crm_error(exc) from exc
+
+
+@router.delete("/groups/{group_id}", status_code=204)
+def remove_coach_group(
+    group_id: int,
+    version: int = Query(gt=0),
+    current_user: User = Depends(require_coach),
+    db: Session = Depends(get_db),
+) -> Response:
+    try:
+        coach_groups.delete_group(db, current_user, group_id, version)
+    except CoachCrmError as exc:
+        raise _crm_error(exc) from exc
+    return Response(status_code=204)

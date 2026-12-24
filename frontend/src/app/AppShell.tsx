@@ -309,7 +309,8 @@ export function AppShell({
     renderedMobileNavigation.current = mobileNavigation;
     currentTrainerTab.current = demo?.trainerNavigation?.activeTab ?? coachTabFromSearch(search);
   }, [demo?.trainerNavigation?.activeTab, mobileNavigation, search]);
-  useEffect(() => {
+  // A returning trainer can focus the tab as soon as the route commits.
+  useLayoutEffect(() => {
     if (!preserveTrainerFocus) return;
     const trackFocus = (event: FocusEvent) => {
       const focused = event.target instanceof Element ? event.target : null;

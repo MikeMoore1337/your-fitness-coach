@@ -27,6 +27,7 @@ from fitminiapp_api.models.coach_crm import (
     CoachTask,
 )
 from fitminiapp_api.models.coach_nutrition_proposal import CoachNutritionProposal
+from fitminiapp_api.models.coach_practice import CoachMovement, CoachPeriod, CoachSignalReceipt
 from fitminiapp_api.models.coach_reviews import ClientCheckInFeedback, CoachCheckInReview
 from fitminiapp_api.models.daily_wellbeing import DailyWellbeingCheckIn
 from fitminiapp_api.models.exercise import (
@@ -102,6 +103,7 @@ from fitminiapp_api.models.weekly_digest import WeeklyDigestDelivery, WeeklyDige
 from fitminiapp_api.models.workout_history_import import ImportedWorkout
 from fitminiapp_api.models.workout_rest import WorkoutRestSession
 from fitminiapp_api.services.cardio_templates import read_library
+from fitminiapp_api.services.coach_groups import list_groups
 from fitminiapp_api.services.coach_reviews import current_weekly_record, visible_feedback_query
 from fitminiapp_api.services.profile import serialize_body_priority
 from fitminiapp_api.services.workout_sides import serialize_sides
@@ -186,6 +188,11 @@ ACCOUNT_EXPORT_DATA_INVENTORY: dict[str, str] = {
     "exercise_guide_metadata": "custom_exercises",
     "exercise_alternatives": "custom_exercises",
     "coach_clients": "coaching_relationships",
+    "coach_signal_receipts": "coach_signal_receipts",
+    "coach_periods": "coach_periods",
+    "coach_movements": "coach_movements",
+    "coach_groups": "coach_groups",
+    "coach_group_members": "coach_groups",
     "coach_nutrition_proposals": "coach_nutrition_proposals",
     "coach_session_series": "coach_session_series",
     "coach_business_sessions": "coach_business_sessions",
@@ -1315,7 +1322,7 @@ def build_account_export(db: Session, user: User) -> dict[str, object]:
     )
     payments = (
         db.query(CoachPayment)
-        .filter(or_(CoachPayment.coach_user_id == user.id, CoachPayment.client_user_id == user.id))
+        .filter(CoachPayment.coach_user_id == user.id)
         .order_by(CoachPayment.created_at.asc(), CoachPayment.id.asc())
         .all()
     )
@@ -1978,6 +1985,30 @@ def build_account_export(db: Session, user: User) -> dict[str, object]:
                 ),
             )
             for proposal in coach_nutrition_proposals
+        ],
+        "coach_signal_receipts": [
+            _fields(receipt, ("link_id", "signal", "handled_at"))
+            for receipt in db.query(CoachSignalReceipt)
+            .join(CoachClient, CoachSignalReceipt.link_id == CoachClient.id)
+            .filter(CoachClient.coach_user_id == user.id)
+            .order_by(CoachSignalReceipt.link_id, CoachSignalReceipt.signal)
+        ],
+        "coach_periods": [
+            _fields(period, ("id", "payment_id", "service", "starts_on", "ends_on", "version"))
+            for period in db.query(CoachPeriod).filter_by(coach_id=user.id).order_by(CoachPeriod.id)
+        ],
+        "coach_movements": [
+            _fields(
+                entry,
+                ("id", "period_id", "kind", "occurred_on", "amount_minor", "note", "created_at"),
+            )
+            for entry in db.query(CoachMovement)
+            .join(CoachPeriod, CoachMovement.period_id == CoachPeriod.id)
+            .filter(CoachPeriod.coach_id == user.id)
+            .order_by(CoachMovement.id)
+        ],
+        "coach_groups": [
+            group.model_dump() for group in list_groups(db, user, search="", offset=0, limit=None)
         ],
         "coach_session_series": [
             _fields(

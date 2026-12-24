@@ -3,12 +3,20 @@ import { useModalA11y } from '../../shared/ui/useModalA11y';
 import '../cardio/FastEntry.css';
 import { useState } from 'react';
 import { CoachProgressionInbox } from './CoachProgressionInbox';
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQueryClient, useQuery } from '@tanstack/react-query';
 import { api } from '../../shared/api/client';
 import type { CoachAssignedProgram, CoachInbox, CoachInboxItem } from '../../shared/api/types';
 import { queryKeys } from '../../shared/queryKeys';
 import { AppLink } from '../../shared/navigation/router';
-import { Badge, Field, Select, EmptyState, ErrorState, LoadingState } from '../../shared/ui/common';
+import {
+  Button,
+  Badge,
+  Field,
+  Select,
+  EmptyState,
+  ErrorState,
+  LoadingState,
+} from '../../shared/ui/common';
 import { Icon } from '../../shared/ui/Icon';
 
 const actionLabels: Record<CoachInboxItem['action'], string> = {
@@ -45,6 +53,20 @@ export function CoachInbox({
   programs?: CoachAssignedProgram[];
   loadingPrograms?: boolean;
 }) {
+  const cache = useQueryClient();
+  const handled = useMutation({
+    mutationFn: (key: string) =>
+      api('/api/v1/coach/signals/' + key.slice('attention:'.length) + '/handled', {
+        method: 'PUT',
+      }),
+    onSuccess: async () => {
+      await Promise.all(
+        [queryKeys.trainer.inbox, queryKeys.trainer.attention].map((queryKey) =>
+          cache.invalidateQueries({ queryKey }),
+        ),
+      );
+    },
+  });
   const [filter, setFilter] = useState('all');
   const inbox = useQuery<CoachInbox>({
     queryKey: queryKeys.trainer.inbox,
@@ -93,6 +115,7 @@ export function CoachInbox({
           <option value="session">Ближайшие встречи</option>
         </Select>
       </Field>
+      {handled.isError && <p role="alert">Сигнал изменился или недоступен. Обновите список.</p>}
       {inbox.isPending ? (
         <LoadingState label="Собираем рабочие факты клиентов…" />
       ) : inbox.error ? (
@@ -146,6 +169,17 @@ export function CoachInbox({
                 {actionLabels[item.action]}
                 <Icon name="arrow-right" size={16} />
               </AppLink>
+              {/^attention:(missed_workout|skipped_workout|inactive_week|program_ending_soon):/.test(
+                item.key,
+              ) && (
+                <Button
+                  variant="secondary"
+                  disabled={handled.isPending}
+                  onClick={() => handled.mutate(item.key)}
+                >
+                  Обработано
+                </Button>
+              )}
             </li>
           ))}
         </ul>

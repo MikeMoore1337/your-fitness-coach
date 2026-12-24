@@ -10,6 +10,7 @@ CoachAttentionKind = Literal[
     "weekly_check_in",
     "missed_workout",
     "skipped_workout",
+    "inactive_week",
     "without_program",
     "program_ending_soon",
 ]
@@ -45,7 +46,7 @@ class CoachAttentionItem(BaseModel):
         max_length=96,
         pattern=(
             r"^(?:workout_feedback|weekly_check_in|missed_workout|"
-            r"skipped_workout|without_program|program_ending_soon):"
+            r"skipped_workout|inactive_week|without_program|program_ending_soon):"
             r"[1-9][0-9]*:[1-9][0-9]*$"
         ),
     )

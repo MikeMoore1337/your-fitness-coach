@@ -2,6 +2,7 @@ import { DateInput, TimeInput } from '../../shared/ui/PickerInput';
 import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type {
+  ApiSchemas,
   Client,
   CoachAgenda,
   CoachClientOperations,
@@ -147,6 +148,8 @@ function defaultSessionDraft(date: string, clients: Client[]): SessionDraft {
 
 function invalidateCrm(queryClient: ReturnType<typeof useQueryClient>): Promise<void> {
   return Promise.all([
+    queryClient.invalidateQueries({ queryKey: ['practice'] }),
+    queryClient.invalidateQueries({ queryKey: queryKeys.trainer.inbox }),
     queryClient.invalidateQueries({ queryKey: queryKeys.trainer.operationsToday }),
     queryClient.invalidateQueries({ queryKey: ['coach', 'agenda'] }),
     queryClient.invalidateQueries({ queryKey: queryKeys.trainer.packages }),
@@ -332,6 +335,7 @@ export function CoachOperationsPanel({
   timezone,
   onDemoStep,
   surface = 'overview',
+  onPeriod,
   onNavigate,
 }: {
   clients: Client[];
@@ -339,6 +343,7 @@ export function CoachOperationsPanel({
   timezone?: string | null;
   onDemoStep?: (step: 'task') => void;
   surface?: CoachOperationsSurface;
+  onPeriod?: (id: number) => void;
   onNavigate?: (tool: CoachTool) => void;
 }) {
   const queryClient = useQueryClient();
@@ -1253,7 +1258,7 @@ export function CoachOperationsPanel({
                         {item.name} · осталось {item.balance} из {item.included_sessions}
                       </span>
                     </div>
-                    <Badge tone="warning">Пакет</Badge>
+                    <PackageHistory item={item} />
                   </div>
                 ))}
                 {(focusedPayments ?? []).map((item) => (
@@ -1267,9 +1272,19 @@ export function CoachOperationsPanel({
                     </div>
                     <div className="coach-operations__fact-actions">
                       <Badge tone="warning">{paymentStatusLabels[item.status]}</Badge>
-                      <Button onClick={() => editPayment(item)} type="button" variant="secondary">
-                        Изменить
-                      </Button>
+                      {item.period_id ? (
+                        <Button
+                          onClick={() => onPeriod?.(item.period_id!)}
+                          type="button"
+                          variant="secondary"
+                        >
+                          История оплаты
+                        </Button>
+                      ) : (
+                        <Button onClick={() => editPayment(item)} type="button" variant="secondary">
+                          Изменить
+                        </Button>
+                      )}
                     </div>
                   </div>
                 ))}
@@ -1383,6 +1398,7 @@ export function CoachClientOperationsCard({
               {item.counts_sessions ? `Осталось встреч: ${item.balance}` : 'Не списывает встречи'}
             </span>
           </div>
+          <PackageHistory item={item} />
           <Badge tone={item.state === 'active' ? 'success' : 'neutral'}>
             {packageStateLabels[item.state]}
           </Badge>
@@ -1403,5 +1419,49 @@ export function CoachClientOperationsCard({
         </div>
       ))}
     </section>
+  );
+}
+
+function PackageHistory({ item }: { item: CoachPackage }) {
+  const [opened, setOpened] = useState(false);
+  const history = useQuery({
+    queryKey: ['coach-package-history', item.id, item.charged_sessions, item.reversed_sessions],
+    queryFn: () =>
+      api<ApiSchemas['PackageRecord'][]>('/api/v1/coach/packages/' + item.id + '/ledger'),
+    enabled: opened,
+  });
+  return (
+    <div>
+      <Button
+        type="button"
+        variant="secondary"
+        aria-expanded={opened}
+        onClick={() => setOpened(!opened)}
+      >
+        История списаний
+      </Button>
+      {opened && (
+        <div>
+          {item.expires_on && <p>Действует до {item.expires_on.split('-').reverse().join('.')}</p>}
+          {history.isPending ? (
+            <p>Загружаем историю…</p>
+          ) : history.isError ? (
+            <Button type="button" onClick={() => void history.refetch()}>
+              Повторить загрузку
+            </Button>
+          ) : history.data.length ? (
+            history.data.map((r, i) => (
+              <p key={i}>
+                {r.created_at.slice(0, 10).split('-').reverse().join('.')} ·{' '}
+                {r.entry_type === 'charge' ? 'Списано' : 'Возвращено'} {r.quantity} · встреча №
+                {r.session_id ?? '—'}
+              </p>
+            ))
+          ) : (
+            <p>Списаний пока нет.</p>
+          )}
+        </div>
+      )}
+    </div>
   );
 }

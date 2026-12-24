@@ -145,7 +145,8 @@ def build_coach_inbox(
             }
         )
 
-    for session in operations.sessions:
+    upcoming = [s for s in operations.sessions if s.status == "scheduled"]
+    for session in upcoming:
         add(
             {
                 "key": f"session:{session.id}",
@@ -160,7 +161,7 @@ def build_coach_inbox(
                 "priority": "soon",
                 "created_at": session.created_at,
                 "due_at": session.starts_at,
-                "evidence": [_evidence("Статус", session.status)],
+                "evidence": [_evidence("Статус", "Запланировано")],
             }
         )
 
@@ -179,7 +180,9 @@ def build_coach_inbox(
                 "destination": _operation_destination("finance"),
                 "priority": "soon",
                 "created_at": package.updated_at,
-                "evidence": [_evidence("Состояние", package.state)],
+                "evidence": [
+                    _evidence("Состояние", "Занятий нет" if balance == 0 else "Мало занятий")
+                ],
             }
         )
 
@@ -190,7 +193,8 @@ def build_coach_inbox(
                 "kind": "payment",
                 "client": {"id": payment.client_id, "name": payment.client_name},
                 "title": "Ожидается оплата",
-                "reason": f"Статус: {payment.status} · {payment.currency}.",
+                "reason": ("Частично оплачено" if payment.status == "partial" else "Ожидается")
+                + f" · {payment.currency}.",
                 "source_kind": "payment",
                 "source_id": payment.id,
                 "action": "open_finance",
@@ -221,7 +225,7 @@ def build_coach_inbox(
             "attention": int(attention["total"]),
             "pending_reviews": pending_reviews.total,
             "tasks": len(operation_tasks),
-            "sessions": len(operations.sessions),
+            "sessions": len(upcoming),
             "packages": len(operations.low_packages),
             "payments": len(operations.payment_facts),
         },

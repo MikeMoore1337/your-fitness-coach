@@ -1,0 +1,813 @@
+<!doctype html>
+<html lang="ru">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1,viewport-fit=cover"
+  />
+  <title>Практика · Макет V23</title>
+  <style>
+    @font-face {
+      font-family: Oswald;
+      src: url(../../../frontend/public/assets/fonts/oswald-cyrillic.woff2);
+    }
+    @font-face {
+      font-family: Inter;
+      src: url(../../../frontend/public/assets/fonts/inter-cyrillic.woff2);
+    }
+    * {
+      box-sizing: border-box;
+      min-width: 0;
+    }
+    body {
+      --paper: #090b0b;
+      --panel: #161919;
+      --line: #393e3d;
+      --ink: #fafafa;
+      --sub: #b6bcbb;
+      --accent: #bef447;
+      color-scheme: dark;
+      margin: auto;
+      max-width: 1080px;
+      padding: max(14px, env(safe-area-inset-top)) 14px
+        max(36px, env(safe-area-inset-bottom));
+      background: var(--paper);
+      color: var(--ink);
+      font:
+        15px/1.48 Inter,
+        Arial,
+        sans-serif;
+      overflow-wrap: anywhere;
+      font-variant-numeric: tabular-nums;
+    }
+    .light {
+      --paper: #f6f7f5;
+      --panel: white;
+      --line: #c7ccc7;
+      --ink: #141816;
+      --sub: #4c5650;
+      --accent: #406600;
+      color-scheme: light;
+    }
+    header,
+    nav,
+    .row,
+    .pair,
+    footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    header {
+      font-weight: bold;
+      font-size: 12px;
+      letter-spacing: 1px;
+    }
+    button,
+    input,
+    select {
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: var(--panel);
+      color: inherit;
+      padding: 10px 12px;
+      font: inherit;
+      min-height: 46px;
+      max-width: 100%;
+    }
+    button,
+    select {
+      cursor: pointer;
+    }
+    button:hover,
+    :focus-visible:not(h2) {
+      outline: 2px solid var(--accent);
+      outline-offset: 1px;
+    }
+    nav {
+      border: 1px solid var(--line);
+      padding: 4px;
+      border-radius: 20px;
+      gap: 2px;
+      background: var(--panel);
+    }
+    nav button {
+      flex: 1 1 auto;
+      padding: 8px 6px;
+      border-color: transparent;
+      font-size: 14px;
+      font-weight: 600;
+    }
+    [aria-pressed="true"] {
+      color: var(--accent);
+      background: color-mix(in srgb, var(--accent) 10%, var(--panel));
+      border-color: var(--accent);
+    }
+    h1,
+    h2 {
+      font:
+        600 32px/1.2 Oswald,
+        Arial,
+        sans-serif;
+      margin: 18px 0;
+    }
+    h2 {
+      font-size: 25px;
+      margin: 6px 0 16px;
+    }
+    article,
+    aside {
+      background: var(--panel);
+      border-radius: 22px;
+      border: 1px solid var(--line);
+      padding: 18px;
+      margin: 14px 0;
+    }
+    small,
+    p,
+    footer {
+      color: var(--sub);
+    }
+    small {
+      font-size: 14px;
+    }
+    em {
+      font:
+        700 12px Inter,
+        Arial;
+      color: var(--accent);
+      text-transform: uppercase;
+      letter-spacing: 1.3px;
+    }
+    .row {
+      padding: 13px 0;
+      border-top: 1px solid var(--line);
+    }
+    .row b {
+      font-size: 18px;
+    }
+    .row span {
+      flex: 1 1 36%;
+    }
+    .cta {
+      background: #bef447;
+      color: #102000;
+      border: 0;
+      font-weight: bold;
+      width: 100%;
+      margin-top: 14px;
+    }
+    .pair > * {
+      flex: 1 1 120px;
+    }
+    label {
+      display: block;
+      margin: 10px 0;
+    }
+    label input,
+    label select {
+      display: block;
+      width: 100%;
+      margin-top: 5px;
+    }
+    input[type="checkbox"] {
+      display: inline;
+      width: 20px;
+      min-height: 20px;
+      vertical-align: middle;
+    }
+    strong {
+      display: block;
+      font: 700 37px/1.3 Arial;
+      margin: 12px 0;
+    }
+    main {
+      display: grid;
+      gap: 0 22px;
+      align-items: start;
+    }
+    article,
+    aside {
+      margin: 8px 0;
+    }
+    nav {
+      border-radius: 40px;
+      margin: 12px 0;
+    }
+    nav button {
+      border-radius: 32px;
+    }
+    h1 {
+      font-size: clamp(34px, 5vw, 54px);
+      letter-spacing: -0.03em;
+    }
+    strong {
+      font-size: clamp(25px, 4vw, 40px);
+    }
+    .row button {
+      text-align: left;
+    }
+    input,
+    select {
+      font-size: 16px;
+    }
+    progress {
+      width: 100%;
+      accent-color: var(--accent);
+    }
+    header select {
+      flex: 1;
+    }
+    button {
+      touch-action: manipulation;
+    }
+    .row span {
+      flex-basis: 50%;
+    }
+    summary {
+      cursor: pointer;
+      padding: 14px 0;
+    }
+    @media (min-width: 800px) {
+      main {
+        grid-template-columns: 1.55fr 1fr;
+      }
+      header {
+        margin: 22px 0;
+      }
+      nav {
+        max-width: 680px;
+      }
+      article,
+      aside {
+        padding: 26px;
+      }
+    }
+    header {
+      display: grid;
+      grid-template-columns: 1fr auto;
+    }
+    #scene {
+      grid-row: 2;
+      grid-column: 1/-1;
+      width: 100%;
+    }
+    #size {
+      width: 100%;
+      grid-row: 3;
+      grid-column: 1/-1;
+    }
+    nav {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      border-radius: 22px;
+    }
+    nav button {
+      flex-shrink: 0;
+      min-width: max-content;
+    }
+    h1:focus {
+      outline: none;
+    }
+    h2:not(:first-child) {
+      margin-top: 24px;
+    }
+    @media (min-width: 800px) {
+      header {
+        grid-template-columns: auto 2fr 1fr auto;
+      }
+      #scene,
+      #size {
+        grid-column: auto;
+        grid-row: auto;
+      }
+    }
+    [hidden] {
+      display: none !important;
+    }
+    textarea {
+      display: block;
+      width: 100%;
+      font: inherit;
+      font-size: 16px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 12px;
+      background: var(--paper);
+      color: inherit;
+    }
+    button:disabled {
+      opacity: 0.55;
+    }
+    @media (max-width: 799px) {
+      header {
+        grid-template-columns: 1fr auto;
+      }
+      #size {
+        grid-column: 1;
+        grid-row: 3;
+      }
+      header button {
+        grid-row: 3;
+        grid-column: 2;
+      }
+      header em {
+        grid-column: 1/-1;
+      }
+      nav {
+        scrollbar-width: thin;
+      }
+    }
+  </style>
+  <header>
+    <em>YFC / Макет 23</em
+    ><select id="scene" aria-label="Сценарий"></select
+    ><select id="size" aria-label="Данные">
+      <option>10 клиентов</option>
+      <option>56 клиентов</option>
+      <option>Нет клиентов</option>
+      <option>Загрузка</option></select
+    ><button id="theme">Светлая тема</button>
+  </header>
+  <nav id="menu"></nav>
+  <p>Кабинет тренера · Чт, 24 декабря</p>
+  <h1 tabindex="-1"></h1>
+  <main></main>
+  <footer>
+    Пример с вымышленными данными. Изменения не сохраняются, сообщения не
+    отправляются.
+  </footer>
+  <script>
+    const titles =
+      "Сегодня|Центр внимания|Клиенты|Анна Белова|Группа клиентов|Выбор получателей|Проверка назначения|Результат назначения|Шаблоны|Редактор шаблона|Календарь|Сопровождение|Запись об оплате|Оплата и продление|Новый пакет|История занятий|Персональные занятия|Практика|Поступления|Завершение сопровождения".split(
+        "|",
+      );
+    let page = 0,
+      large = false;
+    const names = [
+      "Анна Белова",
+      "Илья Миронов",
+      "Вера Лебедева",
+      "Александра Константинопольская-Северная",
+      "Максим Серов",
+      "Павел Юдин",
+      "Мария Соколова",
+      "Нина Седова",
+      "Олег Смирнов",
+      "Дарья Синицына",
+    ];
+    const btn = (s, i, c = "") =>
+        `<button class="${c}" onclick="go(${i})">${s}</button>`,
+      cta = (s, i) => btn(s, i, "cta"),
+      row = (s, v) => `<div class="row"><span>${s}</span><b>${v}</b></div>`,
+      field = (s, v = "", type = "text") =>
+        `<label>${s}<input type="${type}" value="${v}"></label>`,
+      check = (s) => `<label><input type="checkbox" checked> ${s}</label>`,
+      h = (s) => "<h2>" + s + "</h2>",
+      big = (s) => "<strong>" + s + "</strong>",
+      note = (s) => "<p>" + s + "</p>";
+    scene.innerHTML = titles.map((t) => "<option>" + t + "</option>").join("");
+    scene.onchange = () => go(scene.selectedIndex);
+    size.onchange = () => render();
+    theme.onclick = () => {
+      theme.textContent = document.body.classList.toggle("light")
+        ? "Тёмная тема"
+        : "Светлая тема";
+    };
+    const positions = new Map();
+    let retry = false,
+      paid = false,
+      done = false,
+      handled = false,
+      creating = false;
+    let recipients = names.slice(0, 3);
+    function go(i) {
+      positions.set(page, scrollY);
+      if (page === 5 && i === 6) {
+        const boxes = [
+          ...document.querySelectorAll("main input[type=checkbox]"),
+        ];
+        const chosen = new Set();
+        if (boxes[0].checked) names.slice(0, 3).forEach((n) => chosen.add(n));
+        if (boxes[1].checked) names.slice(0, 2).forEach((n) => chosen.add(n));
+        boxes.slice(2).forEach((b) => {
+          if (b.checked)
+            chosen.add(b.closest(".row").querySelector("span").textContent);
+        });
+        recipients = [...chosen];
+        retry = false;
+      }
+      location.hash = i;
+      page = i;
+      render();
+      scrollTo(0, 0);
+      document.querySelector("h1").focus({ preventScroll: true });
+    }
+    onhashchange = () => {
+      const target = Number(location.hash.slice(1)) || 0;
+      if (target === page && document.querySelector("article")) return;
+      page = target;
+      render();
+      scrollTo(0, positions.get(page) || 0);
+    };
+    function render() {
+      if (!titles[page]) page = 0;
+      scene.selectedIndex = page;
+      large = size.selectedIndex === 1;
+      const section = [
+        0, 0, 2, 2, 2, 2, 2, 2, 8, 8, 10, 2, 2, 2, 2, 2, 2, 17, 17, 0,
+      ][page];
+      menu.innerHTML = [0, 2, 10, 8, 17]
+        .map((i) =>
+          btn(titles[i], i).replace(
+            "<button",
+            '<button aria-pressed="' + (section === i) + '"',
+          ),
+        )
+        .join("");
+      const active = menu.querySelector("[aria-pressed=true]");
+      menu.scrollLeft =
+        active.offsetLeft -
+        menu.offsetLeft -
+        (menu.clientWidth - active.offsetWidth) / 2;
+      document.querySelector("h1").textContent = titles[page];
+      const cash =
+        row(
+          "Получено",
+          btn(
+            large
+              ? paid
+                ? "12 345 000 ₽"
+                : "12 340 000 ₽"
+              : paid
+                ? "35 000 ₽"
+                : "30 000 ₽",
+            18,
+          ),
+        ) +
+        row("Получено отдельно", "200 EUR") +
+        row("Ожидается", paid ? "0 ₽" : btn("5 000 ₽", 13));
+      const next =
+        row("14:00 · Анна Белова", btn("Встреча", 10)) +
+        row("17:30 · Илья Миронов", "Зал № 2");
+      const period =
+        field("Начало", "2027-01-01", "date") +
+        field("Последний день", "2027-01-31", "date");
+      const people = Array.from(
+        { length: large ? 56 : 10 },
+        (_, i) => names[i] || "Клиент " + (i + 1),
+      );
+      const list =
+        field("Поиск по имени").replace(
+          "<input",
+          '<input oninput="filterList(this.value)"',
+        ) +
+        "<section>" +
+        people
+          .slice(page === 4 && !creating ? 3 : 0)
+          .map((n, i) =>
+            row(
+              n,
+              page === 2 && i === 0
+                ? btn("Карточка", 3)
+                : check("Выбрать").replace("checked", ""),
+            ),
+          )
+          .join("") +
+        "</section>";
+      const balance =
+        big(done ? "6 из 12" : "7 из 12") +
+        '<progress aria-label="Осталось занятий" value="7" max="12"></progress>'.replace(
+          'value="7"',
+          done ? 'value="6"' : 'value="7"',
+        ) +
+        note("Проведено " + (done ? 6 : 5) + " · до 31 января");
+      const expiry = handled
+        ? ""
+        : row("Анна Белова · 26 декабря", btn("Осталось 2 дня", 19));
+      const view = [
+        [
+          h("На сегодня") +
+            big("2 отчёта к проверке") +
+            note("Анна Белова и Вера Лебедева прислали итоги недели.") +
+            cta("Открыть центр внимания", 1) +
+            h("Ближайшие встречи") +
+            next,
+          h("Сопровождение") + expiry + h("Декабрь") + cash,
+        ],
+        [
+          h("Сначала проверьте") +
+            row(
+              "Сегодня · высокий приоритет<br>Анна и Вера прислали отчёты",
+              btn("Ответить", 9),
+            ) +
+            row(
+              "23 декабря · высокий приоритет<br>Илья пропустил занятие",
+              btn("Календарь", 10),
+            ) +
+            expiry,
+          h("На этой неделе") +
+            row("Вера · 7 дней без записей", "24 дек") +
+            row("Илья · закончилась программа", "23 дек") +
+            row("Олег · пакет исчерпан", btn("Новый пакет", 14)),
+        ],
+        [
+          h(size.value) + list,
+          h("Группы") +
+            row(
+              "Онлайн · 3",
+              btn("Изменить", 4).replace("go(4)", "creating=false;go(4)"),
+            ) +
+            row("Зал · 2", btn("Состав", 5)) +
+            btn("Создать группу", 4).replace("go(4)", "creating=true;go(4)") +
+            cta("Назначить нескольким", 5),
+        ],
+        [
+          h("Силовая программа · 4-я неделя") +
+            row("Питание", "По плану") +
+            row("Прогресс", "3 из 4 тренировок") +
+            row("Отчёт за неделю", btn("Ответить", 9)) +
+            row("Личная заметка", "Уточнить время встречи"),
+          h("Сопровождение") +
+            row("До 26 декабря", btn("Оплаты", 13)) +
+            balance +
+            btn("Занятия", 16),
+        ],
+        [
+          field("Название группы", creating ? "" : "Онлайн") +
+            h("Состав") +
+            (creating
+              ? note("Пока никто не добавлен")
+              : names.slice(0, 3).map(check).join("")) +
+            cta("Сохранить группу", 2),
+          h("Добавить клиентов") +
+            list +
+            (creating
+              ? ""
+              : "<details><summary>Удалить группу</summary>Клиенты и их данные сохранятся." +
+                cta("Подтвердить удаление", 2) +
+                "</details>"),
+        ],
+        [
+          h("Группы") +
+            check("Онлайн · 3") +
+            check("Зал · 2") +
+            note("Анна и Илья входят в обе группы.") +
+            cta("Проверить получателей", 6),
+          h("Добавить отдельно") + list,
+        ],
+        [
+          h((retry ? "Повтор" : "Получатели") + " · " + recipients.length) +
+            recipients
+              .map((n) =>
+                row(
+                  n,
+                  n === names[2]
+                    ? "Доступ отозван"
+                    : n === names[1]
+                      ? "Заменить программу"
+                      : "Готово",
+                ),
+              )
+              .join("") +
+            (recipients.some((n) => n !== names[2])
+              ? cta("Подтвердить назначение", 7)
+              : btn("Изменить выбор", 5)),
+          h("Копия программы") +
+            field("Программа", "Силовая · 4 недели") +
+            (recipients.includes(names[1])
+              ? field("Для Ильи", "Приседания · 3 × 8")
+              : "") +
+            note(
+              "У каждого будет своя версия. Клиенты без доступа исключены.",
+            ) +
+            btn("Изменить выбор", 5),
+        ],
+        [
+          h(
+            "Назначено · " +
+              recipients.filter(
+                (n) => n !== names[2] && (retry || n !== names[1]),
+              ).length,
+          ) +
+            recipients
+              .map((n) =>
+                row(
+                  n,
+                  n === names[2]
+                    ? "Исключена"
+                    : !retry && n === names[1]
+                      ? "Программа изменилась"
+                      : "Готово",
+                ),
+              )
+              .join(""),
+          !retry && recipients.includes(names[1])
+            ? h("Проверить конфликт") +
+              note("Повтор затронет только Илью.") +
+              cta("Проверить назначение Ильи", 6).replace(
+                "go(6)",
+                "retry=true;recipients=[names[1]];go(6)",
+              )
+            : h("Готово") + btn("К клиентам", 2),
+        ],
+        [
+          h("Личные шаблоны") +
+            field("Поиск") +
+            row("Итоги недели", btn("Открыть", 9)) +
+            row("Первое занятие", btn("Изменить", 9)) +
+            cta("Создать шаблон", 9),
+          h("Применение") +
+            note("Проверьте текст для каждого клиента перед отправкой.") +
+            btn("Выбрать группу", 5),
+        ],
+        [
+          field("Название", "Итоги недели") +
+            field("Категория", "Обратная связь") +
+            field("Текст", "{Имя}, как прошла неделя?") +
+            btn("Сохранить копию", 8) +
+            btn("В архив", 8),
+          h("Предпросмотр") +
+            '<label>Получатель<select id="recipient">' +
+            names
+              .slice(0, 3)
+              .map((n) => "<option>" + n + "</option>")
+              .join("") +
+            "</select></label>" +
+            '<label>Сообщение<textarea rows="4" id="message">Анна, как прошла неделя?</textarea></label>' +
+            btn("Отмена", 8) +
+            cta("Подтвердить отправку", 1),
+        ],
+        [
+          h("24 декабря") +
+            next +
+            field("Перенести встречу", "2026-12-25", "date"),
+          h("Анна · 14:00") + balance + cta("Проверить списание", 16),
+        ],
+        [
+          field("Клиент", names[0]) +
+            field("Услуга", "Онлайн-сопровождение") +
+            period,
+          field("Стоимость", "15 000") +
+            field("Валюта", "RUB") +
+            field("Комментарий") +
+            cta("Оформить период", 13),
+        ],
+        [
+          h("Анна Белова") +
+            field("Получено, ₽", "5 000") +
+            field("Дата оплаты", "2026-12-24", "date") +
+            field("Комментарий"),
+          h("После записи") +
+            row("Ранее получено", "10 000 ₽") +
+            row("Останется оплатить", "0 ₽") +
+            cta("Записать оплату", 18).replace("go(18)", "paid=true;go(18)"),
+        ],
+        [
+          h("Анна · активно до 26 декабря") +
+            big(paid ? "Оплачено полностью" : "Осталось 5 000 ₽") +
+            row("Стоимость", "15 000 ₽") +
+            row("12 декабря", "10 000 ₽") +
+            (paid ? row("24 декабря", "5 000 ₽") : cta("Записать доплату", 12)),
+          h("Следующий период") +
+            note("Новая цена действует только для следующего периода.") +
+            btn("Продлить", 11),
+        ],
+        [
+          field("Клиент", names[0]) +
+            field("Число занятий", "12", "number") +
+            field("Цена, ₽", "24 000"),
+          field("Дата покупки", "2026-12-01", "date") +
+            field("Действует до", "2027-01-31", "date") +
+            cta("Создать пакет", 16),
+        ],
+        [
+          h("Декабрь") +
+            (done ? [24, 22, 18, 14, 10, 6] : [22, 18, 14, 10, 6])
+              .map((d) => row(d + " декабря · проведено", "−1"))
+              .join("") +
+            row("1 декабря · покупка", "+12"),
+          balance + btn("Вернуться к пакету", 16),
+        ],
+        [
+          h("Анна Белова") + balance + btn("История списаний", 15),
+          h("Сегодня · 14:00") +
+            (done
+              ? note("Занятие списано один раз.") +
+                cta("Вернуть занятие", 16).replace(
+                  "go(16)",
+                  "done=false;go(16)",
+                )
+              : note("После подтверждения останется 6 занятий.") +
+                cta("Подтвердить проведение", 15).replace(
+                  "go(15)",
+                  "done=true;go(15)",
+                )) +
+            btn("Следующий пакет", 14),
+        ],
+        [
+          h("Декабрь 2026") +
+            row("Активные клиенты", btn(large ? "56" : "10", 2)) +
+            row("Новые / завершили", "3 / 1") +
+            row("Сопровождение заканчивается", "1") +
+            row("Проведено занятий", "9") +
+            row("Встречи сегодня", btn("2", 10)),
+          h("Деньги") + cash + cta("Посмотреть поступления", 18),
+        ],
+        [
+          h("Декабрь 2026") +
+            cash +
+            note("По дате оплаты. Проведение занятия не меняет поступления."),
+          h("Записи") +
+            row("12 дек · Анна", btn("10 000 ₽", 13)) +
+            row("14 дек · пакет", large ? "12 330 000 ₽" : "20 000 ₽") +
+            row("18 дек · Илья", "200 EUR") +
+            (paid ? row("24 дек · Анна", "5 000 ₽") : ""),
+        ],
+        [
+          h("Анна Белова") +
+            big("До 26 декабря") +
+            note("Осталось два дня. Напоминание видите только вы.") +
+            cta("Продлить сопровождение", 11),
+          h("Период завершён") +
+            row("Олег · до 20 декабря", "Пакет исчерпан") +
+            btn("Отметить обработанным", 0).replace(
+              "go(0)",
+              "handled=true;go(0)",
+            ),
+        ],
+      ][page];
+      document.querySelector("main").innerHTML =
+        size.selectedIndex === 3
+          ? '<article role="status">Загружаем данные…</article>'
+          : size.selectedIndex === 2
+            ? "<article><h2>Пока нет клиентов</h2>Пригласите первого клиента, чтобы запланировать встречу.</article>"
+            : "<article>" +
+              view[0] +
+              "</article><aside>" +
+              view[1] +
+              "</aside>";
+      if (size.selectedIndex > 1) return;
+      if (page === 9) {
+        const original = document.querySelectorAll("article input")[2],
+          person = document.getElementById("recipient"),
+          preview = document.getElementById("message");
+        person.onchange = original.oninput = () =>
+          (preview.value = original.value.replaceAll(
+            "{Имя}",
+            person.value.split(" ")[0],
+          ));
+      }
+      if (page === 8) {
+        document.querySelector("article input").oninput = (e) =>
+          document
+            .querySelectorAll("article .row")
+            .forEach(
+              (r) =>
+                (r.hidden = !r.textContent
+                  .toLowerCase()
+                  .includes(e.target.value.toLowerCase())),
+            );
+      }
+      if (page === 12) {
+        const sum = document.querySelector("article input"),
+          output = document.querySelector("aside .row:last-of-type b"),
+          button = document.querySelector("aside button");
+        sum.oninput = () => {
+          const value = sum.value.replaceAll(" ", "");
+          button.disabled =
+            paid || !/^\d+$/.test(value) || Number(value) !== 5000;
+          output.textContent = button.disabled
+            ? "Пример для доплаты 5 000 ₽"
+            : "0 ₽";
+        };
+        sum.oninput();
+      }
+      if (page === 17 || page === 18)
+        document
+          .querySelector("article")
+          .insertAdjacentHTML(
+            "afterbegin",
+            "<details><summary>Выбрать период</summary>" +
+              field("С", "2026-12-01", "date") +
+              field("По", "2026-12-31", "date") +
+              note("Для примера показан декабрь.") +
+              "</details>",
+          );
+    }
+    function filterList(v) {
+      document
+        .querySelectorAll("section .row")
+        .forEach(
+          (r) =>
+            (r.style.display = r.textContent
+              .toLowerCase()
+              .includes(v.toLowerCase())
+              ? ""
+              : "none"),
+        );
+    }
+    onhashchange();
+  </script>
+</html>

@@ -390,6 +390,16 @@ export function CoachWorkflowTemplates({
     onError: (reason) => toast((reason as Error).message, 'error'),
   });
 
+  const [searchText, setSearchText] = useState('');
+  const [archived, setArchived] = useState(false);
+  const activity = useMutation({
+    mutationFn: ({ id, is_active }: CommunicationWorkflowTemplate) =>
+      api('/api/v1/coach/workflow-templates/communication/' + id + '/active?active=' + !is_active, {
+        method: 'PUT',
+      }),
+    onSuccess: refresh,
+    onError: (reason) => toast(reason.message, 'error'),
+  });
   if (onboarding.isPending || communication.isPending || programs.isPending || checkIns.isPending) {
     return <LoadingState label="Загружаем планы подключения и сообщения…" />;
   }
@@ -408,7 +418,14 @@ export function CoachWorkflowTemplates({
   }
 
   const onboardingItems = onboarding.data?.items ?? [];
-  const communicationItems = communication.data?.items ?? [];
+  const communicationItems = (communication.data?.items ?? []).filter(
+    (item) =>
+      item.is_active !== archived &&
+      [item.name, item.description, item.current_version?.subject, item.current_version?.body]
+        .join(' ')
+        .toLowerCase()
+        .includes(searchText.trim().toLowerCase()),
+  );
   const programItems = programs.data ?? [];
   const checkInItems = checkIns.data?.items ?? [];
 
@@ -627,24 +644,43 @@ export function CoachWorkflowTemplates({
               className="ui-input"
               disabled={!canManage}
               maxLength={128}
+              id="practice-template-name"
               onChange={(event) => setCommunicationName(event.target.value)}
               placeholder="Например, После первой встречи"
               value={communicationName}
             />
           </label>
           <label className="field">
-            <span>Описание</span>
+            <span>Категория или описание</span>
             <input
               className="ui-input"
               disabled={!canManage}
               maxLength={500}
               onChange={(event) => setCommunicationDescription(event.target.value)}
-              placeholder="Коротко о назначении сообщения"
+              list="coach-message-categories"
+              placeholder="Например, обратная связь по питанию"
               value={communicationDescription}
             />
+            <datalist id="coach-message-categories">
+              {[
+                'Приветствие',
+                'Задание на неделю',
+                'Обратная связь по тренировке',
+                'Обратная связь по питанию',
+                'Недельный отчёт',
+                'Напоминание о замерах',
+                'Рекомендации',
+              ].map((category) => (
+                <option key={category} value={category} />
+              ))}
+            </datalist>
           </label>
           <label className="field">
             <span>Тема сообщения</span>
+            <small>
+              Подстановка {'{Имя}'} берёт имя из профиля получателя. Проверьте черновик перед
+              отправкой.
+            </small>
             <input
               className="ui-input"
               disabled={!canManage}
@@ -688,6 +724,22 @@ export function CoachWorkflowTemplates({
         title="Сообщения клиентов"
         description="Выберите клиента, создайте черновик, отредактируйте его и подтвердите отправку отдельной кнопкой."
       >
+        <label className="field">
+          Поиск шаблонов
+          <input
+            className="ui-input"
+            value={searchText}
+            onChange={(event) => setSearchText(event.target.value)}
+          />
+        </label>
+        <label className="practice-check">
+          <input
+            type="checkbox"
+            checked={archived}
+            onChange={(event) => setArchived(event.target.checked)}
+          />
+          Показать архив
+        </label>
         {communicationItems.length === 0 ? (
           <EmptyState title="Шаблонов сообщений пока нет" text="Создайте первый шаблон выше." />
         ) : (
@@ -710,6 +762,30 @@ export function CoachWorkflowTemplates({
                   <p className="coach-workflow-template__meta">
                     Версия {current?.version ?? '—'} · {current?.subject ?? 'Тема не задана'}
                   </p>
+                  <div className="practice-actions">
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      disabled={!canManage || activity.isPending}
+                      onClick={() => activity.mutate(template)}
+                    >
+                      {template.is_active ? 'В архив' : 'Восстановить'}
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      disabled={!canManage || !current}
+                      onClick={() => {
+                        setCommunicationName((template.name + ' · копия').slice(0, 128));
+                        setCommunicationDescription(template.description ?? '');
+                        setCommunicationSubject(current?.subject ?? '');
+                        setCommunicationBody(current?.body ?? '');
+                        document.getElementById('practice-template-name')?.focus();
+                      }}
+                    >
+                      Создать копию
+                    </Button>
+                  </div>
                   {current?.body && <p className="coach-workflow-template__body">{current.body}</p>}
                   {isVersioning && (
                     <div className="coach-workflow-template__editor">
@@ -767,7 +843,9 @@ export function CoachWorkflowTemplates({
                       <span>Создать черновик для клиента</span>
                       <select
                         className="ui-input"
-                        disabled={!canManage || !current || createDraft.isPending}
+                        disabled={
+                          !canManage || !template.is_active || !current || createDraft.isPending
+                        }
                         onChange={(event) =>
                           setCommunicationClientIds((values) => ({
                             ...values,
@@ -785,7 +863,13 @@ export function CoachWorkflowTemplates({
                       </select>
                     </label>
                     <Button
-                      disabled={!canManage || !selectedClient || !current || createDraft.isPending}
+                      disabled={
+                        !canManage ||
+                        !template.is_active ||
+                        !selectedClient ||
+                        !current ||
+                        createDraft.isPending
+                      }
                       onClick={() =>
                         createDraft.mutate({ templateId: template.id, clientId: selectedClient })
                       }

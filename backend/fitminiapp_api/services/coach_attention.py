@@ -3,11 +3,12 @@ from __future__ import annotations
 from collections.abc import Callable, Iterable
 from datetime import datetime, time, timedelta
 
-from sqlalchemy import and_, or_
+from sqlalchemy import and_, func, or_
 from sqlalchemy.orm import Session
 
 from fitminiapp_api.core.timezone import now_msk_naive, today_in_timezone
 from fitminiapp_api.models.check_in import WeeklyCheckIn
+from fitminiapp_api.models.coach_practice import CoachSignalReceipt
 from fitminiapp_api.models.coach_reviews import CoachCheckInReview
 from fitminiapp_api.models.feedback import WorkoutComment
 from fitminiapp_api.models.program import UserProgram, UserWorkout
@@ -23,7 +24,8 @@ _KIND_PRIORITY = {
     "program_ending_soon": 2,
     "skipped_workout": 3,
     "missed_workout": 4,
-    "without_program": 5,
+    "inactive_week": 5,
+    "without_program": 6,
 }
 
 _KIND_WORKFLOW_PRIORITY = {
@@ -32,6 +34,7 @@ _KIND_WORKFLOW_PRIORITY = {
     "program_ending_soon": "soon",
     "skipped_workout": "soon",
     "missed_workout": "soon",
+    "inactive_week": "soon",
     "without_program": "normal",
 }
 
@@ -444,6 +447,72 @@ def build_coach_attention(
             )
         )
 
+    last_workout = (
+        db.query(
+            UserProgram.user_id.label("cid"), func.max(UserWorkout.completed_at).label("finished")
+        )
+        .join(UserWorkout, UserWorkout.user_program_id == UserProgram.id)
+        .filter(
+            UserProgram.user_id.in_(client_ids),
+            UserWorkout.status == "completed",
+            UserWorkout.completed_at.isnot(None),
+        )
+        .group_by(UserProgram.user_id)
+        .subquery()
+    )
+    latest: dict[int, datetime] = {}
+    handled: set[tuple[int, str]] = set()
+    for link_id, cid, finished, signal in (
+        db.query(
+            CoachClient.id,
+            CoachClient.client_user_id,
+            last_workout.c.finished,
+            CoachSignalReceipt.signal,
+        )
+        .outerjoin(last_workout, last_workout.c.cid == CoachClient.client_user_id)
+        .outerjoin(CoachSignalReceipt, CoachSignalReceipt.link_id == CoachClient.id)
+        .filter(CoachClient.id.in_([r.id for r, _, _ in relation_by_client.values()]))
+    ):
+        if finished:
+            latest[cid] = finished
+        if signal:
+            handled.add((link_id, signal))
+    # A quiet week without any planned workouts is not evidence of inactivity.
+    expected = {
+        cid
+        for workout, cid in workout_rows
+        if workout.user_program_id in active_program_ids
+        and workout.status in {"planned", "in_progress", "skipped"}
+        and local_today[cid] - timedelta(days=7) <= workout.scheduled_date < local_today[cid]
+    }
+    for cid, (relation, client, profile) in relation_by_client.items():
+        if cid not in expected or relation.operational_status in {"paused", "archived"}:
+            continue
+        since = max(relation.accepted_at or relation.created_at, latest.get(cid) or datetime.min)
+        if since <= generated_at - timedelta(days=7):
+            items.append(
+                _item(
+                    kind="inactive_week",
+                    client_id=cid,
+                    client_name=_display_name(client, relation, profile),
+                    title="Семь дней без тренировок",
+                    reason="Уточните у клиента, подходит ли текущий план.",
+                    source_kind="client",
+                    source_id=since.toordinal(),
+                    source_state="inactive",
+                    action="review_program",
+                    destination=f"/coach?client_id={cid}&focus=program",
+                    created_at=since + timedelta(days=7),
+                    evidence=[
+                        {"label": "Нет завершённых тренировок с", "value": since.date().isoformat()}
+                    ],
+                )
+            )
+    items = [
+        item
+        for item in items
+        if (relation_by_client[item["client"]["id"]][0].id, item["key"]) not in handled
+    ]
     for item in items:
         item["priority"] = _KIND_WORKFLOW_PRIORITY[item["kind"]]
         item["age_days"] = max(
