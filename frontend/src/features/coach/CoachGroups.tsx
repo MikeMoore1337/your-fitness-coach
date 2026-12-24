@@ -1,3 +1,4 @@
+import { DateInput } from '../../shared/ui/PickerInput';
 import { createIdempotencyKey } from './assignmentKey';
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -280,9 +281,8 @@ export function CoachGroups({
               </label>
               <label className="field">
                 Срок до 18 часов по вашему времени
-                <input
+                <DateInput
                   className="ui-input"
-                  type="date"
                   value={due}
                   onChange={(e) => setDue(e.target.value)}
                 />

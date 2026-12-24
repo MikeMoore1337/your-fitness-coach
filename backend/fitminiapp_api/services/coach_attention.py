@@ -477,7 +477,17 @@ def build_coach_attention(
             latest[cid] = finished
         if signal:
             handled.add((link_id, signal))
+    # A quiet week without any planned workouts is not evidence of inactivity.
+    expected = {
+        cid
+        for workout, cid in workout_rows
+        if workout.user_program_id in active_program_ids
+        and workout.status in {"planned", "in_progress", "skipped"}
+        and local_today[cid] - timedelta(days=7) <= workout.scheduled_date < local_today[cid]
+    }
     for cid, (relation, client, profile) in relation_by_client.items():
+        if cid not in expected or relation.operational_status in {"paused", "archived"}:
+            continue
         since = max(relation.accepted_at or relation.created_at, latest.get(cid) or datetime.min)
         if since <= generated_at - timedelta(days=7):
             items.append(

@@ -57,7 +57,9 @@ def _client_name(user: User) -> str:
     return profile_name or user.username or f"Клиент #{user.id}"
 
 
-def current_relationship(model: type[CoachBusinessSession] | type[CoachTask]) -> Exists:
+def current_relationship(
+    model: type[CoachBusinessSession] | type[CoachTask] | type[CoachPayment] | type[CoachPackage],
+) -> Exists:
     """Legacy rows have no link ID. Only the original relationship can read them."""
     return exists(
         select(CoachClient.id)
@@ -1202,7 +1204,11 @@ def operations_today(db: Session, coach: User) -> dict[str, object]:
     ]
     package_rows = (
         db.query(CoachPackage)
-        .filter(CoachPackage.coach_user_id == coach.id, CoachPackage.state == "active")
+        .filter(
+            CoachPackage.coach_user_id == coach.id,
+            CoachPackage.state == "active",
+            current_relationship(CoachPackage),
+        )
         .all()
     )
     package_names = _client_names(db, {row.client_user_id for row in package_rows})
@@ -1224,6 +1230,7 @@ def operations_today(db: Session, coach: User) -> dict[str, object]:
         .filter(
             CoachPayment.coach_user_id == coach.id,
             CoachPayment.status.in_(("expected", "partial")),
+            current_relationship(CoachPayment),
         )
         .order_by(CoachPayment.payment_date.asc(), CoachPayment.id.asc())
         .limit(20)

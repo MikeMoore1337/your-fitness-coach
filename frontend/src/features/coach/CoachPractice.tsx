@@ -1,10 +1,11 @@
+import { DateInput } from '../../shared/ui/PickerInput';
 import { createIdempotencyKey } from './assignmentKey';
 import { queryKeys } from '../../shared/queryKeys';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ApiSchemas, Client } from '../../shared/api/types';
 import { api } from '../../shared/api/client';
-import { Button, SegmentedControl } from '../../shared/ui/common';
+import { Button, DisclosureIcon, SegmentedControl } from '../../shared/ui/common';
 
 import { addCalendarDays } from '../../shared/dateTime';
 import type { CoachTool } from './CoachToolsHub';
@@ -340,10 +341,9 @@ export function CoachPractice({
             <div className="practice-grid">
               <label className="field">
                 Начало
-                <input
+                <DateInput
                   className="ui-input"
                   name="start"
-                  type="date"
                   required
                   readOnly={!!renew}
                   defaultValue={from}
@@ -351,10 +351,9 @@ export function CoachPractice({
               </label>
               <label className="field">
                 Последний день включительно
-                <input
+                <DateInput
                   className="ui-input"
                   name="end"
-                  type="date"
                   required
                   min={renew ? from : undefined}
                   defaultValue={addCalendarDays(from, 29)}
@@ -506,9 +505,8 @@ export function CoachPractice({
             </label>
             <label className="field">
               Дата операции
-              <input
+              <DateInput
                 className="ui-input"
-                type="date"
                 name="day"
                 required
                 defaultValue={data.today}
@@ -540,18 +538,16 @@ export function CoachPractice({
             <div className="practice-grid">
               <label className="field">
                 С
-                <input
+                <DateInput
                   className="ui-input"
-                  type="date"
                   value={range.start || data.starts_on}
                   onChange={(e) => setRange({ start: e.target.value, end: data.ends_on })}
                 />
               </label>
               <label className="field">
                 По
-                <input
+                <DateInput
                   className="ui-input"
-                  type="date"
                   value={range.end || data.ends_on}
                   onChange={(e) => setRange({ end: e.target.value, start: data.starts_on })}
                 />
@@ -587,6 +583,19 @@ export function CoachPractice({
               {data.ended_clients}
             </p>
             <p>
+              Оплаченных периодов на сегодня{' '}
+              {
+                data.periods.filter((p) => p.status === 'active' && p.payment_status === 'paid')
+                  .length
+              }{' '}
+              · заканчиваются в ближайшие три дня{' '}
+              {
+                data.periods.filter(
+                  (p) => p.status === 'active' && p.ends_on <= addCalendarDays(data.today, 3),
+                ).length
+              }
+            </p>
+            <p>
               Проведено занятий {data.completed_sessions} · предстоит {data.upcoming_sessions}
             </p>
             {data.totals.map((t) => (
@@ -615,7 +624,10 @@ export function CoachPractice({
                 )}
                 {!!t.entries?.length && (
                   <details>
-                    <summary>Операции за выбранные даты</summary>
+                    <summary className="yfc-disclosure-summary">
+                      Операции за выбранные даты
+                      <DisclosureIcon />
+                    </summary>
                     {t.entries.map((m, i) => (
                       <div className="practice-row" key={i}>
                         <span>
@@ -628,7 +640,10 @@ export function CoachPractice({
                   </details>
                 )}
                 <details>
-                  <summary>Периоды сопровождения за выбранные даты</summary>
+                  <summary className="yfc-disclosure-summary">
+                    Периоды сопровождения за выбранные даты
+                    <DisclosureIcon />
+                  </summary>
                   {data.periods
                     .filter(
                       (p) =>

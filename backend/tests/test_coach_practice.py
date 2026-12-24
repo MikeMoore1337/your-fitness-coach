@@ -8,6 +8,7 @@ from fitminiapp_api.core.timezone import now_msk_naive, today_msk
 from fitminiapp_api.db.session import get_session_context
 from fitminiapp_api.models.coach_crm import CoachPayment
 from fitminiapp_api.models.coach_practice import CoachMovement
+from fitminiapp_api.models.program import UserProgram, UserWorkout
 from fitminiapp_api.models.user import CoachClient, User
 
 API = "/api/v1/coach"
@@ -283,6 +284,27 @@ def test_inactivity_receipt_is_scoped_and_repeatable(client, practice):
         assert res.status_code == 200, res.text
         return [r["key"] for r in res.json()["items"] if "inactive_week" in r["key"]]
 
+    assert signals() == []
+    with get_session_context() as db:
+        plan = UserProgram(
+            user_id=data["client_id"],
+            start_date=today_msk() - timedelta(days=10),
+            duration_weeks=6,
+            status="active",
+            is_active=True,
+        )
+        db.add(plan)
+        db.flush()
+        db.add(
+            UserWorkout(
+                user_program_id=plan.id,
+                scheduled_date=today_msk() - timedelta(days=2),
+                day_number=1,
+                week_number=2,
+                title="Занятие",
+                status="planned",
+            )
+        )
     (signal,) = signals()
     path = API + "/signals/" + signal.removeprefix("attention:") + "/handled"
     for h in (other, athlete):
@@ -355,3 +377,17 @@ def test_package_charges_never_generate_additional_receipts(client, practice):
         "EUR": 20000,
     }
     assert report["completed_sessions"] == 4
+
+
+def test_revocation_removes_operational_payment_signals_without_erasing_receipts(client, practice):
+    owner, _, _, data = practice
+    assert client.post(API + "/periods", headers=owner, json=data).status_code == 201
+
+    def count():
+        return client.get(API + "/inbox", headers=owner).json()["counts"]["payments"]
+
+    assert count() == 1
+    with get_session_context() as db:
+        db.query(CoachClient).filter_by(client_user_id=data["client_id"]).one().status = "ended"
+    assert count() == 0
+    assert len(client.get(API + "/practice", headers=owner).json()["periods"]) == 1
