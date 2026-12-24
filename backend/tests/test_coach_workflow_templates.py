@@ -273,3 +273,57 @@ def test_communication_workflow_requires_explicit_confirmation_and_isolated_acce
         ).one().created_at = newest.created_at
     assert client.get(url, headers=coach_headers).status_code == 404
     assert client.get(base, headers=coach_headers).json()["items"][0]["drafts"] == []
+
+
+def test_archive_keeps_versions_and_drafts_separate_for_each_recipient(client):
+    coach = _auth(client, 28901, is_coach=True)
+    other = _auth(client, 28902, is_coach=True)
+    recipients = []
+    for user in [28903, 28904]:
+        _auth(client, user, is_coach=False)
+        recipients.append(_link_coach_client(28901, user))
+    base = "/api/v1/coach/workflow-templates/communication"
+    with get_session_context() as db:
+        db.query(User).filter_by(id=recipients[0]).one().first_name = "Анна"
+        db.query(User).filter_by(id=recipients[1]).one().first_name = None
+    template = client.post(
+        base,
+        headers={**coach, "Idempotency-Key": "v23-archive-template"},
+        json={"name": "Итог", "subject": "Отчёт", "body": "{Имя}, спасибо за отчёт"},
+    )
+    assert template.status_code == 201
+    url = f"{base}/{template.json()['id']}"
+
+    def draft(index):
+        return client.post(
+            url + "/drafts",
+            headers={**coach, "Idempotency-Key": f"v23-archive-draft-{index}"},
+            json={"client_id": recipients[index]},
+        )
+
+    first = draft(0)
+    assert first.status_code == 201
+    assert first.json()["body"] == "Анна, спасибо за отчёт"
+    path = f"/api/v1/coach/communication-drafts/{first.json()['id']}"
+    assert (
+        client.patch(
+            path, headers=coach, json={"subject": "Итог", "body": "Только для первого"}
+        ).status_code
+        == 200
+    )
+    assert client.put(url + "/active?active=false", headers=other).status_code == 404
+    for _ in range(2):
+        assert client.put(url + "/active?active=false", headers=coach).status_code == 204
+    assert client.get(base, headers=coach).json()["items"][0]["is_active"] is False
+    assert draft(1).status_code == 409
+    assert client.put(url + "/active?active=true", headers=coach).status_code == 204
+    assert draft(1).status_code == 422
+    with get_session_context() as db:
+        db.query(User).filter_by(id=recipients[1]).one().first_name = "Илья"
+    second = draft(1)
+    assert second.status_code == 201
+    assert second.json()["client_id"] == recipients[1]
+    assert second.json()["body"] == "Илья, спасибо за отчёт"
+    assert client.get(path, headers=coach).json()["body"] == "Только для первого"
+    with get_session_context() as db:
+        assert db.query(Notification).filter(Notification.user_id.in_(recipients)).count() == 0
