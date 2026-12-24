@@ -27,6 +27,8 @@ logger = logging.getLogger("app.http")
 def _body_limit(path: str) -> int:
     if path == AUTH_PATH_PREFIX.rstrip("/") or path.startswith(AUTH_PATH_PREFIX):
         return AUTH_BODY_LIMIT_BYTES
+    if path == "/api/v1/me/progress-photos":
+        return 12 * 1024 * 1024 + 64 * 1024
     if path == AVATAR_PATH:
         return AVATAR_BODY_LIMIT_BYTES
     if path in {NUTRITION_IMPORT_PATH, f"{NUTRITION_IMPORT_PATH}/"}:

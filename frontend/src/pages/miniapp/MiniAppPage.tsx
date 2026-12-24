@@ -632,6 +632,12 @@ export default function MiniAppPage({
               )}
               <div className="stack progress-workout-stack">
                 <ProgressExperience
+                  personal={
+                    runtime.kind === 'production' &&
+                    user?.personal_progress === true &&
+                    capabilities.canMutateProgress &&
+                    !historicalProgramWorkout
+                  }
                   key={userContextKey}
                   initialCustomDraft={
                     progressDraft?.owner === userContextKey ? progressDraft : null

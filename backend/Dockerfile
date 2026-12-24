@@ -79,5 +79,6 @@ COPY --chown=appuser:appuser scripts/check_deployment.py /app/scripts/check_depl
 COPY --from=frontend-build --chown=appuser:appuser /frontend/dist /app/frontend-dist
 COPY --from=frontend-build --chown=appuser:appuser /frontend/src/content/publicContent.json /app/frontend-dist/publicContent.json
 RUN chmod +x /app/docker-entrypoint.sh /app/worker-entrypoint.sh /app/setup-entrypoint.sh
+RUN install -d -m 0700 -o appuser -g appuser /var/lib/yfc-progress
 USER appuser
 CMD ["/app/docker-entrypoint.sh"]
