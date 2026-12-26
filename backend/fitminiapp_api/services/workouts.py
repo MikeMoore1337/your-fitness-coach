@@ -168,6 +168,8 @@ def add_or_update_set(
         )
         db.add(row)
 
+    if row.hold_seconds is not None:
+        raise WorkoutValidationError("Измените удержание через версию подхода")
     row.actual_reps = payload.actual_reps
     row.actual_weight = payload.actual_weight
     row.rir = payload.rir

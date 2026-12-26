@@ -625,6 +625,7 @@ def _serialize_workout(workout: UserWorkout, db: Session, current_user: User) ->
                         "execution_mode": set_item.execution_mode,
                         "first_side": set_item.first_side,
                         "sides": serialize_workout_set(set_item)["sides"],
+                        "hold_seconds": set_item.hold_seconds,
                         "actual_reps": set_item.actual_reps,
                         "actual_weight": (
                             float(set_item.actual_weight)

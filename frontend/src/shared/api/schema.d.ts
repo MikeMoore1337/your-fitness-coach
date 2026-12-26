@@ -6875,6 +6875,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/assistance/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Observe */
+        post: operations["observe_api_v1_assistance_events_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/users": {
         parameters: {
             query?: never;
@@ -7888,6 +7905,14 @@ export interface components {
         };
         /** AdminAssistanceActivity */
         AdminAssistanceActivity: {
+            /** Counters */
+            counters: {
+                [key: string]: number;
+            };
+            /** Provider */
+            provider: string | null;
+            /** Model */
+            model: string | null;
             /** Attempts */
             attempts: number;
             /** Finalized */
@@ -11667,6 +11692,10 @@ export interface components {
         };
         /** CoachReviewNutritionFacts */
         CoachReviewNutritionFacts: {
+            /** Observed Days */
+            observed_days?: number | null;
+            /** Missing Weekdays */
+            missing_weekdays?: number[] | null;
             /** Logged Days */
             logged_days?: number | null;
             /** Complete Days */
@@ -16124,6 +16153,8 @@ export interface components {
         };
         /** LoggedSetItem */
         LoggedSetItem: {
+            /** Hold Seconds */
+            hold_seconds?: number | null;
             /** Id */
             id: number;
             /** Set Number */
@@ -18052,6 +18083,19 @@ export interface components {
             oauth_url: string;
             /** Expires In Seconds */
             expires_in_seconds: number;
+        };
+        /** Observation */
+        Observation: {
+            /**
+             * Feature
+             * @enum {string}
+             */
+            feature: "sets" | "food" | "report" | "explain" | "program";
+            /**
+             * Event
+             * @enum {string}
+             */
+            event: "preview" | "confirmed" | "corrected" | "cancelled" | "error";
         };
         /** OnboardingStateResponse */
         OnboardingStateResponse: {
@@ -23263,6 +23307,10 @@ export interface components {
              * @default 0
              */
             fasted_days: number;
+            /** Observed Days */
+            observed_days?: number | null;
+            /** Missing Weekdays */
+            missing_weekdays?: number[] | null;
             /**
              * Unlogged Days
              * @default 0
@@ -24384,6 +24432,8 @@ export interface components {
         };
         /** WorkoutSetPastResult */
         WorkoutSetPastResult: {
+            /** Hold Seconds */
+            hold_seconds?: number | null;
             /** Set Id */
             set_id: number;
             /** Set Number */
@@ -24430,6 +24480,8 @@ export interface components {
         };
         /** WorkoutSetResult */
         WorkoutSetResult: {
+            /** Hold Seconds */
+            hold_seconds?: number | null;
             /** Set Id */
             set_id: number;
             /** Set Number */
@@ -24453,6 +24505,8 @@ export interface components {
         };
         /** WorkoutSetUpdate */
         WorkoutSetUpdate: {
+            /** Hold Seconds */
+            hold_seconds?: number | null;
             /** Actual Reps */
             actual_reps?: number | null;
             /** Actual Weight */
@@ -24538,6 +24592,8 @@ export interface components {
         };
         /** WorkoutStatusResponse */
         WorkoutStatusResponse: {
+            /** Hold Seconds */
+            hold_seconds?: number | null;
             /** Id */
             id: number;
             /** Set Number */
@@ -24632,6 +24688,8 @@ export interface components {
         };
         /** WorkoutTimelineSet */
         WorkoutTimelineSet: {
+            /** Hold Seconds */
+            hold_seconds?: number | null;
             /** Set Number */
             set_number: number;
             /** Actual Reps */
@@ -39640,6 +39698,37 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    observe_api_v1_assistance_events_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Observation"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             204: {

@@ -1,3 +1,4 @@
+import { observeAssistance } from '../../shared/analytics/assistance';
 import { useRef, useState } from 'react';
 import { addCalendarDays, formatCalendarDate } from '../../shared/dateTime';
 import { queryKeys } from '../../shared/queryKeys';
@@ -366,6 +367,7 @@ export function NaturalFoodInput({
   );
   const [rows, setRows] = useState<NaturalRow[]>([]);
   const [manualFood, setManualFood] = useState<{ rowId: string; name: string } | null>(null);
+  const corrected = useRef(false);
   const commitKeyRef = useRef<string | null>(null);
   const commitInFlightRef = useRef(false);
   const commitStartedAtRef = useRef<number | null>(null);
@@ -413,6 +415,8 @@ export function NaturalFoodInput({
         body: { text: draft.text },
       }),
     onSuccess: (response) => {
+      corrected.current = false;
+      observeAssistance('food', 'preview');
       setRows(response.rows);
       setPlanDate(forTomorrow ? tomorrow : null);
     },
@@ -501,6 +505,7 @@ export function NaturalFoodInput({
         commitStartedAtRef.current ?? Date.now(),
         commitKeyRef.current ?? 'natural',
       );
+      observeAssistance('food', corrected.current ? 'corrected' : 'confirmed');
       clearDraft(emptyDraft);
       commitKeyRef.current = null;
       if ('plan_date' in response) {
@@ -534,6 +539,7 @@ export function NaturalFoodInput({
     commit.mutate();
   };
   const updateRow = (rowId: string, patch: Partial<NaturalRow>) => {
+    corrected.current = true;
     commit.reset();
     setRows((current) =>
       current.map((row) => {
@@ -648,7 +654,10 @@ export function NaturalFoodInput({
         <Button
           type="button"
           variant="ghost"
-          onClick={onCancel}
+          onClick={() => {
+            if (rows.length) observeAssistance('food', 'cancelled');
+            onCancel();
+          }}
           disabled={preview.isPending || commit.isPending}
         >
           Отмена

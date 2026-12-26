@@ -1,3 +1,4 @@
+import { observeAssistance } from '../../shared/analytics/assistance';
 import './ProgressionSettings.css';
 import { useEffect, useRef, useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
@@ -542,7 +543,10 @@ export function ProgressionGuidance({
             variant="ghost"
             type="button"
             aria-expanded={explaining}
-            onClick={() => setExplaining(!explaining)}
+            onClick={() => {
+              if (!explaining) observeAssistance('explain', 'preview');
+              setExplaining(!explaining);
+            }}
           >
             {explaining ? 'Скрыть объяснение' : 'Объяснить рекомендацию'}
           </Button>

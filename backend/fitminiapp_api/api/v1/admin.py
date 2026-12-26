@@ -2,7 +2,9 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from fitminiapp_api.ai_coach.assistance import Assistance, Feature
 from fitminiapp_api.api.dependencies.auth import require_root_admin
+from fitminiapp_api.core.config import settings
 from fitminiapp_api.db.session import get_db, get_session_context
 from fitminiapp_api.models.user import User
 from fitminiapp_api.schemas.admin import (
@@ -37,6 +39,7 @@ from fitminiapp_api.services.admin_operations import (
     update_user_status,
     user_detail,
 )
+from fitminiapp_api.services.assistance_counts import observations
 from fitminiapp_api.services.editorial_inbox import (
     get_root_article_draft,
     list_root_article_drafts,
@@ -138,7 +141,13 @@ def admin_assistance(
     db: Session = Depends(get_db),
     _: User = Depends(require_root_admin),
 ) -> dict:
-    return assistance_activity(db)
+    active = any(Assistance._enabled(feature) for feature in Feature)
+    return {
+        **assistance_activity(db),
+        "counters": observations(db),
+        "provider": settings.ai_coach_provider if active else None,
+        "model": settings.ai_coach_model if active else None,
+    }
 
 
 @router.get("/funnel", response_model=AdminFunnelResponse)

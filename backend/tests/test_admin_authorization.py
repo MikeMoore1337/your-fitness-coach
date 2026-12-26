@@ -61,6 +61,20 @@ def test_only_verified_configured_root_can_open_operational_endpoints(client, mo
         "finalized": 0,
         "mean_ms": None,
         "p95_ms": None,
+        "provider": None,
+        "model": None,
+        "counters": {},
+    }
+    assert (
+        client.post(
+            "/api/v1/assistance/events",
+            headers=ordinary,
+            json={"feature": "sets", "event": "corrected"},
+        ).status_code
+        == 204
+    )
+    assert client.get("/api/v1/admin/assistance", headers=root).json()["counters"] == {
+        "local.sets.corrected": 1
     }
     current = client.get("/api/v1/me", headers=root).json()
     assert current["is_root"] is True

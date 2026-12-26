@@ -78,6 +78,7 @@ def validate_workout_set_changes(
     current_duration_minutes: int | None = None,
 ) -> None:
     strength_fields = {
+        "hold_seconds",
         "actual_reps",
         "actual_weight",
         "rir",

@@ -1072,7 +1072,8 @@ def build_progress_summaries(
         complete_day_count = sum(row.status == "complete" for row in diary_days)
         incomplete_day_count = sum(row.status == "incomplete" for row in diary_days)
         fasted_day_count = sum(row.status == "fasted" for row in diary_days)
-        observed_day_count = len({row.diary_date for row in diary_days})
+        observed_dates = {row.diary_date for row in diary_days}
+        observed_day_count = len(observed_dates)
         unlogged_day_count = max(0, eligible_nutrition_days - observed_day_count)
         exact_entry_count = sum(row.exact_entry_count for row in diary_days)
         approximate_entry_count = sum(row.approximate_entry_count for row in diary_days)
@@ -1124,6 +1125,15 @@ def build_progress_summaries(
             },
             "nutrition": {
                 "visible": nutrition_visible,
+                "observed_days": observed_day_count if nutrition_visible else None,
+                "missing_weekdays": [
+                    day.weekday()
+                    for offset in range(eligible_nutrition_days)
+                    if (day := start_by_user[user.id] + timedelta(days=offset))
+                    not in observed_dates
+                ]
+                if nutrition_visible and eligible_nutrition_days <= 7
+                else None,
                 "logged_days": logged_day_count if nutrition_visible else 0,
                 "complete_days": complete_day_count if nutrition_visible else 0,
                 "incomplete_days": incomplete_day_count if nutrition_visible else 0,

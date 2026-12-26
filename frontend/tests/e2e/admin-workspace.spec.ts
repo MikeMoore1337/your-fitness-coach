@@ -132,7 +132,22 @@ async function mockAdminApi(page: Page, { root = true, coach = false, sample = t
     if (path.endsWith('/admin/jobs')) return route.fulfill({ json: jobs });
     if (path.endsWith('/admin/audit')) return route.fulfill({ json: audit });
     if (path.endsWith('/admin/assistance'))
-      return route.fulfill({ json: { attempts: 0, finalized: 0, mean_ms: null, p95_ms: null } });
+      return route.fulfill({
+        json: {
+          attempts: 0,
+          finalized: 0,
+          mean_ms: null,
+          p95_ms: null,
+          provider: null,
+          model: null,
+          counters: {
+            'local.sets.preview': 4,
+            'local.sets.confirmed': 2,
+            'local.sets.corrected': 1,
+            'local.sets.cancelled': 1,
+          },
+        },
+      });
     if (path.endsWith('/admin/funnel')) {
       return route.fulfill({
         json: {
@@ -645,6 +660,9 @@ test('V24 distinguishes absent timings from zero attempts', async ({ page }) => 
   const dialog = page.getByRole('dialog', { name: 'За последние сутки' });
   await expect(dialog.getByText('Учтено попыток по квоте · 0')).toBeVisible();
   await expect(dialog.getByText('Среднее время · Нет данных')).toBeVisible();
+  await expect(dialog.getByText('Подтверждения · 75 %')).toBeVisible();
+  await expect(dialog.getByText('Исправления среди подтверждений · 33,3 %')).toBeVisible();
+  await expect(dialog.getByText('Отмены · 25 %')).toBeVisible();
   await dialog.getByText('Закрыть').click();
   await expect(dialog).toBeHidden();
 });

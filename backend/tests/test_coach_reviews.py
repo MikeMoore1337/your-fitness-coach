@@ -276,6 +276,9 @@ def test_review_workspace_composes_bounded_facts_and_trainer_private_notes(clien
                         },
                         "nutrition": {
                             "logged_days": 6,
+                            "observed_days": 6,
+                            "unlogged_days": 1,
+                            "missing_weekdays": [2],
                             "complete_days": 5,
                             "average_calories": 2_100,
                             "target_calories": 2_100,
@@ -323,6 +326,7 @@ def test_review_workspace_composes_bounded_facts_and_trainer_private_notes(clien
     assert payload["training_actuals"]["completed_workouts"] == 3
     assert payload["progression_facts"]["training_volume_kg"] == 1_250
     assert payload["nutrition"]["logged_days"] == 6
+    assert payload["nutrition"]["missing_weekdays"] == [2]
     assert payload["measurements"]["weight_kg"] == 79.2
     assert {item["key"] for item in payload["meaningful_changes"]} >= {
         "training.completed_workouts",

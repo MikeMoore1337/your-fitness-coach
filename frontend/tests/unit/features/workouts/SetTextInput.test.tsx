@@ -7,8 +7,8 @@ import { parseSetText } from '../../../../src/features/workouts/parseSetText';
 const title = 'Жим штанги лёжа';
 const sample = 'Жим лёжа 80 кг на 10, 10, 9, 8. Отдых две минуты';
 afterEach(cleanup);
-it('previews a timed hold without converting seconds to strength metrics', () => {
-  const save = vi.fn();
+it('previews a timed hold without converting seconds to strength metrics', async () => {
+  const save = vi.fn().mockResolvedValue(true);
   render(
     <SetTextInput
       exercise={{ ...exercise, exercise_title: 'Планка' }}
@@ -25,6 +25,16 @@ it('previews a timed hold without converting seconds to strength metrics', () =>
   expect(screen.getByText(/Удержание — 90 с/)).toBeVisible();
   expect(screen.queryByText('Сохранить подходы')).toBeNull();
   expect(save).not.toHaveBeenCalled();
+  fireEvent.change(screen.getByLabelText('Длительность, с'), { target: { value: '75' } });
+  fireEvent.click(screen.getByText('Проверить'));
+  expect(save).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByText('Сохранить подходы'));
+  expect(save).toHaveBeenCalledWith(
+    expect.any(Number),
+    expect.any(Number),
+    expect.objectContaining({ hold_seconds: 75, actual_reps: null, actual_weight: null }),
+  );
+  await screen.findByText('Ввести текстом');
   expect(() => parseSetText('Планка 1 мин 99 с', 'Планка')).toThrow();
 });
 it('keeps exact units, repetitions and rest and requests confirmation for aliases', () => {

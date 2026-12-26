@@ -497,7 +497,9 @@ async function mockCoachWorkspace(
     },
     progression_facts: { training_volume_kg: 1200, new_personal_records: 2 },
     nutrition: {
-      logged_days: 6,
+      logged_days: 5,
+      observed_days: 5,
+      missing_weekdays: [2, 3],
       complete_days: 5,
       average_calories: 2050,
       target_calories: 2100,
@@ -2225,7 +2227,7 @@ test('Task 752 review workspace composes facts and keeps actions explicit on des
   await draftAction0.click();
   const draft = workspace.getByPlaceholder('Зафиксируйте следующий шаг…');
   await expect(draft).toHaveValue(
-    'За неделю завершено тренировок: 3. По плану: 3. Дней с записями питания: 6. За остальные дни данных нет. Объём тренировок — 1200 кг. Новых личных рекордов — 2. Вес снизился на 0,5 кг. Давайте уточним, за какие дни не хватает записей о питании.',
+    'За неделю завершено тренировок: 3. По плану: 3. Дней с записями питания: 5. Без записей: среда, четверг. Объём тренировок — 1200 кг. Новых личных рекордов — 2. Вес снизился на 0,5 кг. Давайте уточним питание за эти дни.',
   );
   await draft.fill('Исправленный текст тренера');
   const draftAction1 = workspace.getByRole('button', { name: 'Отклонить черновик' });

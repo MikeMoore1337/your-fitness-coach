@@ -1,3 +1,4 @@
+import { observeAssistance } from '../../shared/analytics/assistance';
 import { useRef, useState, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../shared/api/client';
@@ -38,15 +39,22 @@ function valueLabel(value: number | null | undefined, suffix = ''): string {
 
 export function weeklyDraft(data: CoachReviewWorkspace) {
   const { completed_workouts: done, planned_workouts: planned } = data.training_actuals;
-  const days = data.nutrition.logged_days;
+  const days = data.nutrition.observed_days;
+  const logged = data.nutrition.logged_days;
+  const names = ['понедельник', 'вторник', 'среда', 'четверг', 'пятница', 'суббота', 'воскресенье'];
+  const missing = data.nutrition.missing_weekdays?.map((day) => names[day]);
   const delta = data.measurements.weight_change_kg;
   return [
     done == null
       ? 'Нет данных о завершённых тренировках.'
       : 'За неделю завершено тренировок: ' + done + '.',
     planned == null ? 'План тренировок не указан.' : 'По плану: ' + planned + '.',
-    days == null ? 'Нет данных о питании.' : 'Дней с записями питания: ' + days + '.',
-    days != null && days > 0 && days < 7 ? 'За остальные дни данных нет.' : '',
+    days != null
+      ? 'Дней с записями питания: ' + days + '.'
+      : logged == null
+        ? 'Нет данных о питании.'
+        : 'Дней с полными данными о питании: ' + logged + '.',
+    missing?.length ? 'Без записей: ' + missing.join(', ') + '.' : '',
     data.training_actuals.volume_kg == null
       ? ''
       : 'Объём тренировок — ' + data.training_actuals.volume_kg + ' кг.',
@@ -60,7 +68,11 @@ export function weeklyDraft(data: CoachReviewWorkspace) {
         : (delta < 0 ? 'Вес снизился на ' : 'Вес увеличился на ') +
           String(Math.abs(delta)).replace('.', ',') +
           ' кг.',
-    days == null || days < 7 ? 'Давайте уточним, за какие дни не хватает записей о питании.' : '',
+    missing?.length
+      ? 'Давайте уточним питание за эти дни.'
+      : !missing && (logged == null || logged < 7)
+        ? 'Давайте уточним, за какие дни не хватает записей о питании.'
+        : '',
   ]
     .filter(Boolean)
     .join(' ');
@@ -123,6 +135,9 @@ export function CoachReviewWorkspace({
     retry: false,
   });
 
+  const generated = useRef<{ client: number; checkIn: number | undefined; text: string } | null>(
+    null,
+  );
   const editVersion = useRef(0);
   const currentId = workspace.data?.current_check_in?.id;
   const response = draft?.client === clientId && draft.checkIn === currentId ? draft.text : '';
@@ -159,6 +174,13 @@ export function CoachReviewWorkspace({
       });
     },
     onSuccess: async () => {
+      if (generated.current?.client === clientId && generated.current.checkIn === currentId) {
+        observeAssistance(
+          'report',
+          generated.current.text === response ? 'confirmed' : 'corrected',
+        );
+        generated.current = null;
+      }
       await Promise.all([
         queryClient.invalidateQueries({
           queryKey: queryKeys.trainer.clientReviewWorkspace(clientId),
@@ -437,6 +459,12 @@ export function CoachReviewWorkspace({
                       toast('Недельный итог изменился или доступ отозван', 'error');
                       return;
                     }
+                    generated.current = {
+                      client: clientId,
+                      checkIn: currentId,
+                      text: weeklyDraft(facts),
+                    };
+                    observeAssistance('report', 'preview');
                     setResponse(weeklyDraft(facts));
                   }}
                 >
@@ -459,7 +487,19 @@ export function CoachReviewWorkspace({
                 />
               </label>
               {response && (
-                <Button type="button" variant="ghost" onClick={() => setResponse('')}>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  onClick={() => {
+                    if (
+                      generated.current?.client === clientId &&
+                      generated.current.checkIn === currentId
+                    )
+                      observeAssistance('report', 'cancelled');
+                    generated.current = null;
+                    setResponse('');
+                  }}
+                >
                   Отклонить черновик
                 </Button>
               )}

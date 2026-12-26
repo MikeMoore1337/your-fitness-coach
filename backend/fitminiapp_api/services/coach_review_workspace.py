@@ -116,7 +116,22 @@ def _nutrition_facts(check_in: WeeklyCheckIn | None) -> CoachReviewNutritionFact
     if check_in is None:
         return CoachReviewNutritionFacts()
     nutrition = _mapping(_mapping(check_in.summary).get("nutrition"))
+    missing = nutrition.get("missing_weekdays")
+    observed = nutrition.get("observed_days")
+    if (
+        type(observed) is not int
+        or not 0 <= observed <= 7
+        or not isinstance(missing, list)
+        or not all(type(day) is int and 0 <= day < 7 for day in missing)
+        or len(set(missing)) != len(missing)
+        or len(missing) + observed > 7
+        or len(missing) != nutrition.get("unlogged_days")
+    ):
+        missing = None
+        observed = None
     return CoachReviewNutritionFacts(
+        missing_weekdays=missing,
+        observed_days=observed,
         logged_days=_number(nutrition.get("logged_days"), integer=True),
         complete_days=_number(nutrition.get("complete_days"), integer=True),
         average_calories=_number(nutrition.get("average_calories")),
