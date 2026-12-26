@@ -575,7 +575,10 @@ def _food_phrase(chunk: str) -> str:
         amount = _parse_amount(weight)
         times = _parse_amount({"две": "2", "три": "3"}.get(count.lower(), count))
         if amount and times:
-            return f"{name} {amount * times} г"
+            label = {"протеина": "протеин", "творога": "творог", "овсянки": "овсянка"}.get(
+                name.lower(), name
+            )
+            return f"{label} {amount * times} г"
     leading = re.fullmatch(
         r"(\d+(?:[.,]\d+)?)\s*(граммов|грамма|грамм|гр\.?|г|мл)\s+([а-яёa-z][^\d]*)", chunk, re.I
     )
@@ -605,7 +608,11 @@ def parse_natural_food_input(text: str) -> list[NaturalInputRowResponse]:
     source = text.strip()
     if not source:
         raise NutritionPowerError("natural input must not be blank")
-    if re.search(r"(?<!\w)[−-]\s*\d|\d\s*(?:или|[–—-])\s*\d", source, re.I):
+    if re.search(
+        r"(?<!\w)[−-]\s*\d|\d\s*(?:г|гр\.?|грамм(?:а|ов)?|мл)?\s*(?:или|[–—-])\s*\d",
+        source,
+        re.I,
+    ):
         raise NutritionPowerError("Укажите одно положительное количество для каждого продукта.")
     # A comma between a product and its explicit quantity is not a list boundary.
     # Do not join consecutive products or consume decimal commas.

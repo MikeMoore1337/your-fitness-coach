@@ -4,7 +4,12 @@ export type ParsedSet = {
   kind: 'working' | 'warmup';
 };
 
-export type SetPreview = { rows: ParsedSet[]; rest: number | null; clarify: boolean };
+export type SetPreview = {
+  durationSeconds?: number;
+  rows: ParsedSet[];
+  rest: number | null;
+  clarify: boolean;
+};
 
 function norm(s: string) {
   return s.toLowerCase().replaceAll('ё', 'е').trim().replace(/\s+/g, ' ');
@@ -35,6 +40,17 @@ export function parseSetText(raw: string, title: string): SetPreview {
       throw Error('Откройте нужное упражнение и проверьте название.');
     clarify = named[1]! !== exercise;
     s = named[2]!;
+  }
+  // Timed holds have no repetition equivalent. Keep seconds out of strength writes.
+  const hold = s.match(
+    /^(?:(\d{1,3})\s*мин(?:ут[аыу]?)?\s*)?(?:(\d{1,4})\s*(?:с|сек(?:унд[аыу]?)?))?$/,
+  );
+  if (hold && /планк/.test(exercise) && !clarify) {
+    const seconds = Number(hold[2] ?? 0);
+    const total = Number(hold[1] ?? 0) * 60 + seconds;
+    if (!total || total > 3600 || (hold[1] && seconds >= 60))
+      throw Error('Проверьте длительность удержания.');
+    return { durationSeconds: total, rows: [], rest, clarify: false };
   }
   const rows: ParsedSet[] = [];
   function add(weight: string, reps: string) {

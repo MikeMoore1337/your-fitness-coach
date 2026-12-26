@@ -666,13 +666,14 @@ def test_v24_food_text_splits_leading_amounts_and_preserves_units():
     assert [r.amount for r in rows] == [3, 60]
     assert rows[0].amount_unit is None
     assert parse_natural_food_input("Творог 5% 200 г")[0].amount == 200
-    assert parse_natural_food_input("Две порции протеина по 30 граммов")[0].amount == 60
+    powder = parse_natural_food_input("Две порции протеина по 30 граммов")
+    assert [(r.name, r.amount, r.amount_unit) for r in powder] == [("протеин", 60, "g")]
     assert parse_natural_food_input("150 г готового риса")[0].name == "рис готовый"
     assert parse_natural_food_input("рис 100 г сухого веса")[0].name == "рис сухой"
     dry = parse_natural_food_input("Рис, 100 г сухого веса")
     assert [(r.name.lower(), r.amount) for r in dry] == [("рис сухой", 100)]
     drink = parse_natural_food_input("Молоко 150 мл и протеин 30 г")
     assert [(r.name.lower(), r.amount_unit) for r in drink] == [("молоко", "ml"), ("протеин", "g")]
-    for uncertain in ("рис -100 г", "рис 100–200 г", "рис 100 или 200 г"):
+    for uncertain in ("рис -100 г", "рис 100–200 г", "рис 100 или 200 г", "рис 100 г или 200 г"):
         with pytest.raises(NutritionPowerError):
             parse_natural_food_input(uncertain)

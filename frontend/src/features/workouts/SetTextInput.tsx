@@ -26,6 +26,7 @@ export function SetTextInput({
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const inFlight = useRef(false);
+  const [duration, setDuration] = useState<number | null>(null);
   const [open, setOpen] = useState(false);
   const available = exercise.sets.filter(
     (s) =>
@@ -41,6 +42,10 @@ export function SetTextInput({
     setError('');
     try {
       const preview = parseSetText(text, exercise.exercise_title);
+      if (preview.durationSeconds != null) {
+        setDuration(preview.durationSeconds);
+        return;
+      }
       if (preview.rows.length > available.length)
         throw Error(
           'Свободных подходов: ' +
@@ -77,6 +82,7 @@ export function SetTextInput({
     (r) => !available.some((s) => s.id === r.id && (s.version ?? 1) === r.version),
   );
   function close() {
+    setDuration(null);
     setText('');
     setRows([]);
     setError('');
@@ -138,9 +144,19 @@ export function SetTextInput({
               rows={3}
               value={text}
               placeholder="80 кг на 10, 10, 9, 8. Отдых две минуты"
-              onChange={(e) => setText(e.target.value)}
+              onChange={(e) => {
+                setDuration(null);
+                setError('');
+                setText(e.target.value);
+              }}
             />
           </label>
+          {duration !== null && (
+            <p role="status">
+              Удержание — {duration} с. У этого подхода нет поля для времени. Запишите длительность
+              в заметке к упражнению.
+            </p>
+          )}
           <Button type="button" onClick={parse} disabled={!text.trim()}>
             Разобрать запись
           </Button>

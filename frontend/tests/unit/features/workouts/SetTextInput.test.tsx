@@ -7,6 +7,26 @@ import { parseSetText } from '../../../../src/features/workouts/parseSetText';
 const title = 'Жим штанги лёжа';
 const sample = 'Жим лёжа 80 кг на 10, 10, 9, 8. Отдых две минуты';
 afterEach(cleanup);
+it('previews a timed hold without converting seconds to strength metrics', () => {
+  const save = vi.fn();
+  render(
+    <SetTextInput
+      exercise={{ ...exercise, exercise_title: 'Планка' }}
+      blocked={false}
+      save={save}
+      startRest={vi.fn()}
+    />,
+  );
+  fireEvent.click(screen.getByText('Ввести текстом'));
+  fireEvent.change(screen.getByLabelText('Ваша запись'), {
+    target: { value: 'Планка 1 мин 30 с' },
+  });
+  fireEvent.click(screen.getByText('Разобрать запись'));
+  expect(screen.getByText(/Удержание — 90 с/)).toBeVisible();
+  expect(screen.queryByText('Сохранить подходы')).toBeNull();
+  expect(save).not.toHaveBeenCalled();
+  expect(() => parseSetText('Планка 1 мин 99 с', 'Планка')).toThrow();
+});
 it('keeps exact units, repetitions and rest and requests confirmation for aliases', () => {
   const parsed = parseSetText(sample, title);
   expect(parsed.rest).toBe(120);
