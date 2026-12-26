@@ -1,0 +1,79 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>V24 · Макеты действий</title>
+<style>
+@font-face{font-family:inter;src:url(../../../frontend/public/assets/fonts/inter-latin.woff2);unicode-range:U+0000-00FF;font-weight:100 900}
+@font-face{font-family:inter;src:url(../../../frontend/public/assets/fonts/inter-cyrillic.woff2);unicode-range:U+0400-04FF;font-weight:100 900}
+@font-face{font-family:oswald;src:url(../../../frontend/public/assets/fonts/oswald-latin.woff2);unicode-range:U+0000-00FF;font-weight:100 900}
+@font-face{font-family:oswald;src:url(../../../frontend/public/assets/fonts/oswald-cyrillic.woff2);unicode-range:U+0400-04FF;font-weight:100 900}
+*{box-sizing:border-box}body{--bg:#0b0c0e;--card:#191b1e;--ink:#fafafa;--muted:#b9bdc2;--line:#393c40;--accent:#b2f520;background:var(--bg);color:var(--ink);font:16px/1.5 inter,sans-serif;margin:0;color-scheme:dark}
+body.light{--bg:#f4f5f6;--card:white;--ink:#111416;--muted:#50575d;--line:#d5d9de;color-scheme:light}
+header,main{max-width:980px;margin:auto;padding:16px}header,.row,footer{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header{border-bottom:1px solid var(--line);justify-content:space-between}
+main{display:grid;grid-template-columns:1fr 1.6fr;gap:32px;padding-top:7vh;padding-bottom:max(24px,env(safe-area-inset-bottom))}
+h1,h2,strong{font:600 36px/1.14 oswald,sans-serif;margin:8px 0 16px}h2{font-size:28px}strong{font-size:21px;margin:0}
+section{padding:24px;border-radius:26px;background:var(--card);min-width:0}p,small,label{color:var(--muted)}small{font-size:13px;font-weight:600;letter-spacing:.04em}
+button,input,textarea,select{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:13px;padding:11px;min-height:46px;max-width:100%;min-width:0}
+button,select{cursor:pointer}button{font-weight:600}button.primary{background:var(--accent);color:#111;border:0;flex:1}
+textarea{width:100%;resize:vertical;min-height:116px;margin-top:8px}footer{margin-top:20px}.row{padding:12px 0;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}.row label{flex:1}.row input{width:100%} :focus-visible{outline:3px solid #649cff;outline-offset:2px}
+@media(max-width:720px){main{grid-template-columns:1fr;gap:12px;padding-top:16px}section{padding:17px}h1{font-size:30px}aside p{margin:4px 0}header{padding-top:max(12px,env(safe-area-inset-top))}.row{gap:6px}}
+</style>
+<header><strong>YFC / V24</strong><select id="scene" aria-label="Сценарий"></select><select id="state" aria-label="Состояние макета"></select><button id="theme">Светлая тема</button></header>
+<main><aside><small id="where"></small><h1 id="title"></h1><p id="context"></p><small>Макет · Данные не сохраняются</small></aside>
+<section><h2 id="heading"></h2><div id="body"></div><p role="status" id="notice"></p><footer id="actions"></footer></section></main>
+<script>
+const data=[
+['Тренировка','Жим штанги лёжа','Сегодня · Рабочие подходы','Ввести текстом','Жим лёжа 80 кг на 10, 10, 9, 8. Отдых две минуты'],
+['Питание','Завтрак','Сегодня · Дневник питания','Ввести текстом','200 граммов творога, 50 граммов овсянки и два яйца'],
+['Кабинет тренера','Итоги недели','14–20 декабря · Отчёт клиента','Подготовить черновик','За неделю вы провели 3 тренировки из 4. В дневнике питания есть записи за 5 дней. За два дня данных нет, поэтому оценить всю неделю по питанию нельзя.'],
+['Прогресс','Повторите вес','Жим лёжа · 80 кг · Цель 4 по 10','Объяснить рекомендацию','В последнем подходе было 8 повторений из 10. Вы пока не выполнили все четыре подхода по 10, поэтому в плане остались 80 кг.'],
+['Программа','День ног','Версия 12 · Дома есть только гантели','Предложить изменения','Замени присед со штангой на вариант с гантелью.'],
+['Администрирование','Помощник','Синтетические данные за сутки','Посмотреть показатели','Локально обработано 80 из 100 запросов. Из 20 внешних запросов успешны 18, ошибок 2. Лимит остановил ещё 3 попытки. Среднее время 1,2 с, 95-й процентиль 2,1 с. Подтверждено 70 из 98 предложений.']]
+const $=id=>document.getElementById(id),scene=$('scene'),state=$('state'),area=$('body'),actions=$('actions')
+data.forEach(d=>scene.add(new Option(d[0])))
+const messages=['Начало','Ввод','Обработка','Проверка','Уточнение','Конфликт версий','Лимит исчерпан','Нет интернета','Помощник недоступен','Вручную','Готово','Нет данных','Ошибка разбора','Подтверждение']
+messages.forEach(m=>state.add(new Option(m)))
+let drafts=data.map(d=>d[4]),saved=[]
+function button(label,next,primary=false){let b=document.createElement('button');b.textContent=label;b.className=primary?'primary':'';b.onclick=()=>show(next);actions.append(b)}
+function show(s){
+state.selectedIndex=s
+let i=scene.selectedIndex,d=data[i]
+;['where','title','context'].forEach((id,j)=>$(id).textContent=d[j])
+$('heading').textContent=s===0?d[0]:messages[s]
+area.replaceChildren();actions.replaceChildren();$('notice').textContent=''
+function note(t){$('notice').textContent=t}
+function editor(){let a=document.createElement('textarea');a.setAttribute('aria-label',i===2?'Текст отчёта':'Ваша запись');a.value=drafts[i];a.oninput=()=>drafts[i]=a.value;area.append(a)}
+if(s===0){note(['Подходы пока не добавлены','Выберите способ добавления продуктов','3 из 4 тренировок · Питание за 5 дней','Выполнено 10, 10, 9 и 8 повторений','Присед со штангой · 3 × 10','Внешние вызовы отключены'][i]);button(d[3],[1,1,3,3,1,3][i],true);if(i<2)button('Вручную',9);return}
+if(s===1){editor();note('Демонстрация на заданном примере');button('Разобрать запись',2,true)}
+if(s===2){note('Проверяем запись…');button('Показать пример результата',3,true)}
+if(s===3||s===13){
+let box=saved[i]
+if(!box){
+box=document.createElement('div');saved[i]=box
+if(i===0||i===1){
+box.innerHTML=i===0?'<p>Жим штанги лёжа · Рабочие подходы</p>':'<select aria-label="Дата и вид записи"><option>Сегодня · Факт</option><option>Завтра · План</option></select>'
+;(i===0?[10,10,9,8]:[200,50,2]).forEach((v,j)=>{
+let row=document.createElement('div');row.className='row'
+row.innerHTML=i===0?'<b>'+(j+1)+'</b><label>кг<input value="80"></label><label>Повторы<input value="'+v+'"></label><label>Отдых, с<input value="120"></label>':'<select aria-label="Карточка продукта">'+['<option>Творог 5%</option><option>Творог 2%</option>','<option>Овсянка сухая</option><option>Каша на воде</option>','<option>Яйцо С1</option><option>Яйцо С2</option>'][j]+'</select><label>'+(j===2?'шт.':'г')+'<input value="'+v+'"></label>'
+let del=document.createElement('button');del.textContent='Убрать';del.onclick=()=>row.remove();row.append(del);box.append(row)})
+}else if(i===2){editor();box.append(area.firstChild)}
+else if(i===4)box.innerHTML='<small>Было · Версия 12</small><p>Присед со штангой · 3 × 10</p><small>Предложение · Версия 13</small><p>Присед с гантелью у груди · 3 × 10</p>Штанги нет. Число подходов прежнее. Без нового веса и темпа нельзя сравнить тоннаж и время.'
+else box.textContent=d[4]
+}
+area.append(box)
+box.querySelectorAll('input,button,select,textarea').forEach(el=>el.disabled=s===13)
+if(i===3||i===5){button('Закрыть',0,true);return}
+if(s===3){button('Проверить',13,true);if(i<2)button('Уточнить',4)}
+else{note(i===2?'Черновик останется у тренера. Отправьте его отдельно.':'Проверьте изменения перед сохранением.');button(['Сохранить подходы','Сохранить запись','Сохранить черновик','','Создать версию'][i],10,true);button('Изменить',3)}
+}
+if(s===4){area.innerHTML=i===0?'<p>Какой жим вы имели в виду?</p><select aria-label="Упражнение"><option>Жим штанги лёжа</option></select> <select aria-label="Единицы"><option>Килограммы</option></select>':'<p>Количество распознано. Выберите жирность творога в первой строке.</p>';button('К списку',3,true)}
+if(s===5){note('Программа уже изменилась. Откройте свежую версию и сравните заново.');button('К программе',0,true);return}
+if([6,7,8,12].includes(s)){editor();note('Текст остался в форме. Продолжите вручную.');button('Продолжить вручную',9,true)}
+if(s===9){editor();note('Обычная форма раздела · Текст для переноса');button('Вернуться к вводу',1,true)}
+if(s===10){note('Пример успешного сохранения.');button('Закрыть',0,true);return}
+if(s===11)note('Для предложения пока не хватает данных.')
+button('Отменить',0)
+}
+scene.onchange=()=>show(0);state.onchange=()=>show(state.selectedIndex)
+$('theme').onclick=()=>{$('theme').textContent=document.body.classList.toggle('light')?'Тёмная тема':'Светлая тема'}
+show(0)
+</script></html>
