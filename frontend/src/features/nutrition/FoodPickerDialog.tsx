@@ -575,6 +575,7 @@ function ExternalResults({
 }
 
 export function FoodPickerDialog({
+  today,
   diaryDate,
   mealType,
   mealEntries = [],
@@ -587,6 +588,7 @@ export function FoodPickerDialog({
 }: {
   diaryDate: string;
   mealType: MealType;
+  today?: string;
   mealEntries?: FoodDiaryEntry[];
   initialView?: 'browse' | 'quick-add';
   disabled?: boolean;
@@ -1519,6 +1521,8 @@ export function FoodPickerDialog({
               <Icon name="arrow-left" size={16} /> К продуктам
             </button>
             <NaturalFoodInput
+              key={[user?.id, diaryDate, mealType].join('-')}
+              today={today}
               diaryDate={diaryDate}
               mealType={mealType}
               userId={user?.id ?? 'anonymous'}
@@ -1989,7 +1993,7 @@ export function FoodPickerDialog({
                     title={demoSafeMode ? 'Доступно после входа' : undefined}
                     onClick={() => setView('natural')}
                   >
-                    Вставить список
+                    Ввести текстом
                   </Button>
                   <Button
                     type="button"
