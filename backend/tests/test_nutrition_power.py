@@ -656,6 +656,12 @@ def test_v24_food_text_splits_leading_amounts_and_preserves_units():
         ("яйцо", 2, None),
     ]
     assert rows[-1].message and rows[-1].status == "unresolved"
+    for prefix in ("Завтра", "На завтра", "Запланируй на завтра"):
+        planned = parse_natural_food_input(f"{prefix} творог 180 г; банан 120 г")
+        assert [(r.name, r.amount, r.amount_unit) for r in planned] == [
+            ("творог", 180, "g"),
+            ("банан", 120, "g"),
+        ]
     rows = parse_natural_food_input("Запланируй на завтра 3 яйца и 60 г овсянки")
     assert [r.amount for r in rows] == [3, 60]
     assert rows[0].amount_unit is None

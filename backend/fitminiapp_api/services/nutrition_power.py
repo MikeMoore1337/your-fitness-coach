@@ -562,7 +562,7 @@ def _parse_amount(raw: str) -> Decimal | None:
 def _food_phrase(chunk: str) -> str:
     """Move explicit leading amounts without inferring weight, cooking state or density."""
     chunk = re.sub(
-        r"^(?:завтрак|обед|ужин|перекус)\s*:\s*|^(?:съел[аи]?|запланируй на завтра|на завтра)\s+",
+        r"^(?:завтрак|обед|ужин|перекус)\s*:\s*|^(?:съел[аи]?|запланируй на завтра|(?:на )?завтра)\s+",
         "",
         chunk,
         flags=re.I,
