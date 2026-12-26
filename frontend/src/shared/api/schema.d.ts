@@ -6994,6 +6994,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/assistance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Admin Assistance */
+        get: operations["admin_assistance_api_v1_admin_assistance_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/funnel": {
         parameters: {
             query?: never;
@@ -7868,6 +7885,17 @@ export interface components {
             cardio: components["schemas"]["AdherenceComponent"];
             calories: components["schemas"]["AdherenceComponent"];
             protein: components["schemas"]["AdherenceComponent"];
+        };
+        /** AdminAssistanceActivity */
+        AdminAssistanceActivity: {
+            /** Attempts */
+            attempts: number;
+            /** Finalized */
+            finalized: number;
+            /** Mean Ms */
+            mean_ms: number | null;
+            /** P95 Ms */
+            p95_ms: number | null;
         };
         /** AdminAuditRow */
         AdminAuditRow: {
@@ -39856,6 +39884,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_assistance_api_v1_admin_assistance_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminAssistanceActivity"];
                 };
             };
         };
