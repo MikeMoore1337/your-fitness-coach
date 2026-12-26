@@ -42,7 +42,7 @@ export function AssistanceSummary() {
   const cancelled = local('cancelled');
   const decisions = accepted + cancelled;
   const previews = local('preview', true);
-  const external = counts.success ?? 0;
+  const localFeature = (name: string) => counts['local.' + name + '.preview'] ?? 0;
   const share = (n: number, total: number) =>
     total ? metric(Math.round((n * 1000) / total) / 10, ' %') : 'Нет данных';
   return (
@@ -68,11 +68,7 @@ export function AssistanceSummary() {
                 <h2 id="assistance-title" tabIndex={-1}>
                   За последние сутки
                 </h2>
-                <p>
-                  {data?.provider
-                    ? 'Разрешён провайдер ' + data.provider + ' · ' + data.model
-                    : 'Разбор записей и подсказки работают без внешней модели. Провайдер не подключён.'}
-                </p>
+                <p>Приложение разбирает записи и готовит подсказки по встроенным правилам.</p>
               </header>
               {activity.isError ? (
                 <p role="alert">Не удалось загрузить показатели.</p>
@@ -80,31 +76,16 @@ export function AssistanceSummary() {
                 <p role="status">Загружаем показатели…</p>
               ) : (
                 <>
-                  <div>Учтено попыток по квоте · {metric(data.attempts)}</div>
-                  <div>Завершено попыток · {metric(data.finalized)}</div>
-                  <div>Среднее время · {metric(data.mean_ms, ' мс')}</div>
-                  <div>95-й процентиль · {metric(data.p95_ms, ' мс')}</div>
-                  <p>
-                    Время считается от списания квоты до завершения попытки. Завершение не
-                    подтверждает успех или сохранение.
-                  </p>
-                  <div>Успешные ответы · {metric(external)}</div>
-                  <div>Ошибки провайдера · {metric(counts.error ?? 0)}</div>
-                  <div>
-                    Отказы по квоте · {metric((counts.quota ?? 0) + (counts.provider_limit ?? 0))}
-                  </div>
-                  <div>Учтено токенов · {metric(counts.tokens)}</div>
-                  <div>
-                    Оценка расходов ·{' '}
-                    {data.provider || data.attempts ? 'Только бесплатный тариф' : '0 долларов'}
-                  </div>
+                  <div>Разбор подходов · {metric(localFeature('sets'))}</div>
+                  <div>Разбор питания · {metric(localFeature('food'))}</div>
+                  <div>Черновики отчётов · {metric(localFeature('report'))}</div>
+                  <div>Объяснения рекомендаций · {metric(localFeature('explain'))}</div>
+                  <div>Предложения для программ · {metric(localFeature('program'))}</div>
+
                   <p>
                     События за текущий и 23 предыдущих часа. Данные интерфейса могут быть неполными.
                   </p>
-                  <div>
-                    Локальные результаты · {metric(previews)} ·{' '}
-                    {share(previews, previews + external)}
-                  </div>
+                  <div>Всего предпросмотров · {metric(previews)}</div>
                   <div>Подтверждения · {share(accepted, decisions)}</div>
                   <div>Исправления среди подтверждений · {share(corrected, accepted)}</div>
                   <div>Отмены · {share(cancelled, decisions)}</div>
