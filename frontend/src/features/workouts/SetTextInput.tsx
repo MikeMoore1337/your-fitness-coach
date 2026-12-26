@@ -1,6 +1,6 @@
 import './SetTextInput.css';
 import { useRef, useState } from 'react';
-import { Button, Input, Select } from '../../shared/ui/common';
+import { Button, DisclosureIcon, Input, Select } from '../../shared/ui/common';
 import type { Workout } from '../../shared/api/types';
 import type { ActiveWorkoutSetValues } from './activeWorkoutQueue';
 import { parseSetText, type ParsedSet } from './parseSetText';
@@ -192,7 +192,10 @@ export function SetTextInput({
                     </label>
                   </div>
                   <details className="set-text__edit">
-                    <summary>Правка</summary>
+                    <summary className="yfc-disclosure-summary">
+                      Правка
+                      <DisclosureIcon />
+                    </summary>
                     <Select
                       aria-label="Тип подхода"
                       value={r.kind}

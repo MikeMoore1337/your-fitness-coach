@@ -480,31 +480,6 @@ export function ProgressionGuidance({
           <DisclosureIcon />
         </summary>
         <div className="progression-guidance__evidence">
-          {latestSession && message && (
-            <div>
-              <Button
-                variant="ghost"
-                type="button"
-                aria-expanded={explaining}
-                onClick={() => setExplaining(!explaining)}
-              >
-                {explaining ? 'Скрыть объяснение' : 'Объяснить рекомендацию'}
-              </Button>
-              {explaining && (
-                <div>
-                  <p>{message}</p>
-                  <p>Последняя сопоставимая тренировка · {sessionLabel(latestSession)}.</p>
-                  <p>
-                    {targetLabel(guidance)}.{' '}
-                    {explanation ||
-                      (insufficientHistory
-                        ? 'Для сравнения пока не хватает тренировок того же типа.'
-                        : 'Сравнение учитывает выполненные рабочие подходы и записанный запас повторов.')}
-                  </p>
-                </div>
-              )}
-            </div>
-          )}
           <div className="progression-guidance__facts">
             <span>{targetLabel(guidance)}</span>
             <span>
@@ -561,6 +536,31 @@ export function ProgressionGuidance({
           </PublicWebLink>
         </div>
       </details>
+      {latestSession && message && (
+        <div>
+          <Button
+            variant="ghost"
+            type="button"
+            aria-expanded={explaining}
+            onClick={() => setExplaining(!explaining)}
+          >
+            {explaining ? 'Скрыть объяснение' : 'Объяснить рекомендацию'}
+          </Button>
+          {explaining && (
+            <div>
+              <p>{message}</p>
+              <p>Последняя сопоставимая тренировка · {sessionLabel(latestSession)}.</p>
+              <p>
+                {targetLabel(guidance)}.{' '}
+                {explanation ||
+                  (insufficientHistory
+                    ? 'Для сравнения пока не хватает тренировок того же типа.'
+                    : 'Сравнение учитывает выполненные рабочие подходы и записанный запас повторов.')}
+              </p>
+            </div>
+          )}
+        </div>
+      )}
 
       <div className="progression-guidance__actions">
         {latestSession && configuration}
