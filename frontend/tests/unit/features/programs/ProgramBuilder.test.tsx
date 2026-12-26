@@ -147,6 +147,7 @@ describe('ProgramBuilder type-aware prescription', () => {
     reloadUser.mockReset();
     apiMock.mockImplementation((path: string) => {
       if (path === '/api/v1/programs/exercises') return Promise.resolve(catalog);
+      if (path === '/api/v1/me/equipment-profiles') return Promise.resolve({ profiles: [] });
       if (path === '/api/v1/programs/templates') return Promise.resolve({ template: { id: 1 } });
       if (path === '/api/v1/programs/templates/9') {
         return Promise.resolve({
@@ -248,6 +249,53 @@ describe('ProgramBuilder type-aware prescription', () => {
       ),
     );
     expect(screen.getByRole('spinbutton', { name: 'Рабочие подходы' })).toBeVisible();
+  });
+
+  it('показывает сравнение проверенной замены без записи до сохранения версии', async () => {
+    const user = userEvent.setup();
+    const replacement = {
+      ...catalog[0],
+      id: 15,
+      title: 'Жим гантелей лёжа',
+      equipment: 'Гантели',
+      equipment_ids: ['dumbbell'],
+      slug: 'dumbbell-press',
+    };
+    const standard = apiMock.getMockImplementation()!;
+    apiMock.mockImplementation((path: string, ...args: unknown[]) =>
+      path === '/api/v1/programs/exercises'
+        ? Promise.resolve([{ ...catalog[0], alternatives: [{ id: 15 }] }, replacement])
+        : standard(path, ...args),
+    );
+    renderBuilder({ editingTemplate: activeTemplate });
+    await user.click(await screen.findByText('Заметка и дополнительные параметры'));
+    await user.click(await screen.findByText('Предложить изменения'));
+    await user.type(screen.getByLabelText('Что нужно изменить?'), 'с гантелями');
+    await user.click(screen.getByRole('button', { name: 'Жим гантелей лёжа' }));
+    expect(screen.getByText('Сравните изменения')).toBeVisible();
+    const apply = screen.getByRole('button', { name: 'Применить к черновику' });
+    expect(apply).toBeDisabled();
+    await user.click(screen.getByLabelText('Оборудование доступно'));
+    await user.click(apply);
+    expect(apiMock.mock.calls.some(([, options]) => options?.method === 'PATCH')).toBe(false);
+    await user.click(screen.getByRole('button', { name: 'Проверить и сохранить' }));
+    await user.click(screen.getByRole('button', { name: 'Сохранить изменения' }));
+    await waitFor(() =>
+      expect(apiMock).toHaveBeenCalledWith(
+        '/api/v1/programs/templates/9',
+        expect.objectContaining({
+          method: 'PATCH',
+          body: expect.objectContaining({
+            expected_revision_number: 4,
+            days: [
+              expect.objectContaining({
+                exercises: [expect.objectContaining({ exercise_id: 15 })],
+              }),
+            ],
+          }),
+        }),
+      ),
+    );
   });
 
   it('передаёт revision активной программы и показывает подтверждение применения', async () => {

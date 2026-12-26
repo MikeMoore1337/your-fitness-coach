@@ -75,6 +75,20 @@ function proposal(
 }
 
 describe('ProgressionGuidance', () => {
+  it('explains only from existing evidence without applying the suggestion', () => {
+    const apply = vi.fn();
+    render(
+      <ProgressionGuidance
+        exerciseKey={104}
+        guidance={guidance()}
+        onApply={apply}
+        onDismiss={vi.fn()}
+      />,
+    );
+    fireEvent.click(screen.getByText('Объяснить рекомендацию'));
+    expect(screen.getByText(/Последняя сопоставимая тренировка ·/)).toBeInTheDocument();
+    expect(apply).not.toHaveBeenCalled();
+  });
   it('показывает параметры разгрузки из правила и открывает настройки без записи веса', () => {
     const openSettings = vi.fn();
     const apply = vi.fn();

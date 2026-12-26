@@ -5540,6 +5540,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/nutrition/plans/items/batch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create Nutrition Plan Batch */
+        post: operations["create_nutrition_plan_batch_api_v1_nutrition_plans_items_batch_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/nutrition/plans/items/{item_id}": {
         parameters: {
             query?: never;
@@ -6977,6 +6994,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/assistance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Admin Assistance */
+        get: operations["admin_assistance_api_v1_admin_assistance_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/funnel": {
         parameters: {
             query?: never;
@@ -7851,6 +7885,17 @@ export interface components {
             cardio: components["schemas"]["AdherenceComponent"];
             calories: components["schemas"]["AdherenceComponent"];
             protein: components["schemas"]["AdherenceComponent"];
+        };
+        /** AdminAssistanceActivity */
+        AdminAssistanceActivity: {
+            /** Attempts */
+            attempts: number;
+            /** Finalized */
+            finalized: number;
+            /** Mean Ms */
+            mean_ms: number | null;
+            /** P95 Ms */
+            p95_ms: number | null;
         };
         /** AdminAuditRow */
         AdminAuditRow: {
@@ -36834,6 +36879,45 @@ export interface operations {
             };
         };
     };
+    create_nutrition_plan_batch_api_v1_nutrition_plans_items_batch_post: {
+        parameters: {
+            query: {
+                plan_date: string;
+                meal_type: "breakfast" | "lunch" | "dinner" | "snacks";
+                expected_revision: number;
+            };
+            header: {
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NutritionPlanItemCreate"][];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NutritionPlanDayResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     remove_nutrition_plan_item_api_v1_nutrition_plans_items__item_id__delete: {
         parameters: {
             query: {
@@ -39800,6 +39884,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_assistance_api_v1_admin_assistance_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminAssistanceActivity"];
                 };
             };
         };

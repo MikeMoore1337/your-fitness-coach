@@ -87,6 +87,30 @@ test.describe('V16 estimated 1RM evidence', () => {
   }
 });
 
+test('V24 confirms edited sets only once through the active queue', async ({ page }) => {
+  await page.setViewportSize({ width: 393, height: 852 });
+  const server = await mockActiveWorkout(page);
+  server.sets.set(205, { ...server.sets.get(203)! });
+  await mockRestSessions(page);
+  await page.goto('/app');
+  await page.getByRole('button', { name: 'Клиент' }).click();
+  await page.getByRole('button', { name: 'Продолжить тренировку' }).click();
+  await page.getByRole('button', { name: 'Ввести текстом' }).first().click();
+  const form = page.getByRole('region', { name: 'Ввод подходов текстом' });
+  await form.getByLabel('Ваша запись').fill('Жим лёжа 80 кг на 10, 10, 9, 8. Отдых две минуты');
+  await form.getByRole('button', { name: 'Разобрать запись' }).click();
+  await form.getByRole('button', { name: 'Подтверждаю упражнение и вес в кг' }).click();
+  await expect(form.getByLabel('Повторы')).toHaveCount(4);
+  await form.getByLabel('Повторы').nth(2).fill('7');
+  await expect(form.getByLabel(/Отдых после/)).toHaveValue('120');
+  await form.getByRole('button', { name: 'Проверить', exact: true }).click();
+  expect(server.patches).toHaveLength(0);
+  await form.getByRole('button', { name: 'Сохранить подходы' }).click();
+  await expect.poll(() => server.patches.map((p) => p.body.actual_reps)).toEqual([10, 10, 7, 8]);
+  await expect(form).toHaveCount(0);
+  expect(server.patches.map((p) => p.setId)).toEqual([201, 202, 203, 205]);
+});
+
 test('desktop workout keeps one truthful heading and a usable return action', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await mockActiveWorkout(page, true);

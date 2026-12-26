@@ -943,7 +943,7 @@ def perform_plan_item_action(
 def add_plan_item(
     db: Session,
     user: User,
-    payload: NutritionPlanItemCreate,
+    payload: NutritionPlanItemCreate | list[NutritionPlanItemCreate],
     *,
     plan_date: date,
     meal_type: MealType,
@@ -956,7 +956,11 @@ def add_plan_item(
                 "plan_date": plan_date,
                 "meal_type": meal_type,
                 "expected_revision": expected_revision,
-                **payload.model_dump(mode="json"),
+                **(
+                    {"batch": [row.model_dump(mode="json") for row in payload]}
+                    if isinstance(payload, list)
+                    else payload.model_dump(mode="json")
+                ),
             }
         )
         _lock_user(db, user)
@@ -973,7 +977,17 @@ def add_plan_item(
 
         plan = _plan_for_write(db, user, plan_date)
         _check_revision(plan, expected_revision)
-        if payload.template_id is not None:
+        if isinstance(payload, list):
+            if not payload or len(plan.items) + len(payload) > MAX_ITEMS_PER_DAY:
+                raise NutritionPlanError("daily plan item limit reached")
+            position = _next_position(plan, meal_type)
+            for offset, source in enumerate(payload):
+                if source.food_id is None:
+                    raise NutritionPlanError("batch requires food items")
+                db.add(
+                    _item_from_source(db, user, plan, meal_type, source, position=position + offset)
+                )
+        elif payload.template_id is not None:
             template_items = _template_sources(db, user, payload.template_id, payload.amount)
             if len(plan.items) + len(template_items) > MAX_ITEMS_PER_DAY:
                 raise NutritionPlanError("daily plan item limit reached")

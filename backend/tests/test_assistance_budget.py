@@ -262,3 +262,28 @@ def test_single_dispatch_for_simultaneous_replays(pilot):
     assert results.count("preview") == 1
     assert results.count(Manual.DUPLICATE) == 3
     assert call(pilot[1], request_id=key) == "preview"
+
+
+def test_activity_uses_only_recent_admissions_and_no_identifiers(pilot, monkeypatch):
+    from fitminiapp_api.services import admin_operations
+
+    now = datetime(2026, 12, 26, 12)
+    monkeypatch.setattr(admin_operations, "now_msk_naive", lambda: now)
+    assert call(pilot[0], gate=Assistance(clock=lambda: now - timedelta(seconds=2))) == "preview"
+    with SessionLocal.begin() as db:
+        attempt = db.scalars(select(Attempt).where(Attempt.user_id == pilot[0])).one()
+        attempt.finalized_at = now - timedelta(milliseconds=700)
+        db.flush()
+        assert admin_operations.assistance_activity(db) == {
+            "attempts": 1,
+            "finalized": 1,
+            "mean_ms": 1300,
+            "p95_ms": 1300,
+        }
+        attempt.request_key = "unrelated"
+        db.flush()
+        assert admin_operations.assistance_activity(db)["attempts"] == 0
+        attempt.request_key = "v24:old"
+        attempt.created_at = now - timedelta(days=1)
+        db.flush()
+        assert admin_operations.assistance_activity(db)["attempts"] == 0

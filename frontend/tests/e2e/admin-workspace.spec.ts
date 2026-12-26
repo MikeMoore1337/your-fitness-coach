@@ -131,6 +131,8 @@ async function mockAdminApi(page: Page, { root = true, coach = false, sample = t
     }
     if (path.endsWith('/admin/jobs')) return route.fulfill({ json: jobs });
     if (path.endsWith('/admin/audit')) return route.fulfill({ json: audit });
+    if (path.endsWith('/admin/assistance'))
+      return route.fulfill({ json: { attempts: 0, finalized: 0, mean_ms: null, p95_ms: null } });
     if (path.endsWith('/admin/funnel')) {
       return route.fulfill({
         json: {
@@ -634,6 +636,18 @@ for (const theme of ['dark', 'light'] as const)
       await expect(dialog).toBeHidden();
     });
   }
+
+test('V24 distinguishes absent timings from zero attempts', async ({ page }) => {
+  await mockAdminApi(page, { sample: false });
+  await page.goto('/admin');
+  await page.getByRole('tab', { name: 'Агрегаты' }).click();
+  await page.getByRole('button', { name: 'Контекстная помощь' }).click();
+  const dialog = page.getByRole('dialog', { name: 'За последние сутки' });
+  await expect(dialog.getByText('Учтено попыток по квоте · 0')).toBeVisible();
+  await expect(dialog.getByText('Среднее время · Нет данных')).toBeVisible();
+  await dialog.getByText('Закрыть').click();
+  await expect(dialog).toBeHidden();
+});
 
 test('activity distinguishes unavailable sample from zero actions', async ({ page }) => {
   await mockAdminApi(page, { sample: false });

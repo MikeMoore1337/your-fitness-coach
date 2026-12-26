@@ -6,6 +6,7 @@ from fitminiapp_api.api.dependencies.auth import require_root_admin
 from fitminiapp_api.db.session import get_db, get_session_context
 from fitminiapp_api.models.user import User
 from fitminiapp_api.schemas.admin import (
+    AdminAssistanceActivity,
     AdminAuditRow,
     AdminFunnelResponse,
     AdminJobRow,
@@ -24,6 +25,7 @@ from fitminiapp_api.schemas.articles import (
     OwnerWebArticlePublishResponse,
 )
 from fitminiapp_api.services.admin_operations import (
+    assistance_activity,
     end_relationship,
     funnel_aggregates,
     list_audit_events,
@@ -129,6 +131,14 @@ def admin_retry_export(
     current_user: User = Depends(require_root_admin),
 ) -> dict:
     return retry_account_export(db, actor=current_user, export_id=export_id)
+
+
+@router.get("/assistance", response_model=AdminAssistanceActivity)
+def admin_assistance(
+    db: Session = Depends(get_db),
+    _: User = Depends(require_root_admin),
+) -> dict:
+    return assistance_activity(db)
 
 
 @router.get("/funnel", response_model=AdminFunnelResponse)
