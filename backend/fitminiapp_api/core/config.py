@@ -219,6 +219,7 @@ class Settings(BaseSettings):
     hermes_intake_replay_ttl_seconds: int = Field(default=900, ge=60, le=86400)
     hermes_intake_rate_limit_per_minute: int = Field(default=30, ge=1, le=600)
     # AI Coach is a separate authenticated product capability. Local defaults remain safe-off.
+    assistance_features: str = ""
     ai_coach_enabled: bool = False
     ai_coach_kill_switch: bool = False
     # Stage 4 is independently fail-closed so deterministic programming remains available.
@@ -772,4 +773,27 @@ class Settings(BaseSettings):
         return [name for name, enabled in configured if enabled]
 
 
-settings = Settings()
+def runtime_settings() -> Settings:
+    """V24 runs without inference. Explicit init values take precedence over env and dotenv.
+
+    Keep the legacy configuration schema for compatibility and offline tests. A stale
+    deployment flag must never opt the application back into external processing.
+    """
+    return Settings(
+        assistance_features="",
+        ai_coach_enabled=False,
+        ai_coach_ui_enabled=False,
+        ai_coach_adaptation_enabled=False,
+        ai_coach_personal_enabled=False,
+        ai_coach_provider="disabled",
+        groq_api_key=SecretStr(""),
+        nutrition_label_vision_enabled=False,
+        nutrition_label_vision_provider="disabled",
+        program_import_ai_enabled=False,
+        program_import_ai_data_policy="disabled",
+        news_image_provider="disabled",
+        news_image_cloudflare_api_token="",
+    )
+
+
+settings = runtime_settings()

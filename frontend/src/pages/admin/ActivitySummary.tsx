@@ -1,12 +1,109 @@
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
-import type { AdminFunnel } from '../../shared/api/types';
+import { useQuery } from '@tanstack/react-query';
+import { api } from '../../shared/api/client';
+import type { ApiSchemas, AdminFunnel } from '../../shared/api/types';
 import { Button } from '../../shared/ui/common';
 import { useModalA11y } from '../../shared/ui/useModalA11y';
 import './ActivitySummary.css';
 
 function metric(n?: number | null, unit = '') {
   return n == null ? 'Нет данных' : n.toLocaleString('ru-RU') + unit;
+}
+
+export function AssistanceSummary() {
+  const [open, setOpen] = useState(false);
+  const close = () => setOpen(false);
+  const panel = useModalA11y<HTMLDivElement>(open, close, '#assistance-title');
+  const activity = useQuery({
+    queryKey: ['root-admin', 'assistance'],
+    queryFn: ({ signal }) =>
+      api<ApiSchemas['AdminAssistanceActivity']>('/api/v1/admin/assistance', { signal }),
+    enabled: open,
+    gcTime: 0,
+    retry: false,
+  });
+  const data = activity.data;
+  const counts = data?.counters ?? {};
+  function local(event: string, includeExplanation = false) {
+    return Object.entries(counts).reduce(
+      (sum, [name, n]) =>
+        sum +
+        (name.startsWith('local.') &&
+        name.endsWith('.' + event) &&
+        (includeExplanation || !name.startsWith('local.explain.'))
+          ? n
+          : 0),
+      0,
+    );
+  }
+  const corrected = local('corrected');
+  const accepted = local('confirmed') + corrected;
+  const cancelled = local('cancelled');
+  const decisions = accepted + cancelled;
+  const previews = local('preview', true);
+  const localFeature = (name: string) => counts['local.' + name + '.preview'] ?? 0;
+  const share = (n: number, total: number) =>
+    total ? metric(Math.round((n * 1000) / total) / 10, ' %') : 'Нет данных';
+  return (
+    <>
+      <Button onClick={() => setOpen(true)}>Контекстная помощь</Button>
+      {open &&
+        createPortal(
+          <div
+            className="admin-activity-overlay"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) close();
+            }}
+          >
+            <div
+              className="admin-activity-panel"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="assistance-title"
+              ref={panel}
+            >
+              <header>
+                <span>Контекстная помощь</span>
+                <h2 id="assistance-title" tabIndex={-1}>
+                  За последние сутки
+                </h2>
+                <p>Приложение разбирает записи и готовит подсказки по встроенным правилам.</p>
+              </header>
+              {activity.isError ? (
+                <p role="alert">Не удалось загрузить показатели.</p>
+              ) : activity.isFetching || !data ? (
+                <p role="status">Загружаем показатели…</p>
+              ) : (
+                <>
+                  <div>Разбор подходов · {metric(localFeature('sets'))}</div>
+                  <div>Разбор питания · {metric(localFeature('food'))}</div>
+                  <div>Черновики отчётов · {metric(localFeature('report'))}</div>
+                  <div>Объяснения рекомендаций · {metric(localFeature('explain'))}</div>
+                  <div>Предложения для программ · {metric(localFeature('program'))}</div>
+
+                  <p>
+                    События за текущий и 23 предыдущих часа. Данные интерфейса могут быть неполными.
+                  </p>
+                  <div>Всего предпросмотров · {metric(previews)}</div>
+                  <div>Подтверждения · {share(accepted, decisions)}</div>
+                  <div>Исправления среди подтверждений · {share(corrected, accepted)}</div>
+                  <div>Отмены · {share(cancelled, decisions)}</div>
+                  <p>
+                    Доли подтверждений и отмен рассчитаны по явным решениям. Для программы
+                    учитывается применение к черновику. Просмотр объяснения не требует решения.
+                  </p>
+                </>
+              )}
+              <Button variant="secondary" onClick={close}>
+                Закрыть
+              </Button>
+            </div>
+          </div>,
+          document.body,
+        )}
+    </>
+  );
 }
 
 export function ActivitySummary({ data }: { data: AdminFunnel }) {

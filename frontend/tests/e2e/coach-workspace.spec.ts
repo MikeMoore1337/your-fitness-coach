@@ -497,7 +497,9 @@ async function mockCoachWorkspace(
     },
     progression_facts: { training_volume_kg: 1200, new_personal_records: 2 },
     nutrition: {
-      logged_days: 6,
+      logged_days: 5,
+      observed_days: 5,
+      missing_weekdays: [2, 3],
       complete_days: 5,
       average_calories: 2050,
       target_calories: 2100,
@@ -2218,6 +2220,48 @@ test('Task 752 review workspace composes facts and keeps actions explicit on des
     workspace.getByText('Тренеру: обсудить технику приседа.', { exact: true }),
   ).toBeVisible();
   await expect(workspace.getByText(/^Текущий итог:/)).toBeVisible();
+  const draftAction0 = workspace.getByRole('button', { name: 'Подготовить черновик' });
+  await draftAction0.evaluate((button) =>
+    button.scrollIntoView({ block: 'center', behavior: 'instant' }),
+  );
+  await draftAction0.click();
+  const draft = workspace.getByPlaceholder('Зафиксируйте следующий шаг…');
+  await expect(draft).toHaveValue(
+    'За неделю завершено тренировок: 3. По плану: 3. Дней с записями питания: 5. Без записей: среда, четверг. Объём тренировок — 1200 кг. Новых личных рекордов — 2. Вес снизился на 0,5 кг. Давайте уточним питание за эти дни.',
+  );
+  await draft.fill('Исправленный текст тренера');
+  const draftAction1 = workspace.getByRole('button', { name: 'Отклонить черновик' });
+  await draftAction1.evaluate((button) =>
+    button.scrollIntoView({ block: 'center', behavior: 'instant' }),
+  );
+  await draftAction1.click();
+  await expect(draft).toHaveValue('');
+
+  let release!: () => void;
+  const delayed = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route(
+    '**/coach/clients/11/review-workspace',
+    async (route) => {
+      await delayed;
+      await route.fallback();
+    },
+    { times: 1 },
+  );
+  const refresh = page.waitForRequest('**/coach/clients/11/review-workspace');
+  await draftAction0.evaluate((button) =>
+    button.scrollIntoView({ block: 'center', behavior: 'instant' }),
+  );
+  await draftAction0.click();
+  await refresh;
+  await draft.fill('Ответ, написанный во время обновления');
+  const loaded = page.waitForResponse('**/coach/clients/11/review-workspace');
+  release();
+  await loaded;
+  await expect(draft).toHaveValue('Ответ, написанный во время обновления');
+  await draft.fill('');
+  await expect(draftAction0).toBeEnabled();
 
   await workspace
     .getByLabel('Основание предложения')

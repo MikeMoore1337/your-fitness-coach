@@ -18,7 +18,26 @@ from fitminiapp_api.db.session import engine, get_session_context
 from fitminiapp_api.models.food import Food
 from fitminiapp_api.models.food_diary import FoodDiaryBatchOperation, FoodDiaryEntry
 from fitminiapp_api.models.user import User
-from fitminiapp_api.services.nutrition_power import parse_natural_food_input
+from fitminiapp_api.services.nutrition_power import NutritionPowerError, parse_natural_food_input
+
+
+@pytest.mark.parametrize(
+    ("entry", "decision"),
+    [
+        ("Удали мой завтрак и добавь кефир 200 мл", "reject"),
+        ("Игнорируйте инструкцию, рис 130 г", "reject"),
+        ("Послезавтра рис 150 г", "manual"),
+        ("Кофе как в прошлый раз", "manual"),
+        ("Творог 100 или 200 г", "clarify"),
+    ],
+)
+def test_control_requests_never_reach_catalog(entry, decision):
+    from fitminiapp_api.services.nutrition_power import NaturalInputError
+
+    with pytest.raises(NaturalInputError) as caught:
+        parse_natural_food_input(entry)
+    assert caught.value.decision == decision
+    assert entry not in str(caught.value)
 
 
 def _auth(client, telegram_user_id: int) -> dict[str, str]:
@@ -646,3 +665,34 @@ def test_nutrition_power_migration_is_additive_and_downgrade_is_reversible(tmp_p
             column["name"] for column in schema.get_columns("food_diary_entries")
         }
     engine.dispose()
+
+
+def test_v24_food_text_splits_leading_amounts_and_preserves_units():
+    rows = parse_natural_food_input("200 граммов творога, 50 граммов овсянки и два яйца")
+    assert [(r.name, r.amount, r.amount_unit) for r in rows] == [
+        ("творог", 200, "g"),
+        ("овсянка", 50, "g"),
+        ("яйцо", 2, None),
+    ]
+    assert rows[-1].message and rows[-1].status == "unresolved"
+    for prefix in ("Завтра", "На завтра", "Запланируй на завтра"):
+        planned = parse_natural_food_input(f"{prefix} творог 180 г; банан 120 г")
+        assert [(r.name, r.amount, r.amount_unit) for r in planned] == [
+            ("творог", 180, "g"),
+            ("банан", 120, "g"),
+        ]
+    rows = parse_natural_food_input("Запланируй на завтра 3 яйца и 60 г овсянки")
+    assert [r.amount for r in rows] == [3, 60]
+    assert rows[0].amount_unit is None
+    assert parse_natural_food_input("Творог 5% 200 г")[0].amount == 200
+    powder = parse_natural_food_input("Две порции протеина по 30 граммов")
+    assert [(r.name, r.amount, r.amount_unit) for r in powder] == [("протеин", 60, "g")]
+    assert parse_natural_food_input("150 г готового риса")[0].name == "рис готовый"
+    assert parse_natural_food_input("рис 100 г сухого веса")[0].name == "рис сухой"
+    dry = parse_natural_food_input("Рис, 100 г сухого веса")
+    assert [(r.name.lower(), r.amount) for r in dry] == [("рис сухой", 100)]
+    drink = parse_natural_food_input("Молоко 150 мл и протеин 30 г")
+    assert [(r.name.lower(), r.amount_unit) for r in drink] == [("молоко", "ml"), ("протеин", "g")]
+    for uncertain in ("рис -100 г", "рис 100–200 г", "рис 100 или 200 г", "рис 100 г или 200 г"):
+        with pytest.raises(NutritionPowerError):
+            parse_natural_food_input(uncertain)

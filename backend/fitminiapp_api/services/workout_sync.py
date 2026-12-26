@@ -32,6 +32,7 @@ def serialize_workout_set(set_row: UserWorkoutSet) -> dict:
         "execution_mode": set_row.execution_mode,
         "first_side": set_row.first_side,
         "sides": serialize_sides(set_row),
+        "hold_seconds": set_row.hold_seconds,
         "actual_reps": set_row.actual_reps,
         "actual_weight": (
             float(set_row.actual_weight) if set_row.actual_weight is not None else None
@@ -237,6 +238,10 @@ def apply_workout_set_update(
     ):
         raise WorkoutSetSyncError(422, "Для изменения сторон нужны версия и идентификатор операции")
 
+    if changes.get("hold_seconds", set_row.hold_seconds) is not None and (
+        next_mode in SIDE_MODES or changes.get("actual_reps", set_row.actual_reps) is not None
+    ):
+        raise WorkoutSetSyncError(422, "Удержание нельзя совмещать с повторами или сторонами")
     if next_mode in SIDE_MODES:
         if changes.get("execution_mode") not in SIDE_MODES or changes.get("sides") is None:
             raise WorkoutSetSyncError(422, "Укажите обе стороны и способ выполнения")
@@ -315,6 +320,7 @@ def apply_workout_set_update(
     for field in (
         "actual_reps",
         "actual_weight",
+        "hold_seconds",
         "duration_minutes",
         "distance_km",
         "average_heart_rate_bpm",

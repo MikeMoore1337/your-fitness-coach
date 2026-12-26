@@ -655,6 +655,7 @@ class UserWorkoutExercise(Base):
 
 class UserWorkoutSet(Base):
     __tablename__ = "user_workout_sets"
+    hold_seconds: Mapped[int | None] = mapped_column(Integer, nullable=True)
     __table_args__ = (
         UniqueConstraint(
             "workout_exercise_id",

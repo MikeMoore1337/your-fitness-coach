@@ -5540,6 +5540,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/nutrition/plans/items/batch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create Nutrition Plan Batch */
+        post: operations["create_nutrition_plan_batch_api_v1_nutrition_plans_items_batch_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/nutrition/plans/items/{item_id}": {
         parameters: {
             query?: never;
@@ -6858,6 +6875,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/assistance/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Observe */
+        post: operations["observe_api_v1_assistance_events_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/users": {
         parameters: {
             query?: never;
@@ -6971,6 +7005,23 @@ export interface paths {
         put?: never;
         /** Admin Retry Export */
         post: operations["admin_retry_export_api_v1_admin_exports__export_id__retry_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/assistance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Admin Assistance */
+        get: operations["admin_assistance_api_v1_admin_assistance_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -7851,6 +7902,25 @@ export interface components {
             cardio: components["schemas"]["AdherenceComponent"];
             calories: components["schemas"]["AdherenceComponent"];
             protein: components["schemas"]["AdherenceComponent"];
+        };
+        /** AdminAssistanceActivity */
+        AdminAssistanceActivity: {
+            /** Counters */
+            counters: {
+                [key: string]: number;
+            };
+            /** Provider */
+            provider: string | null;
+            /** Model */
+            model: string | null;
+            /** Attempts */
+            attempts: number;
+            /** Finalized */
+            finalized: number;
+            /** Mean Ms */
+            mean_ms: number | null;
+            /** P95 Ms */
+            p95_ms: number | null;
         };
         /** AdminAuditRow */
         AdminAuditRow: {
@@ -11622,6 +11692,10 @@ export interface components {
         };
         /** CoachReviewNutritionFacts */
         CoachReviewNutritionFacts: {
+            /** Observed Days */
+            observed_days?: number | null;
+            /** Missing Weekdays */
+            missing_weekdays?: number[] | null;
             /** Logged Days */
             logged_days?: number | null;
             /** Complete Days */
@@ -16079,6 +16153,8 @@ export interface components {
         };
         /** LoggedSetItem */
         LoggedSetItem: {
+            /** Hold Seconds */
+            hold_seconds?: number | null;
             /** Id */
             id: number;
             /** Set Number */
@@ -18007,6 +18083,19 @@ export interface components {
             oauth_url: string;
             /** Expires In Seconds */
             expires_in_seconds: number;
+        };
+        /** Observation */
+        Observation: {
+            /**
+             * Feature
+             * @enum {string}
+             */
+            feature: "sets" | "food" | "report" | "explain" | "program";
+            /**
+             * Event
+             * @enum {string}
+             */
+            event: "preview" | "confirmed" | "corrected" | "cancelled" | "error";
         };
         /** OnboardingStateResponse */
         OnboardingStateResponse: {
@@ -23218,6 +23307,10 @@ export interface components {
              * @default 0
              */
             fasted_days: number;
+            /** Observed Days */
+            observed_days?: number | null;
+            /** Missing Weekdays */
+            missing_weekdays?: number[] | null;
             /**
              * Unlogged Days
              * @default 0
@@ -24339,6 +24432,8 @@ export interface components {
         };
         /** WorkoutSetPastResult */
         WorkoutSetPastResult: {
+            /** Hold Seconds */
+            hold_seconds?: number | null;
             /** Set Id */
             set_id: number;
             /** Set Number */
@@ -24385,6 +24480,8 @@ export interface components {
         };
         /** WorkoutSetResult */
         WorkoutSetResult: {
+            /** Hold Seconds */
+            hold_seconds?: number | null;
             /** Set Id */
             set_id: number;
             /** Set Number */
@@ -24408,6 +24505,8 @@ export interface components {
         };
         /** WorkoutSetUpdate */
         WorkoutSetUpdate: {
+            /** Hold Seconds */
+            hold_seconds?: number | null;
             /** Actual Reps */
             actual_reps?: number | null;
             /** Actual Weight */
@@ -24493,6 +24592,8 @@ export interface components {
         };
         /** WorkoutStatusResponse */
         WorkoutStatusResponse: {
+            /** Hold Seconds */
+            hold_seconds?: number | null;
             /** Id */
             id: number;
             /** Set Number */
@@ -24587,6 +24688,8 @@ export interface components {
         };
         /** WorkoutTimelineSet */
         WorkoutTimelineSet: {
+            /** Hold Seconds */
+            hold_seconds?: number | null;
             /** Set Number */
             set_number: number;
             /** Actual Reps */
@@ -36834,6 +36937,45 @@ export interface operations {
             };
         };
     };
+    create_nutrition_plan_batch_api_v1_nutrition_plans_items_batch_post: {
+        parameters: {
+            query: {
+                plan_date: string;
+                meal_type: "breakfast" | "lunch" | "dinner" | "snacks";
+                expected_revision: number;
+            };
+            header: {
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NutritionPlanItemCreate"][];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NutritionPlanDayResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     remove_nutrition_plan_item_api_v1_nutrition_plans_items__item_id__delete: {
         parameters: {
             query: {
@@ -39575,6 +39717,37 @@ export interface operations {
             };
         };
     };
+    observe_api_v1_assistance_events_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Observation"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     admin_users_api_v1_admin_users_get: {
         parameters: {
             query: {
@@ -39800,6 +39973,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_assistance_api_v1_admin_assistance_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminAssistanceActivity"];
                 };
             };
         };

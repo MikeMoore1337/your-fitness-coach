@@ -1,4 +1,5 @@
-import { useState, type ReactNode } from 'react';
+import { observeAssistance } from '../../shared/analytics/assistance';
+import { useRef, useState, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../shared/api/client';
 import type { CoachReviewWorkspace, CoachTask } from '../../shared/api/types';
@@ -34,6 +35,47 @@ function dateTimeLabel(value: string): string {
 
 function valueLabel(value: number | null | undefined, suffix = ''): string {
   return value == null ? 'Нет данных' : `${value}${suffix}`;
+}
+
+export function weeklyDraft(data: CoachReviewWorkspace) {
+  const { completed_workouts: done, planned_workouts: planned } = data.training_actuals;
+  const days = data.nutrition.observed_days;
+  const logged = data.nutrition.logged_days;
+  const names = ['понедельник', 'вторник', 'среда', 'четверг', 'пятница', 'суббота', 'воскресенье'];
+  const missing = data.nutrition.missing_weekdays?.map((day) => names[day]);
+  const delta = data.measurements.weight_change_kg;
+  return [
+    done == null
+      ? 'Нет данных о завершённых тренировках.'
+      : 'За неделю завершено тренировок: ' + done + '.',
+    planned == null ? 'План тренировок не указан.' : 'По плану: ' + planned + '.',
+    days != null
+      ? 'Дней с записями питания: ' + days + '.'
+      : logged == null
+        ? 'Нет данных о питании.'
+        : 'Дней с полными данными о питании: ' + logged + '.',
+    missing?.length ? 'Без записей: ' + missing.join(', ') + '.' : '',
+    data.training_actuals.volume_kg == null
+      ? ''
+      : 'Объём тренировок — ' + data.training_actuals.volume_kg + ' кг.',
+    data.progression_facts.new_personal_records
+      ? 'Новых личных рекордов — ' + data.progression_facts.new_personal_records + '.'
+      : '',
+    delta == null
+      ? ''
+      : delta === 0
+        ? 'Вес не изменился.'
+        : (delta < 0 ? 'Вес снизился на ' : 'Вес увеличился на ') +
+          String(Math.abs(delta)).replace('.', ',') +
+          ' кг.',
+    missing?.length
+      ? 'Давайте уточним питание за эти дни.'
+      : !missing && (logged == null || logged < 7)
+        ? 'Давайте уточним, за какие дни не хватает записей о питании.'
+        : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
 }
 
 function statusLabel(state: CoachReviewWorkspace['state']): string {
@@ -77,7 +119,9 @@ export function CoachReviewWorkspace({
 }) {
   const queryClient = useQueryClient();
   const { toast } = useFeedback();
-  const [response, setResponse] = useState('');
+  const [draft, setDraft] = useState<{ client: number; checkIn: number; text: string } | null>(
+    null,
+  );
   const [followUpTitle, setFollowUpTitle] = useState('');
   const [followUpDueAt, setFollowUpDueAt] = useState('');
   const [proposalReason, setProposalReason] = useState('');
@@ -91,9 +135,30 @@ export function CoachReviewWorkspace({
     retry: false,
   });
 
+  const generated = useRef<{ client: number; checkIn: number | undefined; text: string } | null>(
+    null,
+  );
+  const editVersion = useRef(0);
+  const currentId = workspace.data?.current_check_in?.id;
+  const response = draft?.client === clientId && draft.checkIn === currentId ? draft.text : '';
+  const setResponse = (text: string) => {
+    editVersion.current++;
+    setDraft(currentId ? { client: clientId, checkIn: currentId, text } : null);
+  };
   const reviewMutation = useMutation({
-    mutationFn: () => {
-      const checkIn = workspace.data?.current_check_in;
+    mutationFn: async () => {
+      const updated = await workspace.refetch();
+      if (
+        updated.error ||
+        !updated.data ||
+        updated.data.client_id !== clientId ||
+        updated.data.current_check_in?.id !== currentId ||
+        !workspace.data ||
+        weeklyDraft(updated.data) !== weeklyDraft(workspace.data)
+      ) {
+        throw new Error('Доступ или данные недели изменились. Проверьте итог ещё раз.');
+      }
+      const checkIn = updated.data.current_check_in;
       if (!checkIn) throw new Error('Нет недельного итога для проверки');
       const followUp =
         followUpTitle.trim() && followUpDueAt
@@ -109,6 +174,13 @@ export function CoachReviewWorkspace({
       });
     },
     onSuccess: async () => {
+      if (generated.current?.client === clientId && generated.current.checkIn === currentId) {
+        observeAssistance(
+          'report',
+          generated.current.text === response ? 'confirmed' : 'corrected',
+        );
+        generated.current = null;
+      }
       await Promise.all([
         queryClient.invalidateQueries({
           queryKey: queryKeys.trainer.clientReviewWorkspace(clientId),
@@ -199,7 +271,8 @@ export function CoachReviewWorkspace({
     );
   }
   const data = workspace.data;
-  if (!data) return <EmptyState title="Рабочее место проверки пусто" />;
+  if (!data || data.client_id !== clientId)
+    return <EmptyState title="Рабочее место проверки пусто" />;
   const current = data.current_check_in;
   const previous = data.previous_check_in;
   const meaningfulChanges = data.meaningful_changes ?? [];
@@ -366,6 +439,38 @@ export function CoachReviewWorkspace({
           </div>
           {current ? (
             <div className="coach-review-workspace__action-form">
+              {!response && (
+                <Button
+                  variant="secondary"
+                  type="button"
+                  disabled={actionPending || workspace.isFetching}
+                  onClick={async () => {
+                    const version = editVersion.current;
+                    const result = await workspace.refetch();
+                    if (version !== editVersion.current) return;
+                    const facts = result.data;
+                    if (
+                      result.error ||
+                      !facts ||
+                      facts.client_id !== clientId ||
+                      facts.current_check_in?.id !== current.id
+                    ) {
+                      setDraft(null);
+                      toast('Недельный итог изменился или доступ отозван', 'error');
+                      return;
+                    }
+                    generated.current = {
+                      client: clientId,
+                      checkIn: currentId,
+                      text: weeklyDraft(facts),
+                    };
+                    observeAssistance('report', 'preview');
+                    setResponse(weeklyDraft(facts));
+                  }}
+                >
+                  Подготовить черновик
+                </Button>
+              )}
               <label className="field">
                 <span>Ответ тренера</span>
                 <small>
@@ -381,6 +486,23 @@ export function CoachReviewWorkspace({
                   value={response}
                 />
               </label>
+              {response && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  onClick={() => {
+                    if (
+                      generated.current?.client === clientId &&
+                      generated.current.checkIn === currentId
+                    )
+                      observeAssistance('report', 'cancelled');
+                    generated.current = null;
+                    setResponse('');
+                  }}
+                >
+                  Отклонить черновик
+                </Button>
+              )}
               <div className="coach-review-card__follow-up">
                 <label className="field">
                   <span>Что проверить позже (необязательно)</span>

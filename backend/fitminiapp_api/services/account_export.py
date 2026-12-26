@@ -779,6 +779,7 @@ def _serialize_workout(
                             (
                                 "id",
                                 "set_number",
+                                "hold_seconds",
                                 "actual_reps",
                                 "actual_weight",
                                 "set_kind_known",

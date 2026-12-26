@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import logging
 import re
+from datetime import timedelta
+from math import ceil
 
 from fastapi import HTTPException, status
 from sqlalchemy import func, or_
@@ -10,6 +12,7 @@ from sqlalchemy.orm import Session
 from fitminiapp_api.core.config import settings
 from fitminiapp_api.core.timezone import now_msk_naive
 from fitminiapp_api.models.account import AccountDataExport
+from fitminiapp_api.models.ai_coach import AiCoachQuotaReservation
 from fitminiapp_api.models.audit import AuditEvent
 from fitminiapp_api.models.auth_identity import AuthIdentity
 from fitminiapp_api.models.notification import Notification
@@ -522,6 +525,33 @@ def retry_account_export(
         },
     )
     return _job_from_export(current)
+
+
+def assistance_activity(db: Session) -> dict:
+    """Only retained V24 admissions. Finalization does not establish provider success."""
+    now = now_msk_naive()
+    attempt = AiCoachQuotaReservation
+    rows = (
+        db.query(attempt.created_at, attempt.finalized_at)
+        .filter(
+            attempt.status == "consumed",
+            attempt.request_key.startswith("v24:"),
+            attempt.created_at > now - timedelta(days=1),
+            attempt.created_at <= now,
+        )
+        .all()
+    )
+    durations = sorted(
+        (end - start).total_seconds() * 1000
+        for start, end in rows
+        if end is not None and start <= end <= now
+    )
+    return {
+        "attempts": len(rows),
+        "finalized": len(durations),
+        "mean_ms": round(sum(durations) / len(durations)) if durations else None,
+        "p95_ms": round(durations[ceil(len(durations) * 0.95) - 1]) if durations else None,
+    }
 
 
 def funnel_aggregates(db: Session, *, period_days: int) -> dict:

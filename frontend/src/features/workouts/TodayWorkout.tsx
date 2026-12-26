@@ -39,6 +39,7 @@ import {
   LoadingState,
 } from '../../shared/ui/common';
 import { readStorage, removeStorage, writeStorage } from '../../shared/storage';
+import { SetTextInput } from './SetTextInput';
 import { ExerciseGuideDialog } from '../exercises/ExerciseGuideDialog';
 import { ExerciseMediaAsset } from '../exercises/ExerciseMediaAsset';
 import {
@@ -503,8 +504,15 @@ function WorkoutSetRow({
     completing?: boolean,
   ) => Promise<boolean>;
 }) {
+  const timed = (pending?.values.hold_seconds ?? set.hold_seconds) != null;
   const [reps, setReps] = useState<string>(
-    String(pending?.values.actual_reps ?? set.actual_reps ?? ''),
+    String(
+      pending?.values.hold_seconds ??
+        set.hold_seconds ??
+        pending?.values.actual_reps ??
+        set.actual_reps ??
+        '',
+    ),
   );
   const [weight, setWeight] = useState<string>(
     String(pending?.values.actual_weight ?? set.actual_weight ?? ''),
@@ -529,7 +537,7 @@ function WorkoutSetRow({
   const editing = useRef(false);
   const rowRef = useRef<HTMLDivElement | null>(null);
   const serverVersion = set.version ?? 1;
-  const canPrefillReps = reps === '' && previousValues?.actual_reps != null;
+  const canPrefillReps = !timed && reps === '' && previousValues?.actual_reps != null;
   const canPrefillWeight = weight === '' && previousValues?.actual_weight != null;
   const canPrefill =
     isCurrent &&
@@ -562,7 +570,9 @@ function WorkoutSetRow({
   const pastResult = past?.sides
     ? sideHistoryText(past.sides)
     : past
-      ? formatSetResult(past.actual_reps, past.actual_weight)
+      ? past.hold_seconds != null
+        ? `${past.hold_seconds} с`
+        : formatSetResult(past.actual_reps, past.actual_weight)
       : null;
   const canPrefillPast =
     isCurrent &&
@@ -570,7 +580,8 @@ function WorkoutSetRow({
     !completed &&
     past != null &&
     !past.sides &&
-    ((reps === '' && past.actual_reps != null) || (weight === '' && past.actual_weight != null));
+    ((!timed && reps === '' && past.actual_reps != null) ||
+      (weight === '' && past.actual_weight != null));
   const pastMessage = {
     offline: 'История недоступна без сети',
     loading: 'Обновляем историю…',
@@ -599,6 +610,8 @@ function WorkoutSetRow({
   ) => {
     if (completionInFlight.current) return false;
     const nextReps = next.reps ?? reps;
+    if (timed && (!/^\d{1,4}$/.test(nextReps) || Number(nextReps) < 1 || Number(nextReps) > 3600))
+      return false;
     const nextWeight = next.weight ?? weight;
     const nextRir = next.rir === undefined ? rir : next.rir;
     const nextSetKind = next.setKind ?? setKind;
@@ -620,7 +633,8 @@ function WorkoutSetRow({
         set.id,
         serverVersion,
         {
-          actual_reps: nextReps === '' ? null : Number(nextReps),
+          ...(timed ? { hold_seconds: Number(nextReps) } : {}),
+          actual_reps: timed || nextReps === '' ? null : Number(nextReps),
           actual_weight: parsedWeight,
           rir: nextRir,
           set_kind: nextSetKind,
@@ -739,7 +753,9 @@ function WorkoutSetRow({
   useEffect(() => {
     if (pending) {
       if (editing.current) return;
-      setReps(String(pending.values.actual_reps ?? ''));
+      setReps(
+        String(pending.values.hold_seconds ?? set.hold_seconds ?? pending.values.actual_reps ?? ''),
+      );
       setWeight(String(pending.values.actual_weight ?? ''));
       setRir(pending.values.rir ?? set.rir ?? null);
       setSetKind(pending.values.set_kind ?? set.set_kind ?? 'working');
@@ -749,7 +765,7 @@ function WorkoutSetRow({
         editing.current = false;
         return;
       }
-      setReps(String(set.actual_reps ?? ''));
+      setReps(String(set.hold_seconds ?? set.actual_reps ?? ''));
       setWeight(String(set.actual_weight ?? ''));
       setRir(set.rir ?? null);
       setSetKind(set.set_kind ?? 'working');
@@ -757,6 +773,7 @@ function WorkoutSetRow({
     }
   }, [
     pending,
+    set.hold_seconds,
     set.actual_reps,
     set.actual_weight,
     set.is_completed,
@@ -787,6 +804,9 @@ function WorkoutSetRow({
         if (event.animationName === 'active-workout-set-confirm') setJustConfirmed(false);
       }}
     >
+      {(pending?.values.hold_seconds ?? set.hold_seconds) != null && (
+        <span>Удержание · {pending?.values.hold_seconds ?? set.hold_seconds} с</span>
+      )}
       <div className="active-workout-set__head">
         <div className="active-workout-set__identity">
           <span className="active-workout-set__number">{set.set_number}</span>
@@ -794,7 +814,9 @@ function WorkoutSetRow({
             <strong>
               {isCurrent ? `Подход ${setPosition} из ${setTotal}` : `Подход ${set.set_number}`}
             </strong>
-            {isCurrent && <span>Сначала вес, затем повторы</span>}
+            {isCurrent && (
+              <span>{timed ? 'Укажите длительность' : 'Сначала вес, затем повторы'}</span>
+            )}
           </div>
         </div>
         {(plannedRoleLabel || plannedGroupLabel) && (
@@ -953,15 +975,16 @@ function WorkoutSetRow({
           />
         </label>
         <label className="active-workout-input">
-          <span>Повторы</span>
+          <span>{timed ? 'Время, с' : 'Повторы'}</span>
           <input
             data-workout-field="reps"
             disabled={completedFieldsDisabled}
-            aria-label={`Повторы, ${exerciseTitle}, подход ${set.set_number}`}
+            aria-label={`${timed ? 'Длительность в секундах' : 'Повторы'}, ${exerciseTitle}, подход ${set.set_number}`}
             enterKeyHint="done"
             inputMode="numeric"
             type="number"
-            min="0"
+            min={timed ? 1 : 0}
+            max={timed ? 3600 : undefined}
             step="1"
             value={reps}
             onKeyDown={(event) => {
@@ -1062,7 +1085,7 @@ function WorkoutSetRow({
             onClick={() => {
               if (!past) return;
               const nextReps =
-                reps === '' && past.actual_reps != null ? String(past.actual_reps) : reps;
+                !timed && reps === '' && past.actual_reps != null ? String(past.actual_reps) : reps;
               const nextWeight =
                 weight === '' && past.actual_weight != null ? String(past.actual_weight) : weight;
               editing.current = true;
@@ -4812,6 +4835,46 @@ export function TodayWorkout({
                       );
                     })}
                   </div>
+                  {started &&
+                    user &&
+                    metricType === 'strength' &&
+                    executionMode === 'bilateral' && (
+                      <SetTextInput
+                        key={
+                          user.id + '-' + data.id + '-' + exercise.id + '-' + exercise.exercise_id
+                        }
+                        exercise={exercise}
+                        blocked={
+                          !!activeSync.planConflict ||
+                          !!activeSync.sideConflict ||
+                          modeBusy ||
+                          activeSync.pendingCount > 0
+                        }
+                        save={(id, version, values) =>
+                          activeSync.enqueue(id, version, values, true, true)
+                        }
+                        startRest={(setId, seconds) => {
+                          const rest = beginMeasuredRest(
+                            user.id,
+                            data.id,
+                            setId,
+                            seconds,
+                            Date.now(),
+                          );
+                          if (rest)
+                            window.dispatchEvent(
+                              new CustomEvent('fit:rest', {
+                                detail: {
+                                  workoutId: data.id,
+                                  setId,
+                                  seconds,
+                                  deadline: rest.deadline,
+                                },
+                              }),
+                            );
+                        }}
+                      />
+                    )}
                   {!isCurrentExercise && exerciseNote}
                 </div>
               </article>

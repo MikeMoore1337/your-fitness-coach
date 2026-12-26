@@ -149,6 +149,7 @@ def _result(item: UserWorkoutSet) -> dict:
         "sides": serialize_sides(item),
         "is_completed": item.is_completed,
         "actual_weight": float(item.actual_weight) if item.actual_weight is not None else None,
+        "hold_seconds": item.hold_seconds,
         "actual_reps": item.actual_reps,
     }
 
@@ -363,6 +364,7 @@ def build_workout_set_history(db: Session, user: User, workout_id: int) -> dict:
                     and (match.is_completed or side_facts_present(match))
                     and (
                         match.actual_weight is not None
+                        or match.hold_seconds is not None
                         or match.actual_reps is not None
                         or side_facts_present(match)
                     )
@@ -391,6 +393,7 @@ def build_workout_set_history(db: Session, user: User, workout_id: int) -> dict:
             )
             if item.is_completed and (
                 item.actual_weight is not None
+                or item.hold_seconds is not None
                 or item.actual_reps is not None
                 or side_facts_present(item)
             ):

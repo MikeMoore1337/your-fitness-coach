@@ -1276,3 +1276,37 @@ def test_range_copy_from_diary_is_future_plan_only(client) -> None:
     assert _items(response.json())[0]["status"] == "planned"
     with get_session_context() as db:
         assert db.query(FoodDiaryEntry).one().diary_date == today
+
+
+def test_v24_batch_plan_atomic_replay_and_fact_isolation(client):
+    headers = _auth(client, 74687)
+    ids = [_store_food(name) for name in ("Творог V24", "Хлопья V24")]
+    target = (_today() + timedelta(days=1)).isoformat()
+
+    def send(items, key):
+        return client.post(
+            "/api/v1/nutrition/plans/items/batch",
+            headers={**headers, "Idempotency-Key": key},
+            params={"plan_date": target, "meal_type": "breakfast", "expected_revision": 0},
+            json=items,
+        )
+
+    def read():
+        return client.get(
+            "/api/v1/nutrition/plans/day", headers=headers, params={"plan_date": target}
+        ).json()
+
+    payload = [{"food_id": food_id, "amount": "100", "amount_unit": "g"} for food_id in ids]
+    assert send(
+        [payload[0], {**payload[1], "food_id": 999999999}], "v24-invalid-item"
+    ).status_code in (400, 404, 422)
+    assert _items(read()) == []
+    first = send(payload, "v24-plan-batch-001")
+    assert first.status_code == 201, first.text
+    assert len(_items(first.json())) == 2
+    assert send(payload, "v24-plan-batch-001").status_code == 201
+    assert send(payload, "v24-plan-batch-002").status_code == 409
+    assert send(payload[:1], "v24-plan-batch-001").status_code == 409
+    assert len(_items(read())) == 2
+    with get_session_context() as db:
+        assert db.query(FoodDiaryEntry).count() == 0

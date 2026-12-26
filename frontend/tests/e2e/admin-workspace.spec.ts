@@ -131,6 +131,23 @@ async function mockAdminApi(page: Page, { root = true, coach = false, sample = t
     }
     if (path.endsWith('/admin/jobs')) return route.fulfill({ json: jobs });
     if (path.endsWith('/admin/audit')) return route.fulfill({ json: audit });
+    if (path.endsWith('/admin/assistance'))
+      return route.fulfill({
+        json: {
+          attempts: 0,
+          finalized: 0,
+          mean_ms: null,
+          p95_ms: null,
+          provider: null,
+          model: null,
+          counters: {
+            'local.sets.preview': 4,
+            'local.sets.confirmed': 2,
+            'local.sets.corrected': 1,
+            'local.sets.cancelled': 1,
+          },
+        },
+      });
     if (path.endsWith('/admin/funnel')) {
       return route.fulfill({
         json: {
@@ -634,6 +651,23 @@ for (const theme of ['dark', 'light'] as const)
       await expect(dialog).toBeHidden();
     });
   }
+
+test('V24 distinguishes local previews from decisions', async ({ page }) => {
+  await mockAdminApi(page, { sample: false });
+  await page.goto('/admin');
+  await page.getByRole('tab', { name: 'Агрегаты' }).click();
+  await page.getByRole('button', { name: 'Контекстная помощь' }).click();
+  const dialog = page.getByRole('dialog', { name: 'За последние сутки' });
+  await expect(dialog.getByText('Разбор подходов · 4')).toBeVisible();
+  await expect(dialog.getByText('Разбор питания · 0')).toBeVisible();
+  await expect(dialog.getByText('Всего предпросмотров · 4')).toBeVisible();
+  await expect(dialog.getByText(/провайдер|токенов|квоте/i)).toHaveCount(0);
+  await expect(dialog.getByText('Подтверждения · 75 %')).toBeVisible();
+  await expect(dialog.getByText('Исправления среди подтверждений · 33,3 %')).toBeVisible();
+  await expect(dialog.getByText('Отмены · 25 %')).toBeVisible();
+  await dialog.getByText('Закрыть').click();
+  await expect(dialog).toBeHidden();
+});
 
 test('activity distinguishes unavailable sample from zero actions', async ({ page }) => {
   await mockAdminApi(page, { sample: false });

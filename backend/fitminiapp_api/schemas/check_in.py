@@ -41,6 +41,8 @@ class WeeklyCheckInNutritionSummary(BaseModel):
     complete_days: int = Field(default=0, ge=0)
     incomplete_days: int = Field(default=0, ge=0)
     fasted_days: int = Field(default=0, ge=0)
+    observed_days: int | None = Field(default=None, ge=0, le=7)
+    missing_weekdays: list[int] | None = None
     unlogged_days: int = Field(default=0, ge=0)
     average_calories: float | None = None
     target_calories: int | None = None

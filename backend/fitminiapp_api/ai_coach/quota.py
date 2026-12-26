@@ -107,6 +107,8 @@ class PersistentAiCoachQuota:
         windows = self._lock_windows(db, user_window.id, service_window.id)
         user_window = windows[user_window.id]
         service_window = windows[service_window.id]
+        service_window.limit_value = settings.ai_coach_global_request_limit
+        user_window.limit_value = settings.ai_coach_per_user_request_limit
         self._refresh_window(db, user_window, now=now)
         self._refresh_window(db, service_window, now=now)
         self._reclaim_expired(db, (user_window.id, service_window.id), now=now)
@@ -241,6 +243,7 @@ class PersistentAiCoachQuota:
             limit_value=settings.ai_coach_per_user_request_limit,
         )
         window = self._lock_windows(db, window.id)[window.id]
+        window.limit_value = settings.ai_coach_per_user_request_limit
         self._refresh_window(db, window, now=now)
         self._reclaim_expired(db, (window.id,), now=now)
         db.flush()
@@ -313,7 +316,6 @@ class PersistentAiCoachQuota:
                 )
                 .one()
             )
-        window.limit_value = limit_value
         return window
 
     @staticmethod
@@ -325,6 +327,8 @@ class PersistentAiCoachQuota:
             db.query(AiCoachQuotaWindow)
             .filter(AiCoachQuotaWindow.id.in_(window_ids))
             .order_by(AiCoachQuotaWindow.id.asc())
+            # FOR UPDATE alone does not refresh objects in the identity map.
+            .populate_existing()
             .with_for_update()
             .all()
         )

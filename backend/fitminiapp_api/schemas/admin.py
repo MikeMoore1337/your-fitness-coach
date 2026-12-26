@@ -198,6 +198,16 @@ class AdminObservedImportMetrics(BaseModel):
     coverage_complete: Literal[False]
 
 
+class AdminAssistanceActivity(BaseModel):
+    counters: dict[str, int]
+    provider: str | None
+    model: str | None
+    attempts: int = Field(ge=0)
+    finalized: int = Field(ge=0)
+    mean_ms: int | None
+    p95_ms: int | None
+
+
 class AdminFunnelResponse(BaseModel):
     period_days: int
     cohort_since: datetime
