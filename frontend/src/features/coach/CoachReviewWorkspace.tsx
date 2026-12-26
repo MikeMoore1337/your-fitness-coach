@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../shared/api/client';
 import type { CoachReviewWorkspace, CoachTask } from '../../shared/api/types';
@@ -39,13 +39,28 @@ function valueLabel(value: number | null | undefined, suffix = ''): string {
 export function weeklyDraft(data: CoachReviewWorkspace) {
   const { completed_workouts: done, planned_workouts: planned } = data.training_actuals;
   const days = data.nutrition.logged_days;
+  const delta = data.measurements.weight_change_kg;
   return [
     done == null
       ? 'Нет данных о завершённых тренировках.'
       : 'За неделю завершено тренировок: ' + done + '.',
     planned == null ? 'План тренировок не указан.' : 'По плану: ' + planned + '.',
     days == null ? 'Нет данных о питании.' : 'Дней с записями питания: ' + days + '.',
-    days != null && days < 7 ? 'За остальные дни данных нет.' : '',
+    days != null && days > 0 && days < 7 ? 'За остальные дни данных нет.' : '',
+    data.training_actuals.volume_kg == null
+      ? ''
+      : 'Объём тренировок — ' + data.training_actuals.volume_kg + ' кг.',
+    data.progression_facts.new_personal_records
+      ? 'Новых личных рекордов — ' + data.progression_facts.new_personal_records + '.'
+      : '',
+    delta == null
+      ? ''
+      : delta === 0
+        ? 'Вес не изменился.'
+        : (delta < 0 ? 'Вес снизился на ' : 'Вес увеличился на ') +
+          String(Math.abs(delta)).replace('.', ',') +
+          ' кг.',
+    days == null || days < 7 ? 'Давайте уточним, за какие дни не хватает записей о питании.' : '',
   ]
     .filter(Boolean)
     .join(' ');
@@ -108,13 +123,27 @@ export function CoachReviewWorkspace({
     retry: false,
   });
 
+  const editVersion = useRef(0);
   const currentId = workspace.data?.current_check_in?.id;
   const response = draft?.client === clientId && draft.checkIn === currentId ? draft.text : '';
-  const setResponse = (text: string) =>
+  const setResponse = (text: string) => {
+    editVersion.current++;
     setDraft(currentId ? { client: clientId, checkIn: currentId, text } : null);
+  };
   const reviewMutation = useMutation({
-    mutationFn: () => {
-      const checkIn = workspace.data?.current_check_in;
+    mutationFn: async () => {
+      const updated = await workspace.refetch();
+      if (
+        updated.error ||
+        !updated.data ||
+        updated.data.client_id !== clientId ||
+        updated.data.current_check_in?.id !== currentId ||
+        !workspace.data ||
+        weeklyDraft(updated.data) !== weeklyDraft(workspace.data)
+      ) {
+        throw new Error('Доступ или данные недели изменились. Проверьте итог ещё раз.');
+      }
+      const checkIn = updated.data.current_check_in;
       if (!checkIn) throw new Error('Нет недельного итога для проверки');
       const followUp =
         followUpTitle.trim() && followUpDueAt
@@ -220,7 +249,8 @@ export function CoachReviewWorkspace({
     );
   }
   const data = workspace.data;
-  if (!data) return <EmptyState title="Рабочее место проверки пусто" />;
+  if (!data || data.client_id !== clientId)
+    return <EmptyState title="Рабочее место проверки пусто" />;
   const current = data.current_check_in;
   const previous = data.previous_check_in;
   const meaningfulChanges = data.meaningful_changes ?? [];
@@ -393,9 +423,16 @@ export function CoachReviewWorkspace({
                   type="button"
                   disabled={actionPending || workspace.isFetching}
                   onClick={async () => {
+                    const version = editVersion.current;
                     const result = await workspace.refetch();
+                    if (version !== editVersion.current) return;
                     const facts = result.data;
-                    if (result.error || !facts || facts.current_check_in?.id !== current.id) {
+                    if (
+                      result.error ||
+                      !facts ||
+                      facts.client_id !== clientId ||
+                      facts.current_check_in?.id !== current.id
+                    ) {
                       setDraft(null);
                       toast('Недельный итог изменился или доступ отозван', 'error');
                       return;

@@ -147,6 +147,32 @@ function templateResponse(): NutritionMealTemplate {
 }
 
 describe('nutrition power features', () => {
+  it('keeps breakfast in the diary even when it begins with the letters of tomorrow', async () => {
+    apiMock.mockImplementation((path: string) => {
+      if (path.endsWith('/food-aliases')) return Promise.resolve(emptyAliases);
+      if (path.endsWith('/preview')) return Promise.resolve(naturalPreview);
+      throw Error('Unexpected request ' + path);
+    });
+    renderWithProviders(
+      <NaturalFoodInput
+        diaryDate="2026-08-19"
+        today="2026-08-19"
+        mealType="breakfast"
+        userId={10}
+        onCompleted={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    );
+    fireEvent.change(screen.getByLabelText('Список продуктов'), {
+      target: { value: 'Завтрак: творог 180 г' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Проверить список' }));
+    expect(
+      await screen.findByRole('button', { name: 'Записать проверенные продукты' }),
+    ).toBeEnabled();
+    expect(apiMock.mock.calls.some(([path]) => path.includes('/plans/'))).toBe(false);
+  });
+
   it('sends tomorrow only to the revision-checked plan batch and never to the diary', async () => {
     apiMock.mockImplementation((path: string) => {
       if (path.endsWith('/food-aliases')) return Promise.resolve(emptyAliases);

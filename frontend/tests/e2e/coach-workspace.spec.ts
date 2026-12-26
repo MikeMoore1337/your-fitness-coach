@@ -2225,7 +2225,7 @@ test('Task 752 review workspace composes facts and keeps actions explicit on des
   await draftAction0.click();
   const draft = workspace.getByPlaceholder('Зафиксируйте следующий шаг…');
   await expect(draft).toHaveValue(
-    'За неделю завершено тренировок: 3. По плану: 3. Дней с записями питания: 6. За остальные дни данных нет.',
+    'За неделю завершено тренировок: 3. По плану: 3. Дней с записями питания: 6. За остальные дни данных нет. Объём тренировок — 1200 кг. Новых личных рекордов — 2. Вес снизился на 0,5 кг. Давайте уточним, за какие дни не хватает записей о питании.',
   );
   await draft.fill('Исправленный текст тренера');
   const draftAction1 = workspace.getByRole('button', { name: 'Отклонить черновик' });
@@ -2234,6 +2234,32 @@ test('Task 752 review workspace composes facts and keeps actions explicit on des
   );
   await draftAction1.click();
   await expect(draft).toHaveValue('');
+
+  let release!: () => void;
+  const delayed = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route(
+    '**/coach/clients/11/review-workspace',
+    async (route) => {
+      await delayed;
+      await route.fallback();
+    },
+    { times: 1 },
+  );
+  const refresh = page.waitForRequest('**/coach/clients/11/review-workspace');
+  await draftAction0.evaluate((button) =>
+    button.scrollIntoView({ block: 'center', behavior: 'instant' }),
+  );
+  await draftAction0.click();
+  await refresh;
+  await draft.fill('Ответ, написанный во время обновления');
+  const loaded = page.waitForResponse('**/coach/clients/11/review-workspace');
+  release();
+  await loaded;
+  await expect(draft).toHaveValue('Ответ, написанный во время обновления');
+  await draft.fill('');
+  await expect(draftAction0).toBeEnabled();
 
   await workspace
     .getByLabel('Основание предложения')

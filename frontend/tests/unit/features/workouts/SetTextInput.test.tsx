@@ -7,6 +7,26 @@ import { parseSetText } from '../../../../src/features/workouts/parseSetText';
 const title = 'Жим штанги лёжа';
 const sample = 'Жим лёжа 80 кг на 10, 10, 9, 8. Отдых две минуты';
 afterEach(cleanup);
+it('previews a timed hold without converting seconds to strength metrics', () => {
+  const save = vi.fn();
+  render(
+    <SetTextInput
+      exercise={{ ...exercise, exercise_title: 'Планка' }}
+      blocked={false}
+      save={save}
+      startRest={vi.fn()}
+    />,
+  );
+  fireEvent.click(screen.getByText('Ввести текстом'));
+  fireEvent.change(screen.getByLabelText('Ваша запись'), {
+    target: { value: 'Планка 1 мин 30 с' },
+  });
+  fireEvent.click(screen.getByText('Разобрать запись'));
+  expect(screen.getByText(/Удержание — 90 с/)).toBeVisible();
+  expect(screen.queryByText('Сохранить подходы')).toBeNull();
+  expect(save).not.toHaveBeenCalled();
+  expect(() => parseSetText('Планка 1 мин 99 с', 'Планка')).toThrow();
+});
 it('keeps exact units, repetitions and rest and requests confirmation for aliases', () => {
   const parsed = parseSetText(sample, title);
   expect(parsed.rest).toBe(120);
@@ -47,6 +67,28 @@ it('keeps the entry in place when RIR makes the last slot unavailable', () => {
   expect(screen.getByRole('button', { name: 'Ввести текстом' })).toBe(entry);
   rerender(<SetTextInput {...props} exercise={{ ...exercise, sets: [last] }} />);
   expect(entry).toBeEnabled();
+});
+it('never replays accepted rows after partial synchronization', async () => {
+  const save = vi
+    .fn()
+    .mockResolvedValueOnce(true)
+    .mockResolvedValueOnce(false)
+    .mockResolvedValue(true);
+  const startRest = vi.fn();
+  render(<SetTextInput exercise={exercise} blocked={false} save={save} startRest={startRest} />);
+  fireEvent.click(screen.getByText('Ввести текстом'));
+  fireEvent.change(screen.getByLabelText('Ваша запись'), { target: { value: sample } });
+  fireEvent.click(screen.getByText('Разобрать запись'));
+  fireEvent.click(screen.getByText('Подтверждаю упражнение и вес в кг'));
+  fireEvent.click(screen.getByText('Проверить'));
+  fireEvent.click(screen.getByText('Сохранить подходы'));
+  await screen.findByText(/Синхронизация не завершена/);
+  expect(startRest).not.toHaveBeenCalled();
+  expect(screen.getAllByLabelText('Повторы')).toHaveLength(3);
+  fireEvent.click(screen.getByText('Проверить'));
+  fireEvent.click(screen.getByText('Сохранить подходы'));
+  await waitFor(() => expect(startRest).toHaveBeenCalledOnce());
+  expect(save.mock.calls.map(([id]) => id)).toEqual([1, 2, 2, 3, 4]);
 });
 it('writes only after confirmation, keeps row IDs and prevents double submission', async () => {
   const save = vi.fn().mockResolvedValue(true);

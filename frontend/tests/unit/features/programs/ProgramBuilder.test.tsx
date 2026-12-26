@@ -270,7 +270,11 @@ describe('ProgramBuilder type-aware prescription', () => {
     renderBuilder({ editingTemplate: activeTemplate });
     await user.click(await screen.findByText('Заметка и дополнительные параметры'));
     await user.click(await screen.findByText('Предложить изменения'));
-    await user.type(screen.getByLabelText('Что нужно изменить?'), 'с гантелями');
+    const request = screen.getByLabelText('Что нужно изменить?');
+    await user.type(request, 'Покажи замену без гантелей');
+    expect(screen.queryByRole('button', { name: 'Жим гантелей лёжа' })).toBeNull();
+    await user.clear(request);
+    await user.type(request, 'с гантелями');
     await user.click(screen.getByRole('button', { name: 'Жим гантелей лёжа' }));
     expect(screen.getByText('Сравните изменения')).toBeVisible();
     const apply = screen.getByRole('button', { name: 'Применить к черновику' });
