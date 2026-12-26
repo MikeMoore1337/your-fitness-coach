@@ -114,11 +114,17 @@ export function SetTextInput({
     }
   }
   if (!open)
-    return available.length ? (
-      <Button type="button" variant="ghost" onClick={() => setOpen(true)}>
+    return (
+      <Button
+        type="button"
+        variant="ghost"
+        disabled={!available.length}
+        title={available.length ? undefined : 'Нет свободных подходов'}
+        onClick={() => setOpen(true)}
+      >
         Ввести текстом
       </Button>
-    ) : null;
+    );
   return (
     <section className="stack set-text" aria-label="Ввод подходов текстом">
       <strong>{exercise.exercise_title}</strong>

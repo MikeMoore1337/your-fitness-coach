@@ -36,6 +36,18 @@ const exercise = {
   rest_seconds: 60,
   sets: [1, 2, 3, 4].map((id) => ({ id, version: 3, set_number: id, is_completed: false })),
 } as Workout['exercises'][number];
+it('keeps the entry in place when RIR makes the last slot unavailable', () => {
+  const props = { blocked: false, save: vi.fn(), startRest: vi.fn() };
+  const last = exercise.sets[0]!;
+  const { rerender } = render(<SetTextInput {...props} exercise={{ ...exercise, sets: [last] }} />);
+  const entry = screen.getByRole('button', { name: 'Ввести текстом' });
+  expect(entry).toBeEnabled();
+  rerender(<SetTextInput {...props} exercise={{ ...exercise, sets: [{ ...last, rir: '2' }] }} />);
+  expect(entry).toBeDisabled();
+  expect(screen.getByRole('button', { name: 'Ввести текстом' })).toBe(entry);
+  rerender(<SetTextInput {...props} exercise={{ ...exercise, sets: [last] }} />);
+  expect(entry).toBeEnabled();
+});
 it('writes only after confirmation, keeps row IDs and prevents double submission', async () => {
   const save = vi.fn().mockResolvedValue(true);
   const startRest = vi.fn();
