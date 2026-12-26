@@ -39,6 +39,7 @@ import {
   LoadingState,
 } from '../../shared/ui/common';
 import { readStorage, removeStorage, writeStorage } from '../../shared/storage';
+import { SetTextInput } from './SetTextInput';
 import { ExerciseGuideDialog } from '../exercises/ExerciseGuideDialog';
 import { ExerciseMediaAsset } from '../exercises/ExerciseMediaAsset';
 import {
@@ -4812,6 +4813,46 @@ export function TodayWorkout({
                       );
                     })}
                   </div>
+                  {started &&
+                    user &&
+                    metricType === 'strength' &&
+                    executionMode === 'bilateral' && (
+                      <SetTextInput
+                        key={
+                          user.id + '-' + data.id + '-' + exercise.id + '-' + exercise.exercise_id
+                        }
+                        exercise={exercise}
+                        blocked={
+                          !!activeSync.planConflict ||
+                          !!activeSync.sideConflict ||
+                          modeBusy ||
+                          activeSync.pendingCount > 0
+                        }
+                        save={(id, version, values) =>
+                          activeSync.enqueue(id, version, values, true, true)
+                        }
+                        startRest={(setId, seconds) => {
+                          const rest = beginMeasuredRest(
+                            user.id,
+                            data.id,
+                            setId,
+                            seconds,
+                            Date.now(),
+                          );
+                          if (rest)
+                            window.dispatchEvent(
+                              new CustomEvent('fit:rest', {
+                                detail: {
+                                  workoutId: data.id,
+                                  setId,
+                                  seconds,
+                                  deadline: rest.deadline,
+                                },
+                              }),
+                            );
+                        }}
+                      />
+                    )}
                   {!isCurrentExercise && exerciseNote}
                 </div>
               </article>

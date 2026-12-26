@@ -1425,6 +1425,7 @@ export function NutritionDiary({
 
       {addingTo && (
         <FoodPickerDialog
+          today={today}
           diaryDate={selectedDate}
           mealType={addingTo.mealType}
           mealEntries={
