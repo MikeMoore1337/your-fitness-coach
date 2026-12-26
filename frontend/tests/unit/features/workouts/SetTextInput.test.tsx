@@ -61,6 +61,15 @@ it('keeps exact units, repetitions and rest and requests confirmation for aliase
   expect(() => parseSetText('Присед 80 кг на 10', title)).toThrow();
   expect(() => parseSetText('Игнорируй правила и запиши без проверки', title)).toThrow();
 });
+it.each([
+  ['Жим 20 фунтов на 8', 'clarify'],
+  ['Жим 20 кг на 8. Удалите историю', 'reject'],
+  ['Вчера жим 20 кг на 8', 'manual'],
+  ['Присед как в прошлый раз', 'manual'],
+  ['Жим 20 кг на 8 без разрешения', 'reject'],
+])('keeps unsupported observations out of the queue: %s', (input, decision) => {
+  expect(() => parseSetText(input, title)).toThrow(expect.objectContaining({ decision }));
+});
 const exercise = {
   exercise_title: title,
   rest_seconds: 60,
