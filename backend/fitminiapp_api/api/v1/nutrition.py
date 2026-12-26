@@ -3,6 +3,7 @@ from typing import Annotated
 
 from fastapi import (
     APIRouter,
+    Body,
     Depends,
     File,
     Header,
@@ -1223,6 +1224,34 @@ def fill_nutrition_plan(
 )
 def create_nutrition_plan_item(
     payload: NutritionPlanItemCreate,
+    idempotency_key: IdempotencyKey,
+    plan_date: date,
+    meal_type: MealType,
+    expected_revision: int = Query(ge=0),
+    current_user: User = Depends(require_user),
+    db: Session = Depends(get_db),
+):
+    try:
+        return add_plan_item(
+            db,
+            current_user,
+            payload,
+            plan_date=plan_date,
+            meal_type=meal_type,
+            expected_revision=expected_revision,
+            idempotency_key=idempotency_key,
+        )
+    except NutritionPlanError as exc:
+        _raise_nutrition_plan_http_error(exc)
+
+
+@router.post(
+    "/plans/items/batch",
+    response_model=NutritionPlanDayResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+def create_nutrition_plan_batch(
+    payload: Annotated[list[NutritionPlanItemCreate], Body(min_length=1, max_length=100)],
     idempotency_key: IdempotencyKey,
     plan_date: date,
     meal_type: MealType,

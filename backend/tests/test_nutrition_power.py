@@ -646,3 +646,20 @@ def test_nutrition_power_migration_is_additive_and_downgrade_is_reversible(tmp_p
             column["name"] for column in schema.get_columns("food_diary_entries")
         }
     engine.dispose()
+
+
+def test_v24_food_text_splits_leading_amounts_and_preserves_units():
+    rows = parse_natural_food_input("200 граммов творога, 50 граммов овсянки и два яйца")
+    assert [(r.name, r.amount, r.amount_unit) for r in rows] == [
+        ("творог", 200, "g"),
+        ("овсянка", 50, "g"),
+        ("яйцо", 2, None),
+    ]
+    assert rows[-1].message and rows[-1].status == "unresolved"
+    rows = parse_natural_food_input("Запланируй на завтра 3 яйца и 60 г овсянки")
+    assert [r.amount for r in rows] == [3, 60]
+    assert rows[0].amount_unit is None
+    assert parse_natural_food_input("Творог 5% 200 г")[0].amount == 200
+    assert parse_natural_food_input("Две порции протеина по 30 граммов")[0].amount == 60
+    assert parse_natural_food_input("150 г готового риса")[0].name == "рис готовый"
+    assert parse_natural_food_input("рис 100 г сухого веса")[0].name == "рис сухой"

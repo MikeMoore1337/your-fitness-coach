@@ -559,6 +559,46 @@ def _parse_amount(raw: str) -> Decimal | None:
     return value
 
 
+def _food_phrase(chunk: str) -> str:
+    """Move explicit leading amounts without inferring weight, cooking state or density."""
+    chunk = re.sub(
+        r"^(?:завтрак|обед|ужин|перекус)\s*:\s*|^(?:съел[аи]?|запланируй на завтра|на завтра)\s+",
+        "",
+        chunk,
+        flags=re.I,
+    )
+    portions = re.fullmatch(
+        r"(две|три|\d+) порции (.+?) по (\d+(?:[.,]\d+)?) (?:г|граммов)", chunk, re.I
+    )
+    if portions:
+        count, name, weight = portions.groups()
+        amount = _parse_amount(weight)
+        times = _parse_amount({"две": "2", "три": "3"}.get(count.lower(), count))
+        if amount and times:
+            return f"{name} {amount * times} г"
+    leading = re.fullmatch(
+        r"(\d+(?:[.,]\d+)?)\s*(граммов|грамма|грамм|гр\.?|г|мл)\s+([а-яёa-z][^\d]*)", chunk, re.I
+    )
+    if leading:
+        size, unit, label = leading.groups()
+        label = {
+            "творога": "творог",
+            "овсянки": "овсянка",
+            "молока": "молоко",
+            "протеина": "протеин",
+            "риса": "рис",
+            "готового риса": "рис готовый",
+            "запечённой курицы": "курица запечённая",
+        }.get(label.lower(), label)
+        return f"{label} {size} {unit.rstrip('.')}"
+    return re.sub(
+        r"^(.+?) (\d+(?:[.,]\d+)?) г (сухого веса|готового веса)$",
+        lambda m: f"{m[1]} {'сухой' if m[3].lower() == 'сухого веса' else 'готовый'} {m[2]} г",
+        chunk,
+        flags=re.I,
+    )
+
+
 def parse_natural_food_input(text: str) -> list[NaturalInputRowResponse]:
     if len(text) > MAX_NATURAL_INPUT_LENGTH:
         raise NutritionPowerError("natural input is too long")
@@ -566,12 +606,30 @@ def parse_natural_food_input(text: str) -> list[NaturalInputRowResponse]:
     if not source:
         raise NutritionPowerError("natural input must not be blank")
     rows: list[NaturalInputRowResponse] = []
-    for chunk in re.split(r"(?<!\d),|,(?!\d)|[;\n]+", source):
-        chunk = chunk.strip(" \t")
+    for chunk in re.split(
+        r"(?<!\d),|,(?!\d)|[;\n]+|\s+и\s+(?=\d|два\b|две\b|три\b|банан\b)", source, flags=re.I
+    ):
+        original = chunk.strip(" \t.")
+        chunk = _food_phrase(original)
+        eggs = re.fullmatch(r"(два|три|одно|\d+) (?:яйца|яйцо|яиц)", chunk, re.I)
+        if eggs:
+            count = eggs[1].lower()
+            rows.append(
+                _row(
+                    len(rows),
+                    original,
+                    "яйцо",
+                    amount=_parse_amount({"одно": "1", "два": "2", "три": "3"}.get(count, count)),
+                    message="Указано в штуках. Выберите карточку и проверьте массу одного яйца перед записью.",
+                )
+            )
+            continue
         if not chunk:
             continue
         cursor = 0
         for match in _NUMBER_RE.finditer(chunk):
+            if chunk[match.end() :].lstrip().startswith("%"):
+                continue
             raw_name = _normalized_name(chunk[cursor : match.start()].strip())
             amount = _parse_amount(match.group("amount"))
             unit_match = _UNIT_RE.match(chunk[match.end() :])
@@ -583,7 +641,11 @@ def parse_natural_food_input(text: str) -> list[NaturalInputRowResponse]:
             consumed_end = match.end() + (
                 unit_match.end() if unit_match and (amount_unit or unsupported_unit) else 0
             )
-            raw_text = chunk[cursor:consumed_end].strip()
+            raw_text = (
+                original
+                if chunk != original and consumed_end == len(chunk) and cursor == 0
+                else chunk[cursor:consumed_end].strip()
+            )
             message: str | None = None
             if not raw_name:
                 raw_name = "Неизвестный продукт"

@@ -36,6 +36,21 @@ function valueLabel(value: number | null | undefined, suffix = ''): string {
   return value == null ? 'Нет данных' : `${value}${suffix}`;
 }
 
+export function weeklyDraft(data: CoachReviewWorkspace) {
+  const { completed_workouts: done, planned_workouts: planned } = data.training_actuals;
+  const days = data.nutrition.logged_days;
+  return [
+    done == null
+      ? 'Нет данных о завершённых тренировках.'
+      : 'За неделю завершено тренировок: ' + done + '.',
+    planned == null ? 'План тренировок не указан.' : 'По плану: ' + planned + '.',
+    days == null ? 'Нет данных о питании.' : 'Дней с записями питания: ' + days + '.',
+    days != null && days < 7 ? 'За остальные дни данных нет.' : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
+}
+
 function statusLabel(state: CoachReviewWorkspace['state']): string {
   return state === 'available'
     ? 'Данные собраны'
@@ -77,7 +92,9 @@ export function CoachReviewWorkspace({
 }) {
   const queryClient = useQueryClient();
   const { toast } = useFeedback();
-  const [response, setResponse] = useState('');
+  const [draft, setDraft] = useState<{ client: number; checkIn: number; text: string } | null>(
+    null,
+  );
   const [followUpTitle, setFollowUpTitle] = useState('');
   const [followUpDueAt, setFollowUpDueAt] = useState('');
   const [proposalReason, setProposalReason] = useState('');
@@ -91,6 +108,10 @@ export function CoachReviewWorkspace({
     retry: false,
   });
 
+  const currentId = workspace.data?.current_check_in?.id;
+  const response = draft?.client === clientId && draft.checkIn === currentId ? draft.text : '';
+  const setResponse = (text: string) =>
+    setDraft(currentId ? { client: clientId, checkIn: currentId, text } : null);
   const reviewMutation = useMutation({
     mutationFn: () => {
       const checkIn = workspace.data?.current_check_in;
@@ -366,6 +387,25 @@ export function CoachReviewWorkspace({
           </div>
           {current ? (
             <div className="coach-review-workspace__action-form">
+              {!response && (
+                <Button
+                  variant="secondary"
+                  type="button"
+                  disabled={actionPending || workspace.isFetching}
+                  onClick={async () => {
+                    const result = await workspace.refetch();
+                    const facts = result.data;
+                    if (result.error || !facts || facts.current_check_in?.id !== current.id) {
+                      setDraft(null);
+                      toast('Недельный итог изменился или доступ отозван', 'error');
+                      return;
+                    }
+                    setResponse(weeklyDraft(facts));
+                  }}
+                >
+                  Подготовить черновик
+                </Button>
+              )}
               <label className="field">
                 <span>Ответ тренера</span>
                 <small>
@@ -381,6 +421,11 @@ export function CoachReviewWorkspace({
                   value={response}
                 />
               </label>
+              {response && (
+                <Button type="button" variant="ghost" onClick={() => setResponse('')}>
+                  Отклонить черновик
+                </Button>
+              )}
               <div className="coach-review-card__follow-up">
                 <label className="field">
                   <span>Что проверить позже (необязательно)</span>

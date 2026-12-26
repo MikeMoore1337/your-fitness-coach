@@ -147,6 +147,41 @@ function templateResponse(): NutritionMealTemplate {
 }
 
 describe('nutrition power features', () => {
+  it('sends tomorrow only to the revision-checked plan batch and never to the diary', async () => {
+    apiMock.mockImplementation((path: string) => {
+      if (path.endsWith('/food-aliases')) return Promise.resolve(emptyAliases);
+      if (path.endsWith('/preview')) return Promise.resolve(naturalPreview);
+      if (path.includes('/plans/day?') || path.includes('/plans/items/batch?'))
+        return Promise.resolve({ plan_date: '2026-08-20', revision: 7 });
+      throw Error('Unexpected request ' + path);
+    });
+    const close = vi.fn();
+    const completed = vi.fn();
+    renderWithProviders(
+      <NaturalFoodInput
+        diaryDate="2026-08-19"
+        today="2026-08-19"
+        mealType="breakfast"
+        userId={10}
+        onCompleted={completed}
+        onCancel={close}
+      />,
+    );
+    fireEvent.change(screen.getByLabelText('Список продуктов'), {
+      target: { value: 'На завтра творог 180 г' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Проверить список' }));
+    const button = await screen.findByRole('button', { name: 'Добавить в план' });
+    await waitFor(() => expect(button).toBeEnabled());
+    fireEvent.click(button);
+    await waitFor(() => expect(close).toHaveBeenCalledOnce());
+    expect(completed).not.toHaveBeenCalled();
+    expect(apiMock).toHaveBeenCalledWith(
+      '/api/v1/nutrition/plans/items/batch?plan_date=2026-08-20&meal_type=breakfast&expected_revision=7',
+      expect.objectContaining({ method: 'POST' }),
+    );
+    expect(apiMock.mock.calls.some(([path]) => path.endsWith('/commit'))).toBe(false);
+  });
   beforeEach(() => {
     apiMock.mockReset();
     localStorage.clear();

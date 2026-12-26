@@ -9,7 +9,9 @@ import {
 import { createPortal } from 'react-dom';
 import type { Exercise, ProgramTemplateCreate } from '../../shared/api/types';
 import { useFeedback } from '../../shared/ui/FeedbackProvider';
-import { DisclosureIcon } from '../../shared/ui/common';
+import { equipmentAvailability, useEquipmentProfiles } from '../equipment/equipmentProfileState';
+import { localizedEquipmentLabel } from '../../shared/equipmentLabels';
+import { DisclosureIcon, Button } from '../../shared/ui/common';
 import { Icon } from '../../shared/ui/Icon';
 import { SearchableExercisePicker } from './SearchableExercisePicker';
 import { isPairedWithPrevious, moveItem, removeExercise, toggleSuperset } from './programDraft';
@@ -18,6 +20,123 @@ import './ProgramDayEditor.css';
 
 type Day = ProgramTemplateCreate['days'][number];
 type Row = Day['exercises'][number];
+
+function ProgramChange({
+  current,
+  options,
+  row,
+  personal,
+  apply,
+}: {
+  current: Exercise;
+  options: Exercise[];
+  row: Row;
+  personal: boolean;
+  apply: (id: number) => void;
+}) {
+  const { active, query } = useEquipmentProfiles(personal);
+  const [selection, setSelection] = useState<number | null>(null);
+  const [verified, setVerified] = useState(false);
+  const [request, setRequest] = useState('');
+  const words = request
+    .toLowerCase()
+    .replaceAll('ё', 'е')
+    .split(/[^а-яa-z0-9]+/)
+    .filter((w) => w.length >= 4)
+    .map((w) => w.slice(0, 5));
+  const relevant = (option: Exercise) =>
+    [option.title, localizedEquipmentLabel(option.equipment), ...(option.aliases ?? [])]
+      .join(' ')
+      .toLowerCase()
+      .replaceAll('ё', 'е');
+  const choices = options.filter(
+    (item) =>
+      item.metric_type === current.metric_type &&
+      item.id !== current.id &&
+      (!words.length || words.some((w) => relevant(item).includes(w))) &&
+      (!active || equipmentAvailability(item, active) !== 'unavailable'),
+  );
+  const next = choices.find((item) => item.id === selection);
+  if (!options.length) return null;
+  return (
+    <details className="stack">
+      <summary className="yfc-disclosure-summary">
+        Предложить изменения
+        <DisclosureIcon />
+      </summary>
+      <p>Проверенные варианты для этого упражнения. Выберите доступное оборудование.</p>
+      <label className="field">
+        <span>Что нужно изменить?</span>
+        <textarea
+          className="ui-textarea"
+          rows={2}
+          maxLength={600}
+          value={request}
+          placeholder="Покажи замену с гантелями"
+          onChange={(event) => {
+            setRequest(event.target.value);
+            setSelection(null);
+            setVerified(false);
+          }}
+        />
+      </label>
+      {!choices.length && (
+        <p role="status">Подходящих замен нет. Уточните упражнение или выберите его вручную.</p>
+      )}
+      {choices.map((option) => (
+        <Button
+          type="button"
+          key={option.id}
+          variant="secondary"
+          onClick={() => {
+            setSelection(option.id);
+            setVerified(false);
+          }}
+        >
+          {option.title}
+        </Button>
+      ))}
+      {next && (
+        <div className="stack">
+          <strong>Сравните изменения</strong>
+          <p>Было · {current.title}</p>
+          <p>Станет · {next.title}</p>
+          <p>Оборудование · {localizedEquipmentLabel(next.equipment) ?? 'Проверьте доступность'}</p>
+          <p>
+            Упражнение из списка проверенных замен.{' '}
+            {row.prescribed_sets && row.prescribed_reps
+              ? 'Подходы и повторы сохранятся: ' +
+                row.prescribed_sets +
+                ' × ' +
+                row.prescribed_reps +
+                '. '
+              : ''}
+            Для сравнения тоннажа и времени не хватает данных.
+          </p>
+          <label className="checkbox-row">
+            <input
+              type="checkbox"
+              checked={verified}
+              onChange={(event) => setVerified(event.target.checked)}
+            />
+            Оборудование доступно
+          </label>
+          <p>Изменится только черновик. Для новой версии проверьте и сохраните программу.</p>
+          <Button
+            type="button"
+            disabled={!verified || query.isFetching}
+            onClick={() => apply(next.id)}
+          >
+            Применить к черновику
+          </Button>
+          <Button type="button" variant="ghost" onClick={() => setSelection(null)}>
+            Отменить
+          </Button>
+        </div>
+      )}
+    </details>
+  );
+}
 
 function complexPrescription(row: Row, sourceWeek: number): boolean {
   const plans = [
@@ -513,6 +632,26 @@ export function ProgramDayEditor({
               </label>
             )}
             <div className="stack">
+              {selected &&
+                !cardio &&
+                sourceWeek === 1 &&
+                !complexPrescription(activeRow, sourceWeek) &&
+                alternatives.length > 0 && (
+                  <ProgramChange
+                    key={[
+                      dayIndex,
+                      exerciseIndex,
+                      selected.id,
+                      activeRow.prescribed_sets,
+                      activeRow.prescribed_reps,
+                    ].join('-')}
+                    current={selected}
+                    row={activeRow}
+                    personal={equipmentFilterEnabled}
+                    options={alternatives}
+                    apply={(id) => selectExerciseId(exerciseIndex, id)}
+                  />
+                )}
               <strong>Проверенные замены</strong>
               {alternatives.length ? (
                 alternatives.map((alternative) => (

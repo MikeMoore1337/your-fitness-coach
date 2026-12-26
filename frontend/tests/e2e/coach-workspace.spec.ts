@@ -2218,6 +2218,22 @@ test('Task 752 review workspace composes facts and keeps actions explicit on des
     workspace.getByText('Тренеру: обсудить технику приседа.', { exact: true }),
   ).toBeVisible();
   await expect(workspace.getByText(/^Текущий итог:/)).toBeVisible();
+  const draftAction0 = workspace.getByRole('button', { name: 'Подготовить черновик' });
+  await draftAction0.evaluate((button) =>
+    button.scrollIntoView({ block: 'center', behavior: 'instant' }),
+  );
+  await draftAction0.click();
+  const draft = workspace.getByPlaceholder('Зафиксируйте следующий шаг…');
+  await expect(draft).toHaveValue(
+    'За неделю завершено тренировок: 3. По плану: 3. Дней с записями питания: 6. За остальные дни данных нет.',
+  );
+  await draft.fill('Исправленный текст тренера');
+  const draftAction1 = workspace.getByRole('button', { name: 'Отклонить черновик' });
+  await draftAction1.evaluate((button) =>
+    button.scrollIntoView({ block: 'center', behavior: 'instant' }),
+  );
+  await draftAction1.click();
+  await expect(draft).toHaveValue('');
 
   await workspace
     .getByLabel('Основание предложения')

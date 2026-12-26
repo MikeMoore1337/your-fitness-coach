@@ -327,6 +327,7 @@ export function ProgressionGuidance({
   onReviewDeload?: () => void;
 }) {
   const applyStarted = useRef(false);
+  const [explaining, setExplaining] = useState(false);
   const exactSuggestion = guidance.proposal?.proposed_weight ?? guidance.suggested_weight;
   const explanation = ruleSummary(guidance);
   const typed = guidance.ruleset_version === 'progression-guidance-v3';
@@ -535,6 +536,31 @@ export function ProgressionGuidance({
           </PublicWebLink>
         </div>
       </details>
+      {latestSession && message && (
+        <div>
+          <Button
+            variant="ghost"
+            type="button"
+            aria-expanded={explaining}
+            onClick={() => setExplaining(!explaining)}
+          >
+            {explaining ? 'Скрыть объяснение' : 'Объяснить рекомендацию'}
+          </Button>
+          {explaining && (
+            <div>
+              <p>{message}</p>
+              <p>Последняя сопоставимая тренировка · {sessionLabel(latestSession)}.</p>
+              <p>
+                {targetLabel(guidance)}.{' '}
+                {explanation ||
+                  (insufficientHistory
+                    ? 'Для сравнения пока не хватает тренировок того же типа.'
+                    : 'Сравнение учитывает выполненные рабочие подходы и записанный запас повторов.')}
+              </p>
+            </div>
+          )}
+        </div>
+      )}
 
       <div className="progression-guidance__actions">
         {latestSession && configuration}

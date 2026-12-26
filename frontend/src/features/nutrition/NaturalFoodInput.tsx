@@ -1,5 +1,7 @@
 import { useRef, useState } from 'react';
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { addCalendarDays, formatCalendarDate } from '../../shared/dateTime';
+import { queryKeys } from '../../shared/queryKeys';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ApiError, api } from '../../shared/api/client';
 import type {
   Food,
@@ -8,6 +10,7 @@ import type {
   FoodSearchAliasList,
   FoodDiaryBatchResponse,
   FoodDiaryNutrition,
+  NutritionPlanDay,
   NaturalInputPreview,
 } from '../../shared/api/types';
 import { naturalInputDraftStorageKey } from '../../shared/userScopedStorage';
@@ -176,6 +179,8 @@ function NaturalRowEditor({
   });
   const selected = row.selected_food;
   const candidates = row.candidates ?? [];
+  const pieces = /яйц[ао]?\s*$|яиц\s*$/i.test(row.raw_text) && !row.amount_unit;
+  const serving = selected?.standard_serving_weight_g;
   return (
     <li className={`nutrition-natural-row nutrition-natural-row--${row.status}`}>
       <div className="nutrition-natural-row__head">
@@ -190,6 +195,16 @@ function NaturalRowEditor({
       {row.message && <p className="nutrition-natural-row__message">{row.message}</p>}
       {row.status !== 'excluded' && (
         <>
+          {pieces && (
+            <p>
+              Количество в штуках.{' '}
+              {serving
+                ? 'Порция по карточке — ' +
+                  serving +
+                  ' г. Выберите порции, только если одна порция соответствует одному яйцу.'
+                : 'Для записи в граммах укажите массу без скорлупы.'}
+            </p>
+          )}
           <div className="nutrition-natural-row__fields">
             <Field label="Количество" labelFor={`natural-amount-${row.row_id}`}>
               <Input
@@ -208,6 +223,7 @@ function NaturalRowEditor({
                 value={row.amount_unit ?? ''}
                 onChange={(event) =>
                   onChange({
+                    ...(pieces && event.target.value !== 'serving' ? { amount: null } : {}),
                     amount_unit: event.target.value as NaturalUnit,
                     unit_inferred: false,
                   })
@@ -220,7 +236,9 @@ function NaturalRowEditor({
                 )}
                 <option value="g">граммы</option>
                 <option value="ml">миллилитры</option>
-                <option value="serving">порции</option>
+                <option value="serving" disabled={pieces && !serving}>
+                  порции
+                </option>
               </Select>
             </Field>
           </div>
@@ -325,6 +343,7 @@ function NaturalRowEditor({
 }
 
 export function NaturalFoodInput({
+  today,
   diaryDate,
   mealType,
   userId,
@@ -332,6 +351,7 @@ export function NaturalFoodInput({
   onCompleted,
   onCancel,
 }: {
+  today?: string;
   diaryDate: string;
   mealType: 'breakfast' | 'lunch' | 'dinner' | 'snacks';
   userId: number | 'anonymous';
@@ -376,13 +396,25 @@ export function NaturalFoodInput({
       toast('Ваше название удалено');
     },
   });
+  const client = useQueryClient();
+  const tomorrow = today ? addCalendarDays(today, 1) : null;
+  const [planDate, setPlanDate] = useState<string | null>(null);
+  const plan = useQuery({
+    queryKey: queryKeys.nutrition.plans.day(planDate ?? ''),
+    enabled: !!planDate && !demoSafeMode,
+    queryFn: ({ signal }) =>
+      api<NutritionPlanDay>('/api/v1/nutrition/plans/day?plan_date=' + planDate, { signal }),
+  });
   const preview = useMutation({
     mutationFn: () =>
       api<NaturalInputPreview>('/api/v1/nutrition/diary/natural-input/preview', {
         method: 'POST',
         body: { text: draft.text },
       }),
-    onSuccess: (response) => setRows(response.rows),
+    onSuccess: (response) => {
+      setRows(response.rows);
+      setPlanDate(/завтра/i.test(draft.text) ? tomorrow : null);
+    },
   });
   const rememberAlias = useMutation({
     mutationFn: ({ alias, foodId }: { alias: string; foodId: number }) =>
@@ -400,7 +432,7 @@ export function NaturalFoodInput({
       if (!commitKeyRef.current) commitKeyRef.current = newRequestId('natural');
       commitStartedAtRef.current = Date.now();
     },
-    mutationFn: () => {
+    mutationFn: (): Promise<FoodDiaryBatchResponse | NutritionPlanDay> => {
       const items = rows
         .filter(
           (row) =>
@@ -424,6 +456,28 @@ export function NaturalFoodInput({
       ) {
         throw new Error('Укажите количество и единицу для каждой выбранной строки');
       }
+      if (planDate) {
+        if (!plan.data || plan.data.plan_date !== planDate || plan.isFetching || plan.error)
+          throw Error('Обновите план и проверьте запись.');
+        return api<NutritionPlanDay>(
+          '/api/v1/nutrition/plans/items/batch?plan_date=' +
+            planDate +
+            '&meal_type=' +
+            mealType +
+            '&expected_revision=' +
+            plan.data.revision,
+          {
+            method: 'POST',
+            body: items.map((item) => ({
+              food_id: item.food_id,
+              amount: item.amount,
+              amount_unit: item.amount_unit,
+            })),
+            headers: { 'Idempotency-Key': commitKeyRef.current as string },
+          },
+        );
+      }
+      if (/завтра/i.test(draft.text)) throw Error('Для записи на завтра выберите план.');
       return api<FoodDiaryBatchResponse>('/api/v1/nutrition/diary/natural-input/commit', {
         method: 'POST',
         body: { diary_date: diaryDate, meal_type: mealType, items },
@@ -441,6 +495,14 @@ export function NaturalFoodInput({
       );
       clearDraft(emptyDraft);
       commitKeyRef.current = null;
+      if ('plan_date' in response) {
+        client.setQueryData(queryKeys.nutrition.plans.day(response.plan_date), response);
+        void client.invalidateQueries({ queryKey: queryKeys.nutrition.plans.all });
+        toast('Добавлено в план. Фактическое питание не изменилось.');
+        setRows([]);
+        onCancel();
+        return;
+      }
       onCompleted(response);
     },
     onError: (error) => {
@@ -530,10 +592,10 @@ export function NaturalFoodInput({
   return (
     <div className="nutrition-natural-input">
       <div className="nutrition-editor__intro">
-        <h3>Вставить список продуктов</h3>
+        <h3>Ввести текстом</h3>
         <p>
-          Например: «творог 180 г, банан 120 г». Сначала проверьте каждую строку, затем подтвердите
-          запись.
+          Например, «200 граммов творога, 50 граммов овсянки и два яйца». Проверьте каждую строку,
+          затем подтвердите запись.
         </p>
       </div>
       <Field
@@ -550,6 +612,7 @@ export function NaturalFoodInput({
           disabled={demoSafeMode || preview.isPending || commit.isPending}
           onChange={(event) => {
             preview.reset();
+            setPlanDate(null);
             setRows([]);
             setDraft({ text: event.target.value });
           }}
@@ -620,6 +683,35 @@ export function NaturalFoodInput({
               />
             ))}
           </ul>
+          {tomorrow && (
+            <label className="field">
+              <span>Когда добавить</span>
+              <Select
+                value={planDate ?? ''}
+                disabled={commit.isPending}
+                onChange={(event) => {
+                  setPlanDate(event.target.value || null);
+                  commit.reset();
+                }}
+              >
+                <option value="" disabled={/завтра/i.test(draft.text)}>
+                  Факт · {formatCalendarDate(diaryDate, { day: 'numeric', month: 'long' })}
+                </option>
+                <option value={tomorrow}>
+                  Завтра · План · {formatCalendarDate(tomorrow, { day: 'numeric', month: 'long' })}
+                </option>
+              </Select>
+            </label>
+          )}
+          {planDate && (
+            <p role="status">
+              {plan.error
+                ? 'Не удалось загрузить план. Проверьте подключение.'
+                : plan.isFetching
+                  ? 'Загружаем план…'
+                  : 'План на завтра не изменит фактическое питание.'}
+            </p>
+          )}
           {reviewTotals && (
             <div
               className="nutrition-natural-review__totals"
@@ -663,10 +755,18 @@ export function NaturalFoodInput({
           <Button
             fullWidth
             type="button"
-            disabled={!canCommit || commit.isPending}
+            disabled={
+              !canCommit ||
+              commit.isPending ||
+              !!(planDate && (!plan.data || plan.error || plan.isFetching))
+            }
             onClick={submitCommit}
           >
-            {commit.isPending ? 'Записываем…' : 'Записать проверенные продукты'}
+            {commit.isPending
+              ? 'Записываем…'
+              : planDate
+                ? 'Добавить в план'
+                : 'Записать проверенные продукты'}
           </Button>
         </section>
       )}
