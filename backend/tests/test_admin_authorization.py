@@ -48,6 +48,7 @@ def test_only_verified_configured_root_can_open_operational_endpoints(client, mo
         "/api/v1/admin/users?q=71011",
         "/api/v1/admin/jobs",
         "/api/v1/admin/funnel",
+        "/api/v1/admin/assistance",
         "/api/v1/admin/audit",
     )
     for path in protected_paths:
@@ -55,6 +56,12 @@ def test_only_verified_configured_root_can_open_operational_endpoints(client, mo
         assert client.get(path, headers=delegated).status_code == 403
         assert client.get(path, headers=root).status_code == 200
 
+    assert client.get("/api/v1/admin/assistance", headers=root).json() == {
+        "attempts": 0,
+        "finalized": 0,
+        "mean_ms": None,
+        "p95_ms": None,
+    }
     current = client.get("/api/v1/me", headers=root).json()
     assert current["is_root"] is True
     assert current["is_coach"] is False

@@ -1,12 +1,85 @@
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
-import type { AdminFunnel } from '../../shared/api/types';
+import { useQuery } from '@tanstack/react-query';
+import { api } from '../../shared/api/client';
+import type { ApiSchemas, AdminFunnel } from '../../shared/api/types';
 import { Button } from '../../shared/ui/common';
 import { useModalA11y } from '../../shared/ui/useModalA11y';
 import './ActivitySummary.css';
 
 function metric(n?: number | null, unit = '') {
   return n == null ? 'Нет данных' : n.toLocaleString('ru-RU') + unit;
+}
+
+export function AssistanceSummary() {
+  const [open, setOpen] = useState(false);
+  const close = () => setOpen(false);
+  const panel = useModalA11y<HTMLDivElement>(open, close, '#assistance-title');
+  const activity = useQuery({
+    queryKey: ['root-admin', 'assistance'],
+    queryFn: ({ signal }) =>
+      api<ApiSchemas['AdminAssistanceActivity']>('/api/v1/admin/assistance', { signal }),
+    enabled: open,
+    gcTime: 0,
+    retry: false,
+  });
+  const data = activity.data;
+  return (
+    <>
+      <Button onClick={() => setOpen(true)}>Контекстная помощь</Button>
+      {open &&
+        createPortal(
+          <div
+            className="admin-activity-overlay"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) close();
+            }}
+          >
+            <div
+              className="admin-activity-panel"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="assistance-title"
+              ref={panel}
+            >
+              <header>
+                <span>Контекстная помощь</span>
+                <h2 id="assistance-title" tabIndex={-1}>
+                  За последние сутки
+                </h2>
+                <p>
+                  Разбор записей и подсказки работают без внешней модели. Провайдер не подключён.
+                </p>
+              </header>
+              {activity.isError ? (
+                <p role="alert">Не удалось загрузить показатели.</p>
+              ) : activity.isFetching || !data ? (
+                <p role="status">Загружаем показатели…</p>
+              ) : (
+                <>
+                  <div>Учтено попыток по квоте · {metric(data.attempts)}</div>
+                  <div>Завершено попыток · {metric(data.finalized)}</div>
+                  <div>Среднее время · {metric(data.mean_ms, ' мс')}</div>
+                  <div>95-й процентиль · {metric(data.p95_ms, ' мс')}</div>
+                  <p>
+                    Время считается от списания квоты до завершения попытки. Завершение не
+                    подтверждает успех или сохранение.
+                  </p>
+                  <p>
+                    Нет данных об ошибках, отказах по квоте, токенах, расходах, доле локального
+                    разбора, подтверждениях, исправлениях и отменах.
+                  </p>
+                </>
+              )}
+              <Button variant="secondary" onClick={close}>
+                Закрыть
+              </Button>
+            </div>
+          </div>,
+          document.body,
+        )}
+    </>
+  );
 }
 
 export function ActivitySummary({ data }: { data: AdminFunnel }) {
