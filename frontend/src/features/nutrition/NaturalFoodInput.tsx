@@ -398,6 +398,7 @@ export function NaturalFoodInput({
   });
   const client = useQueryClient();
   const tomorrow = today ? addCalendarDays(today, 1) : null;
+  const forTomorrow = /(?:^|[^\p{L}\p{N}])завтра(?![\p{L}\p{N}])/iu.test(draft.text);
   const [planDate, setPlanDate] = useState<string | null>(null);
   const plan = useQuery({
     queryKey: queryKeys.nutrition.plans.day(planDate ?? ''),
@@ -413,7 +414,7 @@ export function NaturalFoodInput({
       }),
     onSuccess: (response) => {
       setRows(response.rows);
-      setPlanDate(/завтра/i.test(draft.text) ? tomorrow : null);
+      setPlanDate(forTomorrow ? tomorrow : null);
     },
   });
   const rememberAlias = useMutation({
@@ -457,7 +458,14 @@ export function NaturalFoodInput({
         throw new Error('Укажите количество и единицу для каждой выбранной строки');
       }
       if (planDate) {
-        if (!plan.data || plan.data.plan_date !== planDate || plan.isFetching || plan.error)
+        if (
+          !tomorrow ||
+          planDate !== tomorrow ||
+          !plan.data ||
+          plan.data.plan_date !== planDate ||
+          plan.isFetching ||
+          plan.error
+        )
           throw Error('Обновите план и проверьте запись.');
         return api<NutritionPlanDay>(
           '/api/v1/nutrition/plans/items/batch?plan_date=' +
@@ -477,7 +485,7 @@ export function NaturalFoodInput({
           },
         );
       }
-      if (/завтра/i.test(draft.text)) throw Error('Для записи на завтра выберите план.');
+      if (forTomorrow) throw Error('Для записи на завтра выберите план.');
       return api<FoodDiaryBatchResponse>('/api/v1/nutrition/diary/natural-input/commit', {
         method: 'POST',
         body: { diary_date: diaryDate, meal_type: mealType, items },
@@ -694,7 +702,7 @@ export function NaturalFoodInput({
                   commit.reset();
                 }}
               >
-                <option value="" disabled={/завтра/i.test(draft.text)}>
+                <option value="" disabled={forTomorrow}>
                   Факт · {formatCalendarDate(diaryDate, { day: 'numeric', month: 'long' })}
                 </option>
                 <option value={tomorrow}>
@@ -757,6 +765,7 @@ export function NaturalFoodInput({
             type="button"
             disabled={
               !canCommit ||
+              (forTomorrow && !planDate) ||
               commit.isPending ||
               !!(planDate && (!plan.data || plan.error || plan.isFetching))
             }

@@ -36,16 +36,32 @@ function ProgramChange({
 }) {
   const { active, query } = useEquipmentProfiles(personal);
   const [selection, setSelection] = useState<number | null>(null);
-  const [verified, setVerified] = useState(false);
+  const [confirmed, setConfirmed] = useState<{ profile: typeof active } | null>(null);
+  const verified = confirmed !== null && confirmed.profile === active;
   const [request, setRequest] = useState('');
-  const words = request
+  const words: string[] = [];
+  const excluded: string[] = [];
+  let negative = false;
+  for (const token of request
     .toLowerCase()
     .replaceAll('ё', 'е')
-    .split(/[^а-яa-z0-9]+/)
-    .filter((w) => w.length >= 4)
-    .map((w) => w.slice(0, 5));
+    .split(/[^а-яa-z0-9]+/)) {
+    if (['без', 'кроме', 'исключить', 'нет', 'не'].includes(token)) {
+      negative = true;
+      continue;
+    }
+    if (['с', 'со', 'на', 'вместо'].includes(token)) negative = false;
+    if (token.length < 4 || /^(покаж|замен|предлож|упражнен|нужн|использ|хоч)/.test(token))
+      continue;
+    (negative ? excluded : words).push(token.slice(0, 5));
+  }
   const relevant = (option: Exercise) =>
-    [option.title, localizedEquipmentLabel(option.equipment), ...(option.aliases ?? [])]
+    [
+      option.title,
+      localizedEquipmentLabel(option.equipment),
+      ...(option.aliases ?? []),
+      ...(option.required_equipment_ids ?? []).map((id) => localizedEquipmentLabel(id)),
+    ]
       .join(' ')
       .toLowerCase()
       .replaceAll('ё', 'е');
@@ -53,6 +69,7 @@ function ProgramChange({
     (item) =>
       item.metric_type === current.metric_type &&
       item.id !== current.id &&
+      !excluded.some((w) => relevant(item).includes(w)) &&
       (!words.length || words.some((w) => relevant(item).includes(w))) &&
       (!active || equipmentAvailability(item, active) !== 'unavailable'),
   );
@@ -76,7 +93,7 @@ function ProgramChange({
           onChange={(event) => {
             setRequest(event.target.value);
             setSelection(null);
-            setVerified(false);
+            setConfirmed(null);
           }}
         />
       </label>
@@ -90,7 +107,7 @@ function ProgramChange({
           variant="secondary"
           onClick={() => {
             setSelection(option.id);
-            setVerified(false);
+            setConfirmed(null);
           }}
         >
           {option.title}
@@ -117,14 +134,14 @@ function ProgramChange({
             <input
               type="checkbox"
               checked={verified}
-              onChange={(event) => setVerified(event.target.checked)}
+              onChange={(event) => setConfirmed(event.target.checked ? { profile: active } : null)}
             />
             Оборудование доступно
           </label>
           <p>Изменится только черновик. Для новой версии проверьте и сохраните программу.</p>
           <Button
             type="button"
-            disabled={!verified || query.isFetching}
+            disabled={!verified || query.isFetching || (personal && query.isError)}
             onClick={() => apply(next.id)}
           >
             Применить к черновику

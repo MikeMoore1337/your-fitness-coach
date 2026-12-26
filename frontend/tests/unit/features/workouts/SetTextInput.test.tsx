@@ -48,6 +48,28 @@ it('keeps the entry in place when RIR makes the last slot unavailable', () => {
   rerender(<SetTextInput {...props} exercise={{ ...exercise, sets: [last] }} />);
   expect(entry).toBeEnabled();
 });
+it('never replays accepted rows after partial synchronization', async () => {
+  const save = vi
+    .fn()
+    .mockResolvedValueOnce(true)
+    .mockResolvedValueOnce(false)
+    .mockResolvedValue(true);
+  const startRest = vi.fn();
+  render(<SetTextInput exercise={exercise} blocked={false} save={save} startRest={startRest} />);
+  fireEvent.click(screen.getByText('Ввести текстом'));
+  fireEvent.change(screen.getByLabelText('Ваша запись'), { target: { value: sample } });
+  fireEvent.click(screen.getByText('Разобрать запись'));
+  fireEvent.click(screen.getByText('Подтверждаю упражнение и вес в кг'));
+  fireEvent.click(screen.getByText('Проверить'));
+  fireEvent.click(screen.getByText('Сохранить подходы'));
+  await screen.findByText(/Синхронизация не завершена/);
+  expect(startRest).not.toHaveBeenCalled();
+  expect(screen.getAllByLabelText('Повторы')).toHaveLength(3);
+  fireEvent.click(screen.getByText('Проверить'));
+  fireEvent.click(screen.getByText('Сохранить подходы'));
+  await waitFor(() => expect(startRest).toHaveBeenCalledOnce());
+  expect(save.mock.calls.map(([id]) => id)).toEqual([1, 2, 2, 3, 4]);
+});
 it('writes only after confirmation, keeps row IDs and prevents double submission', async () => {
   const save = vi.fn().mockResolvedValue(true);
   const startRest = vi.fn();
