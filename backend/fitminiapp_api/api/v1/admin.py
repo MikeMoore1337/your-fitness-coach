@@ -2,9 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from fitminiapp_api.ai_coach.assistance import Assistance, Feature
 from fitminiapp_api.api.dependencies.auth import require_root_admin
-from fitminiapp_api.core.config import settings
 from fitminiapp_api.db.session import get_db, get_session_context
 from fitminiapp_api.models.user import User
 from fitminiapp_api.schemas.admin import (
@@ -141,12 +139,11 @@ def admin_assistance(
     db: Session = Depends(get_db),
     _: User = Depends(require_root_admin),
 ) -> dict:
-    active = any(Assistance._enabled(feature) for feature in Feature)
     return {
         **assistance_activity(db),
         "counters": observations(db),
-        "provider": settings.ai_coach_provider if active else None,
-        "model": settings.ai_coach_model if active else None,
+        "provider": None,
+        "model": None,
     }
 
 

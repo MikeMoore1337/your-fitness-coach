@@ -652,14 +652,16 @@ for (const theme of ['dark', 'light'] as const)
     });
   }
 
-test('V24 distinguishes absent timings from zero attempts', async ({ page }) => {
+test('V24 distinguishes local previews from decisions', async ({ page }) => {
   await mockAdminApi(page, { sample: false });
   await page.goto('/admin');
   await page.getByRole('tab', { name: 'Агрегаты' }).click();
   await page.getByRole('button', { name: 'Контекстная помощь' }).click();
   const dialog = page.getByRole('dialog', { name: 'За последние сутки' });
-  await expect(dialog.getByText('Учтено попыток по квоте · 0')).toBeVisible();
-  await expect(dialog.getByText('Среднее время · Нет данных')).toBeVisible();
+  await expect(dialog.getByText('Разбор подходов · 4')).toBeVisible();
+  await expect(dialog.getByText('Разбор питания · 0')).toBeVisible();
+  await expect(dialog.getByText('Всего предпросмотров · 4')).toBeVisible();
+  await expect(dialog.getByText(/провайдер|токенов|квоте/i)).toHaveCount(0);
   await expect(dialog.getByText('Подтверждения · 75 %')).toBeVisible();
   await expect(dialog.getByText('Исправления среди подтверждений · 33,3 %')).toBeVisible();
   await expect(dialog.getByText('Отмены · 25 %')).toBeVisible();

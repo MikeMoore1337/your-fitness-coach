@@ -773,4 +773,27 @@ class Settings(BaseSettings):
         return [name for name, enabled in configured if enabled]
 
 
-settings = Settings()
+def runtime_settings() -> Settings:
+    """V24 runs without inference. Explicit init values take precedence over env and dotenv.
+
+    Keep the legacy configuration schema for compatibility and offline tests. A stale
+    deployment flag must never opt the application back into external processing.
+    """
+    return Settings(
+        assistance_features="",
+        ai_coach_enabled=False,
+        ai_coach_ui_enabled=False,
+        ai_coach_adaptation_enabled=False,
+        ai_coach_personal_enabled=False,
+        ai_coach_provider="disabled",
+        groq_api_key=SecretStr(""),
+        nutrition_label_vision_enabled=False,
+        nutrition_label_vision_provider="disabled",
+        program_import_ai_enabled=False,
+        program_import_ai_data_policy="disabled",
+        news_image_provider="disabled",
+        news_image_cloudflare_api_token="",
+    )
+
+
+settings = runtime_settings()
