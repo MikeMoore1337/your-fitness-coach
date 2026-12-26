@@ -56,6 +56,50 @@ def _create_started_workout(client, headers: dict[str, str]) -> tuple[dict, dict
     return started_workout, started_workout["exercises"][0]["sets"][0]
 
 
+def test_hold_persists_without_reps_and_replays_once(client):
+    headers = _auth(client, 93621)
+    _, row = _create_started_workout(client, headers)
+    path = f"/api/v1/workouts/sets/{row['id']}"
+    data = {
+        "hold_seconds": 90,
+        "is_completed": True,
+        "expected_version": 1,
+        "mutation_id": "hold-sync-00000001",
+    }
+    for invalid in [0, -1, 3601, True, 1.5]:
+        assert (
+            client.patch(path, headers=headers, json={**data, "hold_seconds": invalid}).status_code
+            == 422
+        )
+    assert client.patch(path, headers=headers, json={**data, "actual_reps": 90}).status_code == 422
+    for _ in range(2):
+        response = client.patch(path, headers=headers, json=data)
+        assert response.status_code == 200, response.text
+        assert response.json()["version"] == 2
+        assert response.json()["hold_seconds"] == 90
+    saved = client.get("/api/v1/workouts/today", headers=headers).json()["exercises"][0]["sets"][0]
+    assert (
+        saved["hold_seconds"] == 90
+        and saved["actual_reps"] is None
+        and saved["duration_minutes"] is None
+    )
+
+
+def test_local_assistance_has_only_anonymous_fixed_counters(client):
+    from fitminiapp_api.services.assistance_counts import observations
+
+    headers = _auth(client, 93622)
+    path = "/api/v1/assistance/events"
+    event = {"feature": "sets", "event": "confirmed"}
+    assert client.post(path, json=event).status_code in (401, 403)
+    for extra in [{"text": "private"}, {"event": "success"}, {"feature": "unknown"}]:
+        assert client.post(path, headers=headers, json={**event, **extra}).status_code == 422
+    for _ in range(2):
+        assert client.post(path, headers=headers, json=event).status_code == 204
+    with get_session_context() as db:
+        assert observations(db) == {"local.sets.confirmed": 2}
+
+
 def _load_migration():
     path = (
         Path(__file__).resolve().parents[1]

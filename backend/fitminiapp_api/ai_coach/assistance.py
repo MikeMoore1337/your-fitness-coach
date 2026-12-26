@@ -23,6 +23,7 @@ from fitminiapp_api.core.config import settings
 from fitminiapp_api.db.session import SessionLocal
 from fitminiapp_api.models.ai_coach import AiCoachQuotaReservation as Attempt
 from fitminiapp_api.models.user import User
+from fitminiapp_api.services.assistance_counts import record_count
 
 
 class Feature(StrEnum):
@@ -219,18 +220,28 @@ class Assistance(PersistentAiCoachQuota):
         try:
             denied = await asyncio.to_thread(self._admit, actor_id, feature, key)
             if denied is not None:
+                if denied == Manual.LIMIT:
+                    await asyncio.to_thread(record_count, "quota")
                 return denied
             backoff = 0
             try:
                 if not self._enabled(feature):
                     return Manual.OFF
                 async with asyncio.timeout(budget.timeout_seconds):
-                    return await operation(budget)
+                    result = await operation(budget)
+                await asyncio.to_thread(record_count, "success")
+                tokens = getattr(getattr(result, "usage", None), "total_tokens", None)
+                if type(tokens) is int and 0 <= tokens <= 1500:
+                    await asyncio.to_thread(record_count, "tokens", tokens)
+                return result
             except NormalizedProviderError as exc:
+                await asyncio.to_thread(record_count, "error")
                 if exc.http_status == 429:
+                    await asyncio.to_thread(record_count, "provider_limit")
                     backoff = max(1, min(86400, exc.retry_after_seconds or 60))
                 return Manual.UNAVAILABLE
             except TimeoutError, ValueError, OSError:
+                await asyncio.to_thread(record_count, "error")
                 return Manual.UNAVAILABLE
             finally:
                 await asyncio.to_thread(self._finish, key, backoff)

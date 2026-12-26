@@ -217,6 +217,7 @@ class WorkoutSetPlannedTarget(BaseModel):
 
 
 class WorkoutSetUpdate(BaseModel):
+    hold_seconds: int | None = Field(default=None, strict=True, ge=1, le=3600)
     actual_reps: int | None = Field(default=None, ge=0)
     actual_weight: Decimal | None = Field(
         default=None, ge=0, max_digits=10, decimal_places=2, allow_inf_nan=False
@@ -266,6 +267,7 @@ class WorkoutSetUpdate(BaseModel):
 
 
 class LoggedSetItem(BaseModel):
+    hold_seconds: int | None = None
     id: int
     set_number: int
     execution_mode: WorkoutExecutionMode | None = None
@@ -290,6 +292,7 @@ class LoggedSetItem(BaseModel):
 
 
 class WorkoutSetResult(BaseModel):
+    hold_seconds: int | None = None
     set_id: int
     set_number: int
     set_version: int
@@ -690,6 +693,7 @@ class WarmupProposalApplyResponse(BaseModel):
 
 
 class WorkoutStatusResponse(BaseModel):
+    hold_seconds: int | None = None
     id: int
     set_number: int
     execution_mode: WorkoutExecutionMode | None = None
@@ -1209,6 +1213,7 @@ class TrainingAnalyticsResponse(BaseModel):
 
 
 class WorkoutTimelineSet(BaseModel):
+    hold_seconds: int | None = None
     model_config = ConfigDict(extra="allow")
 
     set_number: int

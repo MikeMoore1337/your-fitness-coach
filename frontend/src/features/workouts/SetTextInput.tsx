@@ -1,3 +1,4 @@
+import { observeAssistance } from '../../shared/analytics/assistance';
 import './SetTextInput.css';
 import { useRef, useState } from 'react';
 import { Button, DisclosureIcon, Input, Select } from '../../shared/ui/common';
@@ -25,6 +26,7 @@ export function SetTextInput({
   const [clarify, setClarify] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const corrected = useRef(false);
   const inFlight = useRef(false);
   const [duration, setDuration] = useState<number | null>(null);
   const [open, setOpen] = useState(false);
@@ -32,6 +34,7 @@ export function SetTextInput({
     (s) =>
       !s.is_completed &&
       s.actual_reps == null &&
+      s.hold_seconds == null &&
       s.actual_weight == null &&
       s.rir == null &&
       s.reached_failure == null &&
@@ -43,8 +46,9 @@ export function SetTextInput({
     try {
       const preview = parseSetText(text, exercise.exercise_title);
       if (preview.durationSeconds != null) {
+        if (!available.length) throw Error('Нет свободного подхода для удержания.');
         setDuration(preview.durationSeconds);
-        return;
+        preview.rows = [{ kind: 'working', weight: '', reps: '' }];
       }
       if (preview.rows.length > available.length)
         throw Error(
@@ -59,22 +63,27 @@ export function SetTextInput({
           version: available[j]!.version ?? 1,
         })),
       );
+      corrected.current = false;
+      observeAssistance('sets', 'preview');
       setRest(String(preview.rest ?? exercise.rest_seconds));
       setClarify(preview.clarify);
     } catch (e) {
+      observeAssistance('sets', 'error');
       setError((e as Error).message);
     }
   }
   function update(id: number, patch: Partial<ParsedSet>) {
+    corrected.current = true;
     setRows(rows.map((r) => (r.id === id ? { ...r, ...patch } : r)));
     setReview(false);
   }
   const invalid =
-    rows.some(
-      (r) =>
-        !/^\d{1,3}$/.test(r.reps) ||
-        Number(r.reps) < 1 ||
-        (r.weight !== '' && !/^\d{1,4}([.,]\d{1,2})?$/.test(r.weight)),
+    rows.some((r) =>
+      duration !== null
+        ? !Number.isInteger(duration) || duration < 1 || duration > 3600
+        : !/^\d{1,3}$/.test(r.reps) ||
+          Number(r.reps) < 1 ||
+          (r.weight !== '' && !/^\d{1,4}([.,]\d{1,2})?$/.test(r.weight)),
     ) ||
     !/^\d{1,4}$/.test(rest) ||
     Number(rest) > 3600;
@@ -98,7 +107,8 @@ export function SetTextInput({
     try {
       for (const row of rows) {
         const ok = await save(row.id, row.version, {
-          actual_reps: Number(row.reps),
+          ...(duration !== null ? { hold_seconds: duration } : {}),
+          actual_reps: duration !== null ? null : Number(row.reps),
           actual_weight: row.weight === '' ? null : Number(row.weight.replace(',', '.')),
           set_kind: row.kind,
           is_completed: true,
@@ -110,6 +120,7 @@ export function SetTextInput({
       }
       const last = rows[rows.length - 1];
       if (last?.kind === 'working' && Number(rest) > 0) startRest(last.id, Number(rest));
+      observeAssistance('sets', corrected.current ? 'corrected' : 'confirmed');
       close();
     } catch {
       setError('Синхронизация не завершена. Проверьте уже отмеченные подходы перед повтором.');
@@ -151,12 +162,7 @@ export function SetTextInput({
               }}
             />
           </label>
-          {duration !== null && (
-            <p role="status">
-              Удержание — {duration} с. У этого подхода нет поля для времени. Запишите длительность
-              в заметке к упражнению.
-            </p>
-          )}
+
           <Button type="button" onClick={parse} disabled={!text.trim()}>
             Разобрать запись
           </Button>
@@ -188,7 +194,26 @@ export function SetTextInput({
               <strong aria-label={'Подход ' + (i + 1)}>
                 {exercise.sets.find((s) => s.id === r.id)?.set_number ?? i + 1}
               </strong>
-              {review ? (
+              {duration !== null ? (
+                <div>
+                  <p role="status">Удержание — {duration} с</p>
+                  {!review && (
+                    <label className="field">
+                      <span>Длительность, с</span>
+                      <Input
+                        inputMode="numeric"
+                        value={duration || ''}
+                        onChange={(e) => {
+                          if (/^\d{0,4}$/.test(e.target.value)) {
+                            corrected.current = true;
+                            setDuration(Number(e.target.value));
+                          }
+                        }}
+                      />
+                    </label>
+                  )}
+                </div>
+              ) : review ? (
                 <span>
                   {r.kind === 'working' ? 'Рабочий' : 'Разминочный'} ·{' '}
                   {r.weight ? r.weight + ' кг' : 'Без веса'} · {r.reps} повт.
@@ -231,7 +256,11 @@ export function SetTextInput({
                     <Button
                       type="button"
                       variant="ghost"
-                      onClick={() => setRows(rows.filter((x) => x.id !== r.id))}
+                      onClick={() => {
+                        corrected.current = true;
+                        if (rows.length === 1) observeAssistance('sets', 'cancelled');
+                        setRows(rows.filter((x) => x.id !== r.id));
+                      }}
                     >
                       Убрать подход
                     </Button>
@@ -246,10 +275,19 @@ export function SetTextInput({
               inputMode="numeric"
               disabled={review}
               value={rest}
-              onChange={(e) => setRest(e.target.value)}
+              onChange={(e) => {
+                corrected.current = true;
+                setRest(e.target.value);
+              }}
             />
           </label>
-          {invalid && <p role="alert">Проверьте значения веса, повторов и отдыха.</p>}
+          {invalid && (
+            <p role="alert">
+              {duration !== null
+                ? 'Проверьте длительность от 1 до 3600 секунд и отдых.'
+                : 'Проверьте значения веса, повторов и отдыха.'}
+            </p>
+          )}
           {stale && !busy && (
             <p role="alert">Подходы изменились. Проверьте тренировку и разберите запись снова.</p>
           )}
@@ -281,7 +319,15 @@ export function SetTextInput({
         </>
       )}
       {error && <p role="alert">{error}</p>}
-      <Button type="button" variant="ghost" disabled={busy} onClick={close}>
+      <Button
+        type="button"
+        variant="ghost"
+        disabled={busy}
+        onClick={() => {
+          if (rows.length) observeAssistance('sets', 'cancelled');
+          close();
+        }}
+      >
         Отменить
       </Button>
     </section>

@@ -28,6 +28,7 @@ const MAX_QUEUE_LENGTH = 256;
 export interface ActiveWorkoutSetValues {
   actual_reps: number | null;
   actual_weight: number | null;
+  hold_seconds?: number | null;
   duration_minutes?: number | null;
   distance_km?: number | null;
   average_heart_rate_bpm?: number | null;
@@ -142,6 +143,11 @@ function validMutation(value: unknown): value is ActiveWorkoutMutation {
     item.values &&
     validNullableNumber(item.values.actual_reps, true) &&
     validNullableNumber(item.values.actual_weight, false) &&
+    validOptionalNumber(item.values.hold_seconds, { integer: true, min: 1, max: 3600 }) &&
+    (item.values.hold_seconds == null ||
+      (item.values.actual_reps == null &&
+        item.values.duration_minutes == null &&
+        !item.values.sides)) &&
     validOptionalNumber(item.values.duration_minutes, { integer: true, min: 1, max: 600 }) &&
     validOptionalNumber(item.values.distance_km, { min: Number.EPSILON, max: 1000 }) &&
     validOptionalNumber(item.values.average_heart_rate_bpm, {
@@ -281,6 +287,9 @@ function migrateLegacyQueue(
     queue.push({
       ...mutation,
       values: {
+        ...(mutation.values.hold_seconds != null
+          ? { hold_seconds: mutation.values.hold_seconds }
+          : {}),
         actual_reps: mutation.values.actual_reps,
         actual_weight: mutation.values.actual_weight,
         rir: mutation.values.rir,

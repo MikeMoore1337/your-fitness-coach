@@ -1,3 +1,4 @@
+import { observeAssistance } from '../../shared/analytics/assistance';
 import { useRef, useState, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../shared/api/client';
@@ -123,6 +124,9 @@ export function CoachReviewWorkspace({
     retry: false,
   });
 
+  const generated = useRef<{ client: number; checkIn: number | undefined; text: string } | null>(
+    null,
+  );
   const editVersion = useRef(0);
   const currentId = workspace.data?.current_check_in?.id;
   const response = draft?.client === clientId && draft.checkIn === currentId ? draft.text : '';
@@ -159,6 +163,13 @@ export function CoachReviewWorkspace({
       });
     },
     onSuccess: async () => {
+      if (generated.current?.client === clientId && generated.current.checkIn === currentId) {
+        observeAssistance(
+          'report',
+          generated.current.text === response ? 'confirmed' : 'corrected',
+        );
+        generated.current = null;
+      }
       await Promise.all([
         queryClient.invalidateQueries({
           queryKey: queryKeys.trainer.clientReviewWorkspace(clientId),
@@ -437,6 +448,12 @@ export function CoachReviewWorkspace({
                       toast('Недельный итог изменился или доступ отозван', 'error');
                       return;
                     }
+                    generated.current = {
+                      client: clientId,
+                      checkIn: currentId,
+                      text: weeklyDraft(facts),
+                    };
+                    observeAssistance('report', 'preview');
                     setResponse(weeklyDraft(facts));
                   }}
                 >
@@ -459,7 +476,19 @@ export function CoachReviewWorkspace({
                 />
               </label>
               {response && (
-                <Button type="button" variant="ghost" onClick={() => setResponse('')}>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  onClick={() => {
+                    if (
+                      generated.current?.client === clientId &&
+                      generated.current.checkIn === currentId
+                    )
+                      observeAssistance('report', 'cancelled');
+                    generated.current = null;
+                    setResponse('');
+                  }}
+                >
                   Отклонить черновик
                 </Button>
               )}

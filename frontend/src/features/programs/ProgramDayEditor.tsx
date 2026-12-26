@@ -1,3 +1,4 @@
+import { observeAssistance } from '../../shared/analytics/assistance';
 import {
   useCallback,
   useEffect,
@@ -106,6 +107,7 @@ function ProgramChange({
           key={option.id}
           variant="secondary"
           onClick={() => {
+            observeAssistance('program', 'preview');
             setSelection(option.id);
             setConfirmed(null);
           }}
@@ -142,11 +144,21 @@ function ProgramChange({
           <Button
             type="button"
             disabled={!verified || query.isFetching || (personal && query.isError)}
-            onClick={() => apply(next.id)}
+            onClick={() => {
+              apply(next.id);
+              observeAssistance('program', 'confirmed');
+            }}
           >
             Применить к черновику
           </Button>
-          <Button type="button" variant="ghost" onClick={() => setSelection(null)}>
+          <Button
+            type="button"
+            variant="ghost"
+            onClick={() => {
+              observeAssistance('program', 'cancelled');
+              setSelection(null);
+            }}
+          >
             Отменить
           </Button>
         </div>

@@ -172,6 +172,10 @@ def test_errors_spend_attempt_and_cooldown_survives_restart(pilot, caplog):
     assert attempt(pilot[1], ok) == "preview"
     assert attempt(pilot[0], ok) == Manual.LIMIT
     assert "private synthetic input" not in caplog.text
+    from fitminiapp_api.services.assistance_counts import observations
+
+    with SessionLocal() as db:
+        assert observations(db) == {"error": 2, "quota": 2, "provider_limit": 1, "success": 1}
 
 
 @pg
