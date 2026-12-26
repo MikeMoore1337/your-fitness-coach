@@ -11692,6 +11692,10 @@ export interface components {
         };
         /** CoachReviewNutritionFacts */
         CoachReviewNutritionFacts: {
+            /** Observed Days */
+            observed_days?: number | null;
+            /** Missing Weekdays */
+            missing_weekdays?: number[] | null;
             /** Logged Days */
             logged_days?: number | null;
             /** Complete Days */
@@ -23303,6 +23307,10 @@ export interface components {
              * @default 0
              */
             fasted_days: number;
+            /** Observed Days */
+            observed_days?: number | null;
+            /** Missing Weekdays */
+            missing_weekdays?: number[] | null;
             /**
              * Unlogged Days
              * @default 0

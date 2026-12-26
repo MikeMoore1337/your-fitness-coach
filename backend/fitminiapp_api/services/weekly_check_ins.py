@@ -369,6 +369,8 @@ def build_weekly_summary(
             "adherence": progress["adherence"]["workouts"],
         },
         "nutrition": {
+            "observed_days": progress["nutrition"].get("observed_days"),
+            "missing_weekdays": progress["nutrition"].get("missing_weekdays"),
             "logged_days": progress["nutrition"]["logged_days"],
             "complete_days": progress["nutrition"]["complete_days"],
             "incomplete_days": progress["nutrition"]["incomplete_days"],

@@ -312,6 +312,8 @@ def test_weekly_review_separates_diary_states_and_only_marks_selected_low_days(
     assert summary["nutrition"]["incomplete_days"] == 1
     assert summary["nutrition"]["fasted_days"] == 1
     assert summary["nutrition"]["unlogged_days"] == 2
+    assert summary["nutrition"]["missing_weekdays"] == [0, 4]
+    assert summary["nutrition"]["observed_days"] == 3
     assert summary["nutrition"]["current_target"] == {
         "effective_from": "2026-08-01",
         "source": "manual",

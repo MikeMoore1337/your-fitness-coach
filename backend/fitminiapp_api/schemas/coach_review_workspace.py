@@ -30,6 +30,8 @@ class CoachReviewProgressionFacts(BaseModel):
 
 
 class CoachReviewNutritionFacts(BaseModel):
+    observed_days: int | None = Field(default=None, ge=0, le=7)
+    missing_weekdays: list[int] | None = None
     model_config = ConfigDict(extra="forbid")
 
     logged_days: int | None = Field(default=None, ge=0)
