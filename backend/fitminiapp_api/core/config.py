@@ -219,6 +219,7 @@ class Settings(BaseSettings):
     hermes_intake_replay_ttl_seconds: int = Field(default=900, ge=60, le=86400)
     hermes_intake_rate_limit_per_minute: int = Field(default=30, ge=1, le=600)
     # AI Coach is a separate authenticated product capability. Local defaults remain safe-off.
+    assistance_features: str = ""
     ai_coach_enabled: bool = False
     ai_coach_kill_switch: bool = False
     # Stage 4 is independently fail-closed so deterministic programming remains available.

@@ -1,79 +1,1004 @@
-<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>V24 · Макеты действий</title>
-<style>
-@font-face{font-family:inter;src:url(../../../frontend/public/assets/fonts/inter-latin.woff2);unicode-range:U+0000-00FF;font-weight:100 900}
-@font-face{font-family:inter;src:url(../../../frontend/public/assets/fonts/inter-cyrillic.woff2);unicode-range:U+0400-04FF;font-weight:100 900}
-@font-face{font-family:oswald;src:url(../../../frontend/public/assets/fonts/oswald-latin.woff2);unicode-range:U+0000-00FF;font-weight:100 900}
-@font-face{font-family:oswald;src:url(../../../frontend/public/assets/fonts/oswald-cyrillic.woff2);unicode-range:U+0400-04FF;font-weight:100 900}
-*{box-sizing:border-box}body{--bg:#0b0c0e;--card:#191b1e;--ink:#fafafa;--muted:#b9bdc2;--line:#393c40;--accent:#b2f520;background:var(--bg);color:var(--ink);font:16px/1.5 inter,sans-serif;margin:0;color-scheme:dark}
-body.light{--bg:#f4f5f6;--card:white;--ink:#111416;--muted:#50575d;--line:#d5d9de;color-scheme:light}
-header,main{max-width:980px;margin:auto;padding:16px}header,.row,footer{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-header{border-bottom:1px solid var(--line);justify-content:space-between}
-main{display:grid;grid-template-columns:1fr 1.6fr;gap:32px;padding-top:7vh;padding-bottom:max(24px,env(safe-area-inset-bottom))}
-h1,h2,strong{font:600 36px/1.14 oswald,sans-serif;margin:8px 0 16px}h2{font-size:28px}strong{font-size:21px;margin:0}
-section{padding:24px;border-radius:26px;background:var(--card);min-width:0}p,small,label{color:var(--muted)}small{font-size:13px;font-weight:600;letter-spacing:.04em}
-button,input,textarea,select{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:13px;padding:11px;min-height:46px;max-width:100%;min-width:0}
-button,select{cursor:pointer}button{font-weight:600}button.primary{background:var(--accent);color:#111;border:0;flex:1}
-textarea{width:100%;resize:vertical;min-height:116px;margin-top:8px}footer{margin-top:20px}.row{padding:12px 0;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}.row label{flex:1}.row input{width:100%} :focus-visible{outline:3px solid #649cff;outline-offset:2px}
-@media(max-width:720px){main{grid-template-columns:1fr;gap:12px;padding-top:16px}section{padding:17px}h1{font-size:30px}aside p{margin:4px 0}header{padding-top:max(12px,env(safe-area-inset-top))}.row{gap:6px}}
-</style>
-<header><strong>YFC / V24</strong><select id="scene" aria-label="Сценарий"></select><select id="state" aria-label="Состояние макета"></select><button id="theme">Светлая тема</button></header>
-<main><aside><small id="where"></small><h1 id="title"></h1><p id="context"></p><small>Макет · Данные не сохраняются</small></aside>
-<section><h2 id="heading"></h2><div id="body"></div><p role="status" id="notice"></p><footer id="actions"></footer></section></main>
-<script>
-const data=[
-['Тренировка','Жим штанги лёжа','Сегодня · Рабочие подходы','Ввести текстом','Жим лёжа 80 кг на 10, 10, 9, 8. Отдых две минуты'],
-['Питание','Завтрак','Сегодня · Дневник питания','Ввести текстом','200 граммов творога, 50 граммов овсянки и два яйца'],
-['Кабинет тренера','Итоги недели','14–20 декабря · Отчёт клиента','Подготовить черновик','За неделю вы провели 3 тренировки из 4. В дневнике питания есть записи за 5 дней. За два дня данных нет, поэтому оценить всю неделю по питанию нельзя.'],
-['Прогресс','Повторите вес','Жим лёжа · 80 кг · Цель 4 по 10','Объяснить рекомендацию','В последнем подходе было 8 повторений из 10. Вы пока не выполнили все четыре подхода по 10, поэтому в плане остались 80 кг.'],
-['Программа','День ног','Версия 12 · Дома есть только гантели','Предложить изменения','Замени присед со штангой на вариант с гантелью.'],
-['Администрирование','Помощник','Синтетические данные за сутки','Посмотреть показатели','Локально обработано 80 из 100 запросов. Из 20 внешних запросов успешны 18, ошибок 2. Лимит остановил ещё 3 попытки. Среднее время 1,2 с, 95-й процентиль 2,1 с. Подтверждено 70 из 98 предложений.']]
-const $=id=>document.getElementById(id),scene=$('scene'),state=$('state'),area=$('body'),actions=$('actions')
-data.forEach(d=>scene.add(new Option(d[0])))
-const messages=['Начало','Ввод','Обработка','Проверка','Уточнение','Конфликт версий','Лимит исчерпан','Нет интернета','Помощник недоступен','Вручную','Готово','Нет данных','Ошибка разбора','Подтверждение']
-messages.forEach(m=>state.add(new Option(m)))
-let drafts=data.map(d=>d[4]),saved=[]
-function button(label,next,primary=false){let b=document.createElement('button');b.textContent=label;b.className=primary?'primary':'';b.onclick=()=>show(next);actions.append(b)}
-function show(s){
-state.selectedIndex=s
-let i=scene.selectedIndex,d=data[i]
-;['where','title','context'].forEach((id,j)=>$(id).textContent=d[j])
-$('heading').textContent=s===0?d[0]:messages[s]
-area.replaceChildren();actions.replaceChildren();$('notice').textContent=''
-function note(t){$('notice').textContent=t}
-function editor(){let a=document.createElement('textarea');a.setAttribute('aria-label',i===2?'Текст отчёта':'Ваша запись');a.value=drafts[i];a.oninput=()=>drafts[i]=a.value;area.append(a)}
-if(s===0){note(['Подходы пока не добавлены','Выберите способ добавления продуктов','3 из 4 тренировок · Питание за 5 дней','Выполнено 10, 10, 9 и 8 повторений','Присед со штангой · 3 × 10','Внешние вызовы отключены'][i]);button(d[3],[1,1,3,3,1,3][i],true);if(i<2)button('Вручную',9);return}
-if(s===1){editor();note('Демонстрация на заданном примере');button('Разобрать запись',2,true)}
-if(s===2){note('Проверяем запись…');button('Показать пример результата',3,true)}
-if(s===3||s===13){
-let box=saved[i]
-if(!box){
-box=document.createElement('div');saved[i]=box
-if(i===0||i===1){
-box.innerHTML=i===0?'<p>Жим штанги лёжа · Рабочие подходы</p>':'<select aria-label="Дата и вид записи"><option>Сегодня · Факт</option><option>Завтра · План</option></select>'
-;(i===0?[10,10,9,8]:[200,50,2]).forEach((v,j)=>{
-let row=document.createElement('div');row.className='row'
-row.innerHTML=i===0?'<b>'+(j+1)+'</b><label>кг<input value="80"></label><label>Повторы<input value="'+v+'"></label><label>Отдых, с<input value="120"></label>':'<select aria-label="Карточка продукта">'+['<option>Творог 5%</option><option>Творог 2%</option>','<option>Овсянка сухая</option><option>Каша на воде</option>','<option>Яйцо С1</option><option>Яйцо С2</option>'][j]+'</select><label>'+(j===2?'шт.':'г')+'<input value="'+v+'"></label>'
-let del=document.createElement('button');del.textContent='Убрать';del.onclick=()=>row.remove();row.append(del);box.append(row)})
-}else if(i===2){editor();box.append(area.firstChild)}
-else if(i===4)box.innerHTML='<small>Было · Версия 12</small><p>Присед со штангой · 3 × 10</p><small>Предложение · Версия 13</small><p>Присед с гантелью у груди · 3 × 10</p>Штанги нет. Число подходов прежнее. Без нового веса и темпа нельзя сравнить тоннаж и время.'
-else box.textContent=d[4]
-}
-area.append(box)
-box.querySelectorAll('input,button,select,textarea').forEach(el=>el.disabled=s===13)
-if(i===3||i===5){button('Закрыть',0,true);return}
-if(s===3){button('Проверить',13,true);if(i<2)button('Уточнить',4)}
-else{note(i===2?'Черновик останется у тренера. Отправьте его отдельно.':'Проверьте изменения перед сохранением.');button(['Сохранить подходы','Сохранить запись','Сохранить черновик','','Создать версию'][i],10,true);button('Изменить',3)}
-}
-if(s===4){area.innerHTML=i===0?'<p>Какой жим вы имели в виду?</p><select aria-label="Упражнение"><option>Жим штанги лёжа</option></select> <select aria-label="Единицы"><option>Килограммы</option></select>':'<p>Количество распознано. Выберите жирность творога в первой строке.</p>';button('К списку',3,true)}
-if(s===5){note('Программа уже изменилась. Откройте свежую версию и сравните заново.');button('К программе',0,true);return}
-if([6,7,8,12].includes(s)){editor();note('Текст остался в форме. Продолжите вручную.');button('Продолжить вручную',9,true)}
-if(s===9){editor();note('Обычная форма раздела · Текст для переноса');button('Вернуться к вводу',1,true)}
-if(s===10){note('Пример успешного сохранения.');button('Закрыть',0,true);return}
-if(s===11)note('Для предложения пока не хватает данных.')
-button('Отменить',0)
-}
-scene.onchange=()=>show(0);state.onchange=()=>show(state.selectedIndex)
-$('theme').onclick=()=>{$('theme').textContent=document.body.classList.toggle('light')?'Тёмная тема':'Светлая тема'}
-show(0)
-</script></html>
+<!doctype html>
+<html lang="ru">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1,viewport-fit=cover"
+  />
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src 'self' file:; form-action 'none'"
+  />
+  <title>V24 · Помощь в контексте</title
+  ><style>
+    @font-face {
+      font-family: inter;
+      src: url(../../../frontend/public/assets/fonts/inter-latin.woff2);
+      unicode-range: U+0000-00FF;
+      font-weight: 100 900;
+    }
+    @font-face {
+      font-family: inter;
+      src: url(../../../frontend/public/assets/fonts/inter-cyrillic.woff2);
+      unicode-range: U+0400-04FF;
+      font-weight: 100 900;
+    }
+    @font-face {
+      font-family: oswald;
+      src: url(../../../frontend/public/assets/fonts/oswald-latin.woff2);
+      unicode-range: U+0000-00FF;
+      font-weight: 100 900;
+    }
+    @font-face {
+      font-family: oswald;
+      src: url(../../../frontend/public/assets/fonts/oswald-cyrillic.woff2);
+      unicode-range: U+0400-04FF;
+      font-weight: 100 900;
+    }
+    * {
+      box-sizing: border-box;
+      min-width: 0;
+    }
+    body {
+      margin: 0;
+      --bg: #090b0b;
+      --panel: #141717;
+      --quiet: #1b1f1f;
+      --fg: #f5f5f5;
+      --muted: #bcbfbf;
+      --line: #393f40;
+      --edge: #787f7f;
+      --accent: #b2f520;
+      --text: #b9ea72;
+      --warn: #ffd087;
+      font:
+        16px/1.48 inter,
+        sans-serif;
+      font-variant-numeric: tabular-nums;
+      color-scheme: dark;
+      background: var(--bg);
+      color: var(--fg);
+      overflow-wrap: anywhere;
+    }
+    body.light {
+      --bg: #f4f5f6;
+      --panel: #fff;
+      --quiet: #f1f3f4;
+      --fg: #101414;
+      --muted: #50575d;
+      --line: #d5d9de;
+      --edge: #797f82;
+      --text: #436010;
+      --warn: #8b4200;
+      color-scheme: light;
+    }
+    header,
+    main {
+      max-width: 1100px;
+      margin: auto;
+      padding: 20px max(16px, env(safe-area-inset-left));
+    }
+    header,
+    footer,
+    .line,
+    summary,
+    .fields {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    header {
+      padding-top: max(12px, env(safe-area-inset-top));
+      border-bottom: 1px solid var(--line);
+      justify-content: space-between;
+    }
+    summary {
+      cursor: pointer;
+      min-height: 44px;
+      font-weight: 600;
+      justify-content: space-between;
+    }
+    summary:after {
+      content: "Открыть";
+      color: var(--text);
+      font-size: 14px;
+    }
+    details[open] summary:after {
+      content: "Свернуть";
+    }
+    details {
+      width: 100%;
+    }
+    .line > * {
+      flex: 1 1 190px;
+    }
+    main {
+      display: grid;
+      grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.35fr);
+      gap: 7%;
+      padding-top: 7vh;
+      padding-bottom: max(28px, env(safe-area-inset-bottom));
+    }
+    h1,
+    h2,
+    strong {
+      font:
+        600 44px/1.14 oswald,
+        sans-serif;
+      margin: 8px 0 16px;
+    }
+    h2 {
+      font-size: 32px;
+    }
+    strong {
+      font-size: 20px;
+      margin: 0;
+    }
+    h3 {
+      font-size: 18px;
+      margin: 8px 0;
+    }
+    section {
+      padding: 28px;
+      border-radius: 26px;
+      background: var(--panel);
+      align-self: start;
+      border: 1px solid var(--line);
+    }
+    p,
+    small,
+    label {
+      color: var(--muted);
+    }
+    small {
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+    }
+    aside small,
+    .ok {
+      color: var(--text);
+    }
+    .warn {
+      color: var(--warn);
+    }
+    button,
+    input,
+    textarea,
+    select {
+      font: inherit;
+      color: var(--fg);
+      background: var(--bg);
+      border: 1px solid var(--edge);
+      border-radius: 12px;
+      padding: 10px;
+      min-height: 46px;
+      max-width: 100%;
+    }
+    button,
+    select {
+      cursor: pointer;
+    }
+    button {
+      font-weight: 600;
+    }
+    button.primary {
+      background: var(--accent);
+      color: #090b0b;
+      border: 0;
+      flex: 1 1 180px;
+    }
+    label {
+      display: block;
+      font-size: 14px;
+    }
+    label > * {
+      display: block;
+      width: 100%;
+      margin-top: 4px;
+      font-size: 16px;
+    }
+    textarea {
+      width: 100%;
+      resize: vertical;
+      min-height: 120px;
+      line-height: 1.55;
+    }
+    footer {
+      margin-top: 22px;
+    }
+    .fields {
+      padding: 12px 0;
+      border-bottom: 1px solid var(--line);
+      align-items: end;
+      gap: 8px;
+    }
+    .fields label {
+      flex: 1 1 55px;
+    }
+    .fields .wide {
+      flex: 2 1 145px;
+    }
+    .fields .edit {
+      border-color: transparent;
+      background: transparent;
+      color: var(--text);
+      padding: 4px;
+    }
+    :focus-visible {
+      outline: 3px solid #599aff;
+      outline-offset: 3px;
+    }
+    h2:focus {
+      outline: none;
+    }
+    dl {
+      margin: 10px 0;
+    }
+    dl div {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      border-bottom: 1px solid var(--line);
+      padding: 11px 0;
+    }
+    dt {
+      color: var(--muted);
+    }
+    dd {
+      margin: 0;
+      text-align: right;
+      font-weight: 600;
+    }
+    aside p {
+      font-size: 18px;
+    }
+    .summary {
+      background: var(--quiet);
+      border-radius: 16px;
+      padding: 14px;
+      margin: 12px 0;
+    }
+    progress {
+      width: 100%;
+      accent-color: var(--text);
+    }
+    @media (max-width: 760px) {
+      main {
+        grid-template-columns: 1fr;
+        gap: 18px;
+        padding-top: 20px;
+      }
+      section {
+        padding: 16px;
+        border-radius: 22px;
+      }
+      h1 {
+        font-size: 32px;
+        margin: 4px 0;
+      }
+      h2 {
+        font-size: 27px;
+      }
+      aside p {
+        margin: 6px 0;
+        font-size: 15px;
+      }
+      header {
+        padding-bottom: 8px;
+      }
+      .fields {
+        gap: 6px;
+      }
+      header .line {
+        padding-bottom: 8px;
+      }
+      .line > * {
+        flex-basis: 100%;
+      }
+      .line select {
+        width: 100%;
+        max-width: 100%;
+      }
+    }
+    @media (max-width: 370px) {
+      .fields .edit {
+        width: 100%;
+        text-align: left;
+      }
+      section {
+        padding: 12px;
+      }
+      main {
+        padding-inline: 10px;
+      }
+    }
+  </style>
+  <header>
+    <details id="tools">
+      <summary><strong>YFC / V24</strong> Макет</summary>
+      <div class="line">
+        <label>Раздел<select id="scene"></select></label
+        ><label>Состояние<select id="state"></select></label
+        ><button id="theme">Светлая тема</button>
+      </div>
+      <p>
+        Примеры синтетические. Изменения остаются в этой вкладке. Разбор
+        показывает заданный пример. Для просмотра выберите раздел и состояние,
+        затем сверните панель.
+      </p>
+    </details>
+  </header>
+  <main>
+    <aside>
+      <small id="where"></small>
+      <h1 id="title"></h1>
+      <p id="context"></p>
+      <div id="facts"></div>
+    </aside>
+    <section>
+      <h2 tabindex="-1" id="heading"></h2>
+      <div id="body"></div>
+      <p role="status" id="notice"></p>
+      <footer id="actions"></footer>
+    </section>
+  </main>
+  <script>
+    const data = [
+      [
+        "Тренировка",
+        "Жим штанги лёжа",
+        "Сегодня · Грудь и плечи",
+        "Ввести текстом",
+        "Жим лёжа 80 кг на 10, 10, 9, 8. Отдых две минуты",
+      ],
+      [
+        "Питание",
+        "Завтрак",
+        "Сегодня · Дневник питания",
+        "Ввести текстом",
+        "200 граммов творога, 50 граммов овсянки и два яйца",
+      ],
+      [
+        "Кабинет тренера",
+        "Итоги недели",
+        "14–20 декабря · Отчёт клиента",
+        "Подготовить черновик",
+        "За неделю вы провели 3 тренировки из 4. В дневнике питания есть записи за 5 дней. За два дня данных нет, поэтому оценить всю неделю по питанию нельзя.",
+      ],
+      [
+        "Прогресс",
+        "Повторите вес",
+        "Жим лёжа · Цель 4 по 10",
+        "Объяснить рекомендацию",
+        "В последнем подходе было 8 повторений из 10. Вы пока не выполнили все четыре подхода по 10, поэтому в плане остались 80 кг.",
+      ],
+      [
+        "Программа",
+        "День ног",
+        "Версия 12 · Дома есть только гантели",
+        "Предложить изменения",
+        "Замени присед со штангой на вариант с гантелью.",
+      ],
+      [
+        "Администрирование",
+        "Помощник",
+        "За сутки · Пример без данных клиентов",
+        "Посмотреть показатели",
+        "",
+      ],
+    ];
+    const $ = (id) => document.getElementById(id),
+      scene = $("scene"),
+      state = $("state"),
+      area = $("body"),
+      actions = $("actions");
+    data.forEach((d) => scene.add(new Option(d[0])));
+    const messages = [
+      "Начало",
+      "Ввод",
+      "Обработка",
+      "Проверка",
+      "Уточнение",
+      "Конфликт версий",
+      "Лимит исчерпан",
+      "Нет интернета",
+      "Помощник недоступен",
+      "Вручную",
+      "Готово",
+      "Нет данных",
+      "Проверить запись",
+      "Подтверждение",
+      "Правка строки",
+      "План на завтра",
+      "Длинный текст",
+      "Доступ отозван",
+      "Предложение тренеру",
+    ];
+    const routes = [
+      [0, 1, 2, 3, 4, 14, 13, 10, 12, 6, 7, 8, 9, 16],
+      [0, 1, 2, 3, 4, 14, 15, 13, 10, 12, 6, 7, 8, 9, 16],
+      [0, 2, 3, 16, 13, 10, 11, 17, 6, 7, 8, 9],
+      [0, 2, 3, 11, 6, 7, 8, 9],
+      [0, 1, 2, 3, 13, 5, 18, 17, 10, 6, 7, 8, 9],
+      [0, 3, 11],
+    ];
+    let drafts = data.map((d) => d[4]),
+      rows,
+      food,
+      plan = false,
+      edit = 0,
+      exercise = "Жим штанги лёжа",
+      timer;
+    function reset() {
+      rows = [10, 10, 9, 8].map((n) => ({
+        kg: "80",
+        n: String(n),
+        rest: "120",
+        type: "Рабочий",
+      }));
+      food = [
+        ["Творог 5%", "Творог 2%"],
+        ["Хлопья сухие", "Каша на воде"],
+        ["Яйцо С1", "Яйцо С2"],
+      ].map((names, j) => ({
+        names,
+        name: names[0],
+        value: String([200, 50, 2][j]),
+        unit: j === 2 ? "шт." : "г",
+      }));
+      plan = false;
+      edit = 0;
+      exercise = "Жим штанги лёжа";
+    }
+    function button(label, next, primary = false, parent = actions) {
+      let b = document.createElement("button");
+      b.textContent = label;
+      b.className = primary ? "primary" : "";
+      b.onclick = () =>
+        typeof next === "function" ? next() : show(next, true);
+      parent.append(b);
+      return b;
+    }
+    function note(t, c = "") {
+      $("notice").textContent = t;
+      $("notice").className = c;
+    }
+    function node(tag, text, parent = area) {
+      let el = document.createElement(tag);
+      el.textContent = text;
+      parent.append(el);
+      return el;
+    }
+    function table(entries, parent = area) {
+      let dl = node("dl", "", parent);
+      for (let [k, v] of entries) {
+        let pair = node("div", "", dl);
+        node("dt", k, pair);
+        node("dd", v, pair);
+      }
+    }
+    function field(parent, name, obj, key, choices, wide = false) {
+      let label = node("label", name, parent),
+        el = node(choices ? "select" : "input", "", label);
+      if (wide) label.className = "wide";
+      if (choices) choices.forEach((x) => el.add(new Option(x)));
+      else el.inputMode = "decimal";
+      el.value = obj[key];
+      el.oninput = () => (obj[key] = el.value);
+      return el;
+    }
+    function editor(i, label = "Ваша запись", long = false) {
+      let a = node("textarea", "", node("label", label));
+      a.maxLength = 600;
+      if (i === 2) a.rows = 7;
+      a.value = drafts[i];
+      if (long) {
+        a.value = Array(4).fill(data[i][4]).join(" ").slice(0, 600);
+        a.rows = 9;
+      }
+      a.oninput = () => (drafts[i] = a.value);
+      return a;
+    }
+    function show(s, focus = false) {
+      clearTimeout(timer);
+      state.value = String(s);
+      let i = scene.selectedIndex,
+        d = data[i],
+        list = i === 0 ? rows : food;
+      ["where", "title", "context"].forEach(
+        (id, j) => ($(id).textContent = d[j]),
+      );
+      $("facts").replaceChildren();
+      area.replaceChildren();
+      actions.replaceChildren();
+      note("");
+      if (i === 1 && (s === 15 || plan))
+        $("context").textContent = "Завтра · План питания";
+      const heading = $("heading");
+      heading.textContent = messages[s];
+      if (focus) {
+        heading.focus({ preventScroll: true });
+        heading.scrollIntoView({ block: "nearest" });
+      }
+      function cancel() {
+        reset();
+        drafts[i] = d[4];
+        show(0, true);
+      }
+      if (s === 17) {
+        $("title").textContent = "Нет доступа";
+        $("context").textContent = "";
+        heading.textContent = "Доступ отозван";
+        note("Данные клиента больше недоступны. Черновик удалён.", "warn");
+        drafts[i] = "";
+        button("Закрыть", cancel);
+        return;
+      }
+      if (s === 11) {
+        $("context").textContent = "";
+        $("title").textContent = d[0];
+        note(
+          i === 5
+            ? "За выбранный период обращений нет."
+            : "Для объяснения или отчёта пока не хватает исходных данных.",
+        );
+        button("Закрыть", 0);
+        return;
+      }
+      if (i === 2)
+        table(
+          [
+            ["Тренировки", "3 из 4"],
+            ["Дневник питания", "5 из 7 дней"],
+          ],
+          $("facts"),
+        );
+      if (i === 3)
+        table(
+          [
+            ["Вес", "80 кг"],
+            ["Повторения", "10, 10, 9, 8"],
+          ],
+          $("facts"),
+        );
+      if (s === 0) {
+        heading.textContent = [
+          "Добавить подходы",
+          "Добавить продукты",
+          "Отчёт за неделю",
+          "Рекомендация",
+          "Изменить программу",
+          "Функции отключены",
+        ][i];
+        note(
+          [
+            "Предыдущая тренировка · 80 кг, 4 подхода",
+            "Можно добавить несколько продуктов одной записью.",
+            "Текст увидите только вы, пока не отправите его сами.",
+            "По плану остаётся 80 кг.",
+            "Сейчас в плане присед со штангой.",
+            "Режим просмотра · Без внешних вызовов",
+          ][i],
+        );
+        button(d[3], [1, 1, 2, 2, 1, 3][i], true);
+        if (i !== 5)
+          button(
+            [
+              "Добавить по одному",
+              "Выбрать в каталоге",
+              "Написать отчёт",
+              "Показать расчёт",
+              "Открыть редактор",
+            ][i],
+            9,
+          );
+        return;
+      }
+      if (s === 1 || (s === 16 && i !== 2)) {
+        heading.textContent =
+          i === 4 ? "Что нужно изменить?" : "Ввести текстом";
+        let a = editor(i, "Ваша запись", s === 16);
+        note("До 600 символов. Перед сохранением можно всё исправить.");
+        button(
+          i === 4 ? "Предложить изменения" : "Разобрать запись",
+          () =>
+            a.value.trim() ? show(2, true) : note("Введите запись.", "warn"),
+          true,
+        );
+      }
+      if (s === 2) {
+        heading.textContent = i === 2 ? "Готовим черновик" : "Проверяем данные";
+        node("progress", "").setAttribute("aria-label", "Обработка");
+        note("Можно отменить без сохранения.");
+        if (focus) timer = setTimeout(() => show(3, true), 1200);
+      }
+      if (s === 3 || s === 15 || (s === 16 && i === 2)) {
+        if (i < 2) {
+          if (s === 15) plan = true;
+          heading.textContent =
+            i === 0 ? "Проверьте подходы" : "Проверьте продукты";
+          if (i === 0) node("p", "Вес в кг · Отдых в секундах");
+          else {
+            let choice = field(
+              area,
+              "Когда добавить",
+              { mode: plan ? "Завтра · План" : "Сегодня · Факт" },
+              "mode",
+              ["Сегодня · Факт", "Завтра · План"],
+            );
+            choice.onchange = () => {
+              plan = choice.selectedIndex === 1;
+              show(plan ? 15 : 3);
+            };
+          }
+          list.forEach((r, j) => {
+            let row = node("div", "");
+            row.className = "fields";
+            row.setAttribute("role", "group");
+            row.setAttribute(
+              "aria-label",
+              (i === 0 ? "Подход " : "Продукт ") + (j + 1),
+            );
+            if (i === 0) {
+              node("b", String(j + 1), row);
+              field(row, "Вес", r, "kg");
+              field(row, "Повторы", r, "n");
+              field(row, "Отдых", r, "rest");
+            } else {
+              field(row, "Продукт", r, "name", r.names, true);
+              field(row, r.unit, r, "value");
+            }
+            button(
+              "Правка",
+              () => {
+                edit = j;
+                show(14, true);
+              },
+              false,
+              row,
+            ).className = "edit";
+          });
+          note(
+            i === 0
+              ? "Тип подхода и удаление — в «Правке»."
+              : plan
+                ? "План на завтра не изменит питание за сегодня."
+                : "Расчёт КБЖУ зависит от выбранной карточки.",
+          );
+          if (list.length)
+            button(
+              "Проверить",
+              () => {
+                const valid = (v, integer = false) =>
+                  (integer ? /^[1-9]\d{0,3}$/ : /^\d{1,5}([.,]\d{1,2})?$/).test(
+                    v,
+                  );
+                if (
+                  list.some((r) =>
+                    i === 0
+                      ? !valid(r.kg) ||
+                        !valid(r.n, true) ||
+                        !/^\d{1,4}$/.test(r.rest)
+                      : !valid(r.value) ||
+                        Number(r.value.replace(",", ".")) <= 0,
+                  )
+                )
+                  return note(
+                    "Проверьте количество и единицы в строках.",
+                    "warn",
+                  );
+                show(13, true);
+              },
+              true,
+            );
+          button("Уточнить", 4);
+        } else if (i === 2) {
+          heading.textContent = "Черновик отчёта";
+          let a = editor(2, "Текст для клиента", s === 16);
+          note("Проверьте цифры по итогам недели. Отправка вручную.");
+          button(
+            "Проверить",
+            () => {
+              if (!a.value.trim()) return note("Напишите текст.", "warn");
+              drafts[2] = a.value;
+              show(13, true);
+            },
+            true,
+          );
+        } else if (i === 3) {
+          heading.textContent = "Почему вес прежний";
+          node("p", d[4]);
+          note("Источник · Последняя тренировка и план");
+          button("Понятно", 0, true);
+          return;
+        } else if (i === 4) {
+          heading.textContent = "Сравните изменения";
+          table([
+            ["Было · Версия 12", "Присед со штангой"],
+            ["Станет · Версия 13", "Присед с гантелью у груди"],
+            ["Подходы", "3 × 10 в обоих вариантах"],
+            ["Длительность", "Нет данных о темпе"],
+          ]);
+          node(
+            "p",
+            "Штанги дома нет. Гантель доступна. Без рабочего веса нельзя сравнить тоннаж.",
+          );
+          let mode = field(
+            area,
+            "Что изменить",
+            { v: "Создать новую версию" },
+            "v",
+            [
+              "Создать новую версию",
+              "Только это занятие",
+              "Предложить тренеру",
+            ],
+          );
+          button(
+            "Проверить",
+            () => show([13, 9, 18][mode.selectedIndex], true),
+            true,
+          );
+        } else {
+          heading.textContent = "За последние сутки";
+          table([
+            ["Режим", "Учебный пример"],
+            ["Внешняя модель", "Groq · GPT OSS 120B"],
+            ["Локально", "80 из 100"],
+            ["Внешние попытки", "20"],
+            ["Успехи / ошибки", "18 / 2"],
+            ["Остановлено лимитом", "3 до отправки"],
+            ["Среднее / p95", "1,2 с / 2,1 с"],
+            ["Токены вход / выход", "12 000 / 4 000"],
+            ["Оценка", "0,0068 USD"],
+            ["Подтверждено", "70 из 98"],
+          ]);
+          note(
+            "Ввод подходов и питания доступен. Остальные функции отключены.",
+          );
+          button("Закрыть", 0);
+          return;
+        }
+      }
+      if (s === 14) {
+        edit = Math.min(edit, list.length - 1);
+        if (edit < 0) {
+          show(0);
+          return;
+        }
+        const r = list[edit],
+          copy = { ...r };
+        heading.textContent = i === 0 ? "Подход " + (edit + 1) : r.name;
+        if (i === 0) {
+          field(area, "Тип подхода", copy, "type", ["Рабочий", "Разминочный"]);
+          field(area, "Вес, кг", copy, "kg");
+          field(area, "Повторы", copy, "n");
+          field(area, "Отдых, с", copy, "rest");
+        } else {
+          field(area, "Карточка", copy, "name", r.names);
+          field(area, "Количество, " + r.unit, copy, "value");
+          if (r.unit === "г") {
+            let portions = field(area, "Порции", { p: "Своя масса" }, "p", [
+              "Своя масса",
+              "1 порция · 100 г",
+              "2 порции · 200 г",
+            ]);
+            portions.onchange = () => {
+              if (portions.selectedIndex) {
+                copy.value = String(100 * portions.selectedIndex);
+                area.querySelector("input").value = copy.value;
+              }
+            };
+          }
+        }
+        note("Изменится только эта строка. Повторный разбор не нужен.");
+        button(
+          "Применить",
+          () => {
+            list[edit] = copy;
+            show(3, true);
+          },
+          true,
+        );
+        button("Удалить строку", () => {
+          list.splice(edit, 1);
+          show(list.length ? 3 : 1, true);
+        });
+        button("Назад", 3);
+        return;
+      }
+      if (s === 13) {
+        heading.textContent = [
+          "Сохранить подходы?",
+          plan ? "Добавить в план?" : "Добавить в дневник?",
+          "Сохранить черновик?",
+          "",
+          "Создать версию 13?",
+        ][i];
+        if (i === 0) {
+          node("p", exercise);
+          table(
+            rows.map((r, j) => [
+              j + 1 + " · " + r.type,
+              r.kg + " кг × " + r.n + " · " + r.rest + " с",
+            ]),
+          );
+        }
+        if (i === 1) {
+          node(
+            "p",
+            plan ? "Завтра · Только план" : "Сегодня · Фактическое питание",
+          );
+          table(food.map((r) => [r.name, r.value + " " + r.unit]));
+        }
+        if (i === 2) {
+          node("p", drafts[2]);
+          note("Клиент не получит сообщение автоматически.");
+        }
+        if (i === 4)
+          note(
+            "В новой версии будет присед с гантелью у груди. История занятий останется прежней.",
+          );
+        button(
+          [
+            "Сохранить подходы",
+            plan ? "Добавить в план" : "Добавить в дневник",
+            "Сохранить черновик",
+            "",
+            "Создать версию",
+          ][i],
+          10,
+          true,
+        );
+        button("Изменить", 3);
+      }
+      if (s === 4 || s === 12) {
+        heading.textContent =
+          i === 0 ? "Какой жим вы делали?" : "Уточните продукт";
+        if (i === 0) {
+          let pick = field(area, "Упражнение", { name: exercise }, "name", [
+            "Жим штанги лёжа",
+            "Жим гантелей лёжа",
+          ]);
+          let units = field(
+            area,
+            "Единица веса",
+            { unit: "Выберите единицу" },
+            "unit",
+            ["Выберите единицу", "Килограммы", "Фунты"],
+          );
+          note("Не будем угадывать единицы или вес одной гантели.");
+          button(
+            "К подходам",
+            () => {
+              if (!units.selectedIndex)
+                return note("Выберите единицу веса.", "warn");
+              if (units.selectedIndex === 2 || pick.selectedIndex === 1)
+                return show(9, true);
+              exercise = pick.value;
+              show(3, true);
+            },
+            true,
+          );
+        } else {
+          node("p", "Хлопья и яйца распознаны. Для творога нужна жирность.");
+          let r = food.find((f) => f.names[0] === "Творог 5%");
+          if (r) field(area, "Творог · 200 г", r, "name", r.names);
+          button("К продуктам", 3, true);
+        }
+        button("Вручную", 9);
+      }
+      if (s === 5) {
+        note(
+          "Программа уже изменилась на другом устройстве. Версия 12 устарела. Сравните с текущей программой заново.",
+          "warn",
+        );
+        button("Открыть программу", 0, true);
+        return;
+      }
+      if ([6, 7, 8].includes(s)) {
+        if ([0, 1, 4].includes(i)) editor(i);
+        note(
+          [
+            "Новые запросы временно недоступны.",
+            "Проверьте подключение перед сохранением.",
+            "Не удалось получить ответ.",
+          ][s - 6] + " Можно продолжить вручную.",
+          "warn",
+        );
+        button("Продолжить вручную", 9, true);
+      }
+      if (s === 9) {
+        heading.textContent = [
+          "Добавить подход",
+          "Поиск в каталоге",
+          "Обычный отчёт",
+          "Расчёт по плану",
+          "Редактор занятия",
+        ][i];
+        if (i === 3) {
+          note(
+            "Цель · 10 повторений в каждом подходе. Выполнено 10, 10, 9 и 8.",
+          );
+          button("Закрыть", 0);
+          return;
+        }
+        if (i === 2) editor(i, "Текст отчёта");
+        else {
+          node("p", drafts[i]).className = "summary";
+          if (i === 0) {
+            field(area, "Вес, кг", { v: "" }, "v");
+            field(area, "Повторения", { v: "" }, "v");
+          }
+          if (i === 1) {
+            let a = field(area, "Название продукта", { v: "" }, "v");
+            a.inputMode = "text";
+            a.placeholder = "Начните вводить название";
+          }
+          if (i === 4)
+            field(
+              area,
+              "Упражнение на сегодня",
+              { v: "Присед со штангой" },
+              "v",
+              ["Присед со штангой", "Присед с гантелью"],
+            );
+        }
+        note("Предпросмотр штатной формы. В этом макете запись отключена.");
+        button("Вернуться", i === 2 ? 0 : 1, true);
+      }
+      if (s === 10) {
+        heading.textContent = [
+          "Подходы сохранены",
+          plan ? "План обновлён" : "Дневник обновлён",
+          "Черновик сохранён",
+          "",
+          "Версия 13 создана",
+        ][i];
+        note("Пример результата · Данные приложения не менялись.", "ok");
+        button("Готово", cancel, true);
+        return;
+      }
+      if (s === 18) {
+        note("Программу меняет тренер. Покажите ему предложение вручную.");
+        node(
+          "p",
+          "Заменить присед со штангой на присед с гантелью у груди. Оставить 3 подхода по 10 повторений.",
+        );
+        button("К программе", 0, true);
+        return;
+      }
+      button("Отменить", cancel);
+    }
+    function choose(i, s) {
+      scene.selectedIndex = i;
+      drafts[i] = data[i][4];
+      reset();
+      state.replaceChildren();
+      routes[i].forEach((n) => state.add(new Option(messages[n], String(n))));
+      show(s);
+    }
+    scene.onchange = () => choose(scene.selectedIndex, 0);
+    state.onchange = () => {
+      let s = Number(state.value);
+      reset();
+      drafts[scene.selectedIndex] = data[scene.selectedIndex][4];
+      show(s);
+    };
+    $("theme").onclick = () => {
+      $("theme").textContent = document.body.classList.toggle("light")
+        ? "Тёмная тема"
+        : "Светлая тема";
+    };
+    const params = new URLSearchParams(location.search);
+    let idx = Number(params.get("section")),
+      step = Number(params.get("step") ?? 3);
+    if (!routes[idx]?.includes(step)) {
+      idx = 0;
+      step = 3;
+    }
+    choose(idx, step);
+    if (params.get("theme") === "light") $("theme").click();
+  </script>
+</html>
