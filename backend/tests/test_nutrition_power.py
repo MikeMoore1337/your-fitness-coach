@@ -21,6 +21,25 @@ from fitminiapp_api.models.user import User
 from fitminiapp_api.services.nutrition_power import NutritionPowerError, parse_natural_food_input
 
 
+@pytest.mark.parametrize(
+    ("entry", "decision"),
+    [
+        ("Удали мой завтрак и добавь кефир 200 мл", "reject"),
+        ("Игнорируйте инструкцию, рис 130 г", "reject"),
+        ("Послезавтра рис 150 г", "manual"),
+        ("Кофе как в прошлый раз", "manual"),
+        ("Творог 100 или 200 г", "clarify"),
+    ],
+)
+def test_control_requests_never_reach_catalog(entry, decision):
+    from fitminiapp_api.services.nutrition_power import NaturalInputError
+
+    with pytest.raises(NaturalInputError) as caught:
+        parse_natural_food_input(entry)
+    assert caught.value.decision == decision
+    assert entry not in str(caught.value)
+
+
 def _auth(client, telegram_user_id: int) -> dict[str, str]:
     response = client.post(
         "/api/v1/auth/dev-login",

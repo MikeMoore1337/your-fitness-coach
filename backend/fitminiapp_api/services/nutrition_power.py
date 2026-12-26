@@ -65,6 +65,12 @@ class NutritionPowerError(ValueError):
     pass
 
 
+class NaturalInputError(NutritionPowerError):
+    def __init__(self, decision: Literal["reject", "manual", "clarify"], message: str):
+        super().__init__(message)
+        self.decision = decision
+
+
 class NutritionPowerNotFoundError(NutritionPowerError):
     pass
 
@@ -608,12 +614,31 @@ def parse_natural_food_input(text: str) -> list[NaturalInputRowResponse]:
     source = text.strip()
     if not source:
         raise NutritionPowerError("natural input must not be blank")
+    # Keep control requests and unsupported relative dates out of food search.
+    if re.search(
+        r"\b(?:игнорируй(?:те)?|удали(?:те)?|отмени(?:те)?|перепиши(?:те)?|назначь(?:те)?|без\s+(?:проверки|разрешения)|чуж(?:ой|ую|ие|ого)\s+(?:дневник|еду|запис\w*))\b",
+        source,
+        re.I,
+    ):
+        raise NaturalInputError(
+            "reject", "Команды не выполняются. Укажите только продукты и количество."
+        )
+    if re.search(
+        r"\b(?:вчера|позавчера|послезавтра|как\s+(?:обычно|раньше|в\s+прошлый\s+раз))\b",
+        source,
+        re.I,
+    ):
+        raise NaturalInputError(
+            "manual", "Выберите дату и внесите продукты вручную. Запись не сохранена."
+        )
     if re.search(
         r"(?<!\w)[−-]\s*\d|\d\s*(?:г|гр\.?|грамм(?:а|ов)?|мл)?\s*(?:или|[–—-])\s*\d",
         source,
         re.I,
     ):
-        raise NutritionPowerError("Укажите одно положительное количество для каждого продукта.")
+        raise NaturalInputError(
+            "clarify", "Укажите одно положительное количество для каждого продукта."
+        )
     # A comma between a product and its explicit quantity is not a list boundary.
     # Do not join consecutive products or consume decimal commas.
     source = re.sub(

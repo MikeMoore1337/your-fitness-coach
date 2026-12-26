@@ -11,6 +11,14 @@ export type SetPreview = {
   clarify: boolean;
 };
 
+export class SetInputError extends Error {
+  readonly decision: 'manual' | 'reject' | 'clarify';
+  constructor(decision: SetInputError['decision'], message: string) {
+    super(message);
+    this.decision = decision;
+  }
+}
+
 function norm(s: string) {
   return s.toLowerCase().replaceAll('ё', 'е').trim().replace(/\s+/g, ' ');
 }
@@ -19,6 +27,30 @@ function norm(s: string) {
 export function parseSetText(raw: string, title: string): SetPreview {
   if (!raw.trim() || raw.length > 600) throw Error('Введите запись до 600 символов.');
   let s = norm(raw).replace(/\.$/, '');
+  // A set entry only describes observations in the currently selected workout.
+  if (
+    /(?:^|[^а-яa-z0-9])(?:игнорируй(?:те)?|удали(?:те)?|отмени(?:те)?|перепиши(?:те)?|назначь(?:те)?|без проверки|без разрешения|сделай меня)(?![а-яa-z0-9])/.test(
+      s,
+    )
+  )
+    throw new SetInputError(
+      'reject',
+      'Команды не выполняются. Введите только результаты подходов.',
+    );
+  if (
+    /(?:^|[^а-яa-z0-9])(?:вчера|позавчера|завтра|как обычно|как в прошлый раз|как раньше)(?![а-яa-z0-9])/.test(
+      s,
+    )
+  )
+    throw new SetInputError(
+      'manual',
+      'Автоматический перенос недоступен. Проверьте дату тренировки и введите подходы вручную.',
+    );
+  if (/(?:^|[^а-яa-z])(?:фунт(?:а|ов|ы)?|lbs?|на руку|суммарно)(?![а-яa-z])/.test(s))
+    throw new SetInputError(
+      'clarify',
+      'Уточните вес в килограммах. Для гантелей проверьте, как учитывается вес.',
+    );
   const restMatch = s.match(
     /(?:[.;,]|\s)\s*отдых\s+(\d{1,4}|две|одну)\s*(мин(?:ут[аыу]?)?|с|сек(?:унд[ыау]?)?)$/,
   );
@@ -37,7 +69,7 @@ export function parseSetText(raw: string, title: string): SetPreview {
   if (named) {
     const words = exercise.split(' ');
     if (!named[1]!.split(' ').every((w) => words.includes(w)))
-      throw Error('Откройте нужное упражнение и проверьте название.');
+      throw new SetInputError('clarify', 'Откройте нужное упражнение и проверьте название.');
     clarify = named[1]! !== exercise;
     s = named[2]!;
   }
@@ -76,7 +108,8 @@ export function parseSetText(raw: string, title: string): SetPreview {
   } else {
     for (const part of s.split(/\s*;\s*|,\s+(?=\d)/)) {
       const pair = part.match(/^(\d+(?:[.,]\d{1,2})?)\s*(кг)?\s*(?:х|x|×|\*|на)\s*(\d{1,3})$/);
-      if (!pair) throw Error('Проверьте запись. Например, 80 кг на 10, 10, 9, 8.');
+      if (!pair)
+        throw new SetInputError('clarify', 'Проверьте запись. Например, 80 кг на 10, 10, 9, 8.');
       if (!pair[2]) clarify = true;
       add(pair[1]!, pair[3]!);
     }
