@@ -41,6 +41,10 @@ class MeasurementError(Exception):
     pass
 
 
+class MeasurementConflict(MeasurementError):
+    pass
+
+
 class MeasurementNotFoundError(MeasurementError):
     pass
 
@@ -298,7 +302,7 @@ def reconcile_current_measurement_state(
 
 
 def _measurement_changes(payload: BodyMeasurementSave) -> dict[str, object]:
-    changes = payload.model_dump(exclude_unset=True, exclude={"measured_on"})
+    changes = payload.model_dump(exclude_unset=True, exclude={"measured_on", "weight_guard"})
     note = changes.get("note")
     if isinstance(note, str):
         changes["note"] = note.strip() or None
@@ -454,6 +458,21 @@ def save_measurement(
     try:
         _lock_owner_measurements(db, owner.id)
         existing = _load_measurement_for_date(db, owner.id, measured_on)
+        guard = payload.weight_guard
+        if guard is not None:
+            if (
+                guard.owner_id != owner.id
+                or changed_by.id != owner.id
+                or set(changes) != {"weight_kg"}
+                or payload.weight_kg is None
+                or payload.measured_on is None
+            ):
+                raise MeasurementConflict("Проверьте аккаунт и дату замера.")
+            current = existing.weight_kg if existing else None
+            if existing is not None and current == payload.weight_kg:
+                return existing
+            if current != guard.previous_kg:
+                raise MeasurementConflict("Вес за эту дату изменился. Проверьте дневник.")
         custom_requested = "custom_values" in changes
         custom_changes = _custom_changes(
             db,

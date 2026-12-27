@@ -9375,6 +9375,7 @@ export interface components {
         };
         /** BodyMeasurementSave */
         BodyMeasurementSave: {
+            weight_guard?: components["schemas"]["WeightGuard"] | null;
             /** Measured On */
             measured_on?: string | null;
             /** Weight Kg */
@@ -23624,6 +23625,13 @@ export interface components {
             target_total?: components["schemas"]["FoodDiaryTargets"] | null;
             /** Proposals */
             proposals?: components["schemas"]["WeeklyPlanningProposal"][];
+        };
+        /** WeightGuard */
+        WeightGuard: {
+            /** Owner Id */
+            owner_id: number;
+            /** Previous Kg */
+            previous_kg: number | string | null;
         };
         /** WorkflowAssignmentResponse */
         WorkflowAssignmentResponse: {

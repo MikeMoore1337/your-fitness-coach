@@ -152,6 +152,10 @@ export function naturalInputDraftStorageKey(
   return `fit_nutrition_natural_input_v1_${userId}_${diaryDate}_${mealType}`;
 }
 
+export function quickWeightKey(userId: number) {
+  return measurementDraftStorageKey('quick_weight_v1_' + userId);
+}
+
 export function measurementDraftStorageKey(scope: string): string {
   return `fit_measurement_draft_${scope}`;
 }
@@ -287,6 +291,7 @@ export function clearSensitiveUserScopedStorage(
         !pendingKeys.has(key) &&
         key !== LEGACY_AUTH_CANARY_KEY &&
         key !== retainedHydrationKey &&
+        key !== (pendingUserId ? quickWeightKey(pendingUserId) : null) &&
         key !== (preserveId ? INTERVAL_STORAGE_PREFIX + preserveId : null) &&
         key !== (pendingUserId ? INTERVAL_STORAGE_PREFIX + pendingUserId : null) &&
         key !== (preserveId ? activeWorkoutPointerStorageKey(preserveId) : null) &&
