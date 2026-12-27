@@ -2016,66 +2016,85 @@ test('nutrition and coach scenarios render shared production surfaces with local
   await trainerContext.close();
 });
 
-test('trainer demo uses Coach OS navigation and returns from the personal workspace', async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await installDemoTransport(page);
-  await page.goto('/demo?cabinet=1&scenario=trainer&section=trainer');
-  const dock = page.getByRole('navigation', { name: 'Основная навигация' });
-  await expect(dock).toHaveAttribute('data-workspace', 'coach');
-  await expect(dock.getByRole('link', { name: 'Сегодня', exact: true })).toHaveAttribute(
-    'aria-current',
-    'page',
-  );
-  await expect(page.getByTestId('quick-add-trigger')).toHaveCount(0);
-  await expect(page.locator('.coach-os-nav')).toHaveCount(0);
-
-  for (const [label, tab] of [
-    ['Клиенты', 'clients'],
-    ['Программы', 'programs'],
-    ['Ещё', 'tools'],
-  ]) {
-    await dock.getByRole('link', { name: label, exact: true }).click();
-    await expect(page).toHaveURL(new RegExp(`tab=${tab}`));
-    await expect(dock.getByRole('link', { name: label, exact: true })).toHaveAttribute(
+test.describe('Delayed coach navigation', () => {
+  test.use({ serviceWorkers: 'block' });
+  test('trainer demo uses Coach OS navigation and returns from the personal workspace', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await installDemoTransport(page);
+    await page.goto('/demo?cabinet=1&scenario=trainer&section=trainer');
+    const dock = page.getByRole('navigation', { name: 'Основная навигация' });
+    await expect(dock).toHaveAttribute('data-workspace', 'coach');
+    await expect(dock.getByRole('link', { name: 'Сегодня', exact: true })).toHaveAttribute(
       'aria-current',
       'page',
     );
-  }
-  await page.reload();
-  await expect(dock.getByRole('link', { name: 'Ещё', exact: true })).toHaveAttribute(
-    'aria-current',
-    'page',
-  );
-  await page.goBack();
-  await expect(dock.getByRole('link', { name: 'Программы', exact: true })).toHaveAttribute(
-    'aria-current',
-    'page',
-  );
-  const programs = dock.getByRole('link', { name: 'Программы', exact: true });
-  await programs.focus();
-  await expect(programs).toBeFocused();
-  await page.setViewportSize({ width: 1440, height: 900 });
-  const desktopTab = page.getByRole('tab', { name: 'Программы', exact: true });
-  await expect(desktopTab).toHaveAttribute('aria-selected', 'true');
-  await expect(desktopTab).toBeFocused();
-  await desktopTab.press('Home');
-  await expect(page.getByRole('tab', { name: 'Сегодня', exact: true })).toHaveAttribute(
-    'aria-selected',
-    'true',
-  );
+    await expect(page.getByTestId('quick-add-trigger')).toHaveCount(0);
+    await expect(page.locator('.coach-os-nav')).toHaveCount(0);
 
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page
-    .getByRole('navigation', { name: 'Режим работы' })
-    .getByRole('link', { name: 'Для себя' })
-    .click();
-  await expect(page).toHaveURL(/scenario=trainer.*section=today/);
-  await expect(page.getByTestId('quick-add-trigger')).toBeVisible();
-  await page.getByRole('link', { name: 'В кабинет тренера' }).click();
-  await expect(page).toHaveURL(/scenario=trainer.*section=trainer/);
-  await expect(page.getByTestId('quick-add-trigger')).toHaveCount(0);
+    for (const [label, tab] of [
+      ['Клиенты', 'clients'],
+      ['Программы', 'programs'],
+      ['Ещё', 'tools'],
+    ]) {
+      await dock.getByRole('link', { name: label, exact: true }).click();
+      await expect(page).toHaveURL(new RegExp(`tab=${tab}`));
+      await expect(dock.getByRole('link', { name: label, exact: true })).toHaveAttribute(
+        'aria-current',
+        'page',
+      );
+    }
+    // Hold the lazy module across the breakpoint change so the desktop tab mounts late.
+    let resume!: () => void;
+    const ready = new Promise<void>((resolve) => {
+      resume = resolve;
+    });
+    const coachAsset = /\/assets\/CoachPage-[^/]+[.]js$/;
+    let held = false;
+    await page.route(coachAsset, async (request) => {
+      held = true;
+      await ready;
+      await request.continue();
+    });
+    await page.reload();
+    await expect(dock.getByRole('link', { name: 'Ещё', exact: true })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+    await page.goBack();
+    await expect(dock.getByRole('link', { name: 'Программы', exact: true })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+    const programs = dock.getByRole('link', { name: 'Программы', exact: true });
+    await programs.focus();
+    await expect(programs).toBeFocused();
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await expect(programs).toBeHidden();
+    await expect.poll(() => held).toBe(true);
+    await expect(page.locator('.coach-os-desktop-nav')).toHaveCount(0);
+    resume();
+    const desktopTab = page.getByRole('tab', { name: 'Программы', exact: true });
+    await expect(desktopTab).toHaveAttribute('aria-selected', 'true');
+    await expect(desktopTab).toBeFocused();
+    await desktopTab.press('Home');
+    await expect(page.getByRole('tab', { name: 'Сегодня', exact: true })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page
+      .getByRole('navigation', { name: 'Режим работы' })
+      .getByRole('link', { name: 'Для себя' })
+      .click();
+    await expect(page).toHaveURL(/scenario=trainer.*section=today/);
+    await expect(page.getByTestId('quick-add-trigger')).toBeVisible();
+    await page.getByRole('link', { name: 'В кабинет тренера' }).click();
+    await expect(page).toHaveURL(/scenario=trainer.*section=trainer/);
+    await expect(page.getByTestId('quick-add-trigger')).toHaveCount(0);
+  });
 });
 
 for (const theme of ['light', 'dark'] as const) {

@@ -347,25 +347,46 @@ export function AppShell({
     const key = pendingTrainerFocus.current;
     if (!preserveTrainerFocus || !key) return;
     const index = ['today', 'clients', 'programs', 'tools'].indexOf(key);
-    const target = mobileNavigation
-      ? document.querySelector<HTMLElement>(`[data-trainer-tab="${key}"]`)
-      : document.querySelectorAll<HTMLElement>('.coach-os-desktop-nav [role="tab"]')[index];
-    if (!target) return;
-    if (!demoTrainerWorkspace) {
-      pendingTrainerFocus.current = null;
-      target?.focus({ preventScroll: true });
-      return;
-    }
+    const findTab = () =>
+      mobileNavigation
+        ? document.querySelector<HTMLElement>(`[data-trainer-tab="${key}"]`)
+        : document.querySelectorAll<HTMLElement>('.coach-os-desktop-nav [role="tab"]')[index];
     const previousFocus = document.activeElement;
-    const frame = requestAnimationFrame(() => {
+    const restore = (target: HTMLElement) => {
       if (pendingTrainerFocus.current !== key) return;
       pendingTrainerFocus.current = null;
       const active = document.activeElement;
       if (active === document.body || active === previousFocus || active === target) {
-        target?.focus({ preventScroll: true });
+        target.focus({ preventScroll: true });
       }
-    });
-    return () => cancelAnimationFrame(frame);
+    };
+    const target = findTab();
+    if (target && !demoTrainerWorkspace) {
+      restore(target);
+      return;
+    }
+    // A lazy trainer tab may mount after the breakpoint transition.
+    let frame = 0;
+    const observer = new MutationObserver(scheduleFocus);
+    function scheduleFocus() {
+      const tab = findTab();
+      if (!tab || frame) return;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        if (!tab.isConnected) {
+          scheduleFocus();
+          return;
+        }
+        observer.disconnect();
+        restore(tab);
+      });
+    }
+    observer.observe(document.body, { childList: true, subtree: true });
+    scheduleFocus();
+    return () => {
+      observer.disconnect();
+      cancelAnimationFrame(frame);
+    };
   }, [demo?.trainerNavigation, demoTrainerWorkspace, mobileNavigation, preserveTrainerFocus]);
   const personalWorkspace = Boolean(
     demo?.trainerReturnTo || (!demo && user?.is_coach && path === '/app' && section),
