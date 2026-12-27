@@ -1204,10 +1204,15 @@ test('#1500 desktop Quick Add restores focus and can reopen during exit', async 
 });
 
 test('demo Quick Add opens food entry from Today', async ({ page }) => {
+  const coachRequests: string[] = [];
+  page.on('request', (request) => {
+    if (/\/assets\/CoachPage-/.test(request.url())) coachRequests.push(request.url());
+  });
   await page.setViewportSize({ width: 390, height: 844 });
   await installDemoTransport(page);
   await page.goto('/demo?cabinet=1&scenario=self_training&section=today');
   await expect(page.getByRole('heading', { name: /^Сегодня ·/ })).toBeVisible();
+  expect(coachRequests).toEqual([]);
   await page.getByTestId('quick-add-trigger').click();
   await page
     .getByTestId('quick-add-sheet')
@@ -2322,6 +2327,7 @@ for (const viewport of DEMO_VIEWPORTS) {
         await page.goto('/demo?cabinet=1&scenario=self_training&section=today');
         await expect(page.getByText('Демо-режим · данные не сохраняются')).toBeVisible();
         await expect(page.locator('.app-bottom-nav')).toBeVisible();
+        await expect(page.locator('.today-dashboard')).toBeVisible();
         await expectNoHorizontalOverflow(page);
         await expectDockWithinViewport(page);
         await expectElementsWithinHorizontalViewport(

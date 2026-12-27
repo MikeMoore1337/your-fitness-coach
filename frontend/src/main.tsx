@@ -1,11 +1,10 @@
-import { StrictMode, lazy, Suspense, useEffect, useLayoutEffect } from 'react';
+import { type ComponentType, StrictMode, lazy, Suspense, useEffect, useLayoutEffect } from 'react';
 import { createRoot } from 'react-dom/client';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ErrorBoundary } from './app/ErrorBoundary';
 import { FeedbackProvider } from './shared/ui/FeedbackProvider';
 import { GlassInteractions } from './shared/ui/GlassInteractions';
 import { OnlineStatus } from './shared/ui/OnlineStatus';
-import { LoadingState } from './shared/ui/common';
+import { LoadingState } from './shared/ui/BootstrapStates';
 import { isTelegramLaunch } from './shared/telegram/launch';
 import { applyPlatformTheme, useTelegram } from './shared/telegram/useTelegram';
 import { NavigationProvider, Redirect, useNavigation } from './shared/navigation/router';
@@ -76,43 +75,54 @@ function isPublicLandingRoute(path: string): boolean {
   );
 }
 
+// Fetch both modules in parallel. The two landing pages need neither query caches nor auth.
+function lazyQueryRoute<P extends object>(load: () => Promise<{ default: ComponentType<P> }>) {
+  return lazy(async () => {
+    const [{ default: Page }, { RouteQueries }] = await Promise.all([
+      load(),
+      import('./app/RouteQueries'),
+    ]);
+    return {
+      default: (props: P) => (
+        <RouteQueries>
+          <Page {...props} />
+        </RouteQueries>
+      ),
+    };
+  });
+}
+
 const ProgressReportPage = lazy(() => import('./pages/reports/ProgressReportPage'));
 const CoachPage = lazy(() => import('./pages/coach/CoachPage'));
 const AdminPage = lazy(() => import('./pages/admin/AdminPage'));
 const HermesEditorialBridgePage = lazy(() => import('./pages/admin/HermesEditorialBridgePage'));
 const LandingV10AthletePage = lazy(() => import('./pages/landing/LandingV10AthletePage'));
 const LandingV10CoachPage = lazy(() => import('./pages/landing/LandingV10CoachPage'));
-const DemoPage = lazy(() => import('./pages/demo/DemoPage'));
-const PublicContentPage = lazy(() => import('./pages/public/PublicContentPage'));
+const DemoPage = lazyQueryRoute(() => import('./pages/demo/DemoPage'));
+const PublicContentPage = lazyQueryRoute(() => import('./pages/public/PublicContentPage'));
 const PublicSharePage = lazy(() => import('./pages/public/PublicSharePage'));
-const ArticlesPage = lazy(() => import('./pages/public/ArticlesPage'));
-const PublicKnowledgeRoute = lazy(() => import('./pages/public/PublicKnowledgeRoute'));
+const ArticlesPage = lazyQueryRoute(() => import('./pages/public/ArticlesPage'));
+const PublicKnowledgeRoute = lazyQueryRoute(() => import('./pages/public/PublicKnowledgeRoute'));
 const VerifyEmailPage = lazy(() => import('./pages/auth/VerifyEmailPage'));
 const ResetPasswordPage = lazy(() => import('./pages/auth/ResetPasswordPage'));
 const LoginPage = lazy(() => import('./pages/auth/LoginPage'));
 const JoinCoachPage = lazy(() => import('./pages/join/JoinCoachPage'));
 const OnboardingPage = lazy(() => import('./pages/onboarding/OnboardingPage'));
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage'));
-const AuthProvider = lazy(() =>
-  import('./app/AuthProvider').then((module) => ({
-    default: module.AuthProvider,
-  })),
-);
+const AuthProvider = lazyQueryRoute(async () => ({
+  default: (await import('./app/AuthProvider')).AuthProvider,
+}));
 const OnboardingGate = lazy(() =>
   import('./app/OnboardingGate').then((module) => ({
     default: module.OnboardingGate,
   })),
 );
-const AuthenticatedRoute = lazy(() =>
-  import('./app/AuthenticatedRoutes').then((module) => ({
-    default: module.AuthenticatedRoute,
-  })),
-);
-const AuthenticatedAppPage = lazy(() =>
-  import('./app/AuthenticatedAppPage').then((module) => ({
-    default: module.AuthenticatedAppPage,
-  })),
-);
+const AuthenticatedRoute = lazyQueryRoute(async () => ({
+  default: (await import('./app/AuthenticatedRoutes')).AuthenticatedRoute,
+}));
+const AuthenticatedAppPage = lazyQueryRoute(async () => ({
+  default: (await import('./app/AuthenticatedAppPage')).AuthenticatedAppPage,
+}));
 function loadTelegramSdk(): Promise<void> {
   if (!isTelegramLaunch(window.location) || window.Telegram?.WebApp) {
     return Promise.resolve();
@@ -126,13 +136,6 @@ function loadTelegramSdk(): Promise<void> {
     document.head.append(script);
   });
 }
-
-const queryClient = new QueryClient({
-  defaultOptions: {
-    queries: { staleTime: 30_000, retry: 1, refetchOnWindowFocus: false },
-    mutations: { retry: 0 },
-  },
-});
 
 function AppRoutes() {
   const { path } = useNavigation();
@@ -268,28 +271,26 @@ function AnalyticsRuntime() {
 function Root() {
   useTelegram();
   return (
-    <QueryClientProvider client={queryClient}>
-      <PwaProvider>
-        <ErrorBoundary>
-          <FeedbackProvider>
-            <GlassInteractions />
-            <NavigationProvider>
-              <OnlineStatus />
-              <AnalyticsRuntime />
-              <Suspense
-                fallback={
-                  <main className="container">
-                    <LoadingState />
-                  </main>
-                }
-              >
-                <AppRoutes />
-              </Suspense>
-            </NavigationProvider>
-          </FeedbackProvider>
-        </ErrorBoundary>
-      </PwaProvider>
-    </QueryClientProvider>
+    <PwaProvider>
+      <ErrorBoundary>
+        <FeedbackProvider>
+          <GlassInteractions />
+          <NavigationProvider>
+            <OnlineStatus />
+            <AnalyticsRuntime />
+            <Suspense
+              fallback={
+                <main className="container">
+                  <LoadingState />
+                </main>
+              }
+            >
+              <AppRoutes />
+            </Suspense>
+          </NavigationProvider>
+        </FeedbackProvider>
+      </ErrorBoundary>
+    </PwaProvider>
   );
 }
 

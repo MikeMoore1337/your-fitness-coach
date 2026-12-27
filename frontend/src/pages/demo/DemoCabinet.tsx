@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   AppShell,
@@ -7,9 +7,6 @@ import {
   type DemoAppShellConfig,
 } from '../../app/AppShell';
 import type { QuickAddAction } from '../../app/QuickAddSheet';
-import '../../styles/react.css';
-import '../../styles/design-v2.css';
-import '../../styles/ux-ia-redesign.css';
 import {
   clearAllDemoSessions,
   clearDemoSession,
@@ -42,9 +39,10 @@ import { Button, ErrorState, LoadingState, Surface } from '../../shared/ui/commo
 import { Icon } from '../../shared/ui/Icon';
 import { useSemanticMotion } from '../../shared/ui/useSemanticMotion';
 import DemoAuthProvider from './DemoAuthProvider';
-import MiniAppPage from '../miniapp/MiniAppPage';
-import CoachPage from '../coach/CoachPage';
 import './demo-cabinet.css';
+
+const MiniAppPage = lazy(() => import('../miniapp/MiniAppPage'));
+const CoachPage = lazy(() => import('../coach/CoachPage'));
 
 export type DemoCabinetSection =
   'today' | 'plan' | 'nutrition' | 'progress' | 'profile' | 'trainer';
@@ -758,20 +756,22 @@ export default function DemoCabinet() {
               sessionToken={token}
             >
               <DemoAuthProvider>
-                {section === 'trainer' ? (
-                  <CoachPage
-                    key={search}
-                    demo={shellDemo}
-                    onDemoTabChange={setTrainerTab}
-                    renderShell={false}
-                  />
-                ) : (
-                  <MiniAppPage
-                    demo={shellDemo}
-                    renderShell={false}
-                    sectionOverride={sectionOverride}
-                  />
-                )}
+                <Suspense fallback={<LoadingState />}>
+                  {section === 'trainer' ? (
+                    <CoachPage
+                      key={search}
+                      demo={shellDemo}
+                      onDemoTabChange={setTrainerTab}
+                      renderShell={false}
+                    />
+                  ) : (
+                    <MiniAppPage
+                      demo={shellDemo}
+                      renderShell={false}
+                      sectionOverride={sectionOverride}
+                    />
+                  )}
+                </Suspense>
               </DemoAuthProvider>
             </DemoRuntimeProvider>
             {route.complete &&

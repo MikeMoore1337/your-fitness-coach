@@ -1,13 +1,21 @@
 import { CoachPractice } from '../../features/coach/CoachPractice';
 import { CoachGroups } from '../../features/coach/CoachGroups';
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AppShell, type DemoAppShellConfig } from '../../app/AppShell';
 import '../../styles/react.css';
 import '../../styles/design-v2.css';
 import '../../features/coach/coach-os.css';
 import { useAuth } from '../../app/AuthProvider';
-import { Diary } from '../../features/diary/Diary';
 import { ClientAnalytics } from '../../features/coach/ClientAnalytics';
 import { CoachToday } from '../../features/coach/CoachToday';
 import {
@@ -15,21 +23,10 @@ import {
   CoachOperationsPanel,
 } from '../../features/coach/CoachOperationsPanel';
 import { CoachToolsHub, type CoachTool } from '../../features/coach/CoachToolsHub';
-import { CoachCheckInReviews } from '../../features/coach/CoachCheckInReviews';
-import { CoachReviewWorkspace } from '../../features/coach/CoachReviewWorkspace';
-import { CoachCheckInTemplates } from '../../features/coach/CoachCheckInTemplates';
-import { CoachWorkflowTemplates } from '../../features/coach/CoachWorkflowTemplates';
 import { CoachRosterAnalytics } from '../../features/coach/CoachRosterAnalytics';
 import { CoachClientTimeline } from '../../features/coach/CoachClientTimeline';
 import { CoachReportHandoffEntry } from '../../features/coach/CoachReportHandoffEntry';
-import { CoachProgramOperations } from '../../features/coach/CoachProgramOperations';
 import { TrainerModeSwitch } from '../../features/trainer/TrainerModeSwitch';
-import { ExerciseCatalog } from '../../features/exercises/ExerciseCatalog';
-import { NutritionForm } from '../../features/nutrition/NutritionForm';
-import { TrainerNutritionProposals } from '../../features/nutrition/CoachNutritionProposals';
-import { NutritionPeriodReport } from '../../features/workouts/NutritionReport';
-import { ProgramBuilder } from '../../features/programs/ProgramBuilder';
-import { AssignedProgramDetails } from '../../features/programs/AssignedProgramDetails';
 import { api } from '../../shared/api/client';
 import type {
   ApiSchemas,
@@ -97,6 +94,58 @@ import {
   type CoachClientFilter,
 } from '../../features/coach/coachWorkspace';
 import { CoachZeroState, CoachInviteCard } from './CoachInvitations';
+
+const ProgramBuilder = lazy(() =>
+  import('../../features/programs/ProgramBuilder').then((m) => ({ default: m.ProgramBuilder })),
+);
+const AssignedProgramDetails = lazy(() =>
+  import('../../features/programs/AssignedProgramDetails').then((m) => ({
+    default: m.AssignedProgramDetails,
+  })),
+);
+const ExerciseCatalog = lazy(() =>
+  import('../../features/exercises/ExerciseCatalog').then((m) => ({ default: m.ExerciseCatalog })),
+);
+const CoachWorkflowTemplates = lazy(() =>
+  import('../../features/coach/CoachWorkflowTemplates').then((m) => ({
+    default: m.CoachWorkflowTemplates,
+  })),
+);
+const CoachCheckInReviews = lazy(() =>
+  import('../../features/coach/CoachCheckInReviews').then((m) => ({
+    default: m.CoachCheckInReviews,
+  })),
+);
+const CoachCheckInTemplates = lazy(() =>
+  import('../../features/coach/CoachCheckInTemplates').then((m) => ({
+    default: m.CoachCheckInTemplates,
+  })),
+);
+const CoachProgramOperations = lazy(() =>
+  import('../../features/coach/CoachProgramOperations').then((m) => ({
+    default: m.CoachProgramOperations,
+  })),
+);
+const CoachReviewWorkspace = lazy(() =>
+  import('../../features/coach/CoachReviewWorkspace').then((m) => ({
+    default: m.CoachReviewWorkspace,
+  })),
+);
+const Diary = lazy(() => import('../../features/diary/Diary').then((m) => ({ default: m.Diary })));
+const NutritionForm = lazy(() =>
+  import('../../features/nutrition/NutritionForm').then((m) => ({ default: m.NutritionForm })),
+);
+const TrainerNutritionProposals = lazy(() =>
+  import('../../features/nutrition/CoachNutritionProposals').then((m) => ({
+    default: m.TrainerNutritionProposals,
+  })),
+);
+const NutritionPeriodReport = lazy(() =>
+  import('../../features/workouts/NutritionReport').then((m) => ({
+    default: m.NutritionPeriodReport,
+  })),
+);
+
 async function loadCoachClientSummaries(): Promise<TrainerClientProgressList> {
   const limit = 100;
   const firstPage = await api<TrainerClientProgressList>(
@@ -1016,12 +1065,14 @@ function CoachClientDetail({
           focusedCheckIn={focusedAttention === 'weekly_check_in'}
           focusedWorkoutId={focusedWorkoutId}
         />
-        <Diary
-          key={`diary-${client.id}`}
-          clientId={client.id}
-          readOnly={!capabilities.canMutateProgress}
-          timeZone={client.timezone}
-        />
+        <Suspense fallback={<LoadingState />}>
+          <Diary
+            key={`diary-${client.id}`}
+            clientId={client.id}
+            readOnly={!capabilities.canMutateProgress}
+            timeZone={client.timezone}
+          />
+        </Suspense>
       </ClientDataSection>
 
       <ClientDataSection
@@ -1921,5 +1972,6 @@ export default function CoachPage({
       </section>
     </div>
   );
-  return renderShell ? <AppShell demo={demo}>{content}</AppShell> : content;
+  const workspace = <Suspense fallback={<LoadingState />}>{content}</Suspense>;
+  return renderShell ? <AppShell demo={demo}>{workspace}</AppShell> : workspace;
 }

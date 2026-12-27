@@ -1,6 +1,8 @@
 import { BreakfastAction } from './BreakfastAction';
 import { FastEntry } from '../cardio/FastEntry';
 import {
+  lazy,
+  Suspense,
   type ReactNode,
   useCallback,
   useEffect,
@@ -54,10 +56,9 @@ import { ActiveWorkoutSyncNotice } from '../workouts/ActiveWorkoutSync';
 import { SessionRotationToday } from './SessionRotationToday';
 import { PreviousWorkoutNote } from '../workouts/PreviousWorkoutNote';
 import { ExerciseNoteRecovery } from '../workouts/ExerciseNoteRecovery';
-import { Badge, Button, SemanticCard, Skeleton } from '../../shared/ui/common';
+import { Badge, Button, SemanticCard, Skeleton, LoadingState } from '../../shared/ui/common';
 import { Icon } from '../../shared/ui/Icon';
 import { useFeedback } from '../../shared/ui/FeedbackProvider';
-import { CardioQuickLog } from '../cardio/CardioLogging';
 import { DailyWellbeingCheckIn } from '../wellbeing/DailyWellbeingCheckIn';
 import {
   nextActionHref,
@@ -76,6 +77,11 @@ import { isPwaStandalone } from '../../shared/pwa/pwaRuntime';
 import { useRuntimeCapabilities } from '../../shared/runtime/runtime';
 import { programProfileReadiness } from '../profile/programReadiness';
 import { weekWorkoutForDate, weekCardioForDate, WeekContext } from './TodayWeek';
+
+const CardioQuickLog = lazy(() =>
+  import('../cardio/CardioLogging').then((m) => ({ default: m.CardioQuickLog })),
+);
+
 export function formatTodayHeading(value: string): { title: string } {
   const weekday = formatCalendarDate(value, { weekday: 'long' });
   const date = formatCalendarDate(value, { day: 'numeric', month: 'long' });
@@ -1802,12 +1808,14 @@ export function TodayDashboard({
 
       {cardioOpenRequest > 0 &&
         (capabilities.canMutateProgress ? (
-          <CardioQuickLog
-            key={`${selectedDate}:${cardioOpenRequest}`}
-            onDismiss={dismissCardioRequest}
-            startOpen
-            today={selectedDate}
-          />
+          <Suspense fallback={<LoadingState />}>
+            <CardioQuickLog
+              key={`${selectedDate}:${cardioOpenRequest}`}
+              onDismiss={dismissCardioRequest}
+              startOpen
+              today={selectedDate}
+            />
+          </Suspense>
         ) : (
           <p
             id="demo-cardio-unavailable"
