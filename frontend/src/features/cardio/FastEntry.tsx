@@ -1,10 +1,10 @@
-import { type ReactNode, useState } from 'react';
+import { lazy, Suspense, type ReactNode, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../shared/api/client';
 import type { CardioSession, CardioSessionCreate } from '../../shared/api/types';
 import { dateInputValue, addCalendarDays, formatCalendarDate } from '../../shared/dateTime';
-import { Button, Input } from '../../shared/ui/common';
+import { Button, Input, LoadingState } from '../../shared/ui/common';
 import { Icon } from '../../shared/ui/Icon';
 import { useFeedback } from '../../shared/ui/FeedbackProvider';
 import { useModalA11y } from '../../shared/ui/useModalA11y';
@@ -12,8 +12,12 @@ import { invalidateMeasurementMutation, queryKeys } from '../../shared/queryKeys
 import { hasDecimalScale, parseDecimalDraft } from '../../shared/numeric/decimalDraft';
 import { productEventSurface, trackProductEvent } from '../../shared/analytics/productEvents';
 import { useFavorite } from './useFavorite';
-import { activityLabels, emptyDraft, payloadFromDraft, CardioSessionForm } from './CardioLogging';
+import { activityLabels, emptyDraft, payloadFromDraft } from './cardioDraft';
 import './FastEntry.css';
+
+const CardioSessionForm = lazy(() =>
+  import('./CardioLogging').then((m) => ({ default: m.CardioSessionForm })),
+);
 
 function duration(n: number) {
   const form = new Intl.PluralRules('ru').select(n);
@@ -195,15 +199,17 @@ export function FastEntry({
                     </p>
                   </header>
                   {editing ? (
-                    <CardioSessionForm
-                      timeZone={timeZone}
-                      preset={opened}
-                      onCancel={() => setEditing(false)}
-                      onSaved={() => {
-                        setEditing(false);
-                        setOpened(null);
-                      }}
-                    />
+                    <Suspense fallback={<LoadingState />}>
+                      <CardioSessionForm
+                        timeZone={timeZone}
+                        preset={opened}
+                        onCancel={() => setEditing(false)}
+                        onSaved={() => {
+                          setEditing(false);
+                          setOpened(null);
+                        }}
+                      />
+                    </Suspense>
                   ) : (
                     <>
                       <Button

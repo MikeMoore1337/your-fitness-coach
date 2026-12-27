@@ -232,6 +232,11 @@ test('Landing and login keep public/auth initial work bounded in desktop and mob
       const resources = await loadedFrontendResources(page);
       expect(resources.some((file) => /DataViz/i.test(file))).toBe(false);
       expect(resources.some((file) => /telegram-web-app/i.test(file))).toBe(false);
+      if (route === '/') {
+        expect(
+          resources.filter((file) => /^(?:RouteQueries|client|CoachPage)-/.test(file)),
+        ).toEqual([]);
+      }
       if (route === '/login') {
         expect(resources.some((file) => /publicContent/i.test(file))).toBe(false);
       }
@@ -385,4 +390,35 @@ test('Client navigation preserves metadata owned by a lazy public landing route'
     'href',
     new URL('/for-trainers', page.url()).href,
   );
+});
+
+test.describe('Route network failures', () => {
+  test.use({ serviceWorkers: 'block' });
+
+  for (const [route, chunk] of [
+    ['/app', 'AuthenticatedAppPage'],
+    ['/coach', 'CoachPage'],
+    ['/demo?cabinet=1&scenario=self_training&section=today', 'DemoPage'],
+  ] as const) {
+    test('Failed route load offers recovery on ' + route, async ({ page }) => {
+      await installPlatformApi(page, { browserSession: true, trainerActive: route === '/coach' });
+      const asset = new RegExp('/assets/' + chunk + '-[^/]+[.]js$');
+      let blocked = false;
+      await page.route(asset, (request) => {
+        blocked = true;
+        return request.abort('failed');
+      });
+      await page.goto(route);
+      const recovery = page.getByRole('button', { name: 'Обновить приложение' });
+      await expect(recovery).toBeVisible();
+      expect(blocked).toBe(true);
+      await page.unroute(asset);
+      const loaded = page.waitForResponse(
+        (response) => asset.test(response.url()) && response.ok(),
+      );
+      await recovery.click();
+      await loaded;
+      await expect(recovery).toHaveCount(0);
+    });
+  }
 });

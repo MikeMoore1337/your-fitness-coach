@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useId, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError } from '../../shared/api/client';
@@ -10,7 +10,15 @@ import type {
   WorkoutAlternative,
 } from '../../shared/api/types';
 import { useFeedback } from '../../shared/ui/FeedbackProvider';
-import { Button, CloseIcon, Field, IconButton, Input, Select } from '../../shared/ui/common';
+import {
+  Button,
+  CloseIcon,
+  Field,
+  IconButton,
+  Input,
+  LoadingState,
+  Select,
+} from '../../shared/ui/common';
 import { useModalA11y } from '../../shared/ui/useModalA11y';
 import { Icon } from '../../shared/ui/Icon';
 import { useOnlineStatus } from '../../shared/ui/OnlineStatus';
@@ -18,10 +26,15 @@ import { productEventSurface, trackProductEvent } from '../../shared/analytics/p
 import type { ActiveWorkoutMutation } from './activeWorkoutQueue';
 import { ExerciseMediaAsset } from '../exercises/ExerciseMediaAsset';
 import { rankExercisesForSearch } from '../exercises/exerciseSearch';
-import { EquipmentProfileSelect } from '../equipment/EquipmentProfiles';
 import { useEquipmentProfiles } from '../equipment/equipmentProfileState';
 import { localizedEquipmentLabel } from '../../shared/equipmentLabels';
 import { useRuntimeCapabilities } from '../../shared/runtime/runtime';
+
+const EquipmentProfileSelect = lazy(() =>
+  import('../equipment/EquipmentProfiles').then((module) => ({
+    default: module.EquipmentProfileSelect,
+  })),
+);
 
 type AdaptationReason = WorkoutAdaptationRequest['reason'];
 type EquipmentId = NonNullable<WorkoutAdaptationRequest['available_equipment_ids']>[number];
@@ -778,7 +791,9 @@ export function WorkoutAdaptation({
                     className={`adaptation-section adaptation-equipment ${isQuickReplacement ? 'adaptation-equipment--quick' : ''}`}
                   >
                     <legend>Что доступно сейчас?</legend>
-                    <EquipmentProfileSelect enabled={canMutateProfile} />
+                    <Suspense fallback={<LoadingState />}>
+                      <EquipmentProfileSelect enabled={canMutateProfile} />
+                    </Suspense>
                     {profiles.active && (
                       <p>
                         Принадлежности из профиля:{' '}
