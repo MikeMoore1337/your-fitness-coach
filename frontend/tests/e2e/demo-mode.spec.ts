@@ -2018,6 +2018,35 @@ test('nutrition and coach scenarios render shared production surfaces with local
 
 test.describe('Delayed coach navigation', () => {
   test.use({ serviceWorkers: 'block' });
+  test('trainer focus follows a delayed desktop tab on cold load', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await installDemoTransport(page);
+    // Hold the lazy module across the breakpoint change so the desktop tab mounts late.
+    let resume!: () => void;
+    const ready = new Promise<void>((resolve) => {
+      resume = resolve;
+    });
+    const coachAsset = /\/assets\/CoachPage-[^/]+[.]js$/;
+    let held = false;
+    await page.route(coachAsset, async (request) => {
+      held = true;
+      await ready;
+      await request.continue();
+    });
+    await page.goto('/demo?cabinet=1&scenario=trainer&section=trainer&tab=programs');
+    const dock = page.getByRole('navigation', { name: 'Основная навигация' });
+    const programs = dock.getByRole('link', { name: 'Программы', exact: true });
+    await programs.focus();
+    await expect(programs).toBeFocused();
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await expect(programs).toBeHidden();
+    await expect.poll(() => held).toBe(true);
+    await expect(page.locator('.coach-os-desktop-nav')).toHaveCount(0);
+    resume();
+    const desktopTab = page.getByRole('tab', { name: 'Программы', exact: true });
+    await expect(desktopTab).toHaveAttribute('aria-selected', 'true');
+    await expect(desktopTab).toBeFocused();
+  });
   test('trainer demo uses Coach OS navigation and returns from the personal workspace', async ({
     page,
   }) => {
@@ -2045,18 +2074,6 @@ test.describe('Delayed coach navigation', () => {
         'page',
       );
     }
-    // Hold the lazy module across the breakpoint change so the desktop tab mounts late.
-    let resume!: () => void;
-    const ready = new Promise<void>((resolve) => {
-      resume = resolve;
-    });
-    const coachAsset = /\/assets\/CoachPage-[^/]+[.]js$/;
-    let held = false;
-    await page.route(coachAsset, async (request) => {
-      held = true;
-      await ready;
-      await request.continue();
-    });
     await page.reload();
     await expect(dock.getByRole('link', { name: 'Ещё', exact: true })).toHaveAttribute(
       'aria-current',
@@ -2072,9 +2089,6 @@ test.describe('Delayed coach navigation', () => {
     await expect(programs).toBeFocused();
     await page.setViewportSize({ width: 1440, height: 900 });
     await expect(programs).toBeHidden();
-    await expect.poll(() => held).toBe(true);
-    await expect(page.locator('.coach-os-desktop-nav')).toHaveCount(0);
-    resume();
     const desktopTab = page.getByRole('tab', { name: 'Программы', exact: true });
     await expect(desktopTab).toHaveAttribute('aria-selected', 'true');
     await expect(desktopTab).toBeFocused();

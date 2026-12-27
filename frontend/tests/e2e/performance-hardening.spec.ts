@@ -416,8 +416,11 @@ test.describe('Route network failures', () => {
       const loaded = page.waitForResponse(
         (response) => asset.test(response.url()) && response.ok(),
       );
+      const reloaded = page.waitForEvent('framenavigated', (frame) => frame === page.mainFrame());
       await recovery.click();
-      await loaded;
+      await Promise.all([loaded, reloaded]);
+      await page.waitForLoadState('load');
+      await expect(page.locator('main, [role="main"]').first()).toBeVisible();
       await expect(recovery).toHaveCount(0);
     });
   }
