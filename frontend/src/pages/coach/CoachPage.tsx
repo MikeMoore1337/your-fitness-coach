@@ -1170,11 +1170,12 @@ export default function CoachPage({
   const { toast, confirm } = useFeedback();
   const queryClient = useQueryClient();
   const searchParams = new URLSearchParams(search);
-  const parsed = coachDestination(searchParams);
-  const invalidDestination = parsed === 'invalid' && runtime.kind !== 'demo';
-  const [demoDestination, setDemoDestination] = useState<CoachDestination | null>(null);
-  const destination =
-    runtime.kind === 'demo' ? demoDestination : parsed === 'invalid' ? null : parsed;
+  const routeDestination = coachDestination(searchParams);
+  // DemoCabinet remounts this page on URL changes, then handles local selections in place.
+  const [demoDestination, setDemoDestination] = useState(routeDestination);
+  const target = runtime.kind === 'demo' ? demoDestination : routeDestination;
+  const invalidDestination = target === 'invalid';
+  const destination = invalidDestination ? null : target;
   const routeTab = invalidDestination ? 'clients' : coachTabFromSearch(search);
   const routeTool = coachToolFromSearch(searchParams.get('tool'));
   const [localTab, setLocalTab] = useState<CoachTab>(routeTab);
