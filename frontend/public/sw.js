@@ -169,16 +169,32 @@ async function appNavigation(request, event) {
       throw error;
     });
   if (cached) {
+    // WebKit can retain a failed entry module across navigations. Don't start
+    // a cold shell offline if its exact entry isn't available locally.
     event.waitUntil(refresh.catch(() => undefined));
+    const entry = (await cached.clone().text()).match(
+      /<script[^>]+src="(\/assets\/index-[\w-]+\.js)"/,
+    );
+    if (entry && !(await cache.match(cacheKey(entry[1])))) {
+      return refresh.catch(offlineRetry);
+    }
     return cached;
   }
-  try {
-    return await refresh;
-  } catch {
-    const fallback = await cache.match(shellKey);
-    if (fallback) return fallback;
-    throw new Error('YFC app shell is unavailable');
-  }
+  return refresh.catch(offlineRetry);
+}
+
+function offlineRetry() {
+  return new Response(
+    '<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Your Fitness Coach</title><main><p>Не удалось загрузить приложение. Проверьте подключение к интернету.</p><a href="">Повторить загрузку</a></main></html>',
+    {
+      status: 503,
+      headers: {
+        'Content-Type': 'text/html; charset=utf-8',
+        'Cache-Control': 'no-store',
+        'Content-Security-Policy': "default-src 'none'; base-uri 'none'",
+      },
+    },
+  );
 }
 
 async function deleteYfcCaches() {
