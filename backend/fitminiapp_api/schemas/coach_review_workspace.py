@@ -121,6 +121,7 @@ class CoachReviewWorkspaceResponse(BaseModel):
     state: ReviewWorkspaceState
     previous_check_in: CoachReviewCheckInSnapshot | None = None
     current_check_in: CoachReviewCheckInSnapshot | None = None
+    selected_check_in_note: str | None = None
     training_actuals: CoachReviewTrainingFacts
     progression_facts: CoachReviewProgressionFacts
     nutrition: CoachReviewNutritionFacts

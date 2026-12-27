@@ -28,6 +28,73 @@ def _user(db, telegram_user_id: int) -> User:
     return db.query(User).filter(User.telegram_user_id == telegram_user_id).one()
 
 
+def test_inbox_addresses_each_report_and_limits_workspace_to_its_owner(client) -> None:
+    headers = _login(client, 986_701, is_coach=True)
+    outsider = _login(client, 986_702, is_coach=True)
+    now = now_msk_naive()
+    ids = []
+    with get_session_context() as db:
+        coach = _user(db, 986_701)
+        for index in range(2):
+            user = User(telegram_user_id=986_710 + index)
+            db.add(user)
+            db.flush()
+            ids.append(user.id)
+            db.add(CoachClient(coach_user_id=coach.id, client_user_id=user.id))
+            for weeks in (3, 2, 1):
+                start = today_msk() - timedelta(weeks=weeks)
+                db.add(
+                    WeeklyCheckIn(
+                        user_id=user.id,
+                        week_start=start,
+                        week_end=start + timedelta(days=6),
+                        submitted_on=start + timedelta(days=6),
+                        timezone="Europe/Moscow",
+                        status="completed",
+                        summary_version="test-v1",
+                        summary={"training": {"completed_workouts": weeks}},
+                        note=f"Анкета {user.id} {weeks}",
+                        created_at=now - timedelta(hours=weeks),
+                    )
+                )
+
+    items = client.get("/api/v1/coach/inbox", headers=headers).json()["items"]
+    reviews = [row for row in items if row["action"] == "review_check_in"]
+    assert {row["kind"] for row in reviews} == {"attention", "check_in"}
+    assert len({row["destination"] for row in reviews}) == len(reviews) == 6
+    for row in reviews:
+        client_id = row["client"]["id"]
+        report_id = row["source_id"]
+        assert row["destination"] == (
+            f"/coach?client_id={client_id}&focus=weekly_check_in&check_in_id={report_id}"
+        )
+        target = f"/api/v1/coach/clients/{client_id}/review-workspace?check_in_id={report_id}"
+        result = client.get(target, headers=headers)
+        assert result.status_code == 200, result.text
+        data = result.json()
+        assert data["client_id"] == client_id
+        assert data["current_check_in"]["id"] == report_id
+        weeks = data["training_actuals"]["completed_workouts"]
+        assert data["selected_check_in_note"] == f"Анкета {client_id} {weeks}"
+        if weeks == 3:
+            assert data["previous_check_in"] is None
+        else:
+            assert data["previous_check_in"]["training"]["completed_workouts"] == weeks + 1
+        other = next(uid for uid in ids if uid != client_id)
+        assert (
+            client.get(target.replace(f"/{client_id}/", f"/{other}/"), headers=headers).status_code
+            == 404
+        )
+        assert client.get(target, headers=outsider).status_code == 404
+
+    with get_session_context() as db:
+        db.query(CoachClient).filter_by(client_user_id=client_id).one().nutrition_access = False
+    assert client.get(target, headers=headers).status_code == 404
+    latest = client.get(target.split("?")[0], headers=headers).json()
+    assert latest["selected_check_in_note"] is None
+    assert all(value is None for value in latest["nutrition"].values())
+
+
 def test_coach_inbox_composes_sources_without_duplicate_or_private_notes(client) -> None:
     coach_headers = _login(client, 986_001, is_coach=True)
     _login(client, 986_010, is_coach=False)

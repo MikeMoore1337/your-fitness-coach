@@ -3,7 +3,6 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../shared/api/client';
 import type {
   TrainingAnalytics,
-  WeeklyCheckInHistory,
   WorkoutProgress,
   WorkoutTimelineItem,
 } from '../../shared/api/types';
@@ -85,14 +84,12 @@ export function ClientAnalytics({
   clientName,
   canComment = true,
   canSchedule = true,
-  focusedCheckIn = false,
   focusedWorkoutId = null,
 }: {
   clientId: number;
   clientName: string;
   canComment?: boolean;
   canSchedule?: boolean;
-  focusedCheckIn?: boolean;
   focusedWorkoutId?: number | null;
 }) {
   const { toast } = useFeedback();
@@ -103,22 +100,19 @@ export function ClientAnalytics({
     queryFn: () => api<WorkoutProgress>(`/api/v1/coach/clients/${clientId}/analytics`),
   });
   const timeline = useQuery({
-    queryKey: queryKeys.trainer.clientWorkouts(clientId),
+    queryKey: [...queryKeys.trainer.clientWorkouts(clientId), focusedWorkoutId ?? 'recent'],
     queryFn: () =>
-      api<WorkoutTimelineItem[]>(`/api/v1/coach/clients/${clientId}/workouts?limit=30`),
+      api<WorkoutTimelineItem[]>(
+        `/api/v1/coach/clients/${clientId}/workouts?limit=30${focusedWorkoutId ? `&workout_id=${focusedWorkoutId}` : ''}`,
+      ),
+    select: (items) =>
+      focusedWorkoutId ? items.filter((workout) => workout.id === focusedWorkoutId) : items,
   });
   const trainingAnalytics = useQuery({
     queryKey: queryKeys.trainer.clientTrainingAnalytics(clientId),
     queryFn: () =>
       api<TrainingAnalytics>(`/api/v1/coach/clients/${clientId}/training-analytics?period_days=30`),
     enabled: showTrainingWorkload,
-    retry: false,
-  });
-  const checkIns = useQuery({
-    queryKey: queryKeys.trainer.clientCheckIns(clientId),
-    queryFn: () =>
-      api<WeeklyCheckInHistory>(`/api/v1/coach/clients/${clientId}/weekly-check-ins?limit=1`),
-    enabled: focusedCheckIn,
     retry: false,
   });
   const scheduleMutation = useMutation({
@@ -145,54 +139,9 @@ export function ClientAnalytics({
     details.scrollIntoView({ block: 'start' });
   }, [focusedWorkoutId, timeline.data]);
 
-  const checkIn = checkIns.data?.items?.[0];
-
   return (
     <div className="stack">
       <CoachPhotos key={clientId} clientId={clientId} />
-      {focusedCheckIn && (
-        <section className="coach-weekly-check-in" aria-labelledby="coach-weekly-check-in-title">
-          <h3 id="coach-weekly-check-in-title">Недельный итог клиента</h3>
-          {checkIns.isLoading ? (
-            <LoadingState label="Загружаем недельный итог…" />
-          ) : checkIns.error ? (
-            <ErrorState
-              message="Не удалось загрузить недельный итог. Остальные данные клиента доступны."
-              retry={() => void checkIns.refetch()}
-            />
-          ) : !checkIn ? (
-            <EmptyState title="Недельный итог не найден" />
-          ) : (
-            <div className="coach-weekly-check-in__content">
-              <p className="muted">
-                {formatDate(checkIn.week_start)} — {formatDate(checkIn.week_end)}
-              </p>
-              <div className="metric-grid">
-                <div className="metric">
-                  <span>Тренировки</span>
-                  <strong>
-                    {checkIn.summary.training.completed_workouts} из{' '}
-                    {checkIn.summary.training.planned_workouts}
-                  </strong>
-                </div>
-                <div className="metric">
-                  <span>Объём</span>
-                  <strong>
-                    {checkIn.summary.progression.training_volume_kg == null
-                      ? 'Указан не полностью'
-                      : `${Math.round(checkIn.summary.progression.training_volume_kg)} кг`}
-                  </strong>
-                </div>
-                <div className="metric">
-                  <span>Новые результаты</span>
-                  <strong>{checkIn.summary.progression.new_personal_records}</strong>
-                </div>
-              </div>
-              {checkIn.note && <p className="coach-weekly-check-in__note">{checkIn.note}</p>}
-            </div>
-          )}
-        </section>
-      )}
       {progress.isLoading ? (
         <LoadingState label="Считаем показатели…" />
       ) : progress.error ? (
@@ -296,7 +245,7 @@ export function ClientAnalytics({
             retry={() => void timeline.refetch()}
           />
         ) : !timeline.data?.length ? (
-          <EmptyState title="Тренировок пока нет" />
+          <EmptyState title={focusedWorkoutId ? 'Тренировка недоступна' : 'Тренировок пока нет'} />
         ) : (
           <div className="list-grid top-gap">
             {timeline.data.map((workout) => (

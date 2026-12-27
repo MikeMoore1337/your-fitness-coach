@@ -110,10 +110,12 @@ function Fact({ label, value }: { label: string; value: string }) {
 
 export function CoachReviewWorkspace({
   clientId,
+  checkInId,
   timezone = 'Europe/Moscow',
   enabled = true,
 }: {
   clientId: number;
+  checkInId?: number;
   timezone?: string | null;
   enabled?: boolean;
 }) {
@@ -129,8 +131,11 @@ export function CoachReviewWorkspace({
   const [nextReviewDueAt, setNextReviewDueAt] = useState('');
 
   const workspace = useQuery<CoachReviewWorkspace>({
-    queryKey: queryKeys.trainer.clientReviewWorkspace(clientId),
-    queryFn: () => api<CoachReviewWorkspace>(`/api/v1/coach/clients/${clientId}/review-workspace`),
+    queryKey: [...queryKeys.trainer.clientReviewWorkspace(clientId), checkInId ?? 'latest'],
+    queryFn: () =>
+      api<CoachReviewWorkspace>(
+        `/api/v1/coach/clients/${clientId}/review-workspace${checkInId ? `?check_in_id=${checkInId}` : ''}`,
+      ),
     enabled,
     retry: false,
   });
@@ -265,13 +270,21 @@ export function CoachReviewWorkspace({
   if (workspace.error) {
     return (
       <ErrorState
-        message="Рабочее место проверки временно недоступно. Остальные данные клиента продолжают работать."
+        message={
+          checkInId
+            ? 'Анкета недоступна. Вернитесь к списку и выберите другую.'
+            : 'Рабочее место проверки временно недоступно. Остальные данные клиента продолжают работать.'
+        }
         retry={() => void workspace.refetch()}
       />
     );
   }
   const data = workspace.data;
-  if (!data || data.client_id !== clientId)
+  if (
+    !data ||
+    data.client_id !== clientId ||
+    (checkInId && data.current_check_in?.id !== checkInId)
+  )
     return <EmptyState title="Рабочее место проверки пусто" />;
   const current = data.current_check_in;
   const previous = data.previous_check_in;
@@ -300,7 +313,13 @@ export function CoachReviewWorkspace({
       >
         <div className="coach-review-workspace__check-ins">
           <span>Предыдущий итог: {previous ? dateLabel(previous.submitted_on) : 'нет'}</span>
-          <span>Текущий итог: {current ? dateLabel(current.submitted_on) : 'нет'}</span>
+          {checkInId && current ? (
+            <span>
+              Выбранная неделя: {dateLabel(current.week_start)} — {dateLabel(current.week_end)}
+            </span>
+          ) : (
+            <span>Текущий итог: {current ? dateLabel(current.submitted_on) : 'нет'}</span>
+          )}
           <span>
             Статус проверки:{' '}
             {data.actions.review_status === 'reviewed'
@@ -311,6 +330,9 @@ export function CoachReviewWorkspace({
           </span>
         </div>
 
+        {checkInId && data.selected_check_in_note && (
+          <p className="coach-weekly-check-in__note">{data.selected_check_in_note}</p>
+        )}
         <div className="coach-review-workspace__groups">
           <FactGroup title="Тренировочные факты">
             <Fact

@@ -1,3 +1,4 @@
+import { coachCheckInPath } from './coachDestination';
 import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../shared/api/client';
@@ -154,7 +155,7 @@ export function CoachCheckInReviews({ timezone = 'Europe/Moscow' }: { timezone?:
                       <p>
                         Отправлен{' '}
                         {formatCalendarDate(item.submitted_on, { day: 'numeric', month: 'long' })} ·{' '}
-                        <AppLink to={`/coach?client_id=${item.client_id}&focus=review_workspace`}>
+                        <AppLink to={coachCheckInPath(item.client_id, item.check_in_id)}>
                           открыть профиль клиента
                         </AppLink>
                       </p>
