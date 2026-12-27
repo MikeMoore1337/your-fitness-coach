@@ -1,4 +1,3 @@
-import { api } from '../api/client';
 import { redactPublicCapabilityPath } from './privacyPaths';
 
 export const FIRST_TOUCH_ATTRIBUTION_STORAGE_KEY = 'yfc:analytics:first-touch:v1';
@@ -251,6 +250,7 @@ export function syncFirstTouchAttribution(userId: number | null | undefined): Pr
 
   syncPromise = (async () => {
     try {
+      const { api } = await import('../api/client');
       await api<void>('/api/v1/me/acquisition', {
         method: 'POST',
         body: stored,

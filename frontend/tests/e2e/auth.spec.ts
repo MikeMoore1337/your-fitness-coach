@@ -225,7 +225,8 @@ test('отклонённое подтверждение удаляется се�
 
 test('две вкладки обменивают подтверждение OAuth один раз', async ({ page, baseURL }) => {
   const firstCalls = await mockAuthApi(page, { authenticated: true });
-  await page.goto('/login');
+  // Seed storage on a public page without starting a competing auth bootstrap.
+  await page.goto('/');
   await page.evaluate(() =>
     localStorage.setItem('fit_auth_legacy_reauth_required_v1', 'blocked:old-login'),
   );
@@ -233,9 +234,14 @@ test('две вкладки обменивают подтверждение OAut
   const secondCalls = await mockAuthApi(second, { authenticated: true });
   await page.context().addCookies([{ name: 'fit_oauth_completion', value: '1', url: baseURL! }]);
   let completions = 0;
+  // The token is broadcast once. Both listeners must be mounted before the exchange ends.
+  const listening = Promise.all(
+    [page, second].map((tab) => tab.waitForRequest('**/api/v1/public/config')),
+  );
   for (const current of [page, second]) {
     await current.route('**/api/v1/auth/oauth/complete', async (route) => {
       completions += 1;
+      await listening;
       return route.fulfill({
         json: { access_token: 'new-oauth-token' },
         headers: { 'Set-Cookie': 'fit_oauth_completion=; Max-Age=0; Path=/; SameSite=Lax' },
@@ -248,6 +254,12 @@ test('две вкладки обменивают подтверждение OAut
     .poll(() => secondCalls.meAuthorization.includes('Bearer new-oauth-token'))
     .toBe(true);
   expect(completions).toBe(1);
+  const late = await page.context().newPage();
+  const lateCalls = await mockAuthApi(late, { authenticated: true });
+  await late.goto('/app');
+  await expect.poll(() => lateCalls.meAuthorization.includes('Bearer refreshed-token')).toBe(true);
+  expect(lateCalls.refresh).toBe(1);
+  await late.close();
   await second.close();
 });
 

@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useMemo, useRef, useState } from 'react';
-import { CloseIcon } from './common';
+import { CloseIcon } from './BootstrapStates';
 import { useModalA11y } from './useModalA11y';
 import { useMotionPresence } from './useMotionPresence';
 import { glassProps } from './Glass';

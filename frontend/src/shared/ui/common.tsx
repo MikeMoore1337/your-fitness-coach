@@ -3,6 +3,8 @@ import { handleTabKeyDown } from './tabs';
 import { Icon, type IconName } from './Icon';
 import { glassProps, type GlassVariant } from './Glass';
 
+export { LoadingState, CloseIcon } from './BootstrapStates';
+
 type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
 type BadgeTone = 'neutral' | 'success' | 'warning' | 'danger';
 export type SemanticCardFamily = 'training' | 'nutrition' | 'progress' | 'wellbeing' | 'neutral';
@@ -383,15 +385,6 @@ export function SemanticCard({
   );
 }
 
-export function LoadingState({ label = 'Загрузка…' }: { label?: string }) {
-  return (
-    <div aria-busy="true" className="empty-state ui-state" role="status">
-      <Icon className="ui-state__icon ui-state__icon--loading" name="loading" size={24} />
-      <p className="ui-state__text">{label}</p>
-    </div>
-  );
-}
-
 export function EmptyState({ title, text }: { title: string; text?: string }) {
   return (
     <div className="empty-state ui-state">
@@ -439,10 +432,6 @@ export function Badge({
       {children}
     </span>
   );
-}
-
-export function CloseIcon({ className = '' }: { className?: string }) {
-  return <Icon className={`ui-icon ${className}`.trim()} name="close" size={16} />;
 }
 
 export function TrashIcon({ className = '' }: { className?: string }) {
