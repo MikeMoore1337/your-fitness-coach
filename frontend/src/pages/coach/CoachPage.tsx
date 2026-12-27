@@ -1770,7 +1770,7 @@ export default function CoachPage({
                 selected.status === 'active' && (
                   <CoachClientDetail
                     key={
-                      destination
+                      destination && destination.section !== 'client'
                         ? `${selected.id}-${destination.section}-${destination.checkInId ?? destination.workoutId ?? destination.programId ?? ''}`
                         : selected.id
                     }
