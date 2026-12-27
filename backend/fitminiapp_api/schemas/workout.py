@@ -1295,7 +1295,13 @@ class BodyMeasurementCustomValueResponse(BaseModel):
     archived: bool = False
 
 
+class WeightGuard(BaseModel):
+    owner_id: int = Field(gt=0)
+    previous_kg: Decimal | None = Field(allow_inf_nan=False)
+
+
 class BodyMeasurementSave(BaseModel):
+    weight_guard: WeightGuard | None = None
     measured_on: date | None = None
     weight_kg: Decimal | None = Field(
         default=None, ge=20, le=350, max_digits=5, decimal_places=2, allow_inf_nan=False

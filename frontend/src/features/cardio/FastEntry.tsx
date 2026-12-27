@@ -1,7 +1,8 @@
 import { lazy, Suspense, type ReactNode, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { api } from '../../shared/api/client';
+import { quickWeightKey } from '../../shared/userScopedStorage';
+import { api, ApiError } from '../../shared/api/client';
 import type { CardioSession, CardioSessionCreate } from '../../shared/api/types';
 import { dateInputValue, addCalendarDays, formatCalendarDate } from '../../shared/dateTime';
 import { Button, Input, LoadingState } from '../../shared/ui/common';
@@ -18,6 +19,30 @@ import './FastEntry.css';
 const CardioSessionForm = lazy(() =>
   import('./CardioLogging').then((m) => ({ default: m.CardioSessionForm })),
 );
+
+type WeightDraft = { day: string; value: string; previous: number | null };
+
+function isWeight(payload: WeightDraft | CardioSessionCreate): payload is WeightDraft {
+  return 'previous' in payload;
+}
+
+function readWeight(key: string): WeightDraft | null {
+  try {
+    const draft: WeightDraft = JSON.parse(localStorage.getItem(key) ?? 'null');
+    if (
+      draft &&
+      typeof draft.day === 'string' &&
+      /^\d{4}-\d{2}-\d{2}$/.test(draft.day) &&
+      typeof draft.value === 'string' &&
+      parseDecimalDraft(draft.value) !== null &&
+      (draft.previous === null || Number.isFinite(draft.previous))
+    )
+      return draft;
+  } catch {
+    // Invalid or unavailable browser storage must not block online entry.
+  }
+  return null;
+}
 
 function duration(n: number) {
   const form = new Intl.PluralRules('ru').select(n);
@@ -52,6 +77,21 @@ export function FastEntry({
     );
   const [opened, setOpened] = useState<'weight' | CardioSession | null>(null);
   const [editing, setEditing] = useState(false);
+  const weightKey = quickWeightKey(userId);
+  const [draft, setDraft] = useState<WeightDraft | null>(null);
+  const [storageFailed, setStorageFailed] = useState(false);
+  const [previous, setPrevious] = useState<number | null>(null);
+  function discard(saved: WeightDraft) {
+    try {
+      if (localStorage.getItem(weightKey) === JSON.stringify(saved))
+        localStorage.removeItem(weightKey);
+      setDraft(null);
+      return true;
+    } catch {
+      setStorageFailed(true);
+      return false;
+    }
+  }
   const [value, setValue] = useState('');
   const retryKey = [
     'favorite-cardio-attempt',
@@ -69,18 +109,25 @@ export function FastEntry({
     gcTime: Infinity,
   });
   const save = useMutation({
-    mutationFn: async (payload: number | CardioSessionCreate) => {
-      if (today !== dateInputValue(new Date(), timeZone))
-        throw new Error('Дата изменилась. Обновите страницу.');
-      if (typeof payload === 'number')
+    mutationFn: async (payload: WeightDraft | CardioSessionCreate) => {
+      if (isWeight(payload)) {
         await api('/api/v1/workouts/diary', {
           method: 'POST',
-          body: { measured_on: today, weight_kg: payload },
+          body: {
+            measured_on: payload.day,
+            weight_kg: parseDecimalDraft(payload.value),
+            weight_guard: { owner_id: userId, previous_kg: payload.previous },
+          },
         });
-      else await api('/api/v1/workouts/cardio', { method: 'POST', body: payload });
+        discard(payload);
+      } else {
+        if (today !== dateInputValue(new Date(), timeZone))
+          throw new Error('Дата изменилась. Обновите страницу.');
+        await api('/api/v1/workouts/cardio', { method: 'POST', body: payload });
+      }
     },
     onSuccess: async (_, payload) => {
-      if (typeof payload === 'number') await invalidateMeasurementMutation(client);
+      if (isWeight(payload)) await invalidateMeasurementMutation(client);
       else {
         client.setQueryData(retryKey, null);
         trackProductEvent({ name: 'cardio_logged', surface: productEventSurface() });
@@ -89,7 +136,7 @@ export function FastEntry({
           client.invalidateQueries({ queryKey: queryKeys.progress.summaries }),
         ]);
       }
-      toast(typeof payload === 'number' ? 'Вес сохранён' : 'Кардио записано');
+      toast(isWeight(payload) ? 'Вес сохранён' : 'Кардио записано');
       setOpened(null);
       setValue('');
     },
@@ -112,7 +159,13 @@ export function FastEntry({
           aria-label={todayWeight == null ? '+ Вес' : 'Изменить вес'}
           aria-haspopup="dialog"
           onClick={() => {
-            setValue(todayWeight == null ? '' : String(todayWeight).replace('.', ','));
+            const pending = readWeight(weightKey);
+            setDraft(pending);
+            setPrevious(pending ? pending.previous : (todayWeight ?? null));
+            setStorageFailed(false);
+            setValue(
+              pending?.value ?? (todayWeight == null ? '' : String(todayWeight).replace('.', ',')),
+            );
             setOpened('weight');
           }}
         >
@@ -157,7 +210,7 @@ export function FastEntry({
                   <header>
                     <span>Быстрая запись</span>
                     <h2 id="fast-entry-title" tabIndex={-1}>
-                      Вес сегодня
+                      {draft ? 'Вес за ' + draft.day.split('-').reverse().join('.') : 'Вес сегодня'}
                     </h2>
                     <p>Утренний замер · кг</p>
                   </header>
@@ -168,17 +221,49 @@ export function FastEntry({
                     value={value}
                     onChange={(e) => setValue(e.target.value)}
                   />
+                  {storageFailed ? (
+                    <p role="alert">
+                      Не удалось обновить черновик на устройстве. Проверьте запись в дневнике.
+                    </p>
+                  ) : (
+                    draft && (
+                      <p role="status">
+                        Черновик за {draft.day.split('-').reverse().join('.')}. Сохранение на
+                        сервере не подтверждено.
+                      </p>
+                    )
+                  )}
                   {value && !valid && (
                     <p role="alert">Введите от 20 до 350 кг, до двух знаков после запятой.</p>
                   )}
                   <Button
                     disabled={!valid || save.isPending}
                     onClick={() => {
-                      if (valid) save.mutate(kg);
+                      if (!valid) return;
+                      const pending = { day: draft?.day ?? today, value, previous };
+                      setDraft(pending);
+                      try {
+                        localStorage.setItem(weightKey, JSON.stringify(pending));
+                        setStorageFailed(false);
+                      } catch {
+                        setStorageFailed(true);
+                      }
+                      if (navigator.onLine) save.mutate(pending);
                     }}
                   >
                     Сохранить вес
                   </Button>
+                  {draft && (
+                    <Button
+                      variant="secondary"
+                      disabled={save.isPending}
+                      onClick={() => {
+                        if (discard(draft)) close();
+                      }}
+                    >
+                      Удалить черновик
+                    </Button>
+                  )}
                 </>
               ) : (
                 <>
@@ -240,7 +325,13 @@ export function FastEntry({
                 </>
               )}
               {save.isError && (
-                <p role="alert">Не удалось подтвердить запись. Проверьте дневник перед повтором.</p>
+                <p role="alert">
+                  {opened === 'weight' &&
+                  save.error instanceof ApiError &&
+                  save.error.status === 409
+                    ? 'Данные изменились. Проверьте вес в дневнике перед новой записью.'
+                    : 'Не удалось подтвердить запись. Проверьте дневник перед повтором.'}
+                </p>
               )}
             </div>
           </div>,

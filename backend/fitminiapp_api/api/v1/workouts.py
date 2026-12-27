@@ -115,6 +115,7 @@ from fitminiapp_api.services.exercise_setup_memory import get_exercise_setup_mem
 from fitminiapp_api.services.lifecycle_milestones import record_lifecycle_milestone
 from fitminiapp_api.services.measurements import (
     CustomMeasurementDefinitionError,
+    MeasurementConflict,
     MeasurementError,
     MeasurementNotFoundError,
     archive_custom_measurement_definition,
@@ -2174,6 +2175,8 @@ def save_body_measurement(
 ):
     try:
         row = save_measurement(db, current_user, payload, changed_by=current_user)
+    except MeasurementConflict as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
     except MeasurementError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     return serialize_measurement(row)
