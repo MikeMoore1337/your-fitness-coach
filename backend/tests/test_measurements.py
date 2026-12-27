@@ -32,6 +32,29 @@ def _user_id(telegram_user_id: int) -> int:
         return db.query(User.id).filter(User.telegram_user_id == telegram_user_id).scalar()
 
 
+def test_quick_weight_retry_is_bound_to_owner_date_and_original_value(client):
+    owner = _auth(client, 981848, is_coach=False)
+    other = _auth(client, 981849, is_coach=False)
+    url = "/api/v1/workouts/diary"
+    uid = _user_id(981848)
+    data = {
+        "measured_on": "2025-01-31",
+        "weight_kg": 76.3,
+        "weight_guard": {"owner_id": uid, "previous_kg": None},
+    }
+    assert client.post(url, headers=other, json=data).status_code == 409
+    first = client.post(url, headers=owner, json=data)
+    assert first.status_code == 200
+    assert client.post(url, headers=owner, json=data).json()["id"] == first.json()["id"]
+    updated = {**data, "weight_kg": 77, "weight_guard": {"owner_id": uid, "previous_kg": 76.3}}
+    assert client.post(url, headers=owner, json=updated).status_code == 200
+    assert client.post(url, headers=owner, json=data).status_code == 409
+    with get_session_context() as db:
+        row = db.query(BodyMeasurement).filter_by(user_id=uid).one()
+        assert row.measured_on == date(2025, 1, 31) and row.weight_kg == 77
+        assert not db.query(BodyMeasurement).filter_by(user_id=_user_id(981849)).count()
+
+
 def _link_client(coach_telegram_id: int, client_telegram_id: int) -> tuple[int, int]:
     with get_session_context() as db:
         coach_id = db.query(User.id).filter(User.telegram_user_id == coach_telegram_id).scalar()

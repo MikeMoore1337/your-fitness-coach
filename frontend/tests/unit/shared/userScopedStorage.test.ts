@@ -10,6 +10,7 @@ import {
   activeWorkoutPointerStorageKey,
   activeWorkoutQueueStorageKey,
   activeWorkoutRestStorageKey,
+  quickWeightKey,
   clearSensitiveUserScopedStorage,
 } from '../../../src/shared/userScopedStorage';
 
@@ -17,6 +18,16 @@ describe('user-scoped browser storage registry', () => {
   beforeEach(() => {
     localStorage.clear();
     sessionStorage.clear();
+  });
+
+  it('preserves only the same owner weight on expiry and discards it on logout', () => {
+    localStorage.setItem(quickWeightKey(7), 'own');
+    localStorage.setItem(quickWeightKey(70), 'foreign');
+    clearSensitiveUserScopedStorage({ pendingOnly: true, userId: 7 });
+    expect(localStorage.getItem(quickWeightKey(7))).toBe('own');
+    expect(localStorage.getItem(quickWeightKey(70))).toBeNull();
+    clearSensitiveUserScopedStorage();
+    expect(localStorage.getItem(quickWeightKey(7))).toBeNull();
   });
 
   it('retains only the requested interval timer and clears it on logout', () => {

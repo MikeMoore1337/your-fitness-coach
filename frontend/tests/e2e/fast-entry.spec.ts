@@ -80,6 +80,7 @@ for (const theme of ['dark', 'light'] as const)
       expect((await request).postDataJSON()).toEqual({
         measured_on: expect.any(String),
         weight_kg: 74.2,
+        weight_guard: { owner_id: 7, previous_kg: null },
       });
       await expect(input).toHaveCount(0);
       await expect(page.getByText('Вес сохранён', { exact: true })).toBeHidden({ timeout: 10000 });
@@ -221,3 +222,54 @@ for (const theme of ['dark', 'light'] as const)
       await expect(page).toHaveURL(/tool=reviews/);
     });
   }
+
+test('weight draft survives failed save and reload, discard sends nothing', async ({ page }) => {
+  await installPlatformApi(page, { browserSession: true });
+  let posts = 0;
+  await page.route('**/api/v1/workouts/diary', (route) => {
+    if (route.request().method() !== 'POST') return route.fallback();
+    posts++;
+    return route.abort('internetdisconnected');
+  });
+  await page.goto('/app?section=today');
+  const open = () => page.getByRole('button', { name: '+ Вес', exact: true }).click();
+  await open();
+  const field = page.getByLabel('Вес, кг', { exact: true });
+  await field.fill('76,3');
+  await page.getByText('Сохранить вес', { exact: true }).click();
+  await expect.poll(() => posts).toBe(1);
+  await page.reload();
+  await open();
+  await expect(field).toHaveValue('76,3');
+  await page.getByRole('button', { name: 'Удалить черновик' }).click();
+  await open();
+  await expect(field).toHaveValue('');
+  expect(posts).toBe(1);
+});
+
+test('restored weight keeps its original local date and clears only after confirmation', async ({
+  page,
+}) => {
+  await installPlatformApi(page, { browserSession: true });
+  await page.goto('/app?section=today');
+  const open = page.getByRole('button', { name: '+ Вес', exact: true });
+  await expect(open).toBeVisible();
+  const key = 'fit_measurement_draft_quick_weight_v1_7';
+  await page.evaluate(
+    (k) =>
+      localStorage.setItem(k, JSON.stringify({ day: '2025-01-31', value: '76,3', previous: 75 })),
+    key,
+  );
+  await open.click();
+  await expect(page.getByRole('heading', { name: 'Вес за 31.01.2025' })).toBeVisible();
+  const sent = page.waitForRequest(
+    (r) => r.method() === 'POST' && r.url().endsWith('/workouts/diary'),
+  );
+  await page.getByText('Сохранить вес', { exact: true }).click();
+  expect((await sent).postDataJSON()).toEqual({
+    measured_on: '2025-01-31',
+    weight_kg: 76.3,
+    weight_guard: { owner_id: 7, previous_kg: 75 },
+  });
+  await expect.poll(() => page.evaluate((k) => localStorage.getItem(k), key)).toBeNull();
+});
