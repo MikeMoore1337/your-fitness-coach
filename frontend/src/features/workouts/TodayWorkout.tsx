@@ -4,6 +4,7 @@ import {
   useContext,
   useEffect,
   useEffectEvent,
+  useId,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -44,6 +45,8 @@ import { SetTextInput } from './SetTextInput';
 import { ExerciseGuideDialog } from '../exercises/ExerciseGuideDialog';
 import { ExerciseMediaAsset } from '../exercises/ExerciseMediaAsset';
 import {
+  ACTIVE_WORKOUT_QUEUE_CHANGED_EVENT,
+  activeWorkoutQueueKey,
   activeWorkoutRestKey,
   loadCurrentActiveWorkoutSnapshot,
   type ActiveWorkoutMutation,
@@ -56,6 +59,7 @@ import {
   beginMeasuredRest,
   loadRestJournal,
   listenToRestJournal,
+  pendingRestSessions,
   restartMeasuredRest,
   markRestBackground,
   recoverRestAfterAbsence,
@@ -530,7 +534,7 @@ function WorkoutSetRow({
   );
   const [showWeightError, setShowWeightError] = useState(false);
   const weightError = showWeightError ? parseSetWeight(weight).error : null;
-  const weightErrorId = `workout-weight-error-${set.id}`;
+  const weightErrorId = useId();
   const [rir, setRir] = useState<RirValue | null>(pending?.values.rir ?? set.rir ?? null);
   const [setKind, setSetKind] = useState<SetKind>(
     pending?.values.set_kind ?? set.set_kind ?? 'working',
@@ -1572,10 +1576,12 @@ function SideWorkoutSetRow({
     await persist(draft, false, true);
   };
   const locked = disabled || saving || (completed && !editingCompleted);
+  const leftWeightErrorId = useId();
+  const rightWeightErrorId = useId();
   const inputs = (key: SideName, label: string, shared: boolean) => {
     const value = draft[key];
     const weightError = showWeightErrors ? parseSetWeight(value.weight).error : null;
-    const weightErrorId = `workout-weight-error-${set.id}-${key}`;
+    const weightErrorId = key === 'left' ? leftWeightErrorId : rightWeightErrorId;
     const blocked = locked || (!shared && value.completed && !editingCompleted);
     const change = (changes: Partial<SideDraft>) =>
       shared ? updateBoth(changes) : updateOne(key, changes);
@@ -2626,7 +2632,7 @@ export function RestTimer({
     let syncInFlight = false;
     let disposed = false;
     const pendingIds = () =>
-      loadRestJournal(userId, workoutId).flatMap((item) => [
+      pendingRestSessions(userId, workoutId).flatMap((item) => [
         ...(!item.server_id ? [`start:${item.start_mutation_id}`] : []),
         ...item.pending.map((operation) => `action:${operation.mutation_id}`),
       ]);
@@ -2681,18 +2687,33 @@ export function RestTimer({
       sync();
     };
     const unsubscribe = listenToRestJournal(refresh);
+    const onSetAcknowledged = () => {
+      if (!loadRestJournal(userId, workoutId).some((row) => !row.server_id)) return;
+      scheduleRetry();
+      sync();
+    };
+    const onQueueChanged = (event: Event) => {
+      if ((event as CustomEvent<number>).detail === userId) onSetAcknowledged();
+    };
+    const onQueueStorage = (event: StorageEvent) => {
+      if (event.key === activeWorkoutQueueKey(userId, workoutId)) onSetAcknowledged();
+    };
     const reconcile = () => {
       refresh();
     };
     scheduleRetry();
     sync();
     window.addEventListener('online', reconcile);
+    window.addEventListener(ACTIVE_WORKOUT_QUEUE_CHANGED_EVENT, onQueueChanged);
+    window.addEventListener('storage', onQueueStorage);
     window.addEventListener('offline', reconcile);
     window.addEventListener('pageshow', reconcile);
     return () => {
       disposed = true;
       unsubscribe();
       window.removeEventListener('online', reconcile);
+      window.removeEventListener(ACTIVE_WORKOUT_QUEUE_CHANGED_EVENT, onQueueChanged);
+      window.removeEventListener('storage', onQueueStorage);
       window.removeEventListener('offline', reconcile);
       window.removeEventListener('pageshow', reconcile);
       if (retryTimer !== undefined) window.clearInterval(retryTimer);

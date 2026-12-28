@@ -5723,6 +5723,7 @@ test('#1858 rejected weight never enters the offline queue and correction syncs 
   page,
 }) => {
   const server = await mockActiveWorkout(page);
+  const rest = await mockRestSessions(page);
   await page.goto('/app');
   await page.getByRole('button', { name: 'Клиент', exact: true }).click();
   await page.getByRole('button', { name: 'Продолжить тренировку' }).click();
@@ -5752,7 +5753,17 @@ test('#1858 rejected weight never enters the offline queue and correction syncs 
   await expect(page.getByRole('timer', { name: 'Отдых' })).toHaveCount(1);
   expect(await activeWorkoutQueueLength(page)).toBe(1);
   expect(server.patches).toHaveLength(0);
-  await page.context().setOffline(false);
+  const release = server.holdNextPatch();
+  try {
+    await page.context().setOffline(false);
+    await expect.poll(() => server.patches.length).toBe(1);
+    expect(Object.values(rest.intervals)).toHaveLength(0);
+  } finally {
+    release();
+  }
+  await expect
+    .poll(() => Object.values(rest.intervals))
+    .toEqual([expect.objectContaining({ source_set_id: 201 })]);
   await expect(page.locator('.active-workout-sync')).toContainText('Синхронизировано');
   expect(await activeWorkoutQueueLength(page)).toBe(0);
   expect(server.readSet(201)).toMatchObject({
