@@ -10935,6 +10935,8 @@ export interface components {
         };
         /** CoachCheckInReviewRequest */
         CoachCheckInReviewRequest: {
+            /** Client Id */
+            client_id?: number | null;
             /** Publish To Relationship Id */
             publish_to_relationship_id?: number | null;
             /** Response */
