@@ -130,6 +130,10 @@ def _sort_key(item: dict) -> tuple[int, float, int, int, str]:
     )
 
 
+def check_in_destination(client_id: int, check_in_id: int) -> str:
+    return f"/coach?client_id={client_id}&focus=weekly_check_in&check_in_id={check_in_id}"
+
+
 def build_coach_attention(
     db: Session,
     coach: User,
@@ -321,7 +325,7 @@ def build_coach_attention(
                 source_id=int(check_in.id),
                 source_state="completed",
                 action="review_check_in",
-                destination=f"/coach?client_id={client_id}&focus=weekly_check_in",
+                destination=check_in_destination(client_id, check_in.id),
                 created_at=check_in.created_at,
                 evidence=[
                     {"label": "Событие", "value": "Недельный итог отправлен"},

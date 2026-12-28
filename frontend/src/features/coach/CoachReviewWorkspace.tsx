@@ -1,7 +1,8 @@
 import { observeAssistance } from '../../shared/analytics/assistance';
-import { useRef, useState, type ReactNode } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { api } from '../../shared/api/client';
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useMutation, useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query';
+import { AppLink } from '../../shared/navigation/router';
+import { api, ApiError } from '../../shared/api/client';
 import type { CoachReviewWorkspace, CoachTask } from '../../shared/api/types';
 import { queryKeys } from '../../shared/queryKeys';
 import { useFeedback } from '../../shared/ui/FeedbackProvider';
@@ -110,51 +111,112 @@ function Fact({ label, value }: { label: string; value: string }) {
 
 export function CoachReviewWorkspace({
   clientId,
+  checkInId,
   timezone = 'Europe/Moscow',
   enabled = true,
 }: {
   clientId: number;
+  checkInId?: number;
   timezone?: string | null;
   enabled?: boolean;
 }) {
+  const workspace = useQuery<CoachReviewWorkspace>({
+    queryKey: [...queryKeys.trainer.clientReviewWorkspace(clientId), checkInId ?? 'latest'],
+    queryFn: ({ signal }) =>
+      api<CoachReviewWorkspace>(
+        `/api/v1/coach/clients/${clientId}/review-workspace${checkInId ? `?check_in_id=${checkInId}` : ''}`,
+        { signal },
+      ),
+    enabled,
+    refetchOnMount: 'always',
+    refetchOnWindowFocus: true,
+    staleTime: 0,
+    retry: false,
+  });
+
+  if (!enabled) return null;
+  if (workspace.isPending || !workspace.isFetchedAfterMount)
+    return <LoadingState label="Собираем рабочее место проверки…" />;
+  const data = workspace.data;
+  if (
+    workspace.error ||
+    !data ||
+    data.client_id !== clientId ||
+    (checkInId && data.current_check_in?.id !== checkInId)
+  ) {
+    return (
+      <>
+        <ErrorState
+          message={
+            checkInId
+              ? 'Анкета недоступна. Вернитесь к списку и выберите другую.'
+              : 'Рабочее место проверки временно недоступно. Остальные данные клиента продолжают работать.'
+          }
+          retry={() => void workspace.refetch()}
+        />
+        <AppLink to="/coach">К событиям</AppLink>
+      </>
+    );
+  }
+  return (
+    <ReviewContent
+      key={`${clientId}:${checkInId ?? 'latest'}:${data.current_check_in?.id ?? 'none'}`}
+      data={data}
+      workspace={workspace}
+      checkInId={checkInId}
+      timezone={timezone}
+    />
+  );
+}
+
+function ReviewContent({
+  data,
+  workspace,
+  checkInId,
+  timezone,
+}: {
+  data: CoachReviewWorkspace;
+  workspace: Pick<UseQueryResult<CoachReviewWorkspace>, 'refetch' | 'isFetching'>;
+  checkInId?: number;
+  timezone: string | null;
+}) {
+  const clientId = data.client_id;
+  const active = useRef(false);
+  useLayoutEffect(() => {
+    active.current = true;
+    return () => {
+      active.current = false;
+    };
+  }, []);
   const queryClient = useQueryClient();
   const { toast } = useFeedback();
-  const [draft, setDraft] = useState<{ client: number; checkIn: number; text: string } | null>(
-    null,
-  );
+  const [response, setDraft] = useState('');
   const [followUpTitle, setFollowUpTitle] = useState('');
   const [followUpDueAt, setFollowUpDueAt] = useState('');
   const [proposalReason, setProposalReason] = useState('');
   const [proposalDueAt, setProposalDueAt] = useState('');
   const [nextReviewDueAt, setNextReviewDueAt] = useState('');
 
-  const workspace = useQuery<CoachReviewWorkspace>({
-    queryKey: queryKeys.trainer.clientReviewWorkspace(clientId),
-    queryFn: () => api<CoachReviewWorkspace>(`/api/v1/coach/clients/${clientId}/review-workspace`),
-    enabled,
-    retry: false,
-  });
-
   const generated = useRef<{ client: number; checkIn: number | undefined; text: string } | null>(
     null,
   );
   const editVersion = useRef(0);
-  const currentId = workspace.data?.current_check_in?.id;
-  const response = draft?.client === clientId && draft.checkIn === currentId ? draft.text : '';
+  const currentId = data.current_check_in?.id;
   const setResponse = (text: string) => {
     editVersion.current++;
-    setDraft(currentId ? { client: clientId, checkIn: currentId, text } : null);
+    setDraft(text);
   };
   const reviewMutation = useMutation({
     mutationFn: async () => {
       const updated = await workspace.refetch();
       if (
+        !active.current ||
         updated.error ||
         !updated.data ||
         updated.data.client_id !== clientId ||
         updated.data.current_check_in?.id !== currentId ||
-        !workspace.data ||
-        weeklyDraft(updated.data) !== weeklyDraft(workspace.data)
+        updated.data.selected_check_in_note !== data.selected_check_in_note ||
+        weeklyDraft(updated.data) !== weeklyDraft(data)
       ) {
         throw new Error('Доступ или данные недели изменились. Проверьте итог ещё раз.');
       }
@@ -170,7 +232,7 @@ export function CoachReviewWorkspace({
           : {};
       return api(`/api/v1/coach/check-ins/${checkIn.id}/review`, {
         method: 'POST',
-        body: { response: response.trim() || null, ...followUp },
+        body: { client_id: clientId, response: response.trim() || null, ...followUp },
       });
     },
     onSuccess: async () => {
@@ -190,10 +252,17 @@ export function CoachReviewWorkspace({
         queryClient.invalidateQueries({ queryKey: queryKeys.trainer.inbox }),
         queryClient.invalidateQueries({ queryKey: queryKeys.trainer.tasks }),
       ]);
-      toast('Проверка недельного итога сохранена');
+      if (active.current) toast('Проверка недельного итога сохранена');
     },
-    onError: (error) =>
-      toast(error instanceof Error ? error.message : 'Не удалось сохранить проверку', 'error'),
+    onError: (error) => {
+      if (!active.current) return;
+      if (error instanceof ApiError && [403, 404].includes(error.status)) {
+        void queryClient.resetQueries({
+          queryKey: queryKeys.trainer.clientReviewWorkspace(clientId),
+        });
+      }
+      toast(error instanceof Error ? error.message : 'Не удалось сохранить проверку', 'error');
+    },
   });
 
   const taskMutation = useMutation({
@@ -260,19 +329,6 @@ export function CoachReviewWorkspace({
       toast(error instanceof Error ? error.message : 'Не удалось подтвердить предложение', 'error'),
   });
 
-  if (!enabled) return null;
-  if (workspace.isPending) return <LoadingState label="Собираем рабочее место проверки…" />;
-  if (workspace.error) {
-    return (
-      <ErrorState
-        message="Рабочее место проверки временно недоступно. Остальные данные клиента продолжают работать."
-        retry={() => void workspace.refetch()}
-      />
-    );
-  }
-  const data = workspace.data;
-  if (!data || data.client_id !== clientId)
-    return <EmptyState title="Рабочее место проверки пусто" />;
   const current = data.current_check_in;
   const previous = data.previous_check_in;
   const meaningfulChanges = data.meaningful_changes ?? [];
@@ -280,7 +336,10 @@ export function CoachReviewWorkspace({
   const programProposals = data.actions.program_proposals ?? [];
   const nextReviews = data.actions.next_reviews ?? [];
   const actionPending =
-    reviewMutation.isPending || taskMutation.isPending || confirmMutation.isPending;
+    workspace.isFetching ||
+    reviewMutation.isPending ||
+    taskMutation.isPending ||
+    confirmMutation.isPending;
 
   return (
     <section
@@ -300,7 +359,13 @@ export function CoachReviewWorkspace({
       >
         <div className="coach-review-workspace__check-ins">
           <span>Предыдущий итог: {previous ? dateLabel(previous.submitted_on) : 'нет'}</span>
-          <span>Текущий итог: {current ? dateLabel(current.submitted_on) : 'нет'}</span>
+          {checkInId && current ? (
+            <span>
+              Выбранная неделя: {dateLabel(current.week_start)} — {dateLabel(current.week_end)}
+            </span>
+          ) : (
+            <span>Текущий итог: {current ? dateLabel(current.submitted_on) : 'нет'}</span>
+          )}
           <span>
             Статус проверки:{' '}
             {data.actions.review_status === 'reviewed'
@@ -311,6 +376,9 @@ export function CoachReviewWorkspace({
           </span>
         </div>
 
+        {checkInId && data.selected_check_in_note && (
+          <p className="coach-weekly-check-in__note">{data.selected_check_in_note}</p>
+        )}
         <div className="coach-review-workspace__groups">
           <FactGroup title="Тренировочные факты">
             <Fact
@@ -443,11 +511,11 @@ export function CoachReviewWorkspace({
                 <Button
                   variant="secondary"
                   type="button"
-                  disabled={actionPending || workspace.isFetching}
+                  disabled={actionPending}
                   onClick={async () => {
                     const version = editVersion.current;
                     const result = await workspace.refetch();
-                    if (version !== editVersion.current) return;
+                    if (!active.current || version !== editVersion.current) return;
                     const facts = result.data;
                     if (
                       result.error ||
@@ -455,7 +523,7 @@ export function CoachReviewWorkspace({
                       facts.client_id !== clientId ||
                       facts.current_check_in?.id !== current.id
                     ) {
-                      setDraft(null);
+                      setDraft('');
                       toast('Недельный итог изменился или доступ отозван', 'error');
                       return;
                     }

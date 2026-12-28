@@ -58,7 +58,7 @@ export function CoachClientTimeline({
   clientId: number;
   enabled: boolean;
   onOpenWorkout: (workoutId: number) => void;
-  onOpenCheckIn: () => void;
+  onOpenCheckIn: (checkInId: number) => void;
   onOpenProgress: () => void;
 }) {
   const workouts = useQuery({
@@ -116,7 +116,7 @@ export function CoachClientTimeline({
           surface: productEventSurface(),
           kind: 'check_in',
         });
-        onOpenCheckIn();
+        onOpenCheckIn(checkIn.id);
       },
     }));
     const measurementEvents = (measurements.data ?? []).map((measurement): TimelineEvent => ({

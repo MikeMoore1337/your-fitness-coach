@@ -223,6 +223,43 @@ def test_attention_returns_all_concrete_kinds_without_private_url_data(client) -
         assert "Секретная" not in item["destination"]
         assert "Локальное" not in item["destination"]
         assert item["destination"].startswith("/coach?client_id=")
+        if item["source_kind"] == "workout":
+            assert item["destination"] == (
+                f"/coach?client_id={item['client']['id']}&workout_id={item['source_id']}"
+            )
+        if item["source_kind"] == "weekly_check_in":
+            assert item["destination"] == (
+                f"/coach?client_id={item['client']['id']}&focus=weekly_check_in"
+                f"&check_in_id={item['source_id']}"
+            )
+
+
+def test_targeted_workout_is_scoped_before_limit_and_after_disconnect(client) -> None:
+    headers = _login(client, 984_081, is_coach=True)
+    _login(client, 984_082, is_coach=False)
+    _login(client, 984_083, is_coach=False)
+    with get_session_context() as db:
+        coach = _user(db, 984_081)
+        first = _user(db, 984_082)
+        second = _user(db, 984_083)
+        for user in (first, second):
+            db.add(CoachClient(coach_user_id=coach.id, client_user_id=user.id))
+        program = _program(db, first)
+        target = _workout(
+            db, program, scheduled_date=today_msk() - timedelta(days=1), status="planned"
+        )
+        _workout(db, program, scheduled_date=today_msk(), status="planned")
+        first_id, second_id, workout_id = first.id, second.id, target.id
+
+    url = f"/api/v1/coach/clients/{first_id}/workouts?limit=1&workout_id={workout_id}"
+    result = client.get(url, headers=headers)
+    assert result.status_code == 200, result.text
+    assert [row["id"] for row in result.json()] == [workout_id]
+    mismatch = client.get(url.replace(f"/{first_id}/", f"/{second_id}/"), headers=headers)
+    assert mismatch.status_code == 200 and mismatch.json() == []
+    with get_session_context() as db:
+        db.query(CoachClient).filter_by(client_user_id=first_id).one().status = "ended"
+    assert client.get(url, headers=headers).status_code == 404
 
 
 def test_attention_deduplicates_and_resolves_authoritative_state(client) -> None:

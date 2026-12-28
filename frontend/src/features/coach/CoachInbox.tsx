@@ -1,7 +1,7 @@
 import { createPortal } from 'react-dom';
 import { useModalA11y } from '../../shared/ui/useModalA11y';
 import '../cardio/FastEntry.css';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { CoachProgressionInbox } from './CoachProgressionInbox';
 import { useMutation, useQueryClient, useQuery } from '@tanstack/react-query';
 import { api } from '../../shared/api/client';
@@ -44,12 +44,22 @@ const priorityLabels: Record<CoachInboxItem['priority'], string> = {
   normal: 'Планово',
 };
 
+export type InboxPosition = {
+  filter: string;
+  key: string;
+  index: number;
+  top: number;
+  destination: string;
+};
+
 export function CoachInbox({
+  position,
   onAction,
   programs = [],
   loadingPrograms = false,
 }: {
-  onAction?: () => void;
+  position?: InboxPosition;
+  onAction?: (position: InboxPosition) => void;
   programs?: CoachAssignedProgram[];
   loadingPrograms?: boolean;
 }) {
@@ -67,10 +77,14 @@ export function CoachInbox({
       );
     },
   });
-  const [filter, setFilter] = useState('all');
+  const [initial] = useState(position);
+  const [filter, setFilter] = useState(initial?.filter ?? 'all');
+  const root = useRef<HTMLElement>(null);
+  const restored = useRef(false);
   const inbox = useQuery<CoachInbox>({
     queryKey: queryKeys.trainer.inbox,
     queryFn: () => api<CoachInbox>('/api/v1/coach/inbox?limit=50'),
+    refetchOnMount: initial ? 'always' : true,
     staleTime: 15_000,
     refetchOnWindowFocus: true,
     retry: false,
@@ -86,8 +100,40 @@ export function CoachInbox({
     return filter === 'all' || item.kind === filter;
   });
 
+  // The list renders every returned item. Find the same key after a refresh, or the nearest remaining row.
+  const found = items.findIndex((item) => item.key === initial?.key);
+  const index = found >= 0 ? found : Math.min(initial?.index ?? 0, items.length - 1);
+  useEffect(() => {
+    if (
+      !initial ||
+      restored.current ||
+      filter !== initial.filter ||
+      !inbox.isFetchedAfterMount ||
+      inbox.isFetching ||
+      inbox.error
+    )
+      return;
+    const frame = requestAnimationFrame(() => {
+      const row =
+        root.current?.querySelectorAll<HTMLAnchorElement>('.coach-inbox__item > a')[index];
+      const target = row ?? root.current?.querySelector<HTMLElement>('[data-inbox-empty]');
+      if (!target) return;
+      restored.current = true;
+      target.focus({ preventScroll: true });
+      const rect = target.getBoundingClientRect();
+      const top = Math.max(16, Math.min(initial.top, window.innerHeight - rect.height - 112));
+      window.scrollBy({ top: rect.top - top, behavior: 'instant' });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [filter, index, initial, inbox.isFetchedAfterMount, inbox.isFetching, inbox.error]);
+
   return (
-    <section className="coach-inbox" data-testid="coach-inbox" aria-labelledby="coach-inbox-title">
+    <section
+      ref={root}
+      className="coach-inbox"
+      data-testid="coach-inbox"
+      aria-labelledby="coach-inbox-title"
+    >
       <header className="coach-inbox__heading">
         <div>
           <span className="eyebrow">Центр внимания</span>
@@ -104,7 +150,10 @@ export function CoachInbox({
         <Select
           id="coach-events"
           value={filter}
-          onChange={(event) => setFilter(event.target.value)}
+          onChange={(event) => {
+            restored.current = true;
+            setFilter(event.target.value);
+          }}
         >
           <option value="all">Все события</option>
           <option value="feedback">Ждут ответа</option>
@@ -129,13 +178,17 @@ export function CoachInbox({
         ) : (
           <CoachProgressionInbox programs={programs} />
         )
-      ) : !items.length && filter !== 'all' ? (
-        <EmptyState title="В этом фильтре пусто" text="Выберите другой тип события." />
       ) : !items.length ? (
-        <EmptyState
-          title="Новых действий нет"
-          text="Здесь появится только следующий шаг, выведенный из текущих данных кабинета."
-        />
+        <div data-inbox-empty="" tabIndex={-1}>
+          {filter !== 'all' ? (
+            <EmptyState title="В этом фильтре пусто" text="Выберите другой тип события." />
+          ) : (
+            <EmptyState
+              title="Новых действий нет"
+              text="Здесь появится только следующий шаг, выведенный из текущих данных кабинета."
+            />
+          )}
+        </div>
       ) : (
         <ul className="coach-inbox__list">
           {items.map((item, index) => (
@@ -164,7 +217,23 @@ export function CoachInbox({
               <AppLink
                 className={index === 0 ? 'button-link' : 'button-link secondary-link'}
                 to={item.destination}
-                onClick={() => onAction?.()}
+                onClick={(event) => {
+                  if (
+                    event.button !== 0 ||
+                    event.ctrlKey ||
+                    event.shiftKey ||
+                    event.metaKey ||
+                    event.altKey
+                  )
+                    return;
+                  onAction?.({
+                    filter,
+                    key: item.key,
+                    index,
+                    top: event.currentTarget.getBoundingClientRect().top,
+                    destination: item.destination,
+                  });
+                }}
               >
                 {actionLabels[item.action]}
                 <Icon name="arrow-right" size={16} />

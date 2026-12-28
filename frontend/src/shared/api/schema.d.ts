@@ -10935,6 +10935,8 @@ export interface components {
         };
         /** CoachCheckInReviewRequest */
         CoachCheckInReviewRequest: {
+            /** Client Id */
+            client_id?: number | null;
             /** Publish To Relationship Id */
             publish_to_relationship_id?: number | null;
             /** Response */
@@ -11791,6 +11793,8 @@ export interface components {
             state: "available" | "partial" | "no_data";
             previous_check_in?: components["schemas"]["CoachReviewCheckInSnapshot"] | null;
             current_check_in?: components["schemas"]["CoachReviewCheckInSnapshot"] | null;
+            /** Selected Check In Note */
+            selected_check_in_note?: string | null;
             training_actuals: components["schemas"]["CoachReviewTrainingFacts"];
             progression_facts: components["schemas"]["CoachReviewProgressionFacts"];
             nutrition: components["schemas"]["CoachReviewNutritionFacts"];
@@ -29690,7 +29694,9 @@ export interface operations {
     };
     coach_client_review_workspace_api_v1_coach_clients__client_id__review_workspace_get: {
         parameters: {
-            query?: never;
+            query?: {
+                check_in_id?: number | null;
+            };
             header?: never;
             path: {
                 client_id: number;
@@ -31238,6 +31244,7 @@ export interface operations {
         parameters: {
             query?: {
                 limit?: number;
+                workout_id?: number | null;
             };
             header?: never;
             path: {
