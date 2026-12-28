@@ -3169,6 +3169,11 @@ test('mobile использует список и отдельный конте�
   await exerciseRow.click();
   const parameters = page.getByRole('dialog', { name: 'Параметры упражнения' });
   await expect(parameters).toBeVisible();
+  await parameters.getByRole('button', { name: 'Поиск упражнения' }).click();
+  const picker = page.getByRole('dialog', { name: 'Выбор упражнения' });
+  await expect(picker.getByRole('searchbox')).toBeInViewport({ ratio: 1 });
+  await picker.getByRole('button', { name: 'Закрыть выбор упражнения' }).click();
+  await expect(picker).toHaveCount(0);
   const trainingFields = parameters.locator('.copy-editor__metrics .field');
   await expect(trainingFields).toHaveCount(2);
   const fieldBoxes = await trainingFields.evaluateAll((fields) =>

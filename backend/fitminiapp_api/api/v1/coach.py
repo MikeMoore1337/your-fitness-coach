@@ -165,6 +165,7 @@ from fitminiapp_api.services.coach_crm import (
     update_task_state,
 )
 from fitminiapp_api.services.coach_inbox import build_coach_inbox
+from fitminiapp_api.services.coach_practice import check_assignment_groups
 from fitminiapp_api.services.coach_program_rollout import (
     CoachProgramRolloutError,
     apply_coach_program_rollout,
@@ -1658,16 +1659,23 @@ def assign_template_to_coach_client(
 ):
     client = _managed_client(db, current_user, client_id)
     try:
+        request = payload or AssignTemplateToClientRequest()
+        # Preserve fingerprints written before recipient checks were introduced.
+        parameters = request.model_dump(
+            mode="json", exclude={"groups", "link_id"} if request.link_id is None else set()
+        )
         receipt, replay = assignment_receipt(
             db,
             current_user,
             client,
             template_id,
-            (payload or AssignTemplateToClientRequest()).model_dump(mode="json"),
+            parameters,
             idempotency_key,
         )
         if replay is not None:
             return replay
+        if request.link_id is not None:
+            check_assignment_groups(db, current_user, request.link_id, request.groups)
         template = get_template_for_user(db, current_user, template_id)
         visible_exercise_ids = {
             _effective_exercise_id(exercise) for exercise in list_exercises(db, client)
@@ -1682,10 +1690,10 @@ def assign_template_to_coach_client(
             template,
             client,
             current_user,
-            start_date=payload.start_date if payload else None,
-            duration_weeks=payload.duration_weeks if payload else 1,
-            schedule_weekdays=payload.schedule_weekdays if payload else None,
-            replace_active=payload.replace_active if payload else False,
+            start_date=request.start_date,
+            duration_weeks=request.duration_weeks,
+            schedule_weekdays=request.schedule_weekdays,
+            replace_active=request.replace_active,
         )
         result = {
             "user_program_id": program.id,
@@ -1711,7 +1719,7 @@ def assign_template_to_coach_client(
             },
         )
         db.commit()
-    except CoachProgramRolloutError as exc:
+    except (CoachProgramRolloutError, CoachCrmError) as exc:
         raise HTTPException(status_code=exc.status_code, detail=exc.detail) from exc
     except ProgramError as exc:
         detail = str(exc)

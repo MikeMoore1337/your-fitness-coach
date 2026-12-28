@@ -42,7 +42,9 @@ class CoachProgramRolloutError(Exception):
         self.status_code = status_code
 
 
-def lock_assignment_client(db: Session, coach: User, client: User) -> None:
+def lock_assignment_client(
+    db: Session, coach: User, client: User, *, link_id: int | None = None
+) -> None:
     """Hold consent through commit. Never wait for a competing multi-client rollout."""
     try:
         relation = (
@@ -61,7 +63,7 @@ def lock_assignment_client(db: Session, coach: User, client: User) -> None:
         if getattr(exc.orig, "sqlstate", None) == "55P03":
             raise CoachProgramRolloutError("Данные клиента меняются. Повторите проверку.") from exc
         raise
-    if relation is None:
+    if relation is None or (link_id is not None and relation.id != link_id):
         raise CoachProgramRolloutError("Связь с клиентом недоступна", 404)
 
 
@@ -69,21 +71,24 @@ def assignment_receipt(
     db: Session,
     coach: User,
     client: User,
-    template_id: int,
+    template_id: int | None,
     payload: dict,
     key: str | None,
 ) -> tuple[dict, dict | None]:
-    lock_assignment_client(db, coach, client)
+    lock_assignment_client(db, coach, client, link_id=payload.get("link_id"))
     if not key:
         return {}, None
     token = hashlib.sha256(key.encode()).hexdigest()
     fingerprint = hashlib.sha256(_stable_json([template_id, payload]).encode()).hexdigest()
+    action = (
+        "coach.program_assigned" if template_id is not None else "coach.program_template_created"
+    )
     prior = (
-        db.query(AuditEvent.details)
+        db.query(AuditEvent.details, AuditEvent.resource_id)
         .filter(
             AuditEvent.actor_user_id == coach.id,
             AuditEvent.target_user_id == client.id,
-            AuditEvent.action == "coach.program_assigned",
+            AuditEvent.action == action,
             AuditEvent.details["assignment_token"].as_string() == token,
         )
         .first()
@@ -91,6 +96,12 @@ def assignment_receipt(
     if prior is not None:
         if prior.details.get("assignment_fingerprint") != fingerprint:
             raise CoachProgramRolloutError("Ключ назначения уже использован для других параметров")
+        if template_id is None:
+            return {}, {
+                "template_id": int(prior.resource_id),
+                "user_program_id": prior.details["user_program_id"],
+                "workouts_created": prior.details["workouts_created"],
+            }
         return {}, prior.details["assignment_result"]
     return {"assignment_token": token, "assignment_fingerprint": fingerprint}, None
 
@@ -205,22 +216,28 @@ def _load_clients_and_programs(
     return clients, names, by_client
 
 
-def _visible_exercises_by_client(
+def visible_exercises_by_client(
     db: Session,
     client_ids: list[int],
+    *,
+    exercise_ids: set[int] | None = None,
+    allow_overrides_of_deleted: bool = False,
 ) -> dict[int, dict[int, Exercise]]:
-    rows = (
-        db.query(Exercise)
-        .filter(
-            (Exercise.created_by_user_id.is_(None) & Exercise.source_exercise_id.is_(None))
-            | Exercise.created_by_user_id.in_(client_ids),
-        )
-        .all()
+    query = db.query(Exercise).filter(
+        (Exercise.created_by_user_id.is_(None) & Exercise.source_exercise_id.is_(None))
+        | Exercise.created_by_user_id.in_(client_ids),
     )
+    if exercise_ids is not None:
+        query = query.filter(
+            Exercise.id.in_(exercise_ids) | Exercise.source_exercise_id.in_(exercise_ids)
+        )
+    rows = query.all()
     base = {
         row.id: row
         for row in rows
-        if row.created_by_user_id is None and row.source_exercise_id is None and not row.is_deleted
+        if row.created_by_user_id is None
+        and row.source_exercise_id is None
+        and (not row.is_deleted or allow_overrides_of_deleted)
     }
     personal_by_client: dict[int, list[Exercise]] = {}
     for row in rows:
@@ -240,7 +257,7 @@ def _visible_exercises_by_client(
             if override is not None:
                 if not override.is_deleted:
                     current[effective_id] = override
-            else:
+            elif not row.is_deleted:
                 current[effective_id] = row
         current.update(
             {
@@ -497,7 +514,7 @@ def preview_coach_program_rollout(
 ) -> dict[str, Any]:
     template = _load_rollout_template(db, coach, payload.template_id)
     clients, names, programs = _load_clients_and_programs(db, coach, payload.client_ids)
-    visible = _visible_exercises_by_client(db, payload.client_ids)
+    visible = visible_exercises_by_client(db, payload.client_ids)
     targets = [
         _target_preview(
             client=clients[client_id],
@@ -596,7 +613,7 @@ def apply_coach_program_rollout(
         )
     client_ids = [target.client_id for target in payload.targets]
     clients, names, programs = _load_clients_and_programs(db, coach, client_ids)
-    visible = _visible_exercises_by_client(db, client_ids)
+    visible = visible_exercises_by_client(db, client_ids)
     rollout_id = hashlib.sha256(idempotency_key.encode("utf-8")).hexdigest()
     request_fingerprint = _request_fingerprint(payload)
     existing_start = (

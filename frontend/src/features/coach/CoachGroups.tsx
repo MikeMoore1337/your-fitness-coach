@@ -1,4 +1,5 @@
 import { DateInput } from '../../shared/ui/PickerInput';
+import { canAssignProgram, clientProgramLabel } from './coachWorkspace';
 import { createIdempotencyKey } from './assignmentKey';
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -11,6 +12,11 @@ import { clientName } from './CoachPractice';
 
 type Group = ApiSchemas['GroupView'];
 type Recipient = ApiSchemas['BulkRecipient'];
+export type ProgramTargets = {
+  recipients: Recipient[];
+  groups: Record<string, number>;
+  direct: number[];
+};
 type Status = { ok: boolean; title: string; url?: string };
 type Action = 'task' | 'draft' | 'report' | 'program';
 const base = '/api/v1/coach';
@@ -26,7 +32,7 @@ export function CoachGroups({
 }: {
   clients: Client[];
   owner: number;
-  onPrograms: (ids: number[]) => void;
+  onPrograms: (targets: ProgramTargets) => void;
   onFilter: (ids: number[] | null) => void;
 }) {
   const { confirm } = useFeedback();
@@ -122,13 +128,16 @@ export function CoachGroups({
       setError('');
       setMode('preview');
     },
-    onError: (e) => setError(e.message),
+    onError: (e) => {
+      if (e instanceof ApiError && e.status === 409) void query.refetch();
+      setError(e.message);
+    },
   });
   const execute = useMutation({
     mutationFn: async () => {
       const pending = targets.filter((t) => t.eligible && !results[t.client_id]?.ok);
       if (action === 'program') {
-        onPrograms(pending.map((t) => t.client_id));
+        onPrograms({ recipients: targets, groups: snapshot, direct: selected });
         return;
       }
       setMode('result');
@@ -183,7 +192,16 @@ export function CoachGroups({
     preview: 'Проверка получателей',
     result: 'Результат операции',
   }[mode];
-  const ready = targets.filter((t) => t.eligible && !results[t.client_id]?.ok);
+  const programClients = new Map(clients.map((client) => [client.id, client]));
+  const programReason = (target: Recipient) => {
+    const client = programClients.get(target.client_id);
+    if (!client || !target.link_id) return 'Нет действующей связи';
+    if (!canAssignProgram(client)) return clientProgramLabel(client);
+    return target.eligible ? null : 'Статус изменился. Проверьте получателей заново.';
+  };
+  const ready = targets.filter((t) =>
+    action === 'program' ? !programReason(t) : t.eligible && !results[t.client_id]?.ok,
+  );
   return (
     <section className="practice" aria-label="Группы клиентов">
       <div className="practice-actions">
@@ -264,7 +282,11 @@ export function CoachGroups({
         <>
           <SegmentedControl
             ariaLabel="Действие"
-            options={Object.entries(actions).map(([value, label]) => ({ value, label }))}
+            options={Object.entries(actions).map(([value, label]) => ({
+              value,
+              label,
+              disabled: busy,
+            }))}
             value={action}
             onChange={(v) => setAction(v as Action)}
           />
@@ -313,6 +335,7 @@ export function CoachGroups({
               <input
                 type="checkbox"
                 checked={groups.includes(g.id)}
+                disabled={busy}
                 onChange={() => setGroups(toggle(groups, g.id))}
               />
               {g.name} · {g.count}
@@ -333,6 +356,7 @@ export function CoachGroups({
           <div className="practice-actions">
             <Button
               variant="secondary"
+              disabled={busy}
               onClick={() =>
                 setSelected([
                   ...new Set([...selected, ...shown.flatMap((c) => (c.id ? [c.id] : []))]),
@@ -341,7 +365,7 @@ export function CoachGroups({
             >
               Выбрать найденных
             </Button>
-            <Button variant="secondary" onClick={() => setSelected([])}>
+            <Button variant="secondary" disabled={busy} onClick={() => setSelected([])}>
               Снять выбор
             </Button>
           </div>
@@ -353,6 +377,7 @@ export function CoachGroups({
                     <input
                       type="checkbox"
                       checked={selected.includes(c.id)}
+                      disabled={busy}
                       onChange={() => setSelected(toggle(selected, Number(c.id)))}
                     />
                     {clientName(c)}
@@ -427,20 +452,29 @@ export function CoachGroups({
             const r = results[t.client_id];
             return (
               <div className="practice-row" key={t.client_id}>
-                <span>{roster.get(t.client_id) ?? 'Недоступный клиент'}</span>
+                <span>
+                  {t.link_id
+                    ? (roster.get(t.client_id) ?? 'Недоступный клиент')
+                    : 'Недоступный клиент'}
+                </span>
                 {r?.url ? (
                   <a href={r.url} target="_blank" rel="noreferrer">
                     {r.title}
                   </a>
                 ) : (
-                  <b>{t.reason ?? r?.title ?? (execute.isPending ? 'В работе' : 'Готово')}</b>
+                  <b>
+                    {action === 'program'
+                      ? (programReason(t) ?? 'Можно назначить')
+                      : (t.reason ?? r?.title ?? (execute.isPending ? 'В работе' : 'Готово'))}
+                  </b>
                 )}
               </div>
             );
           })}
           <p role="status">
-            Успешно {Object.values(results).filter((r) => r.ok).length} · исключено{' '}
-            {targets.filter((t) => !t.eligible).length}
+            {action === 'program'
+              ? `Можно назначить: ${ready.length}. Пропущено: ${targets.length - ready.length}. ${ready.length ? 'Проверим ещё раз при выборе шаблона.' : 'Измените выбор или повторите проверку после завершения программы.'}`
+              : `Успешно ${Object.values(results).filter((r) => r.ok).length} · исключено ${targets.filter((t) => !t.eligible).length}`}
           </p>
           {!!ready.length && (
             <Button disabled={busy} onClick={() => execute.mutate()}>

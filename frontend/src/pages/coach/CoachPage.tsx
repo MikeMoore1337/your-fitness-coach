@@ -1,5 +1,5 @@
 import { CoachPractice } from '../../features/coach/CoachPractice';
-import { CoachGroups } from '../../features/coach/CoachGroups';
+import { CoachGroups, type ProgramTargets } from '../../features/coach/CoachGroups';
 import {
   lazy,
   Suspense,
@@ -740,6 +740,7 @@ function ProgramAssignmentDisclosure({ client }: { client: Client }) {
       {expanded && (
         <div className="coach-program-assignment__body">
           <ProgramBuilder
+            targetClientId={client.id}
             targetTelegramId={client.telegram_user_id}
             targetName={client.full_name || client.username}
           />
@@ -1373,7 +1374,12 @@ export default function CoachPage({
   const pendingCount = (roster ?? []).filter((client) => client.status === 'pending').length;
   const [paymentPeriod, setPaymentPeriod] = useState<number>();
   const [memberFilter, setMemberFilter] = useState<number[] | null>(null);
-  const [programTargets, setProgramTargets] = useState<number[]>([]);
+  const [programTargets, setProgramTargets] = useState<ProgramTargets>();
+  const [previousTab, setPreviousTab] = useState(tab);
+  if (previousTab !== tab) {
+    setPreviousTab(tab);
+    if (previousTab === 'programs') setProgramTargets(undefined);
+  }
   const filteredClients = useMemo(
     () =>
       filterCoachClients({
@@ -1637,8 +1643,8 @@ export default function CoachPage({
                 owner={user.id}
                 clients={activeClients}
                 onFilter={setMemberFilter}
-                onPrograms={(ids) => {
-                  setProgramTargets(ids);
+                onPrograms={(targets) => {
+                  setProgramTargets(targets);
                   navigateCoach('programs');
                 }}
               />
@@ -1861,23 +1867,18 @@ export default function CoachPage({
             </div>
           </>
         )}
-        {tab === 'programs' &&
-          (clients.isError ? (
-            <ErrorState
-              message="Не удалось проверить список клиентов."
-              retry={() => void clients.refetch()}
+        {tab === 'programs' && (
+          <Suspense fallback={<LoadingState />}>
+            <CoachProgramOperations
+              owner={user.id}
+              key={user.id}
+              initialTargets={programTargets}
+              clients={roster}
+              retryRoster={clients.isError ? () => void clients.refetch() : undefined}
+              programs={visiblePrograms}
             />
-          ) : !roster ? (
-            <LoadingState label="Проверяем список клиентов…" />
-          ) : (
-            <Suspense fallback={<LoadingState />}>
-              <CoachProgramOperations
-                initialTargets={programTargets}
-                clients={roster}
-                programs={visiblePrograms}
-              />
-            </Suspense>
-          ))}
+          </Suspense>
+        )}
         {tab === 'programs' && (
           <Card className="coach-programs-card" title="Программы клиентов">
             <label className="coach-programs-search">
