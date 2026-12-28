@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../shared/api/client';
 import type {
@@ -95,6 +95,7 @@ export function ClientAnalytics({
 }) {
   const { toast } = useFeedback();
   const queryClient = useQueryClient();
+  const revealedWorkout = useRef<number | null>(null);
   const [showTrainingWorkload, setShowTrainingWorkload] = useState(false);
   const progress = useQuery({
     queryKey: queryKeys.trainer.clientAnalytics(clientId),
@@ -137,10 +138,17 @@ export function ClientAnalytics({
   useEffect(() => {
     if (!focusedWorkoutId || !timeline.data || !timeline.isFetchedAfterMount) return;
     const details = document.getElementById(`coach-workout-${focusedWorkoutId}`);
-    if (!(details instanceof HTMLDetailsElement)) return;
+    if (
+      progress.isLoading ||
+      !(details instanceof HTMLDetailsElement) ||
+      revealedWorkout.current === focusedWorkoutId
+    )
+      return;
+    revealedWorkout.current = focusedWorkoutId;
     details.open = true;
-    details.scrollIntoView({ block: 'start' });
-  }, [focusedWorkoutId, timeline.data, timeline.isFetchedAfterMount]);
+    details.querySelector('summary')?.focus({ preventScroll: true });
+    details.scrollIntoView({ block: 'start', behavior: 'instant' });
+  }, [focusedWorkoutId, timeline.data, timeline.isFetchedAfterMount, progress.isLoading]);
 
   return (
     <div className="stack">
