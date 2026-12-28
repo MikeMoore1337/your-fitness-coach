@@ -4,7 +4,7 @@ import type { Client, CoachAssignedProgram, CoachCapacityResponse } from '../../
 import { api } from '../../shared/api/client';
 import { queryKeys } from '../../shared/queryKeys';
 import type { CoachClientFilter } from './coachWorkspace';
-import { CoachInbox } from './CoachInbox';
+import { CoachInbox, type InboxPosition } from './CoachInbox';
 import { CoachWorkflowAutomation } from './CoachWorkflowAutomation';
 import { Badge, Button, ErrorState, LoadingState } from '../../shared/ui/common';
 import { Icon } from '../../shared/ui/Icon';
@@ -18,7 +18,8 @@ type CoachTodayProps = {
   programsLoading: boolean;
   pendingCount: number;
   onNavigate: (destination: CoachTodayNavigation, filter?: CoachClientFilter) => void;
-  onAttentionAction?: () => void;
+  inboxPosition?: InboxPosition;
+  onAttentionAction?: (position: InboxPosition) => void;
 };
 
 export function CoachToday({
@@ -28,6 +29,7 @@ export function CoachToday({
   programsLoading,
   pendingCount,
   onNavigate,
+  inboxPosition,
   onAttentionAction,
 }: CoachTodayProps) {
   const capacity = useQuery<CoachCapacityResponse>({
@@ -57,6 +59,7 @@ export function CoachToday({
       </header>
 
       <CoachInbox
+        position={inboxPosition}
         onAction={onAttentionAction}
         programs={programs.filter((p) =>
           clients.some((c) => c.id === p.client_id && c.status === 'active'),
