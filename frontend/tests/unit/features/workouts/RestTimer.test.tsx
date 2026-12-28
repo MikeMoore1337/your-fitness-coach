@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { RestTimer } from '../../../../src/features/workouts/TodayWorkout';
 import { activeWorkoutRestKey } from '../../../../src/features/workouts/activeWorkoutQueue';
@@ -98,10 +98,14 @@ describe('RestTimer', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
-  it('keeps four direct actions in the compact row without repeating the exercise', () => {
+  it('offers one-tap stop and extension, then all four actions without repeating the exercise', () => {
     beginMeasuredRest(7, 42, 201, 90, initialTime);
     mount();
     const panel = screen.getByRole('complementary');
+    expect(screen.getByRole('button', { name: '+30 сек' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Стоп: завершить отдых' })).toBeEnabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Управление отдыхом' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Показать оба таймера' }));
     const actions = panel.querySelector('.active-workout-rest__actions')!;
     expect(
       Array.from(actions.querySelectorAll('button')).map(
@@ -373,6 +377,7 @@ describe('RestTimer', () => {
     });
     const originalId = loadRestJournal(7, 42)[0]?.start_mutation_id;
     act(() => vi.advanceTimersByTime(12_000));
+    fireEvent.click(screen.getByRole('button', { name: 'Управление отдыхом' }));
     fireEvent.click(screen.getByRole('button', { name: 'Свернуть таймер' }));
 
     expect(screen.getByRole('complementary')).toHaveClass('is-compact');
@@ -543,7 +548,9 @@ describe('RestTimer', () => {
         }),
       );
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Пропустить' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Управление отдыхом' }));
+    const menu = screen.getByRole('dialog', { name: 'Отдых между подходами' });
+    fireEvent.click(within(menu).getByRole('button', { name: 'Пропустить' }));
     expect(loadRestJournal(7, 42)[0]?.status).toBe('skipped');
     fireEvent.click(screen.getByRole('button', { name: 'Новый отдых' }));
     expect(loadRestJournal(7, 42)).toHaveLength(2);
