@@ -5719,6 +5719,62 @@ test('one action repeats the previous strength set and starts rest', async ({ pa
   await expect(page.getByRole('timer', { name: 'Отдых' })).toBeVisible();
 });
 
+test('#1858 rejected weight never enters the offline queue and correction syncs once', async ({
+  page,
+}) => {
+  const server = await mockActiveWorkout(page);
+  const rest = await mockRestSessions(page);
+  await page.goto('/app');
+  await page.getByRole('button', { name: 'Клиент', exact: true }).click();
+  await page.getByRole('button', { name: 'Продолжить тренировку' }).click();
+  const row = page.locator('[data-workout-set-id="201"]');
+  const weight = row.getByLabel(/^Вес,/);
+  const reps = row.getByLabel(/^Повторы,/);
+  const done = row.getByRole('button', { name: /^Завершить:/ });
+  await expect(weight).toBeEditable();
+  await page.context().setOffline(true);
+  await weight.fill('12,345');
+  await reps.fill('10');
+  await row.getByRole('button', { name: /^2 —/ }).click();
+  await done.click();
+  await expect(weight).toBeFocused();
+  await expect(weight).toHaveAccessibleDescription('До двух знаков после запятой');
+  await expect(weight).toHaveValue('12,345');
+  await expect(reps).toHaveValue('10');
+  await expect(row).toHaveAttribute('aria-current', 'step');
+  await expect(page.getByRole('timer', { name: 'Отдых' })).toHaveCount(0);
+  expect(await activeWorkoutQueueLength(page)).toBe(0);
+  expect(server.patches).toHaveLength(0);
+
+  await weight.fill('12,5');
+  await done.click();
+  await expect(page.locator('.active-workout-sync')).toContainText('Сохранено на устройстве');
+  await expect(row.getByRole('button', { name: /^Выполнен:/ })).toBeDisabled();
+  await expect(page.getByRole('timer', { name: 'Отдых' })).toHaveCount(1);
+  expect(await activeWorkoutQueueLength(page)).toBe(1);
+  expect(server.patches).toHaveLength(0);
+  const release = server.holdNextPatch();
+  try {
+    await page.context().setOffline(false);
+    await expect.poll(() => server.patches.length).toBe(1);
+    expect(Object.values(rest.intervals)).toHaveLength(0);
+  } finally {
+    release();
+  }
+  await expect
+    .poll(() => Object.values(rest.intervals))
+    .toEqual([expect.objectContaining({ source_set_id: 201 })]);
+  await expect(page.locator('.active-workout-sync')).toContainText('Синхронизировано');
+  expect(await activeWorkoutQueueLength(page)).toBe(0);
+  expect(server.readSet(201)).toMatchObject({
+    actual_weight: 12.5,
+    actual_reps: 10,
+    rir: '2',
+    is_completed: true,
+  });
+  expect(server.patches.filter((patch) => patch.setId === 201)).toHaveLength(1);
+});
+
 test('one-action repeat is queued offline and synchronizes once after reconnect', async ({
   page,
 }) => {

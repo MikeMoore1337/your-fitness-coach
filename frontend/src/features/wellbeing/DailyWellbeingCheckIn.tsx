@@ -241,12 +241,14 @@ export function DailyWellbeingCheckIn({
   autoFocus = false,
   initialDate,
   onExit,
+  onSaved,
   timeZone,
   userId,
 }: {
   autoFocus?: boolean;
   initialDate?: string;
   onExit?: () => void;
+  onSaved?: (date: string) => void;
   timeZone?: string | null;
   userId: number | 'anonymous';
 }) {
@@ -322,6 +324,8 @@ export function DailyWellbeingCheckIn({
   const isDirty = !formsEqual(form, record ? formFromRecord(record) : emptyForm);
   const saveError = save.error ? errorMessage(save.error) : null;
   const removeError = remove.error ? errorMessage(remove.error) : null;
+  const submit = (payload: DailyWellbeingSave) =>
+    save.mutate({ date: localDate, payload }, { onSuccess: () => onSaved?.(localDate) });
 
   const leaveForm = async () => {
     if (save.isPending || remove.isPending) return;
@@ -416,11 +420,7 @@ export function DailyWellbeingCheckIn({
         <div className="daily-wellbeing__inline-error" role="alert">
           <span>{saveError}</span>
           {lastPayload && online && (
-            <Button
-              onClick={() => save.mutate({ date: localDate, payload: lastPayload })}
-              type="button"
-              variant="secondary"
-            >
+            <Button onClick={() => submit(lastPayload)} type="button" variant="secondary">
               Повторить
             </Button>
           )}
@@ -454,7 +454,7 @@ export function DailyWellbeingCheckIn({
           )
             return;
           setLastPayload(savePayload);
-          save.mutate({ date: localDate, payload: savePayload });
+          submit(savePayload);
         }}
       >
         <Field

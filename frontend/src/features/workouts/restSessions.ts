@@ -1,7 +1,7 @@
 import { api, ApiError } from '../../shared/api/client';
 import { crossContextCoordinator } from '../../shared/browser/crossContextLock';
 import { readStorage, removeStorage, writeStorage } from '../../shared/storage';
-import { activeWorkoutRestKey } from './activeWorkoutQueue';
+import { activeWorkoutRestKey, loadActiveWorkoutQueue } from './activeWorkoutQueue';
 
 type RestAction = 'add30' | 'add60' | 'complete' | 'skip' | 'interrupt' | 'unknown';
 type RestStatus = 'running' | 'completed' | 'skipped' | 'interrupted' | 'unknown';
@@ -587,6 +587,20 @@ function acknowledgeRemote(
   saveRestJournal(userId, workoutId, records);
 }
 
+export function pendingRestSessions(userId: number, workoutId: number): LocalRestSession[] {
+  const pending = loadRestJournal(userId, workoutId).filter(
+    (row) => !row.server_id || row.pending.length,
+  );
+  if (!pending.some((row) => !row.server_id)) return pending;
+  // An offline rest can start locally before its source set is completed on the server.
+  const { queue } = loadActiveWorkoutQueue(userId, workoutId);
+  return pending.filter(
+    (row) =>
+      row.server_id ||
+      !queue.some((entry) => entry.set_id === row.source_set_id && entry.values.is_completed),
+  );
+}
+
 /** Sync starts/actions in lineage order, preserving all local intervals and durable replay keys. */
 export async function syncRestJournal(
   userId: number,
@@ -596,9 +610,7 @@ export async function syncRestJournal(
   if (typeof navigator !== 'undefined' && !navigator.onLine) return;
   const key = restJournalStorageKey(userId, workoutId);
   await crossContextCoordinator.run(`rest-sync:${key}`, async () => {
-    const intervalIds = loadRestJournal(userId, workoutId)
-      .filter((row) => !row.server_id || row.pending.length)
-      .map((row) => row.start_mutation_id);
+    const intervalIds = pendingRestSessions(userId, workoutId).map((row) => row.start_mutation_id);
     for (const intervalId of intervalIds) {
       const latest = () =>
         loadRestJournal(userId, workoutId).find((row) => row.start_mutation_id === intervalId);

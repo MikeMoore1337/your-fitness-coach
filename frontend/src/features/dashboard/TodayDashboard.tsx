@@ -1076,12 +1076,13 @@ export function TodayDashboard({
   const { navigate, search } = useNavigation();
   const queryClient = useQueryClient();
   const detailsRef = useRef<HTMLDivElement>(null);
-  const autoOpenedCompletionRef = useRef<number | null>(null);
-  const previousCardioOpenRef = useRef(initialCardioOpen);
-  const [detailsOpen, setDetailsOpen] = useState(false);
+  const [view, setView] = useState<'auto' | 'dashboard' | 'opening' | 'workout'>('auto');
   const [recoveryOpen, setRecoveryOpen] = useState(false);
-  const [cardioOpenRequest, setCardioOpenRequest] = useState(initialCardioOpen ? 1 : 0);
+  const [showCardioLog, setShowCardioLog] = useState(false);
   const wellbeingRequested = Boolean(initialWellbeingOpen || initialWellbeingDate);
+  const quickActionRequested = wellbeingRequested || initialCardioOpen;
+  // Remember the explicit choice even if the form closes before today's workout loads.
+  if (quickActionRequested && view !== 'dashboard') setView('dashboard');
   const noticeUserId = user?.id;
   const timeZone = user?.profile?.timezone || 'UTC';
   const today = useCalendarDay(timeZone);
@@ -1114,28 +1115,11 @@ export function TodayDashboard({
     };
   }, [selectedDate, weekHost]);
 
-  useLayoutEffect(() => {
-    const target = desktopWeekNavigation ? desktopWeekSlot.current : mobileWeekSlot.current;
-    if (!target || target.contains(weekHost)) return;
-    target.appendChild(weekHost);
-    if (pendingWeekFocus.current?.isConnected && document.activeElement === document.body) {
-      pendingWeekFocus.current.focus({ preventScroll: true });
-    }
-    pendingWeekFocus.current = null;
-  }, [desktopWeekNavigation, detailsOpen, weekHost]);
-
-  useEffect(() => {
-    if (initialCardioOpen && !previousCardioOpenRef.current) {
-      setCardioOpenRequest((current) => current + 1);
-    }
-    previousCardioOpenRef.current = initialCardioOpen;
-  }, [initialCardioOpen]);
-
   useEffect(() => {
     if (capabilities.canMutateProgress || !noticeUserId) return;
     const id = wellbeingRequested
       ? 'demo-wellbeing-unavailable'
-      : cardioOpenRequest > 0
+      : initialCardioOpen
         ? 'demo-cardio-unavailable'
         : null;
     if (!id) return;
@@ -1145,15 +1129,26 @@ export function TodayDashboard({
       notice?.focus({ preventScroll: true });
     });
     return () => window.cancelAnimationFrame(frame);
-  }, [capabilities.canMutateProgress, cardioOpenRequest, noticeUserId, wellbeingRequested]);
+  }, [capabilities.canMutateProgress, initialCardioOpen, noticeUserId, wellbeingRequested]);
 
-  const dismissCardioRequest = () => {
+  const clearQuickAction = (savedWellbeingDate?: string) => {
+    if (!quickActionRequested) return;
     const params = new URLSearchParams(search);
-    if (params.get('cardio') !== '1') return;
     params.delete('cardio');
+    params.delete('wellbeing');
+    params.delete('wellbeing_date');
+    if (savedWellbeingDate) params.set('wellbeing_date', savedWellbeingDate);
     const nextSearch = params.toString();
-    navigate(`/app${nextSearch ? `?${nextSearch}` : ''}`, true);
+    navigate(`/app${nextSearch ? `?${nextSearch}` : ''}`, true, undefined, {
+      preserveScroll: true,
+    });
   };
+  const openWorkout = (pending = false) => {
+    clearQuickAction();
+    setShowCardioLog(false);
+    setView(pending ? 'opening' : 'workout');
+  };
+  const workoutReady = () => setView((current) => (current === 'opening' ? 'workout' : current));
   const calendarContextRef = useRef(`${timeZone}:${today}`);
   const heading =
     selectedDate === today
@@ -1335,15 +1330,18 @@ export function TodayDashboard({
         right.id - left.id,
     )[0];
 
-  useEffect(() => {
-    if (
-      visibleWorkout?.status !== 'completed' ||
-      autoOpenedCompletionRef.current === visibleWorkout.id
-    )
-      return;
-    autoOpenedCompletionRef.current = visibleWorkout.id;
-    setDetailsOpen(true);
-  }, [visibleWorkout?.id, visibleWorkout?.status]);
+  const detailsOpen =
+    view === 'workout' || (view === 'auto' && visibleWorkout?.status === 'completed');
+  useLayoutEffect(() => {
+    const target = desktopWeekNavigation ? desktopWeekSlot.current : mobileWeekSlot.current;
+    if (!target || target.contains(weekHost)) return;
+    target.appendChild(weekHost);
+    if (pendingWeekFocus.current?.isConnected && document.activeElement === document.body) {
+      pendingWeekFocus.current.focus({ preventScroll: true });
+    }
+    pendingWeekFocus.current = null;
+  }, [desktopWeekNavigation, detailsOpen, weekHost]);
+
   const profileMissing = useMemo(
     () =>
       Boolean(
@@ -1399,7 +1397,7 @@ export function TodayDashboard({
           item.id === startedWorkout.id ? { ...item, status: startedWorkout.status } : item,
         ),
       );
-      setDetailsOpen(true);
+      workoutReady();
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ['workout', 'week'], exact: true }),
         queryClient.invalidateQueries({ queryKey: queryKeys.progress.summaries }),
@@ -1481,7 +1479,7 @@ export function TodayDashboard({
     calendarContextRef.current = calendarContext;
     setSelectedDate(today);
     setWeekAnchor(today);
-    setDetailsOpen(false);
+    setView('dashboard');
     setRecoveryOpen(false);
     void Promise.all([
       queryClient.invalidateQueries({ queryKey: ['workout', 'today'], exact: true }),
@@ -1512,7 +1510,7 @@ export function TodayDashboard({
     return (
       <div className="today-workout-focus" ref={detailsRef}>
         <header className="today-workout-focus__header">
-          <button className="today-text-link" type="button" onClick={() => setDetailsOpen(false)}>
+          <button className="today-text-link" type="button" onClick={() => setView('dashboard')}>
             <Icon name="arrow-left" size={16} /> К сводке
           </button>
           <div>
@@ -1530,7 +1528,7 @@ export function TodayDashboard({
                 : 'План'}
           </span>
         </header>
-        <TodayWorkout embedded onCompletionClose={() => setDetailsOpen(false)} />
+        <TodayWorkout embedded onCompletionClose={() => setView('dashboard')} />
       </div>
     );
   }
@@ -1567,7 +1565,7 @@ export function TodayDashboard({
           onRetry={() => void Promise.all([displayedSchedule.refetch(), cardioWeek.refetch()])}
           onSelect={(date) => {
             setSelectedDate(date);
-            setDetailsOpen(false);
+            setView('dashboard');
             setRecoveryDialogOpen(false);
             if (date !== today) {
               trackProductEvent({
@@ -1643,18 +1641,16 @@ export function TodayDashboard({
                 state={rotation.data}
                 refreshing={rotation.isFetching}
                 pendingLocalChanges={hasPendingLocalChanges}
-                onStarted={(startedWorkout) => {
-                  queryClient.setQueryData(['workout', 'today'], startedWorkout);
-                  setDetailsOpen(true);
-                }}
+                onStarting={() => openWorkout(true)}
+                onStarted={workoutReady}
                 onResume={() => {
                   if (visibleWorkout?.id === rotation.data?.current?.workout_id) {
-                    setDetailsOpen(true);
+                    openWorkout();
                     return;
                   }
+                  openWorkout(true);
                   void workout.refetch().then((result) => {
-                    if (result.data?.id === rotation.data?.current?.workout_id)
-                      setDetailsOpen(true);
+                    if (result.data?.id === rotation.data?.current?.workout_id) workoutReady();
                   });
                 }}
               />
@@ -1711,9 +1707,12 @@ export function TodayDashboard({
                   progress={progress}
                   detailsOpen={detailsOpen}
                   startPending={start.isPending}
-                  onOpenDetails={() => setDetailsOpen(true)}
-                  onAddActivity={() => setCardioOpenRequest((request) => request + 1)}
-                  onStart={(workoutId) => start.mutate(workoutId)}
+                  onOpenDetails={() => openWorkout()}
+                  onAddActivity={() => navigate('/app?section=today&cardio=1')}
+                  onStart={(workoutId) => {
+                    openWorkout(true);
+                    start.mutate(workoutId);
+                  }}
                   canMutateProgress={capabilities.canMutateProgress}
                   hasActiveProgram={hasActiveProgram}
                   plan={nextActionPlan}
@@ -1797,6 +1796,7 @@ export function TodayDashboard({
                     initialWellbeingOpen ? 'open' : 'closed'
                   }`}
                   onExit={initialWellbeingOpen ? onWellbeingExit : undefined}
+                  onSaved={initialWellbeingOpen ? clearQuickAction : undefined}
                   timeZone={timeZone}
                   userId={user.id}
                 />
@@ -1806,13 +1806,17 @@ export function TodayDashboard({
         </div>
       </div>
 
-      {cardioOpenRequest > 0 &&
+      {!wellbeingRequested &&
+        (initialCardioOpen || showCardioLog) &&
         (capabilities.canMutateProgress ? (
           <Suspense fallback={<LoadingState />}>
             <CardioQuickLog
-              key={`${selectedDate}:${cardioOpenRequest}`}
-              onDismiss={dismissCardioRequest}
-              startOpen
+              key={`${selectedDate}:${initialCardioOpen}`}
+              onDismiss={() => {
+                setShowCardioLog(true);
+                clearQuickAction();
+              }}
+              startOpen={initialCardioOpen}
               today={selectedDate}
             />
           </Suspense>

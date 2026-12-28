@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useMemo, type ReactNode } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../shared/api/client';
 import type { Workout } from '../../shared/api/types';
@@ -7,10 +7,12 @@ import {
   loadCurrentActiveWorkoutSnapshot,
 } from './activeWorkoutQueue';
 import { useActiveWorkoutQueue } from './useActiveWorkoutQueue';
+import type { WorkoutFormDrafts } from './workoutFormDrafts';
 
-export const ActiveWorkoutSyncContext = createContext<ReturnType<
-  typeof useActiveWorkoutQueue
-> | null>(null);
+type ActiveWorkoutSync = ReturnType<typeof useActiveWorkoutQueue> & {
+  drafts: WorkoutFormDrafts | null;
+};
+export const ActiveWorkoutSyncContext = createContext<ActiveWorkoutSync | null>(null);
 
 export function ActiveWorkoutSyncProvider({
   userId,
@@ -33,6 +35,11 @@ export function ActiveWorkoutSyncProvider({
     enabled ? userId : undefined,
     enabled ? workout.data : undefined,
   );
+  const activeWorkoutId = workout.data?.status === 'in_progress' ? workout.data.id : undefined;
+  const drafts = useMemo<WorkoutFormDrafts | null>(
+    () => (enabled && userId && activeWorkoutId ? new Map() : null),
+    [enabled, userId, activeWorkoutId],
+  );
   useEffect(() => {
     if (!enabled || !userId) return;
     const onQueueChanged = (event: Event) => {
@@ -45,7 +52,7 @@ export function ActiveWorkoutSyncProvider({
     return () => window.removeEventListener(ACTIVE_WORKOUT_QUEUE_CHANGED_EVENT, onQueueChanged);
   }, [enabled, queryClient, userId]);
   return (
-    <ActiveWorkoutSyncContext.Provider value={enabled ? sync : null}>
+    <ActiveWorkoutSyncContext.Provider value={enabled ? { ...sync, drafts } : null}>
       {children}
     </ActiveWorkoutSyncContext.Provider>
   );

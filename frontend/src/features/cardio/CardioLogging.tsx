@@ -190,11 +190,9 @@ export function CardioSessionForm({
         queryClient.invalidateQueries({ queryKey: queryKeys.progress.summaries }),
       ]);
       toast(editing ? 'Кардио-запись обновлена' : 'Кардио записано');
-      if (editing) onSaved();
-      else {
+      if (!editing) {
         setDraft(emptyDraft(timeZone, initialDate));
         setOptionalOpen(false);
-        onSaved();
       }
     },
     onError: (reason) => setSubmitError((reason as Error).message),
@@ -212,7 +210,8 @@ export function CardioSessionForm({
     const nextErrors = draftErrors(draft);
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length) return;
-    save.mutate();
+    // A late response must not dismiss a different quick action after this form unmounts.
+    save.mutate(undefined, { onSuccess: onSaved });
   };
 
   return (
