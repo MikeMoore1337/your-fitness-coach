@@ -1,4 +1,4 @@
-import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PwaProvider, usePwa } from '../../../src/shared/pwa/PwaProvider';
 import { PWA_INSTALL_STATE_KEY, PWA_SAFE_UPDATE_EVENT } from '../../../src/shared/pwa/pwaRuntime';
@@ -147,7 +147,46 @@ describe('PwaProvider', () => {
     expect(localStorage.getItem(key)).toBe(pending);
   });
 
-  it('blocks a waiting update while active workout data exists and applies it after safe completion', async () => {
+  it('dismisses only the current notice and still offers the next update', async () => {
+    const waiting = { postMessage: vi.fn() };
+    const installing = Object.assign(new EventTarget(), {
+      state: 'installing',
+      postMessage: vi.fn(),
+    });
+    const registration = Object.assign(new EventTarget(), {
+      waiting,
+      installing,
+      update: vi.fn().mockResolvedValue(undefined),
+    });
+    overrideNavigatorProperty('serviceWorker', {
+      controller: {},
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      register: vi.fn().mockResolvedValue(registration),
+    });
+
+    render(
+      <PwaProvider>
+        <Probe />
+      </PwaProvider>,
+    );
+
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Закрыть уведомление об обновлении' }),
+    );
+    expect(screen.queryByText('Доступно обновление')).not.toBeInTheDocument();
+    expect(screen.getByTestId('update-available')).toHaveTextContent('true');
+    expect(waiting.postMessage).not.toHaveBeenCalled();
+
+    registration.dispatchEvent(new Event('updatefound'));
+    installing.state = 'installed';
+    act(() => installing.dispatchEvent(new Event('statechange')));
+    fireEvent.click(screen.getByRole('button', { name: 'Обновить' }));
+    expect(installing.postMessage).toHaveBeenCalledWith({ type: 'YFC_PWA_SKIP_WAITING' });
+    expect(waiting.postMessage).not.toHaveBeenCalled();
+  });
+
+  it('keeps the delayed update after dismissal until the workout is safe to update', async () => {
     const postMessage = vi.fn();
     const waiting = { postMessage };
     const registration = {
@@ -163,10 +202,9 @@ describe('PwaProvider', () => {
       removeEventListener: vi.fn(),
       register: vi.fn().mockResolvedValue(registration),
     });
-    localStorage.setItem(
-      'fit_active_workout_queue_v4_user_7_workout_42',
-      JSON.stringify({ workout_snapshot: { status: 'in_progress' }, queue: [] }),
-    );
+    const key = 'fit_active_workout_queue_v4_user_7_workout_42';
+    const pending = JSON.stringify({ workout_snapshot: { status: 'in_progress' }, queue: [] });
+    localStorage.setItem(key, pending);
 
     render(
       <PwaProvider>
@@ -180,8 +218,16 @@ describe('PwaProvider', () => {
     });
     expect(postMessage).not.toHaveBeenCalled();
 
-    localStorage.removeItem('fit_active_workout_queue_v4_user_7_workout_42');
-    window.dispatchEvent(new Event(PWA_SAFE_UPDATE_EVENT));
+    fireEvent.click(screen.getByRole('button', { name: 'Закрыть уведомление об обновлении' }));
+    expect(screen.queryByText('Доступно обновление')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'После тренировки' })).not.toBeInTheDocument();
+    expect(screen.getByTestId('update-blocked')).toHaveTextContent('true');
+    expect(localStorage.getItem(key)).toBe(pending);
+    act(() => window.dispatchEvent(new Event(PWA_SAFE_UPDATE_EVENT)));
+    expect(postMessage).not.toHaveBeenCalled();
+
+    localStorage.removeItem(key);
+    act(() => window.dispatchEvent(new Event(PWA_SAFE_UPDATE_EVENT)));
     await waitFor(() => expect(postMessage).toHaveBeenCalledWith({ type: 'YFC_PWA_SKIP_WAITING' }));
   });
 });

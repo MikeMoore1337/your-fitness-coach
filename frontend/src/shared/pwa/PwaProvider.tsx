@@ -10,6 +10,8 @@ import {
   type ReactNode,
   type SetStateAction,
 } from 'react';
+import { IconButton } from '../ui/common';
+import { Icon } from '../ui/Icon';
 import {
   isIosInstallSurface,
   isPwaStandalone,
@@ -118,9 +120,8 @@ function updateInstallState(
   });
 }
 
-function PwaUpdateNotice() {
+function PwaUpdateNotice({ onDismiss }: { onDismiss: () => void }) {
   const pwa = usePwa();
-  if (!pwa.updateAvailable) return null;
   return (
     <aside
       data-glass=""
@@ -145,6 +146,14 @@ function PwaUpdateNotice() {
       >
         {pwa.updateBlockedByWorkout ? 'После тренировки' : 'Обновить'}
       </button>
+      <IconButton
+        type="button"
+        className="pwa-update-notice__close"
+        aria-label="Закрыть уведомление об обновлении"
+        onClick={onDismiss}
+      >
+        <Icon name="close" size={20} />
+      </IconButton>
     </aside>
   );
 }
@@ -157,6 +166,7 @@ export function PwaProvider({ children }: { children: ReactNode }) {
   const [installPending, setInstallPending] = useState(false);
   const [installClock, setInstallClock] = useState(() => Date.now());
   const [updateAvailable, setUpdateAvailable] = useState(false);
+  const [updateNoticeDismissed, setUpdateNoticeDismissed] = useState(false);
   const [updateBlockedByWorkout, setUpdateBlockedByWorkout] = useState(false);
   const deferredPromptRef = useRef<BeforeInstallPromptEvent | null>(null);
   const waitingWorkerRef = useRef<ServiceWorker | null>(null);
@@ -340,6 +350,7 @@ export function PwaProvider({ children }: { children: ReactNode }) {
     };
     const markWaiting = (worker: ServiceWorker | null) => {
       if (!worker || cancelled || worker === navigator.serviceWorker.controller) return;
+      if (worker !== waitingWorkerRef.current) setUpdateNoticeDismissed(false);
       waitingWorkerRef.current = worker;
       if (navigator.serviceWorker.controller) {
         setUpdateAvailable(true);
@@ -435,7 +446,9 @@ export function PwaProvider({ children }: { children: ReactNode }) {
   return (
     <PwaContext.Provider value={value}>
       {children}
-      <PwaUpdateNotice />
+      {updateAvailable && !updateNoticeDismissed && (
+        <PwaUpdateNotice onDismiss={() => setUpdateNoticeDismissed(true)} />
+      )}
     </PwaContext.Provider>
   );
 }

@@ -10,7 +10,12 @@ import type {
 } from '../../shared/api/types';
 import { queryKeys } from '../../shared/queryKeys';
 import { Badge, Card, EmptyState, ErrorState, LoadingState } from '../../shared/ui/common';
-import { clientDisplayName, russianQuantity } from './coachWorkspace';
+import {
+  canAssignProgram,
+  clientDisplayName,
+  clientProgramLabel,
+  russianQuantity,
+} from './coachWorkspace';
 
 type RosterFilter = 'all' | 'attention' | 'without_program' | 'pending';
 
@@ -76,7 +81,7 @@ export function CoachRosterAnalytics({
         if (filter === 'pending') return client.status === 'pending';
         if (filter === 'attention') return (attentionByClient.get(client.id ?? 0) ?? 0) > 0;
         if (filter === 'without_program') {
-          return client.status === 'active' && !activeProgramByClient.has(client.id ?? 0);
+          return canAssignProgram(client);
         }
         return true;
       })
@@ -87,7 +92,7 @@ export function CoachRosterAnalytics({
           .includes(query);
       })
       .sort((left, right) => clientDisplayName(left).localeCompare(clientDisplayName(right), 'ru'));
-  }, [activeProgramByClient, attentionByClient, clients, filter, search]);
+  }, [attentionByClient, clients, filter, search]);
 
   const activeCount = clients.filter((client) => client.status === 'active').length;
   const pendingCount = clients.filter((client) => client.status === 'pending').length;
@@ -208,9 +213,10 @@ export function CoachRosterAnalytics({
                   <div className="coach-roster-row__program" role="cell">
                     <span className="coach-roster-cell__label">Программа</span>
                     <span className="coach-roster-cell__value">
-                      {program
-                        ? `${program.title} · версия ${program.current_revision_number}`
-                        : 'Нет активной программы'}
+                      {clientProgramLabel(client)}
+                      {program && client.program_status === 'coach'
+                        ? ` · ${program.title} · версия ${program.current_revision_number}`
+                        : null}
                     </span>
                   </div>
                   <div className="coach-roster-row__last" role="cell">

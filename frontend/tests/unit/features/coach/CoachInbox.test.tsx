@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CoachInbox } from '../../../../src/features/coach/CoachInbox';
 import type {
+  Client,
   CoachAssignedProgram,
   CoachInbox as CoachInboxResponse,
 } from '../../../../src/shared/api/types';
@@ -52,6 +53,30 @@ afterEach(() => {
 });
 
 describe('CoachInbox', () => {
+  it('hides a stale assignment signal on activation or disconnection', async () => {
+    const queryClient = new QueryClient();
+    const item = { ...response.items![0], action: 'assign_program', title: 'Плана нет' };
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(JSON.stringify({ ...response, items: [item] })),
+    );
+    const view = (clients: Client[]) => (
+      <QueryClientProvider client={queryClient}>
+        <NavigationProvider>
+          <CoachInbox clients={clients} />
+        </NavigationProvider>
+      </QueryClientProvider>
+    );
+    const client = { id: 7, status: 'active', program_status: 'none' } as Client;
+    const { rerender } = render(view([client]));
+    expect(await screen.findByText('Плана нет')).toBeVisible();
+    rerender(view([{ ...client, program_status: 'personal' }]));
+    expect(screen.queryByText('Плана нет')).not.toBeInTheDocument();
+    rerender(view([client]));
+    expect(screen.getByText('Плана нет')).toBeVisible();
+    rerender(view([]));
+    expect(screen.queryByText('Анна')).not.toBeInTheDocument();
+  });
+
   it('renders one server-derived action without private payload fields', async () => {
     setApiRuntime({ kind: 'production', capabilities: PRODUCTION_CAPABILITIES });
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(

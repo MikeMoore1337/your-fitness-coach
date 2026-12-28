@@ -811,6 +811,7 @@ function WorkoutOverview({
             </Button>
           )}
           {workout?.status === 'planned' &&
+            workout.scheduled_date === today &&
             (canMutateProgress ? (
               <WorkoutAdaptation workout={workout} entryContext="today" />
             ) : (
@@ -1084,7 +1085,7 @@ export function TodayDashboard({
   // Remember the explicit choice even if the form closes before today's workout loads.
   if (quickActionRequested && view !== 'dashboard') setView('dashboard');
   const noticeUserId = user?.id;
-  const timeZone = user?.profile?.timezone || 'UTC';
+  const timeZone = user?.profile?.timezone || 'Europe/Moscow';
   const today = useCalendarDay(timeZone);
   const [selectedDate, setSelectedDate] = useState(today);
   const [weekAnchor, setWeekAnchor] = useState(today);
@@ -1479,7 +1480,10 @@ export function TodayDashboard({
     calendarContextRef.current = calendarContext;
     setSelectedDate(today);
     setWeekAnchor(today);
-    setView('dashboard');
+    // A resumed workout stays open when the profile's calendar day changes.
+    setView((current) =>
+      current === 'workout' && visibleWorkout?.status === 'in_progress' ? current : 'dashboard',
+    );
     setRecoveryOpen(false);
     void Promise.all([
       queryClient.invalidateQueries({ queryKey: ['workout', 'today'], exact: true }),
@@ -1488,7 +1492,7 @@ export function TodayDashboard({
       queryClient.invalidateQueries({ queryKey: ['weekly-check-ins', 'current'], exact: true }),
       queryClient.invalidateQueries({ queryKey: queryKeys.progress.summaries }),
     ]);
-  }, [queryClient, timeZone, today]);
+  }, [queryClient, timeZone, today, visibleWorkout?.status]);
 
   const workoutFailed = Boolean(workout.error && !noTodayWorkout && !visibleWorkout);
   const previousNoteWorkoutId =
@@ -1528,7 +1532,12 @@ export function TodayDashboard({
                 : 'План'}
           </span>
         </header>
-        <TodayWorkout embedded onCompletionClose={() => setView('dashboard')} />
+        <TodayWorkout
+          key={visibleWorkout.id}
+          embedded
+          today={today}
+          onCompletionClose={() => setView('dashboard')}
+        />
       </div>
     );
   }

@@ -1,10 +1,26 @@
-import type {
-  Client,
-  CoachAssignedProgram,
-  TrainerClientProgressSummary,
-} from '../../shared/api/types';
+import type { Client, TrainerClientProgressSummary } from '../../shared/api/types';
 
 export type CoachClientFilter = 'all' | 'attention' | 'recent' | 'pending' | 'without_program';
+
+export function clientProgramLabel(client: Client): string {
+  if (client.status === 'pending') return 'Ожидает подтверждения';
+  switch (client.program_status) {
+    case 'none':
+      return 'Плана нет';
+    case 'personal':
+      return 'Есть личная программа';
+    case 'coach':
+      return 'Есть программа тренера';
+    case 'unavailable':
+      return 'Назначение недоступно';
+    default:
+      return 'Нет данных о программе';
+  }
+}
+
+export function canAssignProgram(client: Client): boolean {
+  return client.status === 'active' && client.id != null && client.program_status === 'none';
+}
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -60,21 +76,16 @@ export function filterCoachClients({
   clients,
   filter,
   labelFilter = '',
-  programs,
   search,
   summaries,
 }: {
   clients: Client[];
   filter: CoachClientFilter;
   labelFilter?: string;
-  programs: CoachAssignedProgram[];
   search: string;
   summaries: Map<number, TrainerClientProgressSummary>;
 }): Client[] {
   const normalizedSearch = search.trim().toLocaleLowerCase('ru-RU');
-  const activeProgramClientIds = new Set(
-    programs.filter((program) => program.is_active).map((program) => program.client_id),
-  );
 
   return clients.filter((client) => {
     const searchable = [
@@ -105,7 +116,7 @@ export function filterCoachClients({
       const inactiveDays = daysSince(summary?.training.last_completed_workout_on);
       return inactiveDays != null && inactiveDays < 7;
     }
-    if (filter === 'without_program') return !activeProgramClientIds.has(client.id);
+    if (filter === 'without_program') return canAssignProgram(client);
     return true;
   });
 }

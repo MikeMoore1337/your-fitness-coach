@@ -14,6 +14,7 @@ import {
   LoadingState,
 } from '../../shared/ui/common';
 import { useAuth } from '../../app/AuthProvider';
+import { LIVE_DATA_REFETCH_INTERVAL_MS } from '../../shared/sync';
 import { dateInputValue, detectedTimeZone } from '../../shared/dateTime';
 import { useModalA11y } from '../../shared/ui/useModalA11y';
 import { ExerciseGuideDialog } from '../exercises/ExerciseGuideDialog';
@@ -233,7 +234,22 @@ export function TemplatesList({
   );
   const templates = useQuery({
     queryKey: ['templates', 'mine'],
-    queryFn: () => api<ProgramTemplate[]>('/api/v1/programs/templates/mine'),
+    queryFn: async ({ signal }) => {
+      const rows = await api<ProgramTemplate[]>('/api/v1/programs/templates/mine', { signal });
+      // An assignment can outlive its template. Reconcile the profile on a
+      // mismatch, including completion from another session while Plan is open.
+      if (
+        !signal.aborted &&
+        user &&
+        rows.some((row) => row.is_active_for_current_user) !== Boolean(user.has_active_program)
+      ) {
+        await reloadUser();
+      }
+      return rows;
+    },
+    refetchOnMount: 'always',
+    refetchOnWindowFocus: 'always',
+    refetchInterval: LIVE_DATA_REFETCH_INTERVAL_MS,
   });
   const publicProgramParams = new URLSearchParams(search).getAll('public_program');
   const publicProgramRequested =
@@ -613,7 +629,13 @@ export function TemplatesList({
             <>
               <div className="program-active__head">
                 <div>
-                  <span className="eyebrow">Текущая программа</span>
+                  <span className="eyebrow">
+                    {activeTemplate.assigned_by_user_id == null || !user
+                      ? 'Текущая программа'
+                      : activeTemplate.assigned_by_user_id === user.id
+                        ? 'Личная программа'
+                        : 'Программа тренера'}
+                  </span>
                   <h2 id="active-program-title">{activeTemplate.title}</h2>
                   <p>{programMeta(activeTemplate)}</p>
                 </div>
@@ -625,7 +647,7 @@ export function TemplatesList({
               </div>
               {isSummary ? (
                 <div className="program-active__summary">
-                  <span>Ближайшие тренировки и календарь — в разделе «План».</span>
+                  <span>Ближайшие тренировки — в «Расписании» ниже.</span>
                   {readOnly ? (
                     <span className="muted">Управление доступно после входа.</span>
                   ) : (
@@ -715,6 +737,11 @@ export function TemplatesList({
                 </>
               )}
             </>
+          ) : user?.has_active_program ? (
+            <div className="program-active__empty">
+              <h2 id="active-program-title">Есть активная программа</h2>
+              <p>Шаблон недоступен. Назначенные тренировки сохранены.</p>
+            </div>
           ) : (
             <div className="program-active__empty">
               <span className="eyebrow">Текущая программа</span>
