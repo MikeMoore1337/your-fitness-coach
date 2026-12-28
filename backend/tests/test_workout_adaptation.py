@@ -402,6 +402,42 @@ def test_completed_exercise_history_is_private_and_requires_a_logged_set(client)
         assert not _performed_exercises(db, other_id)
 
 
+def test_coach_assignment_blocks_only_partial_replacement_in_active_workout(client) -> None:
+    from test_coach_program_rollout import _setup_coach_clients, _template_payload
+
+    coach, (owner,), ((_, telegram_id),) = _setup_coach_clients(client, count=1)
+    catalog = client.get("/api/v1/programs/exercises", headers=coach).json()
+    bench = next(item["id"] for item in catalog if item["slug"] == "bench-press")
+    plan = _template_payload(bench, title="План тренера", sets=3, telegram_user_id=telegram_id)
+    created = client.post(
+        "/api/v1/programs/templates",
+        headers=coach,
+        json={**plan, "assign_after_create": True},
+    )
+    assert created.is_success, created.text
+    today = "/api/v1/workouts/today"
+    planned = client.get(today, headers=owner).json()
+    path = f"/api/v1/workouts/{planned['id']}"
+    active = client.post(path + "/start", headers=owner).json()
+    replacement = _bench_replacement(client, owner, active)
+    payload = _bench_replacement_payload(active, replacement)
+    assert client.post(path + "/adaptations/preview", headers=owner, json=payload).is_success
+    set_id = active["exercises"][0]["sets"][0]["id"]
+    assert client.patch(
+        f"/api/v1/workouts/sets/{set_id}",
+        headers=owner,
+        json={"actual_reps": 8, "actual_weight": 80, "is_completed": True},
+    ).is_success
+    resumed = client.get(today, headers=owner).json()
+    rejected = client.post(
+        path + "/adaptations/preview", headers=owner, json={**payload, "remaining_only": True}
+    )
+    assert rejected.status_code == 409
+    assert client.get(today, headers=owner).json()["exercises"] == resumed["exercises"]
+    assert active["assigned_by_coach"] is True
+    assert resumed["assigned_by_coach"] is True
+
+
 def test_explicit_partial_replacement_keeps_original_facts_and_rejects_stale_preview(
     client,
 ) -> None:
@@ -422,6 +458,8 @@ def test_explicit_partial_replacement_keeps_original_facts_and_rejects_stale_pre
         )
 
     log(0)
+    assert active["assigned_by_coach"] is False
+    assert client.get("/api/v1/workouts/today", headers=owner).json()["assigned_by_coach"] is False
     replacement = _bench_replacement(client, owner, active)
     payload = _bench_replacement_payload(active, replacement)
 

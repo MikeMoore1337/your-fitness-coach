@@ -4,7 +4,7 @@ from typing import Literal
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from fastapi.encoders import jsonable_encoder
 from sqlalchemy import case, func, or_
-from sqlalchemy.orm import Session, joinedload
+from sqlalchemy.orm import Session, contains_eager, joinedload
 
 from fitminiapp_api.api.dependencies.auth import require_user
 from fitminiapp_api.api.v1.workout_rest import _as_response as serialize_rest_session
@@ -561,6 +561,11 @@ def _serialize_workout(workout: UserWorkout, db: Session, current_user: User) ->
         return get_guide_media_preview(CANONICAL_EXERCISE_REDIRECTS.get(source_slug, source_slug))
 
     media_previews = {item.id: media_preview(item) for item in workout.exercises}
+    assigned_by_coach = None
+    if workout.status == "in_progress":
+        # Partial replacement depends on who assigned the program, even after disconnection.
+        program = _workout_program_or_404(workout)
+        assigned_by_coach = program.assigned_by_user_id not in (None, program.user_id)
 
     def set_sort_key(set_item: UserWorkoutSet) -> tuple[int, int, int]:
         return (
@@ -581,6 +586,7 @@ def _serialize_workout(workout: UserWorkout, db: Session, current_user: User) ->
         "week_type_known": week_type_known,
         "plan_revision_number": workout.plan_revision_number,
         "title": workout.title,
+        "assigned_by_coach": assigned_by_coach,
         "status": workout.status,
         "started_at": workout.started_at.isoformat() if workout.started_at else None,
         "completed_at": workout.completed_at.isoformat() if workout.completed_at else None,
@@ -796,6 +802,7 @@ def get_today_workout(
         db.query(UserWorkout)
         .join(UserProgram, UserProgram.id == UserWorkout.user_program_id)
         .options(
+            contains_eager(UserWorkout.user_program),
             joinedload(UserWorkout.exercises).joinedload(UserWorkoutExercise.exercise),
             joinedload(UserWorkout.exercises).joinedload(UserWorkoutExercise.sets),
         )

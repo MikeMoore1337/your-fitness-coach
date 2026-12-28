@@ -245,6 +245,47 @@ describe('WorkoutAdaptation', () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
+  it('отменяет предпросмотр при отказе сервера из-за смены дня и освобождает прокрутку', async () => {
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      if (String(input).endsWith('/adaptations/preview')) {
+        return new Response(JSON.stringify(preview), { status: 200 });
+      }
+      return new Response(
+        JSON.stringify({ detail: 'Можно адаптировать только тренировку на сегодня' }),
+        { status: 409 },
+      );
+    });
+    const user = userEvent.setup();
+    renderAdaptation();
+    await openTimePreview(user);
+    await user.click(screen.getByRole('button', { name: 'Применить' }));
+
+    expect(await screen.findByText(/Изменить тренировку можно только в тот день/)).toBeVisible();
+    expect(screen.getByText(/Изменить тренировку можно только в тот день/)).toHaveFocus();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Адаптировать тренировку' }),
+    ).not.toBeInTheDocument();
+    expect(document.body.style.position).not.toBe('fixed');
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('снимает старое подтверждение при отказе повторного предпросмотра', async () => {
+    const fetchMock = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(new Response(JSON.stringify(preview)))
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ detail: 'Программа сейчас неактивна' }), { status: 409 }),
+      );
+    const user = userEvent.setup();
+    renderAdaptation();
+    await openTimePreview(user);
+    await user.click(screen.getByRole('button', { name: 'Обновить изменения' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Программа сейчас неактивна');
+    expect(screen.queryByRole('button', { name: 'Применить' })).not.toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
   it('показывает честный missing-alternative state', async () => {
     const fetchMock = vi
       .spyOn(globalThis, 'fetch')
@@ -462,6 +503,33 @@ describe('WorkoutAdaptation', () => {
     expect(screen.getByRole('radio', { name: /Жим в тренажере Смита/ })).toBeInTheDocument();
     expect(screen.queryByRole('radio', { name: /Жим гантелей лежа/ })).not.toBeInTheDocument();
   });
+
+  it.each([true, false])(
+    'проверяет источник программы при частичной замене (назначена тренером %s)',
+    (assignedByCoach) => {
+      const exercise = workout.exercises[0]!;
+      const sets = [1, 2, 3].map((number) => ({
+        id: 200 + number,
+        set_number: number,
+        set_kind: 'working' as const,
+        is_completed: number === 1,
+        version: 1,
+      }));
+      renderAdaptation(false, {
+        workout: {
+          ...workout,
+          status: 'in_progress',
+          assigned_by_coach: assignedByCoach,
+          exercises: [{ ...exercise, sets }],
+        },
+        initialTargetId: exercise.id,
+        entryLabel: 'Заменить только в этой тренировке',
+      });
+      const action = screen.queryByRole('button', { name: 'Заменить только в этой тренировке' });
+      if (assignedByCoach) expect(action).not.toBeInTheDocument();
+      else expect(action).toBeEnabled();
+    },
+  );
 
   it('не предлагает замену для уже начатого target', () => {
     const startedWorkout: Workout = {
