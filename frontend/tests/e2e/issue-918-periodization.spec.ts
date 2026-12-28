@@ -355,6 +355,13 @@ for (const theme of ['dark', 'light'] as const) {
           ],
         }),
       );
+      await page.route('**/api/v1/coach/clients', (route) =>
+        route.fulfill({
+          json: [
+            { id: 11, full_name: 'Тестовый клиент', status: 'active', program_status: 'coach' },
+          ],
+        }),
+      );
       await page.route('**/api/v1/coach/assigned-programs', (route) =>
         route.fulfill({
           json: [

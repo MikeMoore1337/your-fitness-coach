@@ -1870,11 +1870,13 @@ export default function CoachPage({
           ) : !roster ? (
             <LoadingState label="Проверяем список клиентов…" />
           ) : (
-            <CoachProgramOperations
-              initialTargets={programTargets}
-              clients={roster}
-              programs={visiblePrograms}
-            />
+            <Suspense fallback={<LoadingState />}>
+              <CoachProgramOperations
+                initialTargets={programTargets}
+                clients={roster}
+                programs={visiblePrograms}
+              />
+            </Suspense>
           ))}
         {tab === 'programs' && (
           <Card className="coach-programs-card" title="Программы клиентов">

@@ -566,6 +566,7 @@ function client(slug: 'alexey' | 'maria' | 'ivan') {
   const names = { alexey: 'Алексей', maria: 'Мария', ivan: 'Иван' };
   return {
     id: { alexey: 51001, maria: 51002, ivan: 51003 }[slug],
+    program_status: slug === 'ivan' ? 'none' : 'coach',
     invite_id: null,
     telegram_user_id: null,
     username: slug,
