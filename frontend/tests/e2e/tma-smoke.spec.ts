@@ -2248,6 +2248,8 @@ test('active workout starts, logs offline and resumes once after reconnect and r
   await tmaPage.reload();
   await tmaPage.getByRole('button', { name: 'Продолжить тренировку' }).click();
   await tmaPage.getByRole('button', { name: '1 из 1 сохранено' }).click();
+  await expect(tmaPage.locator('.is-compact-result')).toContainText('40 кг × 8');
+  await tmaPage.getByRole('button', { name: 'Редактировать', exact: true }).click();
   await expect(
     tmaPage.getByRole('spinbutton', { name: 'Повторы, Приседания, подход 1' }),
   ).toHaveValue('8');
@@ -2467,7 +2469,7 @@ test('progression guidance screenshots cover outcomes, long content and responsi
     await expectTouchTargets(guidance.locator('summary, button'));
 
     const geometry = await exercise.evaluate((element) => {
-      const head = element.querySelector<HTMLElement>('.active-workout-exercise__head');
+      const head = element.querySelector<HTMLElement>('.active-workout-exercise__copy');
       const guidanceRegion = element.querySelector<HTMLElement>('.progression-guidance');
       const sets = element.querySelector<HTMLElement>('.active-workout-exercise__sets');
       if (!head || !guidanceRegion || !sets) throw new Error('Progression layout region missing');
@@ -2479,10 +2481,12 @@ test('progression guidance screenshots cover outcomes, long content and responsi
         guidanceTop: guidanceBox.top,
         guidanceBottom: guidanceBox.bottom,
         setsTop: setsBox.top,
+        setsBottom: setsBox.bottom,
       };
     });
-    expect(geometry.headBottom).toBeLessThanOrEqual(geometry.guidanceTop);
-    expect(geometry.guidanceBottom).toBeLessThanOrEqual(geometry.setsTop + 0.01);
+    expect(geometry.headBottom).toBeLessThanOrEqual(geometry.setsTop + 0.01);
+    expect(geometry.setsBottom).toBeLessThanOrEqual(geometry.guidanceTop + 0.01);
+    expect(geometry.guidanceBottom).toBeGreaterThan(geometry.guidanceTop);
 
     await exercise.screenshot({
       path: `../.artifacts/screenshots/task-63/${current.surface}-${current.width}x${current.height}-${current.theme}-${current.label}.png`,

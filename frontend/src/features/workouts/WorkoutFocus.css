@@ -1,0 +1,1111 @@
+/* Active sessions share the app shell, dock, choice states and timer material. */
+.today-workout-focus:has(.active-workout--focused) {
+  gap: 12px;
+  min-width: 0;
+}
+.today-workout-focus:has(.active-workout--focused) .today-workout-focus__header {
+  min-height: 44px;
+  margin: var(--workout-timer-space, 0px) 0 0;
+  padding: 0;
+  border-bottom: 1px solid var(--v2-border);
+}
+.today-workout-focus .active-workout.active-workout--focused .active-workout-rest-spacer {
+  position: absolute;
+  width: 1px;
+  pointer-events: none;
+}
+.active-workout.active-workout--focused {
+  --workout-gap: 12px;
+  --workout-pad: 14px;
+  gap: var(--workout-gap);
+  min-width: 0;
+  overflow-anchor: none;
+  font-variant-numeric: tabular-nums;
+}
+.active-workout.active-workout--focused.is-embedded {
+  width: 100%;
+  max-width: none;
+}
+.active-workout.active-workout--focused .active-workout-rest-spacer {
+  order: -1;
+}
+.active-workout.active-workout--focused .active-workout-rest {
+  order: -2;
+}
+.active-workout.active-workout--focused .active-workout-rest.is-quick-rest {
+  max-width: none;
+}
+.active-workout.active-workout--focused .workout-recorded {
+  display: inline-flex;
+  background: none;
+  color: inherit;
+  padding: 0;
+  border: 0;
+  min-height: 0;
+  opacity: 1;
+}
+.active-workout.active-workout--focused .workout-result-history summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  font-size: 0.8125rem;
+  font-weight: 650;
+}
+.active-workout.active-workout--focused
+  .active-workout-set__completed-actions
+  button[data-workout-action='reopen-completed'] {
+  min-width: 44px;
+}
+.active-workout.active-workout--focused .workout-replace:empty {
+  display: none;
+}
+.active-workout.active-workout--focused .workout-replace {
+  width: 100%;
+  display: block;
+}
+.active-workout.active-workout--focused .active-workout-hero,
+.active-workout.active-workout--focused .active-workout-exercise.is-current,
+.active-workout.active-workout--focused .active-workout-set.strength-set,
+.active-workout.active-workout--focused
+  .active-workout-exercise.is-current
+  .active-workout-exercise__head {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  min-width: 0;
+}
+.active-workout.active-workout--focused .active-workout-exercise.is-current {
+  border-top-color: var(--v2-border);
+}
+.active-workout.active-workout--focused .active-workout-hero {
+  display: grid;
+  gap: 8px;
+  overflow: visible;
+}
+.active-workout.active-workout--focused .active-workout-hero::before {
+  display: none;
+}
+.active-workout.active-workout--focused .workout-heading,
+.active-workout.active-workout--focused .workout-progress-line {
+  min-height: 1.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.8125rem;
+  color: var(--v2-text-secondary);
+}
+:is(
+    .active-workout.active-workout--focused .workout-heading,
+    .active-workout.active-workout--focused .workout-progress-line
+  )
+  > span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+:is(
+    .active-workout.active-workout--focused .workout-heading,
+    .active-workout.active-workout--focused .workout-progress-line
+  )
+  h2 {
+  margin: 0;
+  font: 800 0.9375rem/1.25 var(--font-body);
+  color: var(--v2-text-primary);
+  overflow-wrap: anywhere;
+}
+:is(
+    .active-workout.active-workout--focused .workout-heading,
+    .active-workout.active-workout--focused .workout-progress-line
+  )
+  .active-workout-duration {
+  font-size: 0.875rem;
+  white-space: nowrap;
+  color: inherit;
+}
+.active-workout.active-workout--focused
+  .workout-progress-line:has([role='alert'], .active-workout-sync div span) {
+  flex-wrap: wrap;
+}
+.active-workout.active-workout--focused .active-workout-sync {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: inherit;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  background: none;
+  min-height: 0;
+}
+.active-workout.active-workout--focused .active-workout-sync strong {
+  font-size: inherit;
+}
+.active-workout.active-workout--focused .active-workout-sync svg {
+  color: var(--v2-accent-text);
+}
+.active-workout.active-workout--focused .active-workout-exercises,
+.active-workout.active-workout--focused .active-workout-exercise.is-current {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--workout-pad);
+  min-width: 0;
+}
+.active-workout.active-workout--focused .active-workout-exercise.is-current {
+  position: relative;
+  overflow: visible;
+}
+.active-workout.active-workout--focused
+  .active-workout-exercise.is-current
+  .active-workout-exercise__head {
+  display: flex;
+  gap: var(--workout-pad);
+  align-items: center;
+  flex-direction: row;
+  flex-wrap: nowrap;
+}
+.active-workout.active-workout--focused
+  .active-workout-exercise.is-current
+  .active-workout-exercise__head
+  .active-workout-exercise__copy {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 5px;
+}
+.active-workout.active-workout--focused
+  .active-workout-exercise.is-current
+  .active-workout-exercise__head
+  .active-workout-exercise__step,
+.active-workout.active-workout--focused
+  .active-workout-exercise.is-current
+  .active-workout-exercise__head
+  p {
+  font-size: 0.8125rem;
+  text-transform: none;
+  letter-spacing: normal;
+  color: var(--v2-text-secondary);
+  line-height: 1.3;
+  margin: 0;
+}
+.active-workout.active-workout--focused
+  .active-workout-exercise.is-current
+  .active-workout-exercise__head
+  h3 {
+  font: 700 2rem/1.08 var(--font-display);
+  margin: 0;
+  overflow-wrap: anywhere;
+  scroll-margin-top: calc(16px + var(--yfc-active-workout-rest-clearance, 0px));
+}
+.active-workout.active-workout--focused
+  .active-workout-exercise.is-current
+  .active-workout-exercise__head
+  .active-workout-exercise__head-actions {
+  width: auto;
+  margin: 0;
+  flex: 0 0 auto;
+  display: block;
+}
+.active-workout.active-workout--focused
+  .active-workout-exercise.is-current
+  > [id$='-details']:not([hidden]) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.active-workout.active-workout--focused .active-workout-exercise__sets {
+  border: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+.active-workout.active-workout--focused .workout-list-button,
+.active-workout.active-workout--focused .workout-technique__open {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  margin: 0;
+  color: var(--v2-text-primary);
+  background: var(--v2-surface-secondary);
+  border: 1px solid var(--v2-border);
+  width: 44px;
+  min-height: 44px;
+  border-radius: 50%;
+}
+.active-workout.active-workout--focused .workout-technique__open {
+  width: clamp(62px, 20vw, 78px);
+  aspect-ratio: 1;
+  border-radius: var(--v2-control-radius);
+  overflow: hidden;
+}
+.active-workout.active-workout--focused .workout-technique__open .active-workout-exercise__media,
+.active-workout.active-workout--focused .workout-technique__open .exercise-media-asset,
+.active-workout.active-workout--focused .workout-technique__open :is(picture, video, img) {
+  display: block;
+  object-fit: contain;
+  background: white;
+  height: 100%;
+  min-height: 0;
+  width: 100%;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+}
+.active-workout.active-workout--focused
+  .workout-technique__open
+  .active-workout-exercise__media--blocked
+  .exercise-media-asset--missing {
+  min-height: 0;
+  height: 100%;
+  padding: 2px;
+  background: var(--v2-surface);
+  display: grid;
+  place-items: center;
+  font-size: 0.75rem;
+  overflow-wrap: anywhere;
+}
+.active-workout.active-workout--focused
+  .workout-technique__open
+  .exercise-media-asset--missing
+  span,
+.active-workout.active-workout--focused
+  .workout-technique__open
+  .exercise-media-asset--missing
+  strong {
+  display: none;
+}
+.active-workout.active-workout--focused .workout-technique__open .workout-technique__heading {
+  display: none;
+}
+.active-workout.active-workout--focused .workout-sidebar {
+  display: none;
+}
+.active-workout.active-workout--focused .strength-set {
+  gap: 10px;
+}
+.active-workout.active-workout--focused
+  .strength-set
+  :is(.strength-set__body, .strength-set__extras):not([hidden]) {
+  display: grid;
+  gap: var(--workout-gap);
+  grid-template-columns: minmax(0, 1fr);
+}
+.active-workout.active-workout--focused .strength-set .active-workout-set__head {
+  display: flex;
+  flex-flow: row wrap;
+  gap: 6px;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0;
+  margin: 0;
+}
+.active-workout.active-workout--focused .strength-set .active-workout-set__identity {
+  width: auto;
+  min-width: 0;
+}
+.active-workout.active-workout--focused .strength-set.is-current .strength-set__body {
+  padding: var(--workout-pad);
+  border: 1px solid var(--v2-border);
+  border-radius: var(--v2-panel-radius);
+  background: var(--v2-surface);
+}
+.active-workout.active-workout--focused
+  .strength-set.is-current
+  .active-workout-set__identity
+  strong {
+  font: 800 1.25rem/1.25 var(--font-body);
+  color: var(--v2-text-primary);
+}
+.active-workout.active-workout--focused .strength-set.is-current .strength-set__rest {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  font-size: 0.8125rem;
+  color: var(--v2-text-secondary);
+  font-weight: 600;
+}
+.active-workout.active-workout--focused .strength-set.is-current .strength-set__compare {
+  min-height: 3.125rem;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--workout-gap);
+  font-size: 0.8125rem;
+  color: var(--v2-text-secondary);
+  line-height: 1.3;
+}
+.active-workout.active-workout--focused .strength-set.is-current .strength-set__compare strong {
+  display: block;
+  margin-top: 4px;
+  color: var(--v2-text-primary);
+  font-size: 1rem;
+  overflow-wrap: anywhere;
+}
+.active-workout.active-workout--focused .strength-set.is-current .strength-set__compare .is-empty {
+  font-size: 0.875rem;
+  color: var(--v2-text-secondary);
+  font-weight: 500;
+}
+.active-workout.active-workout--focused .strength-set.is-current .active-workout-set__rir-row {
+  grid-column: 1/-1;
+  margin: 0;
+  padding: 0;
+  min-height: 0;
+}
+.active-workout.active-workout--focused .strength-set.is-current .active-workout-rir--quick {
+  position: relative;
+  display: block;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+  width: 100%;
+}
+.active-workout.active-workout--focused .strength-set.is-current .active-workout-rir--quick legend {
+  position: absolute;
+  inset: 0 auto 0 0;
+  display: flex;
+  align-items: center;
+  width: 4rem;
+  padding: 0;
+  margin: 0;
+  font: 700 0.8125rem/1.15 var(--font-body);
+  color: var(--v2-text-primary);
+}
+.active-workout.active-workout--focused .strength-set.is-current .active-workout-rir__options {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(44px, 1fr));
+  gap: 5px;
+  margin-left: auto;
+  width: min(320px, calc(100% - 3.875rem));
+}
+.active-workout.active-workout--focused
+  .strength-set.is-current
+  .active-workout-rir__options
+  button {
+  height: auto;
+  min-height: 44px;
+  min-width: 44px;
+  width: 100%;
+  padding: 0;
+  font: 700 0.9375rem/1 var(--font-body);
+  border-radius: var(--v2-control-radius);
+}
+.active-workout.active-workout--focused .strength-set.is-current .active-workout-set__done,
+.active-workout.active-workout--focused .strength-set.is-current .active-workout-set__repeat {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  grid-column: 1/-1;
+  min-height: 52px;
+  margin: 0;
+  padding: 10px;
+  height: auto;
+  width: 100%;
+  border-radius: var(--v2-control-radius);
+  font: 750 1rem/1.25 var(--font-body);
+}
+.active-workout.active-workout--focused .strength-set.is-current .active-workout-set__repeat {
+  border: 1px solid var(--v2-border);
+  background: var(--v2-surface-secondary);
+  color: var(--v2-text-primary);
+  font-size: 0.9375rem;
+  min-height: 46px;
+}
+.active-workout.active-workout--focused .workout-tools {
+  display: flex;
+  gap: 8px;
+}
+.active-workout.active-workout--focused .workout-tools button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex: 1;
+  min-height: 44px;
+  padding: 4px;
+  border: 1px solid var(--v2-border);
+  border-radius: var(--v2-control-radius);
+  background: none;
+  color: var(--v2-text-primary);
+  font: 700 0.875rem/1.25 var(--font-body);
+}
+.active-workout.active-workout--focused .strength-set.is-compact-result {
+  border-bottom: 1px solid var(--v2-border);
+  gap: 0;
+  padding-block: 6px;
+}
+.active-workout.active-workout--focused .strength-set.is-compact-result .strength-set__body {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+.active-workout.active-workout--focused
+  .strength-set.is-compact-result
+  .active-workout-set__complete-label {
+  order: -1;
+}
+.active-workout.active-workout--focused
+  .strength-set.is-compact-result
+  .active-workout-set__number {
+  background: none;
+  min-width: 0;
+  width: auto;
+  flex-basis: auto;
+}
+.active-workout.active-workout--focused
+  .strength-set.is-compact-result
+  .active-workout-set__identity {
+  gap: 8px;
+}
+.active-workout.active-workout--focused
+  .strength-set.is-compact-result
+  .active-workout-set__identity
+  small {
+  color: var(--v2-text-secondary);
+  display: block;
+}
+.active-workout.active-workout--focused
+  .strength-set.is-compact-result
+  .active-workout-set__completed-actions {
+  display: flex;
+  gap: 0;
+  align-items: center;
+  margin: 0;
+  width: auto;
+}
+.active-workout.active-workout--focused
+  .strength-set.is-compact-result
+  .active-workout-set__completed-actions
+  button {
+  width: auto;
+  min-height: 44px;
+  padding: 6px;
+  gap: 4px;
+  font-size: 0.8125rem;
+}
+.active-workout.active-workout--focused .strength-set.is-compact-result .strength-set__extras {
+  font-size: 0.8125rem;
+}
+.active-workout.active-workout--focused .active-workout-rest.is-quick-rest {
+  display: flex;
+  gap: 6px;
+  justify-content: space-between;
+  min-height: 56px;
+  padding: 5px 8px;
+  max-width: none;
+}
+.active-workout.active-workout--focused
+  .active-workout-rest.is-quick-rest
+  .active-workout-rest__top,
+.active-workout.active-workout--focused
+  .active-workout-rest.is-quick-rest
+  .active-workout-rest__actions:not([hidden]),
+.active-workout.active-workout--focused
+  .active-workout-rest.is-quick-rest
+  .active-workout-rest__time,
+.active-workout.active-workout--focused
+  .active-workout-rest.is-quick-rest
+  .active-workout-rest__actual-value {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin: 0;
+  padding: 0;
+}
+.active-workout.active-workout--focused
+  .active-workout-rest.is-quick-rest
+  .active-workout-rest__time
+  strong {
+  font: 800 1.375rem/1.15 var(--font-body);
+  color: var(--v2-accent-text);
+}
+.active-workout.active-workout--focused
+  .active-workout-rest.is-quick-rest
+  .active-workout-rest__time
+  span {
+  font-size: 0.8125rem;
+  text-transform: none;
+  letter-spacing: normal;
+}
+.active-workout.active-workout--focused .active-workout-rest.is-quick-rest button {
+  width: auto;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 6px 9px;
+  font-size: 0.875rem;
+}
+.active-workout.active-workout--focused .active-workout-rest.is-quick-rest .workout-clock-status {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  background: none;
+  border: 0;
+  color: var(--v2-text-secondary);
+  padding: 0 2px;
+  font: 500 0.8125rem/1.2 var(--font-body);
+}
+.active-workout.active-workout--focused
+  .active-workout-rest.is-quick-rest
+  .active-workout-rest__actions:not([hidden]) {
+  flex: 0 0 auto;
+  flex-wrap: nowrap;
+}
+.active-workout.active-workout--focused
+  .active-workout-rest.is-quick-rest
+  .active-workout-rest__actions
+  button {
+  flex: none;
+  white-space: nowrap;
+  padding: 6px;
+  min-width: 44px;
+}
+.active-workout.active-workout--focused
+  .active-workout-rest.is-quick-rest
+  .active-workout-rest__time {
+  flex: 1 0 auto;
+}
+.active-workout.active-workout--focused
+  .active-workout-rest.is-quick-rest
+  .active-workout-rest__top {
+  flex: 1;
+}
+.active-workout.active-workout--focused
+  .active-workout-rest.is-quick-rest
+  .active-workout-rest__status:has(svg) {
+  flex: 1 1 100%;
+  max-width: 100%;
+}
+.active-workout.active-workout--focused .active-workout-rest.is-quick-rest .workout-timer-menu {
+  background: none;
+  border: 0;
+  color: inherit;
+  padding: 0;
+}
+:is(
+    .active-workout.active-workout--focused .active-workout-set.strength-set.is-current,
+    .workout-sheet .workout-edit
+  )
+  .active-workout-set__controls {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--workout-gap, 12px);
+  align-items: end;
+  margin: 0;
+}
+:is(
+    .active-workout.active-workout--focused .active-workout-set.strength-set.is-current,
+    .workout-sheet .workout-edit
+  )
+  .active-workout-input {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  gap: 6px;
+}
+:is(
+    .active-workout.active-workout--focused .active-workout-set.strength-set.is-current,
+    .workout-sheet .workout-edit
+  )
+  .active-workout-input
+  span {
+  font: 700 0.875rem/1.25 var(--font-body);
+  color: var(--v2-text-primary);
+}
+:is(
+    .active-workout.active-workout--focused .active-workout-set.strength-set.is-current,
+    .workout-sheet .workout-edit
+  )
+  .active-workout-input
+  input {
+  width: 100%;
+  min-width: 0;
+  min-height: 66px;
+  height: 66px;
+  padding: 8px 4px;
+  box-sizing: border-box;
+  background: var(--bg);
+  color: var(--v2-text-primary);
+  border: 1px solid var(--muted);
+  border-radius: var(--v2-control-radius);
+  font: 750 1.875rem/1.25 var(--font-body);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+:is(
+    .active-workout.active-workout--focused .active-workout-set.strength-set.is-current,
+    .workout-sheet .workout-edit
+  )
+  .active-workout-input
+  input[aria-invalid='true'] {
+  border-color: var(--v2-danger);
+}
+:is(
+    .active-workout.active-workout--focused .active-workout-set.strength-set.is-current,
+    .workout-sheet .workout-edit
+  )
+  .active-workout-input
+  input::placeholder {
+  color: var(--v2-text-secondary);
+  opacity: 1;
+}
+.workout-segments {
+  display: flex;
+  gap: 4px;
+  min-width: 0;
+}
+.workout-segments > span {
+  flex: 1;
+  overflow: hidden;
+  height: 6px;
+  border-radius: var(--radius-pill);
+  background: var(--v2-border);
+}
+.workout-segments i {
+  display: block;
+  background: var(--v2-accent-text);
+  height: 100%;
+  border-radius: inherit;
+}
+.workout-sheet[hidden] {
+  display: none;
+}
+.workout-sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 9450;
+  display: grid;
+  align-items: end;
+  justify-items: center;
+  padding-top: var(--yfc-layout-safe-top, 0px);
+  background: rgb(0 0 0/0.55);
+}
+.workout-sheet__panel {
+  width: min(100%, 520px);
+  box-sizing: border-box;
+  max-height: 90dvh;
+  overflow: auto;
+  overscroll-behavior: contain;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  padding: 16px 18px calc(18px + env(safe-area-inset-bottom, 0px));
+  color: var(--v2-text-primary);
+  background: var(--v2-surface);
+  border: 1px solid var(--v2-border);
+  border-radius: var(--v2-panel-radius) var(--v2-panel-radius) 0 0;
+}
+.workout-sheet__panel > header,
+.workout-sheet__panel .workout-edit .active-workout-set__completed-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.workout-sheet__panel h2 {
+  margin: 0;
+  font: 800 1.25rem/1.25 var(--font-body);
+}
+.workout-sheet__panel .workout-sheet__close {
+  display: grid;
+  place-items: center;
+  border: 0;
+  background: none;
+  color: inherit;
+  width: 44px;
+  height: 44px;
+}
+.workout-sheet__panel .workout-edit,
+.workout-sheet__panel .workout-more {
+  display: grid;
+  gap: 12px;
+}
+.workout-sheet__panel .workout-edit :is(p, .active-workout-set__completed-actions) {
+  order: 2;
+  margin: 0;
+}
+.workout-sheet__panel .workout-edit .active-workout-set__completed-actions button {
+  flex: 1;
+  min-height: 44px;
+  font-size: 0.9375rem;
+}
+.workout-sheet__panel
+  .workout-edit
+  .active-workout-set__completed-actions
+  [data-workout-action='save-edit-completed'] {
+  background: var(--v2-lime);
+  color: #111;
+}
+.workout-sheet__panel .workout-edit .active-workout-set__advanced > summary {
+  display: none;
+}
+.workout-sheet__panel .workout-edit .active-workout-set__advanced {
+  border: 0;
+  order: 1;
+}
+.workout-sheet__panel .workout-edit .active-workout-set__advanced-body {
+  padding: 0;
+}
+.workout-sheet__panel .workout-edit .active-workout-rir .contextual-help {
+  display: none;
+}
+.workout-sheet__panel .workout-edit .active-workout-failure {
+  min-height: 44px;
+}
+.workout-sheet__panel > .active-workout-set__prefill-actions {
+  order: 0;
+}
+.workout-sheet__panel .active-workout-set__prefill-actions button {
+  min-height: 44px;
+}
+.workout-sheet__panel .workout-more button {
+  min-height: 44px;
+  text-align: left;
+  background: none;
+  color: inherit;
+  border: 0;
+  border-bottom: 1px solid var(--v2-border);
+  font-weight: 650;
+}
+.workout-sheet__panel .workout-timer-controls {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.workout-sheet__panel .workout-timer-controls strong {
+  display: block;
+  font-size: 1.375rem;
+}
+.workout-sheet__panel .workout-timer-controls button:last-child {
+  grid-column: 1/-1;
+  min-height: 44px;
+}
+.workout-overview {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.workout-overview li {
+  border-bottom: 1px solid var(--v2-border);
+}
+.workout-overview button {
+  min-height: 48px;
+  width: 100%;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) 54px auto;
+  align-items: center;
+  gap: 10px;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 8px 2px;
+  text-align: left;
+  overflow-wrap: anywhere;
+  font: 650 0.9375rem/1.35 var(--font-body);
+}
+.workout-overview button[aria-current] {
+  color: var(--v2-accent-text);
+}
+.workout-overview small {
+  display: block;
+  color: var(--v2-text-secondary);
+  font-weight: 500;
+}
+@media (max-width: 740px) {
+  .active-workout.active-workout--focused
+    .active-workout-rest.is-quick-rest:has(.workout-timer-menu)
+    .active-workout-rest__actual {
+    display: none;
+  }
+  .active-workout.active-workout--focused
+    .active-workout-rest.is-quick-rest:has(.workout-timer-menu)
+    .active-workout-rest__status:has(svg) {
+    font-size: 0.75rem;
+    max-width: 100%;
+  }
+}
+@media (min-width: 741px) {
+  .workout-sheet {
+    align-items: center;
+  }
+  .workout-sheet__panel {
+    border-radius: var(--v2-panel-radius);
+  }
+}
+@media (max-width: 380px) {
+  .active-workout.active-workout--focused
+    .strength-set.is-current
+    .active-workout-rir--quick
+    legend {
+    position: static;
+    width: auto;
+    padding-bottom: 5px;
+  }
+  .active-workout.active-workout--focused .strength-set.is-current .active-workout-rir__options {
+    width: 100%;
+    max-width: none;
+  }
+}
+.workout-records-title {
+  color: var(--v2-text-primary);
+  font: 800 1rem/1.3 var(--font-body);
+  margin: 0 0 10px;
+}
+@media (min-width: 900px) {
+  /* Desktop has a sticky application header. Let the timer follow progress until it reaches that header. */
+  .today-workout-focus:has(.active-workout--focused) .today-workout-focus__header {
+    margin: 0;
+  }
+  .active-workout.active-workout--focused .active-workout-rest-spacer {
+    display: none;
+  }
+  .active-workout.active-workout--focused .active-workout-rest {
+    order: 0;
+    position: sticky;
+    top: 74px;
+    left: auto;
+    width: 100%;
+  }
+  .active-workout.active-workout--focused
+    .active-workout-rest.is-quick-rest
+    .active-workout-rest__time {
+    flex: none;
+  }
+  .active-workout.active-workout--focused
+    .active-workout-rest.is-quick-rest
+    .active-workout-rest__top {
+    justify-content: flex-start;
+    gap: 32px;
+  }
+  .active-workout.active-workout--focused
+    .active-workout-rest.is-quick-rest
+    .active-workout-rest__actual
+    strong {
+    font-size: 1rem;
+    color: var(--v2-text-secondary);
+  }
+}
+@media (min-width: 1100px) {
+  .active-workout.active-workout--focused {
+    --workout-gap: 16px;
+    --workout-pad: 20px;
+  }
+  .active-workout.active-workout--focused .workout-heading h2 {
+    font-size: 1.125rem;
+  }
+  .active-workout.active-workout--focused .workout-progress-line {
+    font-size: 0.9375rem;
+  }
+  .active-workout.active-workout--focused .active-workout-exercise.is-current {
+    display: grid;
+    grid-template-columns: minmax(0, 1.56fr) minmax(290px, 1fr);
+    column-gap: 34px;
+  }
+  .active-workout.active-workout--focused .active-workout-exercise.is-current > * {
+    grid-column: 1;
+  }
+  .active-workout.active-workout--focused
+    .active-workout-exercise.is-current
+    .active-workout-exercise__head {
+    display: contents;
+  }
+  .active-workout.active-workout--focused
+    .active-workout-exercise.is-current
+    .active-workout-exercise__copy {
+    grid-column: 1;
+    grid-row: 1;
+    padding-right: 52px;
+  }
+  .active-workout.active-workout--focused
+    .active-workout-exercise.is-current
+    .active-workout-exercise__head
+    .active-workout-exercise__head-actions {
+    grid-column: 1;
+    grid-row: 1;
+    justify-self: end;
+    align-self: center;
+  }
+  .active-workout.active-workout--focused .active-workout-exercise.is-current .workout-technique {
+    grid-column: 2;
+    grid-row: 1 / span 6;
+    align-self: start;
+    min-width: 0;
+  }
+  .active-workout.active-workout--focused
+    .active-workout-exercise.is-current
+    .workout-technique__open {
+    width: 100%;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+    aspect-ratio: auto;
+    background: none;
+    border: 0;
+    border-radius: 0;
+  }
+  .active-workout.active-workout--focused
+    .active-workout-exercise.is-current
+    .workout-technique__heading,
+  .active-workout.active-workout--focused
+    .active-workout-exercise.is-current
+    .workout-sidebar
+    header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    min-height: 44px;
+    font: 650 0.9375rem/1.3 var(--font-body);
+  }
+  .active-workout.active-workout--focused
+    .active-workout-exercise.is-current
+    .workout-technique__heading
+    > span,
+  .active-workout.active-workout--focused
+    .active-workout-exercise.is-current
+    .workout-sidebar
+    header
+    button {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    border: 0;
+    background: none;
+    color: inherit;
+  }
+  .active-workout.active-workout--focused
+    .active-workout-exercise.is-current
+    .workout-technique__heading
+    strong,
+  .active-workout.active-workout--focused
+    .active-workout-exercise.is-current
+    .workout-sidebar
+    header
+    strong {
+    font-size: 1.25rem;
+  }
+  .active-workout.active-workout--focused
+    .active-workout-exercise.is-current
+    .active-workout-exercise__media,
+  .active-workout.active-workout--focused
+    .active-workout-exercise.is-current
+    .workout-technique__missing {
+    aspect-ratio: 1.9;
+    height: auto;
+    border-radius: var(--v2-panel-radius);
+    overflow: hidden;
+    background: var(--v2-surface);
+  }
+  .active-workout.active-workout--focused
+    .active-workout-exercise.is-current
+    .workout-technique__missing {
+    display: grid;
+    place-items: center;
+  }
+  .active-workout.active-workout--focused .active-workout-exercise.is-current .workout-sidebar {
+    display: grid;
+    gap: 6px;
+    margin-top: 22px;
+    border-top: 1px solid var(--v2-border);
+    padding-top: 12px;
+  }
+  .active-workout.active-workout--focused
+    .strength-set.is-current
+    .workout-tools
+    .exercise-guide-trigger {
+    display: none;
+  }
+  .active-workout.active-workout--focused .strength-set.is-current .strength-set__compare,
+  .active-workout.active-workout--focused .strength-set.is-current .active-workout-input span {
+    font-size: 0.9375rem;
+  }
+  .active-workout.active-workout--focused .strength-set.is-current .strength-set__compare strong {
+    font-size: 1.125rem;
+  }
+  .active-workout.active-workout--focused .strength-set.is-current .active-workout-input input {
+    min-height: 70px;
+  }
+  .active-workout.active-workout--focused
+    .strength-set.is-current
+    .active-workout-set__controls:has(.active-workout-set__repeat) {
+    grid-template-columns: repeat(10, minmax(0, 1fr));
+  }
+  .active-workout.active-workout--focused
+    .strength-set.is-current
+    .active-workout-set__controls:has(.active-workout-set__repeat)
+    label {
+    grid-column: span 5;
+  }
+  .active-workout.active-workout--focused
+    .strength-set.is-current
+    .active-workout-set__controls:has(.active-workout-set__repeat)
+    .active-workout-set__done {
+    grid-column: span 6;
+  }
+  .active-workout.active-workout--focused
+    .strength-set.is-current
+    .active-workout-set__controls:has(.active-workout-set__repeat)
+    .active-workout-set__repeat {
+    grid-column: span 4;
+    min-height: 52px;
+  }
+}
+.workout-partial {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--v2-border);
+  border-radius: var(--v2-panel-radius);
+  background: var(--v2-surface);
+  font-variant-numeric: tabular-nums;
+}
+.workout-partial > strong,
+.workout-partial > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.workout-partial > div {
+  border-top: 1px solid var(--v2-border);
+  padding-top: 10px;
+  overflow-wrap: anywhere;
+}
+.workout-partial strong span {
+  display: block;
+  white-space: nowrap;
+}
+.workout-partial p {
+  margin: 0;
+  font-size: 0.875rem;
+}
+@media (max-width: 380px) {
+  .active-workout.active-workout--focused .active-workout-rest.is-quick-rest {
+    flex-wrap: wrap;
+  }
+  .active-workout.active-workout--focused
+    .active-workout-rest.is-quick-rest
+    .active-workout-rest__time {
+    gap: 2px;
+  }
+}
+body:has(.workout-sheet:not([hidden])) #appBottomNav {
+  visibility: hidden;
+}
+/* Avoid a second browser pan on field-to-field focus with the virtual keyboard open. */
+html[data-yfc-keyboard='visible']:not([data-yfc-pwa-focus-placement='true'])
+  .app-shell--design-v2
+  #appContent
+  .active-workout--focused
+  .active-workout-set.is-current
+  input:focus {
+  scroll-margin-block-end: 8px;
+}

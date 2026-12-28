@@ -93,7 +93,11 @@ for (const theme of ['light', 'dark'] as const) {
       await expect(rest.locator('button').first()).toHaveCSS('backdrop-filter', 'none');
       await expectNoHorizontalOverflow(page);
       await page.screenshot({ path: testInfo.outputPath(`rest-${width}-${theme}.png`) });
-      await rest.getByRole('button', { name: 'Пропустить', exact: true }).click();
+      await rest.getByRole('button', { name: 'Управление отдыхом' }).click();
+      await page
+        .getByRole('dialog', { name: 'Отдых между подходами' })
+        .getByRole('button', { name: 'Пропустить', exact: true })
+        .click();
       await expect(rest.getByRole('timer', { name: 'Отдых' })).toHaveCount(0);
       await expect(rest).toContainText('Отдых пропущен');
       await expect(rest.getByRole('button', { name: 'Скрыть' })).toBeVisible();

@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, fireEvent, render, waitFor, within } from '@testing-library/react';
+import { cleanup, screen, fireEvent, render, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Workout } from '../../../../src/shared/api/types';
@@ -158,6 +158,12 @@ function renderWorkout(
   };
 }
 
+async function openHistory(controls: ReturnType<typeof within>) {
+  await userEvent.click(controls.getByRole('button', { name: 'История' }));
+  return within(screen.getByRole('dialog', { name: 'История' }));
+}
+const editDialog = () => within(screen.getByRole('dialog', { name: 'Изменить подход 1' }));
+
 function expectDomOrder(elements: HTMLElement[]) {
   for (let index = 0; index < elements.length - 1; index += 1) {
     expect(elements[index]!.compareDocumentPosition(elements[index + 1]!)).toBe(
@@ -272,17 +278,18 @@ describe('workout weight validation', () => {
     const user = userEvent.setup();
     const { container } = renderWorkout(true);
     const previous = within(container.querySelector<HTMLElement>('[data-workout-set-id="201"]')!);
-    const weight = previous.getByLabelText(/^Вес,/);
+    expect(previous.getByLabelText(/^Вес,/)).toBeDisabled();
     await user.click(previous.getByRole('button', { name: 'Редактировать' }));
+    const weight = editDialog().getByLabelText(/^Вес,/);
     fireEvent.change(weight, { target: { value: '12.345' } });
-    await user.click(previous.getByRole('button', { name: 'Сохранить' }));
+    await user.click(editDialog().getByRole('button', { name: 'Сохранить' }));
     expect(mocks.enqueue).not.toHaveBeenCalled();
     expect(weight).toHaveFocus();
     expect(weight).toHaveAccessibleDescription('До двух знаков после запятой');
-    await user.click(previous.getByRole('button', { name: 'Отмена' }));
-    expect(weight).toHaveValue('40');
+    await user.click(editDialog().getByRole('button', { name: 'Отмена' }));
+    expect(previous.getByLabelText(/^Вес,/)).toHaveValue('40');
     expect(previous.queryByText('До двух знаков после запятой')).toBeNull();
-    expect(weight).toBeDisabled();
+    expect(previous.getByLabelText(/^Вес,/)).toBeDisabled();
   });
 
   it.each(['bilateral', 'per_side'] as const)(
@@ -354,7 +361,8 @@ describe('active workout drafts across quick actions', () => {
         'bilateral',
         metric,
       );
-      await user.click(controls.getByRole('button', { name: /^Подставить предыдущий/ }));
+      const source = metric === 'strength' ? await openHistory(controls) : controls;
+      await user.click(source.getByRole('button', { name: /^Подставить предыдущий/ }));
       show(false);
       show(true);
       const current = within(container.querySelector<HTMLElement>('[data-workout-set-id="202"]')!);
@@ -440,7 +448,7 @@ describe('active workout drafts across quick actions', () => {
     const previous = () =>
       within(container.querySelector<HTMLElement>('[data-workout-set-id="201"]')!);
     await user.click(previous().getByRole('button', { name: 'Редактировать' }));
-    fireEvent.change(previous().getByLabelText(/^Вес,/), { target: { value: '25,5' } });
+    fireEvent.change(editDialog().getByLabelText(/^Вес,/), { target: { value: '25,5' } });
     show(false);
     // The offline completion is accepted while a later edit is still local.
     mocks.acceptedVersions['201'] = { origin_id: queueContextId, version: 2 };
@@ -450,8 +458,8 @@ describe('active workout drafts across quick actions', () => {
       exercises: [{ ...exercise, sets: [{ ...exercise.sets[0], version: 2 }, exercise.sets[1]] }],
     });
     show(true);
-    expect(previous().getByLabelText(/^Вес,/)).toHaveValue('25,5');
-    await user.click(previous().getByRole('button', { name: 'Отмена' }));
+    expect(editDialog().getByLabelText(/^Вес,/)).toHaveValue('25,5');
+    await user.click(editDialog().getByRole('button', { name: 'Отмена' }));
     show(false);
     show(true);
     expect(previous().getByLabelText(/^Вес,/)).toHaveValue('40');
@@ -497,50 +505,61 @@ describe('active set action order', () => {
     expect(controls.getByLabelText('Вес, Жим штанги лёжа, подход 2')).toHaveValue('35');
   });
 
-  it('does not offer one-action repeat when the previous set has an unknown value', () => {
+  it('does not offer one-action repeat when the previous set has an unknown value', async () => {
     const { controls } = renderWorkout(true, false, { actual_reps: 8, actual_weight: null });
     expect(
       controls.queryByRole('button', { name: /^Повторить .* и завершить/ }),
     ).not.toBeInTheDocument();
+    const history = await openHistory(controls);
     expect(
-      controls.getByRole('button', { name: 'Подставить предыдущий подход сегодня' }),
+      history.getByRole('button', { name: 'Подставить предыдущий подход сегодня' }),
     ).toBeEnabled();
   });
 
-  it('places both prefill actions between completion and the helpers and preserves RIR', async () => {
+  it('puts history after completion with both prefill actions and preserves RIR', async () => {
     const user = userEvent.setup();
     const { controls } = renderWorkout(true);
     const weight = controls.getByLabelText('Вес, Жим штанги лёжа, подход 2');
     const reps = controls.getByLabelText('Повторы, Жим штанги лёжа, подход 2');
     const rir = controls.getByRole('button', { name: '2 — ещё примерно 2 повтора' });
     const done = controls.getByRole('button', { name: 'Завершить: Жим штанги лёжа, подход 2' });
-    const prefill = controls.getByRole('button', { name: 'Подставить предыдущий подход сегодня' });
-    const past = await controls.findByRole('button', { name: 'Подставить из прошлой тренировки' });
+    await user.click(rir);
+    const history = await openHistory(controls);
+    const prefill = history.getByRole('button', { name: 'Подставить предыдущий подход сегодня' });
+    const past = await history.findByRole('button', { name: 'Подставить из прошлой тренировки' });
     await waitFor(() => expect(past).toBeEnabled());
-    expect(controls.getByRole('group', { name: 'История подхода 2' })).toBeInTheDocument();
-    expect(controls.getByText('Справочно: тип недели может отличаться')).toBeInTheDocument();
+    expect(history.getByRole('group', { name: 'История подхода 2' })).toBeInTheDocument();
+    expect(history.getByText('Справочно: тип недели может отличаться')).toBeInTheDocument();
     expectDomOrder([
-      controls.getByText('Предыдущий сегодня'),
-      controls.getByText('Прошлая тренировка'),
+      history.getByText('Предыдущий сегодня'),
+      history.getByText('Прошлая тренировка'),
+      prefill,
+      past,
+    ]);
+    expectDomOrder([
       controls.getByText('Отдых 90 с'),
       weight,
       reps,
       rir,
       done,
-      prefill,
-      past,
+      controls.getByRole('button', { name: 'История' }),
       controls.getByText('Что такое RIR?', { exact: true }),
       controls.getByText('Разминка и блины', { exact: true }),
       controls.getByText('Дополнительно', { exact: true }),
     ]);
 
-    await user.click(rir);
     await user.click(prefill);
     expect(weight).toHaveValue('40');
     expect(reps).toHaveValue(8);
     expect(rir).toHaveAttribute('aria-pressed', 'true');
-    expect(prefill).toBeDisabled();
-    expect(past).toBeDisabled();
+    const reopened = await openHistory(controls);
+    expect(
+      reopened.getByRole('button', { name: 'Подставить предыдущий подход сегодня' }),
+    ).toBeDisabled();
+    expect(
+      reopened.getByRole('button', { name: 'Подставить из прошлой тренировки' }),
+    ).toBeDisabled();
+    await user.click(reopened.getByRole('button', { name: 'Закрыть' }));
     await user.click(done);
     await waitFor(() =>
       expect(mocks.enqueue).toHaveBeenCalledWith(
@@ -559,9 +578,10 @@ describe('active set action order', () => {
 
   it('keeps both sources unavailable when there is no previous result', async () => {
     const { controls } = renderWorkout(false, false);
-    const today = controls.getByRole('button', { name: 'Подставить предыдущий подход сегодня' });
-    const past = controls.getByRole('button', { name: 'Подставить из прошлой тренировки' });
-    await waitFor(() => expect(controls.getByText('Нет прошлого результата')).toBeInTheDocument());
+    const history = await openHistory(controls);
+    const today = history.getByRole('button', { name: 'Подставить предыдущий подход сегодня' });
+    const past = history.getByRole('button', { name: 'Подставить из прошлой тренировки' });
+    await waitFor(() => expect(history.getByText('Нет прошлого результата')).toBeInTheDocument());
     expect(today).toBeDisabled();
     expect(past).toBeDisabled();
     expect(
@@ -569,12 +589,12 @@ describe('active set action order', () => {
     ).not.toBeInTheDocument();
     expectDomOrder([
       controls.getByRole('button', { name: 'Завершить: Жим штанги лёжа, подход 2' }),
-      today,
-      past,
+      controls.getByRole('button', { name: 'История' }),
       controls.getByText('Что такое RIR?', { exact: true }),
       controls.getByText('Разминка и блины', { exact: true }),
       controls.getByText('Дополнительно', { exact: true }),
     ]);
+    expectDomOrder([today, past]);
   });
 
   it.each([null, '0', '1', '2', '3', '4+'] as const)(
@@ -586,7 +606,8 @@ describe('active set action order', () => {
         const option = controls.getByText(rir, { selector: '.active-workout-rir__options button' });
         await user.click(option);
       }
-      const past = await controls.findByRole('button', {
+      const history = await openHistory(controls);
+      const past = await history.findByRole('button', {
         name: 'Подставить из прошлой тренировки',
       });
       await waitFor(() => expect(past).toBeEnabled());
@@ -622,9 +643,10 @@ describe('active set action order', () => {
     const { controls } = renderWorkout(true);
     const weight = controls.getByLabelText('Вес, Жим штанги лёжа, подход 2');
     const reps = controls.getByLabelText('Повторы, Жим штанги лёжа, подход 2');
-    const past = controls.getByRole('button', { name: 'Подставить из прошлой тренировки' });
-    await waitFor(() => expect(past).toBeEnabled());
     await user.type(weight, '35');
+    const history = await openHistory(controls);
+    const past = history.getByRole('button', { name: 'Подставить из прошлой тренировки' });
+    await waitFor(() => expect(past).toBeEnabled());
     await user.click(past);
     expect(weight).toHaveValue('35');
     expect(reps).toHaveValue(5);

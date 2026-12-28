@@ -82,6 +82,15 @@ export function WorkoutCompletionSummary({
     (total, exercise) => total + exercise.sets.filter((set) => set.is_completed).length,
     0,
   );
+  const total =
+    summary?.total_sets ??
+    workout.exercises.reduce((count, exercise) => count + exercise.sets.length, 0);
+  const completed = summary?.completed_sets ?? fallbackCompletedSets;
+  const allDone = workout.exercises.filter(
+    (exercise) => exercise.sets.length > 0 && exercise.sets.every((set) => set.is_completed),
+  ).length;
+  const repetitions =
+    summary?.exercises.flatMap((item) => (item.reps_total == null ? [] : [item.reps_total])) ?? [];
   const hasCardio = workout.exercises.some((exercise) => exercise.metric_type === 'cardio');
   const [feedback, setFeedback] = useState<CompletionFeedback | null>(summary?.feedback ?? null);
   const [note, setNote] = useState(summary?.note ?? '');
@@ -193,9 +202,59 @@ export function WorkoutCompletionSummary({
         </div>
         <div>
           <dt>{hasCardio ? 'Этапов' : 'Подходов'}</dt>
-          <dd>{summary?.completed_sets ?? fallbackCompletedSets}</dd>
+          <dd>
+            {completed} из {total}
+          </dd>
         </div>
       </dl>
+
+      {total > completed && (
+        <section className="workout-partial" aria-label="Итог неполной тренировки">
+          {repetitions.length > 0 && (
+            <strong>
+              Повторения <span>{repetitions.reduce((sum, n) => sum + n, 0)}</span>
+            </strong>
+          )}
+          <p>
+            Упражнений завершено полностью — {allDone} из {workout.exercises.length}.{' '}
+            {hasCardio ? 'Этапов' : 'Подходов'} без результата — {total - completed}.
+          </p>
+          {workout.exercises.map((exercise, index) => {
+            const recorded = exercise.sets.filter((set) => set.is_completed);
+            if (!recorded.length) return null;
+            return (
+              <div key={exercise.id}>
+                <span>
+                  {index + 1}. {exercise.exercise_title}
+                </span>
+                <strong>
+                  {recorded.map((set) => {
+                    const fact = set.sides
+                      ? 'По сторонам'
+                      : set.hold_seconds != null
+                        ? `${set.hold_seconds} с`
+                        : set.duration_minutes != null
+                          ? `${set.duration_minutes} мин`
+                          : [
+                              set.actual_weight != null
+                                ? formatLoad(set.actual_weight).replace('.', ',')
+                                : null,
+                              set.actual_reps != null
+                                ? set.actual_weight == null
+                                  ? `${set.actual_reps} повт.`
+                                  : set.actual_reps
+                                : null,
+                            ]
+                              .filter((v) => v != null)
+                              .join(' × ');
+                    return <span key={set.id}>{fact || 'Выполнен'}</span>;
+                  })}
+                </strong>
+              </div>
+            );
+          })}
+        </section>
+      )}
 
       <div className="workout-completion__immediate-actions">
         <WorkoutCopyButton workout={workout} />

@@ -135,6 +135,7 @@ export function SetTextInput({
       <Button
         type="button"
         variant="ghost"
+        className="set-text-trigger"
         disabled={!available.length}
         title={available.length ? undefined : 'Нет свободных подходов'}
         onClick={() => setOpen(true)}
