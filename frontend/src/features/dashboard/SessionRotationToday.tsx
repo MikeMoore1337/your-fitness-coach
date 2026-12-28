@@ -24,12 +24,14 @@ export function SessionRotationToday({
   state,
   refreshing,
   pendingLocalChanges,
+  onStarting,
   onStarted,
   onResume,
 }: {
   state: RotationState;
   refreshing: boolean;
   pendingLocalChanges: boolean;
+  onStarting?(): void;
   onStarted(workout: Workout): void;
   onResume(): void;
 }) {
@@ -178,6 +180,7 @@ export function SessionRotationToday({
       });
       if (!accepted) return;
     }
+    if (action === 'start') onStarting?.();
     sessionMutation.mutate({ action, day: chosenDay });
   };
   return (

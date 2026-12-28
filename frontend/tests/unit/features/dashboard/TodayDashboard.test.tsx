@@ -794,6 +794,139 @@ describe('TodayDashboard', () => {
     expect(await screen.findByRole('heading', { name: /^Кардио$/ })).toBeInTheDocument();
   });
 
+  it.each([
+    ['cardio', { initialCardioOpen: true }, 'Длительность, мин'],
+    ['wellbeing', { initialWellbeingOpen: true }, 'Сколько спали, часов'],
+  ] as const)(
+    'prioritizes %s over the completed workout on mount and re-entry',
+    async (_, props, label) => {
+      useAvailableData({ diaryDay: loggedDiary });
+      const original = apiMock.getMockImplementation()!;
+      const completed = { ...plannedWorkout, status: 'completed' };
+      apiMock.mockImplementation((path: string) =>
+        path === '/api/v1/workouts/today' ? Promise.resolve(completed) : original(path),
+      );
+      const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+      const dashboard = (open: boolean) => (
+        <QueryClientProvider client={client}>
+          <FeedbackProvider>
+            <TodayDashboard {...(open ? props : {})} />
+          </FeedbackProvider>
+        </QueryClientProvider>
+      );
+      const { rerender, unmount } = render(dashboard(true));
+      expect(await screen.findByRole('heading', { name: 'Тренировка завершена' })).toBeVisible();
+      expect(await screen.findByLabelText(label)).toBeVisible();
+      expect(screen.queryByText('Итог тренировки')).toBeNull();
+      rerender(dashboard(false));
+      expect(screen.queryByLabelText(label)).toBeNull();
+      expect(screen.getByRole('link', { name: 'Посмотреть итог' })).toHaveAttribute(
+        'href',
+        expect.stringContaining('workout_id=42'),
+      );
+      rerender(dashboard(true));
+      expect(await screen.findByLabelText(label)).toBeVisible();
+      unmount();
+
+      // A normal visit still opens the summary, even with cached workout data.
+      const visit = render(dashboard(false));
+      expect(await screen.findByText('Итог тренировки')).toBeVisible();
+      visit.rerender(dashboard(true));
+      expect(await screen.findByLabelText(label)).toBeVisible();
+      visit.rerender(dashboard(false));
+      expect(screen.queryByText('Итог тренировки')).toBeNull();
+    },
+  );
+
+  it('keeps the dashboard when the completed workout arrives after cancelling a quick action', async () => {
+    useAvailableData({ diaryDay: loggedDiary });
+    const original = apiMock.getMockImplementation()!;
+    let resolveWorkout!: (workout: Workout) => void;
+    const pending = new Promise<Workout>((resolve) => {
+      resolveWorkout = resolve;
+    });
+    apiMock.mockImplementation((path: string) =>
+      path === '/api/v1/workouts/today' ? pending : original(path),
+    );
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const dashboard = (open: boolean) => (
+      <QueryClientProvider client={client}>
+        <FeedbackProvider>
+          <TodayDashboard initialWellbeingOpen={open} />
+        </FeedbackProvider>
+      </QueryClientProvider>
+    );
+    const view = render(dashboard(true));
+    expect(await screen.findByLabelText('Сколько спали, часов')).toBeVisible();
+    view.rerender(dashboard(false));
+    resolveWorkout({ ...plannedWorkout, status: 'completed' });
+    expect(await screen.findByRole('link', { name: 'Посмотреть итог' })).toBeVisible();
+    expect(screen.queryByText('Итог тренировки')).toBeNull();
+  });
+
+  it.each(['cardio', 'start', 'rotation'])(
+    'a late %s response does not close the next form',
+    async (action) => {
+      useAvailableData();
+      const original = apiMock.getMockImplementation()!;
+      const endpoint = {
+        cardio: '/api/v1/workouts/cardio',
+        start: '/api/v1/workouts/42/start',
+        rotation: '/api/v1/workouts/session-rotation/start',
+      }[action]!;
+      let finish!: () => void;
+      const pending = new Promise<void>((resolve) => {
+        finish = resolve;
+      });
+      apiMock.mockImplementation((path: string) => {
+        if (action === 'rotation' && path === '/api/v1/workouts/session-rotation') {
+          return Promise.resolve({
+            mode: 'rotation',
+            status: 'ready',
+            current: { day_number: 1, title: 'Грудь и трицепс' },
+            default_plan_week: 1,
+            duration_weeks: 3,
+            days: [],
+          });
+        }
+        return path === endpoint
+          ? pending.then(() => ({ ...plannedWorkout, status: 'in_progress' }))
+          : original(path);
+      });
+      const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+      const dashboard = (wellbeing: boolean) => (
+        <QueryClientProvider client={client}>
+          <FeedbackProvider>
+            <TodayDashboard
+              initialCardioOpen={!wellbeing && action === 'cardio'}
+              initialWellbeingOpen={wellbeing}
+            />
+          </FeedbackProvider>
+        </QueryClientProvider>
+      );
+      const view = render(dashboard(false));
+      if (action === 'cardio') {
+        fireEvent.change(await screen.findByLabelText('Длительность, мин'), {
+          target: { value: '22' },
+        });
+        fireEvent.click(screen.getByRole('button', { name: 'Сохранить кардио' }));
+      } else {
+        fireEvent.click(await screen.findByRole('button', { name: 'Начать тренировку' }));
+      }
+      await waitFor(() => expect(client.isMutating()).toBe(1));
+      navigateMock.mockClear();
+      view.rerender(dashboard(true));
+      const sleep = await screen.findByLabelText('Сколько спали, часов');
+      fireEvent.change(sleep, { target: { value: '7,5' } });
+      finish();
+      await waitFor(() => expect(client.isMutating()).toBe(0));
+      expect(navigateMock).not.toHaveBeenCalled();
+      expect(sleep).toBeVisible();
+      expect(sleep).toHaveValue('7,5');
+      expect(apiMock.mock.calls.filter(([path]) => path === endpoint)).toHaveLength(1);
+    },
+  );
+
   it('announces the nutrition loading state from the live status element', async () => {
     apiMock.mockImplementation((path: string) => {
       if (path === '/api/v1/workouts/today') return Promise.resolve(plannedWorkout);
