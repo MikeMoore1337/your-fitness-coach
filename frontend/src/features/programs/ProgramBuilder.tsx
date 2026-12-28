@@ -140,6 +140,7 @@ export function ProgramBuilder({
   const sectionId = useId();
   const { toast, confirm } = useFeedback();
   const { user, reloadUser } = useAuth();
+  const replacingOwnProgram = !editingTemplate && !targetTelegramId && user?.has_active_program;
   const { canMutateProfile } = useRuntimeCapabilities();
   const queryClient = useQueryClient();
   const draftScope = editingTemplate
@@ -413,6 +414,8 @@ export function ProgramBuilder({
         queryClient.invalidateQueries({ queryKey: ['workout'] }),
         queryClient.invalidateQueries({ queryKey: ['assigned-program'] }),
         queryClient.invalidateQueries({ queryKey: ['coach', 'programs'] }),
+        queryClient.invalidateQueries({ queryKey: ['coach', 'clients'] }),
+        queryClient.invalidateQueries({ queryKey: ['coach', 'client-summaries'] }),
         reloadUser(),
       ]);
       onSaved?.();
@@ -540,7 +543,7 @@ export function ProgramBuilder({
   const submitReviewedProgram = async () => {
     if (mutation.isPending || reviewIssues.length || navigator.onLine === false) return;
     let replaceActive = false;
-    if (!editingTemplate && user?.has_active_program) {
+    if (replacingOwnProgram) {
       if (
         !(await confirm({
           title: 'Заменить активную программу?',
@@ -927,6 +930,8 @@ export function ProgramBuilder({
                       queryClient.invalidateQueries({ queryKey: ['workout'] }),
                       queryClient.invalidateQueries({ queryKey: ['assigned-program'] }),
                       queryClient.invalidateQueries({ queryKey: ['coach', 'programs'] }),
+                      queryClient.invalidateQueries({ queryKey: ['coach', 'clients'] }),
+                      queryClient.invalidateQueries({ queryKey: ['coach', 'client-summaries'] }),
                     ]).then(() => onSaved?.());
                   }}
                 />
@@ -1139,7 +1144,7 @@ export function ProgramBuilder({
               {navigator.onLine === false && (
                 <p role="alert">Нет соединения. Черновик остаётся на устройстве.</p>
               )}
-              {!editingTemplate && user?.has_active_program && (
+              {replacingOwnProgram && (
                 <p>При замене текущая программа будет отправлена в архив после подтверждения.</p>
               )}
               <div className="program-builder-review__actions">

@@ -1605,6 +1605,7 @@ export async function installPlatformApi(
             id: 11,
             invite_id: null,
             telegram_user_id: 3011,
+            program_status: 'none',
             username: 'anna_runner',
             full_name: 'Анна Петрова',
             goal: 'maintenance',

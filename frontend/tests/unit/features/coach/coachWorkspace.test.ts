@@ -1,9 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type {
-  Client,
-  CoachAssignedProgram,
-  TrainerClientProgressSummary,
-} from '../../../../src/shared/api/types';
+import type { Client, TrainerClientProgressSummary } from '../../../../src/shared/api/types';
 import {
   activityLabel,
   clientDisplayName,
@@ -14,11 +10,19 @@ import {
 } from '../../../../src/features/coach/coachWorkspace';
 
 const clients = [
-  { id: 1, full_name: 'Анна Петрова', username: 'anna', status: 'active', labels: ['Утро'] },
+  {
+    id: 1,
+    full_name: 'Анна Петрова',
+    username: 'anna',
+    status: 'active',
+    program_status: 'personal',
+    labels: ['Утро'],
+  },
   {
     id: 2,
     full_name: 'Борис С очень длинной фамилией',
     username: 'boris',
+    program_status: 'none',
     status: 'active',
     labels: ['Онлайн'],
   },
@@ -140,8 +144,7 @@ describe('coach workspace summaries', () => {
       [1, summary(1, '2030-01-31')],
       [2, summary(2, '2030-01-15')],
     ]);
-    const programs = [{ client_id: 1, is_active: true }] as CoachAssignedProgram[];
-    const base = { clients, programs, summaries };
+    const base = { clients, summaries };
 
     expect(
       filterCoachClients({ ...base, filter: 'attention', search: '' }).map((client) => client.id),

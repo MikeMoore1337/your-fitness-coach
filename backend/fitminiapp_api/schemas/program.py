@@ -1251,6 +1251,7 @@ class ExerciseCatalogCreateResponse(ExerciseCatalogItem):
 
 
 class ClientResponse(BaseModel):
+    program_status: Literal["none", "personal", "coach", "unavailable"] | None = None
     id: int | None = None
     invite_id: int | None = None
     telegram_user_id: int | None = None

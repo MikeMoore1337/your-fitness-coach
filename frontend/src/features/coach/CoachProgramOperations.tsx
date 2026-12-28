@@ -18,6 +18,7 @@ import { ProgramImportPanel } from '../programs/ProgramImportPanel';
 import { CoachProgramBulkOperations } from './CoachProgramBulkOperations';
 
 import { createIdempotencyKey } from './assignmentKey';
+import { canAssignProgram, clientProgramLabel } from './coachWorkspace';
 
 type AssignmentOutcome = {
   clientId: number;
@@ -65,20 +66,27 @@ export function CoachProgramOperations({
     () => clients.filter((client) => client.status === 'active' && client.id != null),
     [clients],
   );
+  // The library can include private templates owned by currently linked clients.
+  const templateKey = ['templates', 'coach', activeClients.map((client) => client.id)] as const;
   const templates = useQuery({
-    queryKey: ['templates'],
-    queryFn: () => api<ProgramTemplate[]>('/api/v1/programs/templates/mine'),
+    queryKey: templateKey,
+    queryFn: ({ signal }) => api<ProgramTemplate[]>('/api/v1/programs/templates/mine', { signal }),
+    gcTime: 0,
   });
-  const selectedTemplate = templates.data?.find((template) => String(template.id) === templateId);
+  const selectedTemplate = templates.isSuccess
+    ? templates.data.find((template) => String(template.id) === templateId)
+    : undefined;
   const selectedClients = activeClients.filter(
     (client) => client.id != null && selectedClientIds.includes(client.id),
   );
   const allClientsSelected =
     activeClients.length > 0 && selectedClients.length === activeClients.length;
+  // The same checkboxes also select existing programs for revisions below.
+  const canAssignSelection = selectedClients.length > 0 && selectedClients.every(canAssignProgram);
 
   const assignment = useMutation({
     mutationFn: async (): Promise<AssignmentOutcome[]> => {
-      if (!selectedTemplate || selectedClients.length === 0) {
+      if (!selectedTemplate || !canAssignSelection) {
         throw new Error('Выберите шаблон и одного или нескольких активных клиентов');
       }
 
@@ -125,6 +133,8 @@ export function CoachProgramOperations({
         .map((item) => item.clientId);
       setSelectedClientIds(failedIds);
       await Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.trainer.clients }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.trainer.capacity }),
         queryClient.invalidateQueries({ queryKey: ['coach', 'programs'] }),
         queryClient.invalidateQueries({ queryKey: queryKeys.trainer.clientSummaries }),
         queryClient.invalidateQueries({ queryKey: queryKeys.trainer.inbox }),
@@ -154,7 +164,7 @@ export function CoachProgramOperations({
       }),
     onSuccess: async (template) => {
       setTemplateId(String(template.id));
-      queryClient.setQueryData<ProgramTemplate[]>(['templates'], (current) =>
+      queryClient.setQueryData<ProgramTemplate[]>(templateKey, (current) =>
         current ? [template, ...current] : [template],
       );
       await queryClient.invalidateQueries({ queryKey: ['templates'] });
@@ -172,7 +182,7 @@ export function CoachProgramOperations({
   });
 
   const assignSelected = async () => {
-    if (!selectedTemplate || selectedClients.length === 0) return;
+    if (!selectedTemplate || !canAssignSelection) return;
     const clientList = selectedClients
       .map((client) => {
         const active = programs.find((p) => p.is_active && p.client_id === client.id);
@@ -298,7 +308,10 @@ export function CoachProgramOperations({
                       <span>
                         <strong>{clientName(client)}</strong>
                         <small>
-                          {current ? `Сейчас: ${current.title}` : 'Без активной программы тренера'}
+                          {clientProgramLabel(client)}
+                          {current && client.program_status === 'coach'
+                            ? ` · ${current.title}`
+                            : null}
                         </small>
                       </span>
                     </label>
@@ -317,9 +330,12 @@ export function CoachProgramOperations({
             Шаблон остаётся неизменным. Новая программа создаётся для каждого выбранного клиента;
             активная программа автоматически не заменяется.
           </p>
+          {selectedClients.length > 0 && !canAssignSelection && (
+            <p role="status">Для нового назначения выберите клиентов без плана.</p>
+          )}
           <Button
             type="submit"
-            disabled={assignment.isPending || !selectedTemplate || selectedClients.length === 0}
+            disabled={assignment.isPending || !selectedTemplate || !canAssignSelection}
           >
             {assignment.isPending
               ? 'Назначаем…'
