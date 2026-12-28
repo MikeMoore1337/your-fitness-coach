@@ -1,8 +1,9 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ProgramBuilder } from '../../../../src/features/programs/ProgramBuilder';
+import { ApiError } from '../../../../src/shared/api/client';
 import { NavigationProvider } from '../../../../src/shared/navigation/router';
 import { FeedbackProvider } from '../../../../src/shared/ui/FeedbackProvider';
 import type { ProgramTemplate } from '../../../../src/shared/api/types';
@@ -29,6 +30,9 @@ vi.mock('../../../../src/shared/api/client', () => {
   return {
     api: (...args: unknown[]) => apiMock(...args),
     ApiError: MockApiError,
+    authDiscardSnapshot: () => ({}),
+    authDiscardChanged: () => false,
+    authIdentityPending: () => false,
     apiErrorDetailIncludes: (error: unknown, phrase: string) =>
       error instanceof MockApiError &&
       JSON.stringify(error.body).toLowerCase().includes(phrase.toLowerCase()),
@@ -106,7 +110,11 @@ const catalog = [
 ];
 
 function renderBuilder(
-  props: { editingTemplate?: ProgramTemplate; targetTelegramId?: number } = {},
+  props: {
+    editingTemplate?: ProgramTemplate;
+    targetTelegramId?: number;
+    targetClientId?: number;
+  } = {},
 ) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
@@ -151,8 +159,11 @@ describe('ProgramBuilder type-aware prescription', () => {
     reloadUser.mockReset();
     apiMock.mockImplementation((path: string) => {
       if (path === '/api/v1/programs/exercises') return Promise.resolve(catalog);
+      if (path === '/api/v1/coach/bulk/preview')
+        return Promise.resolve([{ client_id: 88, link_id: 8, eligible: true }]);
       if (path === '/api/v1/me/equipment-profiles') return Promise.resolve({ profiles: [] });
-      if (path === '/api/v1/programs/templates') return Promise.resolve({ template: { id: 1 } });
+      if (path === '/api/v1/programs/templates')
+        return Promise.resolve({ template: { id: 1 }, assigned_program_id: 99 });
       if (path === '/api/v1/programs/templates/9') {
         return Promise.resolve({
           ...activeTemplate,
@@ -174,20 +185,99 @@ describe('ProgramBuilder type-aware prescription', () => {
   it('never sends replacement consent for a client based on the coach’s personal plan', async () => {
     actor.has_active_program = true;
     const user = userEvent.setup();
-    renderBuilder({ targetTelegramId: 1234 });
+    renderBuilder({ targetTelegramId: 1234, targetClientId: 88 });
     await user.click(await screen.findByRole('combobox', { name: 'Поиск упражнения' }));
     await user.click(screen.getByRole('option', { name: /Велотренажёр/ }));
     await user.click(screen.getByRole('button', { name: 'Проверить и назначить' }));
     expect(screen.queryByText(/При замене текущая программа/)).not.toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Создать и назначить' }));
+    await user.click(await screen.findByRole('button', { name: 'Создать и назначить' }));
     await waitFor(() =>
       expect(apiMock).toHaveBeenCalledWith(
         '/api/v1/programs/templates',
         expect.objectContaining({
-          body: expect.objectContaining({ target_telegram_user_id: 1234, replace_active: false }),
+          headers: { 'Idempotency-Key': expect.any(String) },
+          body: expect.objectContaining({
+            target_telegram_user_id: 1234,
+            link_id: 8,
+            replace_active: false,
+          }),
         }),
       ),
     );
+  });
+
+  it('checks the client before review and never offers to replace an active plan after a race', async () => {
+    const user = userEvent.setup();
+    renderBuilder({ targetTelegramId: 1234, targetClientId: 88 });
+    await user.click(await screen.findByRole('combobox', { name: 'Поиск упражнения' }));
+    await user.click(screen.getByRole('option', { name: /Велотренажёр/ }));
+    apiMock.mockResolvedValueOnce([
+      { client_id: 88, link_id: 8, eligible: false, reason: 'Есть личная программа' },
+    ]);
+    fireEvent.submit(
+      screen.getByRole('button', { name: 'Проверить и назначить' }).closest('form')!,
+    );
+    expect(await screen.findByText(/Есть личная программа/)).toBeVisible();
+    expect(screen.queryByText('Создать и назначить')).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Проверить и назначить' }));
+    const submit = await screen.findByRole('button', { name: 'Создать и назначить' });
+    apiMock.mockRejectedValueOnce(
+      new ApiError('conflict', 409, { detail: 'Active program replacement requires confirmation' }),
+    );
+    await user.click(submit);
+    expect(await screen.findByText(/Проверьте связь с клиентом/)).toBeVisible();
+    expect(screen.queryByText('Заменить программу')).toBeNull();
+    expect(apiMock.mock.calls.filter(([url]) => url === '/api/v1/programs/templates')).toHaveLength(
+      1,
+    );
+  });
+
+  it('keeps other clients out of the editor and checks actual exercises before confirmation', async () => {
+    const user = userEvent.setup();
+    apiMock.mockResolvedValueOnce([
+      ...catalog,
+      { ...catalog[0], id: 99, created_by_user_id: 999, title: 'Чужое упражнение' },
+      {
+        ...catalog[0],
+        id: 11,
+        created_by_user_id: 88,
+        source_exercise_id: 11,
+        title: 'Личный жим',
+      },
+    ]);
+    renderBuilder({ targetTelegramId: 1234, targetClientId: 88 });
+    await user.click(await screen.findByRole('combobox', { name: 'Поиск упражнения' }));
+    expect(screen.queryByRole('option', { name: /Чужое упражнение|Жим штанги лёжа/ })).toBeNull();
+    await user.click(screen.getByRole('option', { name: /Личный жим/ }));
+    apiMock.mockResolvedValueOnce([
+      { client_id: 88, link_id: 8, eligible: false, reason: 'Назначение недоступно' },
+    ]);
+    await user.click(screen.getByRole('button', { name: 'Проверить и назначить' }));
+    expect(await screen.findByText(/Проверьте упражнения в программе/)).toBeVisible();
+    expect(apiMock).toHaveBeenCalledWith(
+      '/api/v1/coach/bulk/preview',
+      expect.objectContaining({
+        body: { action: 'program', client_ids: [88], groups: {}, draft_exercise_ids: [11] },
+      }),
+    );
+    expect(screen.queryByRole('button', { name: 'Создать и назначить' })).toBeNull();
+  });
+
+  it('replays the exact coach draft and link key when the creation response is lost', async () => {
+    const user = userEvent.setup();
+    renderBuilder({ targetTelegramId: 1234, targetClientId: 88 });
+    await user.click(await screen.findByRole('combobox', { name: 'Поиск упражнения' }));
+    await user.click(screen.getByRole('option', { name: /Велотренажёр/ }));
+    await user.click(screen.getByRole('button', { name: 'Проверить и назначить' }));
+    const submit = await screen.findByRole('button', { name: 'Создать и назначить' });
+    apiMock.mockRejectedValueOnce(new ApiError('offline', 0));
+    await user.click(submit);
+    await waitFor(() => expect(reloadUser).toHaveBeenCalledOnce(), { timeout: 3000 });
+    const posts = apiMock.mock.calls.filter(([url]) => url === '/api/v1/programs/templates');
+    expect(posts).toHaveLength(2);
+    expect(posts[0]![1].headers['Idempotency-Key']).toBeTruthy();
+    expect(posts[0]![1].body).toMatchObject({ link_id: 8, replace_active: false });
+    expect(posts[1]).toEqual(posts[0]);
   });
 
   it('для cardio запрашивает длительность и не отправляет силовое назначение', async () => {

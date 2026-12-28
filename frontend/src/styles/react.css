@@ -1263,6 +1263,135 @@ details:not([open]) > :not(summary) {
 .exercise-picker__empty {
   padding: 12px;
 }
+.exercise-picker__trigger {
+  display: flex;
+  width: 100%;
+  min-height: 48px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.exercise-picker-sheet-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 10060;
+  display: flex;
+  align-items: flex-end;
+  padding: 12px max(12px, var(--yfc-layout-safe-right))
+    calc(12px + var(--yfc-viewport-bottom-effective, 0px) + var(--yfc-layout-safe-bottom))
+    max(12px, var(--yfc-layout-safe-left));
+  background: #0009;
+}
+.exercise-picker-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  height: min(
+    640px,
+    calc(
+      var(--yfc-viewport-height, 100dvh) - 24px - var(--yfc-layout-safe-top) -
+        var(--yfc-layout-safe-bottom)
+    )
+  );
+  padding: 16px;
+  border-radius: 24px;
+  background: var(--v2-surface);
+  color: var(--v2-text-primary);
+}
+.exercise-picker-sheet > header {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.exercise-picker-sheet h2 {
+  margin: 0;
+  font-size: 1.25rem;
+}
+.exercise-picker-sheet > header button {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: var(--v2-surface-secondary);
+  color: var(--v2-text-secondary);
+  flex-shrink: 0;
+}
+.exercise-picker-sheet__search {
+  position: relative;
+  flex-shrink: 0;
+  min-width: 0;
+}
+.exercise-picker-sheet__search > input {
+  width: 100%;
+  min-height: 48px;
+  padding-inline-end: calc(var(--touch-target) + var(--v2-space-2));
+  font-size: 16px;
+}
+.exercise-picker-sheet__search > input::-webkit-search-cancel-button {
+  display: none;
+}
+.exercise-picker-sheet__clear {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: var(--touch-target);
+  height: var(--touch-target);
+}
+.exercise-picker-sheet .exercise-picker__results {
+  position: static;
+  display: block;
+  flex: 1;
+  min-height: 0;
+  max-height: none;
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+}
+.exercise-picker-sheet .exercise-picker__option {
+  min-height: 64px;
+  padding: 12px 4px;
+  grid-template-columns: 44px minmax(0, 1fr);
+  border-radius: 0;
+  border-bottom: 1px solid var(--v2-border);
+}
+.exercise-picker-sheet .exercise-picker__option-thumb {
+  width: 44px;
+  height: 44px;
+}
+.exercise-picker-sheet .exercise-picker__meta {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+}
+.exercise-picker-sheet .exercise-picker__guides {
+  grid-auto-rows: auto;
+}
+.exercise-picker-sheet .exercise-picker__guide {
+  min-height: 44px;
+  white-space: normal;
+}
+.exercise-picker-sheet__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--v2-border);
+}
+.exercise-picker-sheet__row .exercise-picker__option {
+  border: 0;
+}
+.exercise-picker-sheet__row .exercise-picker__guide {
+  justify-self: start;
+  margin-left: 52px;
+  font-size: 0.8125rem;
+}
 
 .badge {
   display: inline-flex;

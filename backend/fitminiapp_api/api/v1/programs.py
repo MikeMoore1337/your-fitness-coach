@@ -1,4 +1,6 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, Header, HTTPException, status
 from fastapi.encoders import jsonable_encoder
 from sqlalchemy.orm import Session
 
@@ -60,6 +62,7 @@ from fitminiapp_api.schemas.workout import (
 )
 from fitminiapp_api.services import session_rotation
 from fitminiapp_api.services.analytics import compare_training_blocks
+from fitminiapp_api.services.coach_program_rollout import CoachProgramRolloutError
 from fitminiapp_api.services.exercise_catalog import (
     _effective_exercise_id,
     _source_exercise_slug,
@@ -401,21 +404,40 @@ def remove_exercise(
 @router.post("/templates", response_model=ProgramTemplateCreateResponse)
 def create_template(
     payload: ProgramTemplateCreate,
+    idempotency_key: Annotated[
+        str | None, Header(alias="Idempotency-Key", min_length=8, max_length=128)
+    ] = None,
     current_user: User = Depends(require_user),
     db: Session = Depends(get_db),
 ):
+    if (
+        payload.mode == "coach"
+        and payload.assign_after_create
+        and idempotency_key is not None
+        and payload.link_id is None
+    ):
+        raise HTTPException(status_code=422, detail="Проверьте получателя назначения")
     try:
         template, assigned_program, workouts_created, target_user = (
             create_and_optionally_assign_program(
                 db=db,
                 current_user=current_user,
                 payload=payload,
+                idempotency_key=idempotency_key,
             )
         )
+    except CoachProgramRolloutError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.detail) from exc
     except ProgramError as exc:
         detail = str(exc)
         if detail == "No permission to manage this user":
             raise HTTPException(status_code=403, detail=detail)
+        if (
+            payload.mode == "coach"
+            and payload.assign_after_create
+            and assignment_error_status(detail) == 409
+        ):
+            raise HTTPException(status_code=409, detail=detail) from exc
         raise HTTPException(status_code=400, detail=detail)
 
     return {

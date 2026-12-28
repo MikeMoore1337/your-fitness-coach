@@ -1,8 +1,10 @@
 from datetime import date, datetime, time, timedelta
 from hashlib import sha256
+from typing import Literal
 from unicodedata import normalize
 
 from sqlalchemy import func
+from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
 
 from fitminiapp_api.core.timezone import (
@@ -40,8 +42,11 @@ from fitminiapp_api.schemas.coach_practice import (
 from fitminiapp_api.schemas.coach_workflow_templates import CommunicationDraftCreate
 from fitminiapp_api.services.audit import record_audit_event
 from fitminiapp_api.services.coach_crm import CoachCrmError, create_task, current_relationship
+from fitminiapp_api.services.coach_program_rollout import visible_exercises_by_client
 from fitminiapp_api.services.coach_receipts import payment_state
 from fitminiapp_api.services.coach_workflow_templates import create_communication_draft
+from fitminiapp_api.services.program_common import ProgramError
+from fitminiapp_api.services.programs import coach_program_status, get_template_for_user
 
 
 def _today(coach: User) -> date:
@@ -394,7 +399,13 @@ def overview(db: Session, coach: User, start: date | None, end: date | None) -> 
     )
 
 
-def _check_groups(db: Session, coach: User, groups: dict[int, int], *, lock: bool = False) -> None:
+def _check_groups(
+    db: Session,
+    coach: User,
+    groups: dict[int, int],
+    *,
+    lock: Literal["update", "share_nowait"] | None = None,
+) -> None:
     if not groups:
         return
     query = (
@@ -402,10 +413,80 @@ def _check_groups(db: Session, coach: User, groups: dict[int, int], *, lock: boo
         .filter(CoachGroup.coach_id == coach.id, CoachGroup.id.in_(groups.keys()))
         .order_by(CoachGroup.id)
     )
-    if lock:
+    if lock == "update":
         query = query.with_for_update()
-    if dict(query.all()) != groups:
+    elif lock == "share_nowait":
+        query = query.with_for_update(read=True, nowait=True)
+    try:
+        current = {row.id: row.version for row in query.all()}
+    except OperationalError as exc:
+        if getattr(exc.orig, "sqlstate", None) == "55P03":
+            raise CoachCrmError(
+                "Состав группы меняется. Проверьте получателей заново.", 409
+            ) from exc
+        raise
+    if current != groups:
         raise CoachCrmError("Состав группы изменился. Проверьте получателей заново.", 409)
+
+
+def _require_membership(db: Session, link_id: int, groups: dict[int, int]) -> None:
+    if (
+        groups
+        and not db.query(CoachGroupMember.link_id)
+        .filter(CoachGroupMember.link_id == link_id, CoachGroupMember.group_id.in_(groups.keys()))
+        .first()
+    ):
+        raise CoachCrmError("Клиент больше не входит в группу", 409)
+
+
+def check_assignment_groups(db: Session, coach: User, link_id: int, groups: dict[int, int]) -> None:
+    # Assignment already holds the client lock. Group editing locks in the opposite order.
+    _check_groups(db, coach, groups, lock="share_nowait")
+    _require_membership(db, link_id, groups)
+
+
+def _program_exclusions(
+    db: Session, coach: User, client_ids: list[int], selection: BulkSelection
+) -> dict[int, str]:
+    reasons = {"personal": "Есть личная программа", "coach": "Есть программа тренера"}
+    excluded = {
+        uid: reasons.get(status, "Назначение недоступно")
+        for uid, status in db.query(UserProgram.user_id, coach_program_status(coach.id)).filter(
+            UserProgram.user_id.in_(client_ids), UserProgram.is_active.is_(True)
+        )
+    }
+    required = set(selection.draft_exercise_ids or [])
+    if selection.template_id is not None:
+        try:
+            template = get_template_for_user(db, coach, selection.template_id)
+        except ProgramError as exc:
+            raise CoachCrmError("Назначение недоступно", 404) from exc
+        for day in template.days:
+            for item in day.exercises:
+                required.add(item.exercise_id)
+                required.update(week.exercise_id for week in item.weekly_prescriptions)
+    candidates = [uid for uid in client_ids if uid not in excluded]
+    if not required or not candidates:
+        return excluded
+    draft = selection.draft_exercise_ids is not None
+    visible = visible_exercises_by_client(
+        db,
+        [coach.id, *candidates] if draft else candidates,
+        exercise_ids=required,
+        allow_overrides_of_deleted=True,
+    )
+    for uid in candidates:
+        # A linked client's own exercises and overrides also appear in the coach's catalog.
+        if not required.issubset(visible[uid]) or (
+            draft
+            and any(
+                exercise_id not in visible[coach.id]
+                and visible[uid][exercise_id].created_by_user_id != uid
+                for exercise_id in required
+            )
+        ):
+            excluded[uid] = "Назначение недоступно"
+    return excluded
 
 
 def preview_bulk(db: Session, coach: User, data: BulkSelection) -> list[BulkRecipient]:
@@ -435,14 +516,7 @@ def preview_bulk(db: Session, coach: User, data: BulkSelection) -> list[BulkReci
             User.is_active.is_(True),
         )
     }
-    programs = set()
-    if data.action == "program":
-        programs = {
-            uid
-            for (uid,) in db.query(UserProgram.user_id).filter(
-                UserProgram.user_id.in_(links.keys()), UserProgram.is_active.is_(True)
-            )
-        }
+    excluded = _program_exclusions(db, coach, list(links), data) if data.action == "program" else {}
     result = []
     for cid in sorted(ids):
         link = links.get(cid)
@@ -451,8 +525,8 @@ def preview_bulk(db: Session, coach: User, data: BulkSelection) -> list[BulkReci
             reason = "Нет действующей связи"
         elif data.action == "report" and link.nutrition_access is False:
             reason = "Нет доступа к питанию"
-        elif cid in programs:
-            reason = "Уже есть активная программа"
+        elif cid in excluded:
+            reason = excluded[cid]
         result.append(
             BulkRecipient(
                 client_id=cid, link_id=link.id if link else None, eligible=not reason, reason=reason
@@ -462,7 +536,7 @@ def preview_bulk(db: Session, coach: User, data: BulkSelection) -> list[BulkReci
 
 
 def apply_bulk_target(db: Session, coach: User, data: BulkTarget) -> int:
-    _check_groups(db, coach, data.groups, lock=True)
+    _check_groups(db, coach, data.groups, lock="update")
     link = (
         db.query(CoachClient)
         .join(User, User.id == CoachClient.client_user_id)
@@ -478,15 +552,7 @@ def apply_bulk_target(db: Session, coach: User, data: BulkTarget) -> int:
     )
     if not link:
         raise CoachCrmError("Нет действующей связи", 403)
-    if (
-        data.groups
-        and not db.query(CoachGroupMember.link_id)
-        .filter(
-            CoachGroupMember.link_id == link.id, CoachGroupMember.group_id.in_(data.groups.keys())
-        )
-        .first()
-    ):
-        raise CoachCrmError("Клиент больше не входит в группу", 409)
+    _require_membership(db, link.id, data.groups)
     key = f"bulk:{data.request_key}:{link.id}"
     if data.template_id and not data.task_title:
         draft = create_communication_draft(

@@ -9193,6 +9193,12 @@ export interface components {
              * @default false
              */
             replace_active: boolean;
+            /** Link Id */
+            link_id?: number | null;
+            /** Groups */
+            groups?: {
+                [key: string]: number;
+            };
         };
         /** AssignedCheckInTemplateListResponse */
         AssignedCheckInTemplateListResponse: {
@@ -9861,6 +9867,10 @@ export interface components {
              * @enum {string}
              */
             action: "task" | "draft" | "report" | "program";
+            /** Template Id */
+            template_id?: number | null;
+            /** Draft Exercise Ids */
+            draft_exercise_ids?: number[] | null;
         };
         /** BulkTarget */
         BulkTarget: {
@@ -20127,6 +20137,8 @@ export interface components {
             mode: "self" | "coach";
             /** Target Telegram User Id */
             target_telegram_user_id?: number | null;
+            /** Link Id */
+            link_id?: number | null;
             /** Target Full Name */
             target_full_name?: string | null;
             /** Days */
@@ -27718,7 +27730,9 @@ export interface operations {
     create_template_api_v1_programs_templates_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
