@@ -51,6 +51,13 @@ const mealGenitive: Record<MealType, string> = {
   dinner: 'ужина',
   snacks: 'перекусов',
 };
+const mealPrepositional: Record<MealType, string> = {
+  breakfast: 'завтраке',
+  lunch: 'обеде',
+  dinner: 'ужине',
+  snacks: 'перекусе',
+};
+const macroList = new Intl.ListFormat('ru-RU');
 
 type RepeatRequest = {
   candidate: NonNullable<FoodDiaryDay['repeat_candidate']>;
@@ -119,16 +126,30 @@ function amountLabel(entry: FoodDiaryEntry): string {
   return `${formatNumber(entry.weight_g, 1)} г`;
 }
 
+function missingMacros(nutrition: FoodDiaryNutrition): string[] {
+  const missing = [];
+  if (nutrition.protein_g === null) missing.push('белки');
+  if (nutrition.fat_g === null) missing.push('жиры');
+  if (nutrition.carbs_g === null) missing.push('углеводы');
+  return missing;
+}
+
+function mealMacroNote({ meal_type, entries, totals }: FoodDiaryMeal) {
+  if (!entries.length) return null;
+  const missing = missingMacros(totals);
+  if (!missing.length) return null;
+  const names = macroList.format(missing);
+  return entries.length === 1
+    ? `В ${mealPrepositional[meal_type]} не указаны ${names}`
+    : `Не во всех записях ${mealGenitive[meal_type]} указаны ${names}`;
+}
+
 function nutritionEntryMeta(entry: FoodDiaryEntry): string {
   if (entry.entry_kind === 'quick_add') {
     const source = entry.nutrition_source === 'restaurant' ? 'ресторанная оценка' : 'своя оценка';
     const confidence =
       entry.nutrition_confidence ??
-      (entry.nutrition.protein_g === null ||
-      entry.nutrition.fat_g === null ||
-      entry.nutrition.carbs_g === null
-        ? 'partial'
-        : 'approximate');
+      (missingMacros(entry.nutrition).length ? 'partial' : 'approximate');
     return `Приблизительно · ${source} · ${confidence === 'partial' ? 'частичные БЖУ' : 'все БЖУ'}`;
   }
   return entry.nutrition_source === 'recipe' ? 'Рецепт · точный расчёт' : 'Каталог · точный расчёт';
@@ -172,7 +193,6 @@ function MacroProgress({
             Цель: {formatNumber(target, 1)} {unit}
           </small>
         )}
-        <small>Quick Add содержит только калории; макронутриенты не считаются нулевыми.</small>
       </div>
     );
   }
@@ -346,6 +366,16 @@ function DaySummary({
           <dd>{formatNumber(totals.carbs_g, 1)} г</dd>
         </div>
       </dl>
+      {day.meals.map((meal) => {
+        const note = mealMacroNote(meal);
+        return (
+          note && (
+            <p key={meal.meal_type} className="nutrition-goal-day-meta">
+              {note}
+            </p>
+          )
+        );
+      })}
       {onOpenSettings &&
         onOverride &&
         !readOnlyTargets &&
