@@ -3981,6 +3981,14 @@ export function TodayWorkout({
           )
             return;
         }
+        // Leave room for viewport rounding when the full set fits above the keyboard.
+        if (
+          !standalonePwa &&
+          document.documentElement.dataset.yfcKeyboard === 'visible' &&
+          controls.closest('.strength-set.is-current') &&
+          box.height + 8 <= bottom - safeTop
+        )
+          bottom -= 8;
         const topOccluded = inputBox.top < safeTop - visibilityTolerance;
         const target =
           standalonePwa && !topOccluded
@@ -4346,6 +4354,12 @@ export function TodayWorkout({
       body: incomplete > 0 ? { confirm_incomplete: true } : undefined,
     });
   };
+  const weekContext = data.source_cycle_week != null && data.week_type_known && (
+    <span>
+      Неделя {data.week_number} ·{' '}
+      {data.week_type ? `${weekTypeLabels[data.week_type]} неделя` : 'тип недели не задан'}
+    </span>
+  );
   const overview = currentSet && (
     <ExerciseOverview
       exercises={data.exercises}
@@ -4383,7 +4397,10 @@ export function TodayWorkout({
           {started ? (
             <>
               <div className="workout-heading">
-                <h2>{data.title}</h2>
+                <div>
+                  <h2>{data.title}</h2>
+                  {weekContext}
+                </div>
                 <span>
                   <Icon name="clock" size={16} />
                   {data.started_at && <WorkoutDuration startedAt={data.started_at} />}
@@ -4447,14 +4464,7 @@ export function TodayWorkout({
                 <div className="active-workout-hero__copy">
                   <span className="eyebrow">Тренировка · день {data.day_number}</span>
                   <h2>{data.title}</h2>
-                  {data.source_cycle_week != null && data.week_type_known && (
-                    <p>
-                      Неделя {data.week_number} ·{' '}
-                      {data.week_type
-                        ? `${weekTypeLabels[data.week_type]} неделя`
-                        : 'тип недели не задан'}
-                    </p>
-                  )}
+                  {weekContext && <p>{weekContext}</p>}
                   <p>
                     {data.scheduled_date}
                     {data.scheduled_time ? ` · ${data.scheduled_time.slice(0, 5)}` : ''}
@@ -4855,6 +4865,29 @@ export function TodayWorkout({
                     }
                   />
                 ) : undefined;
+              const replacement = (
+                <>
+                  {canReplaceExercise && (
+                    <WorkoutAdaptation
+                      key={exercise.exercise_id}
+                      dateRestrictionRef={dateRestrictionRef}
+                      entryContext="workout"
+                      entryLabel="Заменить только в этой тренировке"
+                      initialTargetId={exercise.id}
+                      safetyOnly={false}
+                      workout={data}
+                    />
+                  )}
+                  {replacementBlockedByExecution && (
+                    <span
+                      className="ui-button ui-button--secondary ui-button--full active-workout-exercise__replacement-slot"
+                      aria-hidden="true"
+                    >
+                      Заменить только в этой тренировке
+                    </span>
+                  )}
+                </>
+              );
               const guide = (
                 <button
                   type="button"
@@ -4995,7 +5028,7 @@ export function TodayWorkout({
                             </div>
                           ) : (
                             <span className="workout-technique__missing">
-                              <Icon name="checklist" size={24} />
+                              <Icon name="exercise" size={24} />
                             </span>
                           )}
                         </button>
@@ -5082,26 +5115,7 @@ export function TodayWorkout({
                       )}
                       {!focus && (
                         <>
-                          {guide}{' '}
-                          {canReplaceExercise && (
-                            <WorkoutAdaptation
-                              key={exercise.exercise_id}
-                              dateRestrictionRef={dateRestrictionRef}
-                              entryContext="workout"
-                              entryLabel="Заменить только в этой тренировке"
-                              initialTargetId={exercise.id}
-                              safetyOnly={false}
-                              workout={data}
-                            />
-                          )}
-                          {replacementBlockedByExecution && (
-                            <span
-                              className="ui-button ui-button--secondary ui-button--full active-workout-exercise__replacement-slot"
-                              aria-hidden="true"
-                            >
-                              Заменить только в этой тренировке
-                            </span>
-                          )}
+                          {guide} {replacement}
                         </>
                       )}
                     </div>
@@ -5414,18 +5428,7 @@ export function TodayWorkout({
                     )}
                     {focus && (
                       <div className="workout-replace active-workout-exercise__head-actions">
-                        {' '}
-                        {canReplaceExercise && (
-                          <WorkoutAdaptation
-                            key={exercise.exercise_id}
-                            dateRestrictionRef={dateRestrictionRef}
-                            entryContext="workout"
-                            entryLabel="Заменить только в этой тренировке"
-                            initialTargetId={exercise.id}
-                            safetyOnly={false}
-                            workout={data}
-                          />
-                        )}
+                        {replacement}
                       </div>
                     )}
                     {replacementBlockedByExecution &&

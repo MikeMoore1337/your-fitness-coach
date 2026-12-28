@@ -246,7 +246,6 @@
 .active-workout.active-workout--focused .workout-technique__open .exercise-media-asset,
 .active-workout.active-workout--focused .workout-technique__open :is(picture, video, img) {
   display: block;
-  object-fit: contain;
   background: white;
   height: 100%;
   min-height: 0;
@@ -841,6 +840,10 @@
   }
 }
 @media (max-width: 380px) {
+  /* Reserve the second target line while the font and previous result load. */
+  .active-workout.active-workout--focused .strength-set.is-current .strength-set__compare {
+    min-height: 4rem;
+  }
   .active-workout.active-workout--focused
     .strength-set.is-current
     .active-workout-rir--quick
@@ -863,9 +866,6 @@
   /* Desktop has a sticky application header. Let the timer follow progress until it reaches that header. */
   .today-workout-focus:has(.active-workout--focused) .today-workout-focus__header {
     margin: 0;
-  }
-  .active-workout.active-workout--focused .active-workout-rest-spacer {
-    display: none;
   }
   .active-workout.active-workout--focused .active-workout-rest {
     order: 0;

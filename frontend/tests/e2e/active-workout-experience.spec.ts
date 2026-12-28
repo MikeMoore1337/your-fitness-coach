@@ -10159,8 +10159,17 @@ test.describe('#1292 compact rest panel', () => {
         await expect(panel).toBeInViewport();
         const sticky = await panel.boundingBox();
         expect(sticky).not.toBeNull();
-        expect(sticky!.y).toBeGreaterThanOrEqual(-1);
-        expect(sticky!.y).toBeLessThanOrEqual(1);
+        // Desktop keeps the app header and its Add action above the pinned timer.
+        const header = page.locator('.app-desktop-header');
+        const edge =
+          width === 1440
+            ? await header.evaluate((element) => element.getBoundingClientRect().bottom)
+            : 0;
+        if (width === 1440) {
+          expect(edge).toBe(74);
+          await header.getByRole('button', { name: 'Быстро добавить' }).click({ trial: true });
+        }
+        expect(Math.abs(sticky!.y - edge)).toBeLessThanOrEqual(1);
         if (width < 681) {
           await page.setViewportSize({ width, height: 480 });
           await weight.evaluate((element) =>
