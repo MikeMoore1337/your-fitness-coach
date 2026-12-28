@@ -1,6 +1,13 @@
-import { useEffect, useId, useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useState, useRef } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { api, ApiError, apiErrorDetailIncludes } from '../../shared/api/client';
+import {
+  api,
+  ApiError,
+  apiErrorDetailIncludes,
+  authDiscardSnapshot,
+  authDiscardChanged,
+  authIdentityPending,
+} from '../../shared/api/client';
 import type {
   Exercise,
   ProgramTemplate,
@@ -9,6 +16,8 @@ import type {
 } from '../../shared/api/types';
 import type { components } from '../../shared/api/schema';
 import { useFeedback } from '../../shared/ui/FeedbackProvider';
+import { queryKeys } from '../../shared/queryKeys';
+import { createIdempotencyKey } from '../coach/assignmentKey';
 import { DisclosureIcon, Card, LoadingState } from '../../shared/ui/common';
 import { orderExercisesForLevel } from './exerciseOrdering';
 import { buildStrengthPreset, resolveStrengthRule, type StrengthSplit } from './strengthPresets';
@@ -120,6 +129,7 @@ function scheduleForDays(dayCount: number, startDate: string): number[] {
 
 export function ProgramBuilder({
   targetTelegramId,
+  targetClientId,
   targetName,
   editingTemplate,
   saveAsCopy = false,
@@ -129,6 +139,7 @@ export function ProgramBuilder({
   onDirtyChange,
 }: {
   targetTelegramId?: number | null;
+  targetClientId?: number | null;
   targetName?: string | null;
   editingTemplate?: ProgramTemplate | null;
   saveAsCopy?: boolean;
@@ -229,6 +240,46 @@ export function ProgramBuilder({
   );
   const [split, setSplit] = useState<StrengthSplit>('upper_lower');
   const [reviewOpen, setReviewOpen] = useState(false);
+  const [session] = useState(() =>
+    targetTelegramId ? { ...authDiscardSnapshot(), userId: user?.id } : null,
+  );
+  const isCurrent = () => !session || (!authDiscardChanged(session) && !authIdentityPending());
+  const attempt = useRef<{ scope: string; key: string } | null>(null);
+  const checkRecipient = useMutation({
+    networkMode: 'always',
+    mutationFn: async (draft: { exerciseIds: number[]; snapshot: string }) => {
+      if (!targetClientId || !isCurrent()) throw new Error('Получатель недоступен');
+      const rows = await api<components['schemas']['BulkRecipient'][]>(
+        '/api/v1/coach/bulk/preview',
+        {
+          method: 'POST',
+          body: {
+            action: 'program',
+            client_ids: [targetClientId],
+            groups: {},
+            draft_exercise_ids: draft.exerciseIds.length ? draft.exerciseIds : undefined,
+          },
+        },
+      );
+      return rows.find((row) => row.client_id === targetClientId);
+    },
+    onSuccess: (row) => {
+      if (!isCurrent()) return;
+      if (row?.eligible && row.link_id) setReviewOpen(true);
+      else {
+        toast(
+          row?.reason === 'Назначение недоступно'
+            ? 'Назначение недоступно. Проверьте упражнения в программе.'
+            : (row?.reason || 'Нет действующей связи') + '. Новое назначение недоступно.',
+          'error',
+        );
+        void queryClient.invalidateQueries({ queryKey: queryKeys.trainer.clients });
+      }
+    },
+    onError: () => {
+      if (isCurrent()) toast('Не удалось проверить получателя. Обновите список клиентов.', 'error');
+    },
+  });
   const [settingsOpen, setSettingsOpen] = useState(false);
   const snapshot = JSON.stringify([
     title,
@@ -242,6 +293,8 @@ export function ProgramBuilder({
     scheduleWeekdays,
   ]);
   const [originalSnapshot] = useState(snapshot);
+  if (targetTelegramId && reviewOpen && checkRecipient.variables?.snapshot !== snapshot)
+    setReviewOpen(false);
   useEffect(() => {
     onDirtyChange?.(snapshot !== originalSnapshot);
   }, [onDirtyChange, originalSnapshot, snapshot]);
@@ -279,10 +332,19 @@ export function ProgramBuilder({
     setDays([{ ...first, exercises: exercisesForDay }, ...days.slice(1)]);
     setPublicExerciseAdded(exercise.id);
   };
-  const orderedExercises = useMemo(
-    () => orderExercisesForLevel(exercises.data ?? [], level),
-    [exercises.data, level],
-  );
+  const catalog = useMemo(() => {
+    const all = exercises.data ?? [];
+    if (!targetTelegramId) return all;
+    // The coach catalog also contains private exercises from other clients.
+    // A personal override and its base exercise share the same effective id.
+    const visible = new Map(
+      all.filter((row) => row.created_by_user_id == null).map((row) => [row.id, row]),
+    );
+    for (const row of all)
+      if (targetClientId && row.created_by_user_id === targetClientId) visible.set(row.id, row);
+    return [...visible.values()];
+  }, [exercises.data, targetClientId, targetTelegramId]);
+  const orderedExercises = useMemo(() => orderExercisesForLevel(catalog, level), [catalog, level]);
 
   const effectiveScheduleWeekdays =
     scheduleWeekdays.length === days.length
@@ -302,49 +364,77 @@ export function ProgramBuilder({
   const updateTemplatePath =
     editingTemplate && !saveAsCopy ? `/api/v1/programs/templates/${editingTemplate.id}` : null;
 
+  const createPayload = (
+    replaceActive: boolean,
+    linkId?: number,
+  ): ProgramTemplateAssignmentCreate => ({
+    title,
+    goal,
+    level,
+    ...(linkId ? { link_id: linkId } : {}),
+    mode: targetTelegramId ? 'coach' : 'self',
+    target_telegram_user_id: targetTelegramId || null,
+    target_full_name: targetName || null,
+    assign_after_create: !editingTemplate,
+    start_date: startDate,
+    duration_weeks: durationWeeks,
+    week_cycle: weekCycle,
+    schedule_weekdays: scheduleWeekdaysForSave(days.length, effectiveScheduleWeekdays),
+    expected_revision_number: activeProgramEdit
+      ? editingTemplate?.current_revision_number
+      : undefined,
+    replace_active: replaceActive,
+    days: days.map((day) => ({
+      ...day,
+      exercises: day.exercises
+        .filter((item) => item.exercise_id > 0)
+        .map((item) => ({
+          ...item,
+          weekly_prescriptions:
+            weekCycle &&
+            days.some((draftDay) =>
+              draftDay.exercises.some((row) => (row.weekly_prescriptions?.length ?? 0) > 0),
+            )
+              ? Array.from({ length: weekCycle.length_weeks }, (_, index) =>
+                  weekPrescription(item, index + 1),
+                )
+              : item.weekly_prescriptions,
+        })),
+    })),
+  });
   const mutation = useMutation({
-    mutationFn: ({ replaceActive }: { replaceActive: boolean }) =>
-      api<ProgramTemplate | components['schemas']['ProgramTemplateCreateResponse']>(
-        updateTemplatePath ?? '/api/v1/programs/templates',
-        {
-          method: updateTemplatePath ? 'PATCH' : 'POST',
-          body: {
-            title,
-            goal,
-            level,
-            mode: targetTelegramId ? 'coach' : 'self',
-            target_telegram_user_id: targetTelegramId || null,
-            target_full_name: targetName || null,
-            assign_after_create: !editingTemplate,
-            start_date: startDate,
-            duration_weeks: durationWeeks,
-            week_cycle: weekCycle,
-            schedule_weekdays: scheduleWeekdaysForSave(days.length, effectiveScheduleWeekdays),
-            expected_revision_number: activeProgramEdit
-              ? editingTemplate?.current_revision_number
-              : undefined,
-            replace_active: replaceActive,
-            days: days.map((day) => ({
-              ...day,
-              exercises: day.exercises
-                .filter((item) => item.exercise_id > 0)
-                .map((item) => ({
-                  ...item,
-                  weekly_prescriptions:
-                    weekCycle &&
-                    days.some((draftDay) =>
-                      draftDay.exercises.some((row) => (row.weekly_prescriptions?.length ?? 0) > 0),
-                    )
-                      ? Array.from({ length: weekCycle.length_weeks }, (_, index) =>
-                          weekPrescription(item, index + 1),
-                        )
-                      : item.weekly_prescriptions,
-                })),
-            })),
-          } satisfies ProgramTemplateAssignmentCreate,
-        },
+    networkMode: targetTelegramId ? 'always' : 'online',
+    retry: (count, error) =>
+      Boolean(
+        targetTelegramId &&
+        count < 1 &&
+        isCurrent() &&
+        (error instanceof SyntaxError ||
+          (error instanceof ApiError && (error.status === 0 || error.status >= 500))),
       ),
+    mutationFn: async ({
+      replaceActive,
+      recipient,
+    }: {
+      replaceActive: boolean;
+      recipient?: { key: string; body: ProgramTemplateAssignmentCreate };
+    }) => {
+      if (targetTelegramId && (!recipient || !isCurrent()))
+        throw new DOMException('Сессия изменилась', 'AbortError');
+      const response = await api<
+        ProgramTemplate | components['schemas']['ProgramTemplateCreateResponse']
+      >(updateTemplatePath ?? '/api/v1/programs/templates', {
+        method: updateTemplatePath ? 'PATCH' : 'POST',
+        headers: recipient ? { 'Idempotency-Key': recipient.key } : undefined,
+        body: recipient?.body ?? createPayload(replaceActive),
+      });
+      if (recipient && (!response || !('template' in response) || !response.assigned_program_id))
+        throw new SyntaxError('Нет подтверждения назначения');
+      return response;
+    },
     onSuccess: async (response) => {
+      if (!isCurrent()) return;
+      attempt.current = null;
       const result = response && 'template' in response ? response.template : response;
       setReviewOpen(false);
       if (
@@ -421,6 +511,23 @@ export function ProgramBuilder({
       onSaved?.();
     },
     onError: async (reason, variables) => {
+      if (!isCurrent()) return;
+      if (
+        targetTelegramId &&
+        reason instanceof ApiError &&
+        [403, 404, 409].includes(reason.status)
+      ) {
+        setReviewOpen(false);
+        toast(
+          'Назначение недоступно. Проверьте связь с клиентом и его текущую программу.',
+          'error',
+        );
+        await Promise.all([
+          queryClient.invalidateQueries({ queryKey: queryKeys.trainer.clients }),
+          queryClient.invalidateQueries({ queryKey: ['coach', 'programs'] }),
+        ]);
+        return;
+      }
       if (
         reason instanceof ApiError &&
         reason.status === 409 &&
@@ -430,9 +537,8 @@ export function ProgramBuilder({
         if (
           await confirm({
             title: 'Заменить активную программу?',
-            message: targetTelegramId
-              ? 'Текущая программа клиента будет отправлена в архив. Тренировку, которая уже идёт, заменить нельзя.'
-              : 'Текущая программа будет отправлена в архив. Тренировку, которая уже идёт, заменить нельзя.',
+            message:
+              'Текущая программа будет отправлена в архив. Тренировку, которая уже идёт, заменить нельзя.',
             confirmText: 'Заменить программу',
           })
         )
@@ -518,8 +624,7 @@ export function ProgramBuilder({
       .filter((item) => item.exercise_id > 0)
       .forEach((item) => {
         const cardio =
-          exercises.data?.find((exercise) => exercise.id === item.exercise_id)?.metric_type ===
-          'cardio';
+          catalog.find((exercise) => exercise.id === item.exercise_id)?.metric_type === 'cardio';
         if (
           cardio &&
           (!item.prescribed_duration_minutes ||
@@ -540,8 +645,34 @@ export function ProgramBuilder({
           reviewIssues.push('День ' + (index + 1) + ': проверьте подходы, повторы и отдых.');
       });
   });
+  const openReview = () => {
+    if (checkRecipient.isPending || mutation.isPending) return;
+    if (!targetTelegramId) {
+      setReviewOpen(true);
+      return;
+    }
+    setReviewOpen(false);
+    const exerciseIds = [
+      ...new Set(
+        createPayload(false).days.flatMap((day) =>
+          day.exercises.flatMap((item) => [
+            item.exercise_id,
+            ...(item.weekly_prescriptions ?? []).map((week) => week.exercise_id),
+          ]),
+        ),
+      ),
+    ];
+    checkRecipient.mutate({ exerciseIds, snapshot });
+  };
   const submitReviewedProgram = async () => {
-    if (mutation.isPending || reviewIssues.length || navigator.onLine === false) return;
+    if (
+      !reviewOpen ||
+      checkRecipient.isPending ||
+      mutation.isPending ||
+      reviewIssues.length ||
+      navigator.onLine === false
+    )
+      return;
     let replaceActive = false;
     if (replacingOwnProgram) {
       if (
@@ -555,7 +686,15 @@ export function ProgramBuilder({
         return;
       replaceActive = true;
     }
-    mutation.mutate({ replaceActive });
+    if (targetTelegramId) {
+      const linkId = checkRecipient.data?.link_id;
+      if (!linkId || !isCurrent()) return;
+      const body = createPayload(false, linkId);
+      const scope = JSON.stringify(body);
+      if (attempt.current?.scope !== scope)
+        attempt.current = { scope, key: createIdempotencyKey() };
+      mutation.mutate({ replaceActive: false, recipient: { key: attempt.current.key, body } });
+    } else mutation.mutate({ replaceActive });
   };
   const updateDay = (index: number, next: Day | ((current: Day) => Day)) =>
     setDays((currentDays) =>
@@ -607,7 +746,7 @@ export function ProgramBuilder({
     setPresetDays(normalizedDays);
     setDays(
       applyRestSeconds(
-        buildStrengthPreset(exercises.data ?? [], level, split, normalizedDays),
+        buildStrengthPreset(catalog, level, split, normalizedDays),
         defaultRestSeconds,
       ),
     );
@@ -683,7 +822,7 @@ export function ProgramBuilder({
           }
           onSubmit={(event) => {
             event.preventDefault();
-            if (!settingsOpen) setReviewOpen(true);
+            if (!settingsOpen) openReview();
           }}
         >
           <div className="program-builder-primary stack" hidden={settingsOpen}>
@@ -1103,7 +1242,8 @@ export function ProgramBuilder({
             <button
               type="button"
               className="program-builder-footer__save"
-              onClick={() => setReviewOpen(true)}
+              disabled={checkRecipient.isPending}
+              onClick={openReview}
             >
               {editingTemplate || saveAsCopy ? 'Проверить и сохранить' : 'Проверить и назначить'}
             </button>
@@ -1116,6 +1256,9 @@ export function ProgramBuilder({
               aria-labelledby={sectionId + '-review-title'}
             >
               <h3 id={sectionId + '-review-title'}>Проверка программы</h3>
+              {targetTelegramId && !reviewIssues.length && (
+                <p>{targetName || 'Клиент'} · Плана нет. Получит программу после подтверждения.</p>
+              )}
               <strong>{title || 'Без названия'}</strong>
               <p>
                 {trainingCountLabel(days.length)} · {totalExercises} упражнений

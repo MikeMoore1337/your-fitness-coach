@@ -953,9 +953,14 @@ def assign_template_to_user(
 
 
 def create_and_optionally_assign_program(
-    db: Session, current_user: User, payload: ProgramTemplateCreate
+    db: Session,
+    current_user: User,
+    payload: ProgramTemplateCreate,
+    *,
+    idempotency_key: str | None = None,
 ):
     target_user = current_user
+    receipt: dict[str, object] = {}
 
     if payload.mode == "coach":
         if not current_user.is_coach:
@@ -968,6 +973,45 @@ def create_and_optionally_assign_program(
             current_user,
             payload.target_telegram_user_id,
         )
+        if payload.link_id is not None and target_user.id == current_user.id:
+            raise ProgramError("No permission to manage this user")
+        if payload.assign_after_create and target_user.id != current_user.id:
+            from fitminiapp_api.services.coach_program_rollout import (
+                CoachProgramRolloutError,
+                assignment_receipt,
+            )
+
+            receipt, replay = assignment_receipt(
+                db,
+                current_user,
+                target_user,
+                None,
+                payload.model_dump(mode="json"),
+                idempotency_key,
+            )
+            if replay is not None:
+                # Only IDs and counts are retained. Resolve the response under current access.
+                prior = (
+                    db.query(UserProgram)
+                    .filter_by(
+                        id=replay["user_program_id"],
+                        user_id=target_user.id,
+                        assigned_by_user_id=current_user.id,
+                        template_id=replay["template_id"],
+                    )
+                    .one_or_none()
+                )
+                if prior is None:
+                    raise CoachProgramRolloutError("Назначение недоступно")
+                try:
+                    previous_template = get_template_for_user(
+                        db, current_user, replay["template_id"]
+                    )
+                except ProgramError as exc:
+                    raise CoachProgramRolloutError("Назначение недоступно") from exc
+                return _program_creation_result(
+                    db, previous_template, prior, replay["workouts_created"], target_user
+                )
 
     template = create_template(db, current_user, payload, target_user)
     assigned_program = None
@@ -994,6 +1038,7 @@ def create_and_optionally_assign_program(
             resource_type="program_template",
             resource_id=template.id,
             details={
+                **receipt,
                 "assigned": assigned_program is not None,
                 "user_program_id": assigned_program.id if assigned_program else None,
                 "workouts_created": workouts_created,
@@ -1017,7 +1062,18 @@ def create_and_optionally_assign_program(
     )
     if loaded_template is None:
         raise ProgramError("Template not found after creation")
+    return _program_creation_result(
+        db, loaded_template, assigned_program, workouts_created, target_user
+    )
 
+
+def _program_creation_result(
+    db: Session,
+    loaded_template: ProgramTemplate,
+    assigned_program: UserProgram | None,
+    workouts_created: int,
+    target_user: User,
+):
     target_profile = db.query(UserProfile).filter(UserProfile.user_id == target_user.id).first()
     target_user_data = {
         "id": target_user.id,
@@ -1703,21 +1759,24 @@ def replace_template_exercise_for_user(
     return get_template_for_user(db, current_user, template.id)
 
 
+def coach_program_status(coach_id: int):
+    # Match the assignment lock's is_active predicate. Only disclose this coach's
+    # own assignments or a self-assignment, never a previous coach or template.
+    return case(
+        (UserProgram.id.is_(None), "none"),
+        (UserProgram.status.not_in(("scheduled", "active")), "unavailable"),
+        (UserProgram.assigned_by_user_id == UserProgram.user_id, "personal"),
+        (UserProgram.assigned_by_user_id == coach_id, "coach"),
+        else_="unavailable",
+    )
+
+
 def list_clients(
     db: Session,
     coach: User,
     *,
     include_preferences_context: bool = False,
 ) -> list[dict]:
-    # Match the assignment lock's is_active predicate. Only disclose this coach's
-    # own assignments or a self-assignment, never a previous coach or template.
-    program_status = case(
-        (UserProgram.id.is_(None), "none"),
-        (UserProgram.status.not_in(("scheduled", "active")), "unavailable"),
-        (UserProgram.assigned_by_user_id == User.id, "personal"),
-        (UserProgram.assigned_by_user_id == coach.id, "coach"),
-        else_="unavailable",
-    )
     clients = (
         db.query(
             User,
@@ -1725,7 +1784,7 @@ def list_clients(
             CoachClient.operational_status,
             CoachClient.labels,
             CoachClient.nutrition_access,
-            program_status.label("program_status"),
+            coach_program_status(coach.id).label("program_status"),
         )
         .join(CoachClient, CoachClient.client_user_id == User.id)
         .outerjoin(

@@ -542,6 +542,7 @@ class ProgramTemplateCreate(BaseModel):
     level: Literal["beginner", "intermediate", "advanced"]
     mode: Literal["self", "coach"] = "self"
     target_telegram_user_id: int | None = Field(default=None, ge=1)
+    link_id: int | None = Field(default=None, strict=True, gt=0, le=2_147_483_647)
     target_full_name: str | None = Field(default=None, max_length=128)
     days: list[ProgramTemplateDayCreate] = Field(min_length=1, max_length=8)
     expected_revision_number: int | None = Field(default=None, ge=0)
@@ -554,6 +555,11 @@ class ProgramTemplateCreate(BaseModel):
 
     @model_validator(mode="after")
     def validate_assignment_schedule(self):
+        if self.link_id is not None:
+            if self.mode != "coach" or not self.assign_after_create:
+                raise ValueError("Укажите получателя только для назначения тренером")
+            if self.replace_active:
+                raise ValueError("При назначении нельзя заменять активную программу")
         if self.schedule_weekdays is None:
             return self
         if len(self.schedule_weekdays) != len(self.days):
@@ -1117,7 +1123,20 @@ class AssignTemplateSelfRequest(AssignmentScheduleRequest):
 
 
 class AssignTemplateToClientRequest(AssignmentScheduleRequest):
-    pass
+    link_id: int | None = Field(default=None, strict=True, gt=0, le=2_147_483_647)
+    groups: dict[
+        Annotated[int, Field(gt=0, le=2_147_483_647)],
+        Annotated[int, Field(strict=True, gt=0, le=2_147_483_647)],
+    ] = Field(default_factory=dict, max_length=100)
+
+    @model_validator(mode="after")
+    def validate_recipient(self):
+        if self.model_fields_set & {"link_id", "groups"}:
+            if self.link_id is None:
+                raise ValueError("Проверьте получателя назначения")
+            if self.replace_active:
+                raise ValueError("При назначении нельзя заменять активную программу")
+        return self
 
 
 class ProgramAssignedResponse(BaseModel):

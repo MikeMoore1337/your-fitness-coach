@@ -278,6 +278,16 @@
   color: var(--v2-danger);
 }
 
+.modal__panel.coach-assignment-confirm {
+  max-height: 100%;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+
+.coach-assignment-confirm .coach-program-operations__results {
+  margin-block: var(--v2-space-3);
+}
+
 .coach-os .coach-os-header__invite {
   border-color: var(--v2-border-strong);
   box-shadow:

@@ -3,6 +3,8 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from fitminiapp_api.services.program_common import MAX_GENERATED_SETS
+
 Money = Annotated[int, Field(strict=True, gt=0, le=2_147_483_647)]
 Key = Annotated[str, Field(min_length=8, max_length=100, pattern=r"^[a-zA-Z0-9_-]+$")]
 
@@ -111,6 +113,24 @@ class BulkSelection(PracticeInput):
     groups: dict[int, int] = Field(default_factory=dict, max_length=100)
     client_ids: list[int] = Field(default_factory=list, max_length=1000)
     action: Literal["task", "draft", "report", "program"]
+    template_id: int | None = Field(default=None, strict=True, gt=0, le=2_147_483_647)
+    # Up to 8 template days of 20 exercises, plus the total weekly prescription budget.
+    draft_exercise_ids: list[Annotated[int, Field(strict=True, gt=0, le=2_147_483_647)]] | None = (
+        Field(default=None, min_length=1, max_length=8 * 20 + MAX_GENERATED_SETS)
+    )
+
+    @model_validator(mode="after")
+    def validate_program(self):
+        if self.template_id is not None and self.action != "program":
+            raise ValueError("Шаблон программы можно указать только для назначения")
+        if self.draft_exercise_ids is not None and (
+            self.action != "program"
+            or self.template_id is not None
+            or self.groups
+            or len(self.client_ids) != 1
+        ):
+            raise ValueError("Выберите одного клиента для проверки черновика программы")
+        return self
 
 
 class BulkTarget(PracticeInput):

@@ -68,6 +68,7 @@ export const USER_SCOPED_PERSISTENT_STORAGE_REGISTRY = [
       'fit_program_rest_',
       'fit_program_start_',
       'fit_program_duration_',
+      'fit_program_week-cycle_',
       'fit_program_weekdays_',
     ],
   },

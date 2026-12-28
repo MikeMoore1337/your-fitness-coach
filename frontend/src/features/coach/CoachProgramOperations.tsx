@@ -1,6 +1,12 @@
 import { useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { api, ApiError } from '../../shared/api/client';
+import {
+  api,
+  ApiError,
+  authDiscardChanged,
+  authDiscardSnapshot,
+  authIdentityPending,
+} from '../../shared/api/client';
 import type { Client, CoachAssignedProgram, ProgramTemplate } from '../../shared/api/types';
 import { queryKeys } from '../../shared/queryKeys';
 import { useFeedback } from '../../shared/ui/FeedbackProvider';
@@ -17,28 +23,15 @@ import {
 import { ProgramImportPanel } from '../programs/ProgramImportPanel';
 import { CoachProgramBulkOperations } from './CoachProgramBulkOperations';
 
-import { createIdempotencyKey } from './assignmentKey';
+import type { ProgramTargets } from './CoachGroups';
+import { AssignmentConfirmation } from './AssignmentConfirmation';
+import {
+  applyAssignments,
+  previewAssignments,
+  previewError,
+  type AssignmentRow,
+} from './programAssignment';
 import { canAssignProgram, clientProgramLabel } from './coachWorkspace';
-
-type AssignmentOutcome = {
-  clientId: number;
-  clientName: string;
-  status: 'assigned' | 'already_assigned' | 'failed';
-  detail?: string;
-};
-
-function assignmentErrorMessage(error: unknown): string {
-  if (error instanceof ApiError && error.status === 409) {
-    return 'У клиента уже есть активная программа. Существующее назначение сохранено.';
-  }
-  if (error instanceof ApiError && error.status === 404) {
-    return 'Связь с клиентом или доступность шаблона изменилась. Обновите данные и повторите.';
-  }
-  if (error instanceof ApiError && error.status === 403) {
-    return 'Этот шаблон нельзя назначить выбранному клиенту.';
-  }
-  return 'Не удалось назначить программу. Обновите данные и повторите.';
-}
 
 function clientName(client: Client): string {
   const name = client.full_name?.trim();
@@ -48,28 +41,37 @@ function clientName(client: Client): string {
 }
 
 export function CoachProgramOperations({
-  initialTargets = [],
+  initialTargets,
+  owner,
+  retryRoster,
   clients,
   programs,
 }: {
-  initialTargets?: number[];
-  clients: Client[];
+  initialTargets?: ProgramTargets;
+  owner?: number;
+  clients?: Client[];
+  retryRoster?: () => void;
   programs: CoachAssignedProgram[];
 }) {
   const { confirm, toast } = useFeedback();
   const queryClient = useQueryClient();
-  const attempts = useRef(new Map<string, string>());
+  const [session] = useState(() => ({ ...authDiscardSnapshot(), userId: owner }));
+  const isCurrent = () => !authDiscardChanged(session) && !authIdentityPending();
+  const [source, setSource] = useState(initialTargets);
   const [templateId, setTemplateId] = useState('');
-  const [selectedClientIds, setSelectedClientIds] = useState<number[]>(initialTargets);
-  const [outcomes, setOutcomes] = useState<AssignmentOutcome[]>([]);
+  const [selectedClientIds, setSelectedClientIds] = useState<number[]>(
+    () => initialTargets?.recipients.map((row) => row.client_id) ?? [],
+  );
+  const [outcomes, setOutcomes] = useState<AssignmentRow[]>([]);
   const activeClients = useMemo(
-    () => clients.filter((client) => client.status === 'active' && client.id != null),
+    () => (clients ?? []).filter((client) => client.status === 'active' && client.id != null),
     [clients],
   );
   // The library can include private templates owned by currently linked clients.
   const templateKey = ['templates', 'coach', activeClients.map((client) => client.id)] as const;
   const templates = useQuery({
     queryKey: templateKey,
+    enabled: clients !== undefined,
     queryFn: ({ signal }) => api<ProgramTemplate[]>('/api/v1/programs/templates/mine', { signal }),
     gcTime: 0,
   });
@@ -82,80 +84,138 @@ export function CoachProgramOperations({
   const allClientsSelected =
     activeClients.length > 0 && selectedClients.length === activeClients.length;
   // The same checkboxes also select existing programs for revisions below.
-  const canAssignSelection = selectedClients.length > 0 && selectedClients.every(canAssignProgram);
+  const byId = new Map(activeClients.map((client) => [client.id!, client]));
+  const readyCount = selectedClients.filter(canAssignProgram).length;
+  const [error, setError] = useState('');
+  const [confirmation, setConfirmation] = useState<{
+    rows: AssignmentRow[];
+    template: ProgramTemplate;
+    states: Map<number, Client['program_status']>;
+  }>();
+  const review = confirmation?.rows ?? [];
+  if (confirmation && selectedTemplate !== confirmation.template) {
+    setConfirmation(undefined);
+    setError('Шаблон изменился. Проверьте получателей заново.');
+  }
+  const pending = useRef(false);
+  const attempts = useRef(new Map<number, { scope: string; key: string }>());
+
+  const refresh = async () => {
+    const { clients, capacity, clientSummaries, inbox, attention } = queryKeys.trainer;
+    await Promise.all(
+      [
+        clients,
+        capacity,
+        clientSummaries,
+        inbox,
+        attention,
+        ['coach', 'programs'],
+        ['coach', 'client'],
+        ['coach-groups'],
+      ].map((queryKey) => queryClient.invalidateQueries({ queryKey })),
+    );
+  };
+
+  const preview = useMutation({
+    networkMode: 'always',
+    mutationFn: async (template: ProgramTemplate) => {
+      if (!isCurrent()) throw new DOMException('Сессия изменилась', 'AbortError');
+      return previewAssignments(template, selectedClientIds, byId, attempts.current, source);
+    },
+    onSuccess: async (rows, template) => {
+      if (!isCurrent()) return;
+      if (rows.some((row) => row.state === 'ready')) {
+        setConfirmation({
+          rows,
+          template,
+          states: new Map(rows.map((row) => [row.id, byId.get(row.id)?.program_status])),
+        });
+      } else {
+        setOutcomes(rows);
+        setSelectedClientIds([]);
+        setError('Нет доступных получателей. Проверьте шаблон и выберите клиентов без плана.');
+        await refresh();
+      }
+    },
+    onError: async (reason) => {
+      if (!isCurrent()) return;
+      setError(previewError(reason));
+      await refresh();
+      if (isCurrent()) await queryClient.invalidateQueries({ queryKey: ['templates', 'coach'] });
+    },
+    onSettled: () => {
+      pending.current = false;
+    },
+  });
 
   const assignment = useMutation({
-    mutationFn: async (): Promise<AssignmentOutcome[]> => {
-      if (!selectedTemplate || !canAssignSelection) {
-        throw new Error('Выберите шаблон и одного или нескольких активных клиентов');
-      }
-
-      return Promise.all(
-        selectedClients.map(async (client): Promise<AssignmentOutcome> => {
-          const id = client.id;
-          if (id == null) return { clientId: 0, clientName: clientName(client), status: 'failed' };
-          const current = programs.find((program) => program.client_id === id && program.is_active);
-          if (current?.template_id === selectedTemplate.id) {
-            return { clientId: id, clientName: clientName(client), status: 'already_assigned' };
-          }
-
-          const scope = [id, selectedTemplate.id, selectedTemplate.default_duration_weeks].join(
-            ':',
-          );
-          const attempt = attempts.current.get(scope) ?? createIdempotencyKey();
-          attempts.current.set(scope, attempt);
-          try {
-            await api<void>(`/api/v1/coach/clients/${id}/templates/${selectedTemplate.id}/assign`, {
-              method: 'POST',
-              headers: { 'Idempotency-Key': attempt },
-              body: {
-                duration_weeks: selectedTemplate.default_duration_weeks,
-                replace_active: false,
-              },
-            });
-            attempts.current.delete(scope);
-            return { clientId: id, clientName: clientName(client), status: 'assigned' };
-          } catch (error) {
-            return {
-              clientId: id,
-              clientName: clientName(client),
-              status: 'failed',
-              detail: assignmentErrorMessage(error),
-            };
-          }
-        }),
+    networkMode: 'always',
+    mutationFn: (rows: AssignmentRow[]) => applyAssignments(rows, isCurrent),
+    onError: () => {
+      if (isCurrent())
+        setError('Отправка прервана. Обновите список клиентов и проверьте назначения.');
+    },
+    onSuccess: async (rows) => {
+      if (!isCurrent()) return;
+      for (const row of rows) if (row.state === 'assigned') attempts.current.delete(row.id);
+      await refresh();
+      if (!isCurrent()) return;
+      const latest = queryClient.getQueryData<Client[]>(queryKeys.trainer.clients);
+      const results = rows.map((row) => {
+        if (row.state !== 'failed' || row.hidden) return row;
+        const client = latest?.find((c) => c.id === row.id && c.status === 'active');
+        if (!client || canAssignProgram(client)) return row;
+        return { ...row, detail: clientProgramLabel(client) };
+      });
+      setOutcomes(results);
+      const failedIds = results
+        .filter((row) => row.state === 'failed' && !row.hidden)
+        .map((row) => row.id);
+      setSelectedClientIds(failedIds);
+      setSource(
+        (current) =>
+          current && {
+            ...current,
+            recipients: current.recipients.filter((row) => failedIds.includes(row.client_id)),
+          },
+      );
+      const assigned = results.filter((row) => row.state === 'assigned').length;
+      const skipped = results.filter((row) => row.state === 'skipped').length;
+      const remaining = results.length - assigned - skipped;
+      toast(
+        `Назначено: ${assigned}. Пропущено: ${skipped}. Требуют проверки: ${remaining}.`,
+        remaining ? 'error' : 'success',
       );
     },
-    onSuccess: async (result) => {
-      setOutcomes(result);
-      const failedIds = result
-        .filter((item) => item.status === 'failed')
-        .map((item) => item.clientId);
-      setSelectedClientIds(failedIds);
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: queryKeys.trainer.clients }),
-        queryClient.invalidateQueries({ queryKey: queryKeys.trainer.capacity }),
-        queryClient.invalidateQueries({ queryKey: ['coach', 'programs'] }),
-        queryClient.invalidateQueries({ queryKey: queryKeys.trainer.clientSummaries }),
-        queryClient.invalidateQueries({ queryKey: queryKeys.trainer.inbox }),
-        queryClient.invalidateQueries({ queryKey: queryKeys.trainer.attention }),
-      ]);
-      const assignedCount = result.filter((item) => item.status === 'assigned').length;
-      const failedCount = failedIds.length;
-      if (failedCount) {
-        toast(
-          `Назначено: ${assignedCount}. Не выполнено: ${failedCount}; проверьте результат по клиентам.`,
-          'error',
-        );
-      } else if (assignedCount) {
-        toast(`Программа назначена ${assignedCount} клиентам`);
-      } else {
-        toast('У выбранных клиентов эта программа уже назначена');
-      }
+    onSettled: () => {
+      pending.current = false;
     },
-    onError: (error) =>
-      toast(error instanceof Error ? error.message : 'Не удалось назначить программу', 'error'),
   });
+
+  const retryCount = outcomes.filter((row) => row.state === 'unknown' && byId.has(row.id)).length;
+  const submit = (rows: AssignmentRow[]) => {
+    if (pending.current || !rows.some((row) => row.attempt && byId.has(row.id))) return;
+    pending.current = true;
+    setConfirmation(undefined);
+    assignment.mutate(
+      rows.map((row) =>
+        byId.has(row.id)
+          ? row
+          : { id: row.id, state: 'failed', hidden: true, detail: 'Нет действующей связи' },
+      ),
+    );
+  };
+  const reviewedCount = review.filter((row) => row.state === 'ready').length;
+  const statusChanged = (row: AssignmentRow) =>
+    byId.get(row.id)?.program_status !== confirmation?.states.get(row.id);
+  const reviewChanged = review.some((row) => {
+    const client = byId.get(row.id);
+    return statusChanged(row) || (row.state === 'ready' && (!client || !canAssignProgram(client)));
+  });
+  const recipientName = (row: AssignmentRow, i: number) => {
+    const client = byId.get(row.id);
+    return client && !row.hidden ? clientName(client) : `Получатель ${i + 1}`;
+  };
 
   const clone = useMutation({
     mutationFn: (sourceTemplateId: number) =>
@@ -181,27 +241,14 @@ export function CoachProgramOperations({
       ),
   });
 
-  const assignSelected = async () => {
-    if (!selectedTemplate || !canAssignSelection) return;
-    const clientList = selectedClients
-      .map((client) => {
-        const active = programs.find((p) => p.is_active && p.client_id === client.id);
-        const action = !active
-          ? 'новое назначение'
-          : active.template_id === selectedTemplate.id
-            ? 'уже назначена'
-            : 'активная программа сохранится';
-        return clientName(client) + ' — ' + action;
-      })
-      .join('\n');
-    const approved = await confirm({
-      title: 'Назначить один шаблон клиентам?',
-      message:
-        `«${selectedTemplate.title}» · недель: ${selectedTemplate.default_duration_weeks}.\n${clientList}\n` +
-        'У существующих программ не будут отменены будущие тренировки или история.',
-      confirmText: `Назначить ${selectedClients.length}`,
-    });
-    if (approved) assignment.mutate();
+  const busy = preview.isPending || assignment.isPending || clone.isPending;
+  const assignSelected = () => {
+    if (!selectedTemplate || !readyCount || busy || pending.current || review.length || retryCount)
+      return;
+    pending.current = true;
+    setError('');
+    setOutcomes([]);
+    preview.mutate(selectedTemplate);
   };
 
   const cloneSelectedTemplate = async () => {
@@ -217,6 +264,7 @@ export function CoachProgramOperations({
   };
 
   const setAllClientsSelected = () => {
+    setError('');
     setSelectedClientIds(
       allClientsSelected
         ? []
@@ -224,9 +272,19 @@ export function CoachProgramOperations({
     );
   };
 
+  // Keep the original receipt keys and completed rows through an offline
+  // roster refresh, but never render private names or templates on an error.
+  if (!clients)
+    return retryRoster ? (
+      <ErrorState message="Не удалось проверить список клиентов." retry={retryRoster} />
+    ) : (
+      <LoadingState label="Проверяем список клиентов…" />
+    );
+
   return (
     <Card
       className="coach-program-operations"
+      defaultOpen={Boolean(initialTargets || outcomes.length)}
       title="Подготовить и назначить программу"
       description="Импортируйте исходную программу или выберите базовый шаблон. Каждое назначение и последующие правки хранят отдельную историю клиента."
     >
@@ -252,7 +310,7 @@ export function CoachProgramOperations({
           className="coach-program-operations__form"
           onSubmit={(event) => {
             event.preventDefault();
-            void assignSelected();
+            assignSelected();
           }}
         >
           <Field label="Базовый шаблон" labelFor="coach-program-template">
@@ -260,8 +318,11 @@ export function CoachProgramOperations({
               id="coach-program-template"
               required
               value={templateId}
+              disabled={busy || Boolean(retryCount)}
               onChange={(event) => {
                 setTemplateId(event.target.value);
+                setError('');
+                setOutcomes([]);
               }}
             >
               <option value="">Выберите шаблон</option>
@@ -280,7 +341,7 @@ export function CoachProgramOperations({
                 type="button"
                 variant="secondary"
                 onClick={setAllClientsSelected}
-                disabled={assignment.isPending}
+                disabled={busy}
               >
                 {allClientsSelected ? 'Снять выбор' : 'Выбрать всех'}
               </Button>
@@ -296,14 +357,15 @@ export function CoachProgramOperations({
                       <input
                         type="checkbox"
                         checked={selectedClientIds.includes(id)}
-                        disabled={assignment.isPending}
-                        onChange={(event) =>
+                        disabled={busy}
+                        onChange={(event) => {
+                          setError('');
                           setSelectedClientIds((currentIds) =>
                             event.target.checked
                               ? [...currentIds, id]
                               : currentIds.filter((currentId) => currentId !== id),
-                          )
-                        }
+                          );
+                        }}
                       />
                       <span>
                         <strong>{clientName(client)}</strong>
@@ -327,20 +389,35 @@ export function CoachProgramOperations({
           )}
 
           <p className="coach-program-operations__note">
-            Шаблон остаётся неизменным. Новая программа создаётся для каждого выбранного клиента;
-            активная программа автоматически не заменяется.
+            Шаблон не изменится, активная программа автоматически не заменяется.
           </p>
-          {selectedClients.length > 0 && !canAssignSelection && (
-            <p role="status">Для нового назначения выберите клиентов без плана.</p>
+          {selectedClientIds.length > 0 && (
+            <p role="status">
+              Без плана: {readyCount}. Пропущено: {selectedClientIds.length - readyCount}.{' '}
+              {readyCount < selectedClientIds.length &&
+                'Выберите клиентов без плана или проверьте список после завершения программы.'}
+            </p>
           )}
           <Button
             type="submit"
-            disabled={assignment.isPending || !selectedTemplate || !canAssignSelection}
+            disabled={busy || !selectedTemplate || !readyCount || Boolean(retryCount)}
           >
-            {assignment.isPending
-              ? 'Назначаем…'
-              : `Назначить выбранным · ${selectedClients.length}`}
+            {preview.isPending
+              ? 'Проверяем получателей…'
+              : assignment.isPending
+                ? 'Назначаем…'
+                : `Назначить выбранным · ${readyCount}`}
           </Button>
+          {selectedClientIds.length > readyCount && (
+            <Button
+              type="button"
+              variant="secondary"
+              disabled={busy}
+              onClick={() => void refresh()}
+            >
+              Обновить список клиентов
+            </Button>
+          )}
         </form>
       ) : (
         <EmptyState
@@ -354,28 +431,61 @@ export function CoachProgramOperations({
           type="button"
           variant="secondary"
           onClick={() => void cloneSelectedTemplate()}
-          disabled={clone.isPending}
+          disabled={busy || Boolean(retryCount)}
         >
           {clone.isPending ? 'Создаём копию…' : 'Создать копию выбранного шаблона'}
         </Button>
       )}
 
+      {review.length > 0 && selectedTemplate && (
+        <AssignmentConfirmation
+          template={selectedTemplate}
+          count={reviewedCount}
+          changed={reviewChanged}
+          onCancel={() => setConfirmation(undefined)}
+          onConfirm={() => {
+            if (!reviewChanged && confirmation?.template === selectedTemplate) submit(review);
+          }}
+        >
+          {review.map((row, i) => (
+            <li key={row.id}>
+              <strong>{recipientName(row, i)}</strong> —{' '}
+              {byId.has(row.id)
+                ? statusChanged(row)
+                  ? clientProgramLabel(byId.get(row.id)!)
+                  : row.detail
+                : 'Нет действующей связи'}
+            </li>
+          ))}
+        </AssignmentConfirmation>
+      )}
+
+      {error && <p role="alert">{error}</p>}
       {outcomes.length > 0 && (
         <ul className="coach-program-operations__results" aria-live="polite">
-          {outcomes.map((item) => (
+          {outcomes.map((item, i) => (
             <li
-              key={`${item.clientId}-${item.status}`}
-              className={item.status === 'failed' ? 'is-failed' : undefined}
+              key={item.id}
+              className={
+                item.state === 'failed' || item.state === 'unknown' ? 'is-failed' : undefined
+              }
             >
-              <strong>{item.clientName}:</strong>{' '}
-              {item.status === 'assigned'
-                ? 'программа назначена'
-                : item.status === 'already_assigned'
-                  ? 'этот шаблон уже назначен'
-                  : item.detail || 'назначение не выполнено'}
+              <strong>{recipientName(item, i)}:</strong>{' '}
+              {!byId.has(item.id)
+                ? 'Нет действующей связи'
+                : item.state === 'skipped'
+                  ? 'Пропущено. ' + item.detail
+                  : item.state === 'failed'
+                    ? 'Не назначено. ' + item.detail
+                    : item.detail}
             </li>
           ))}
         </ul>
+      )}
+      {retryCount > 0 && (
+        <Button type="button" disabled={busy} onClick={() => submit(outcomes)}>
+          Повторить без ответа · {retryCount}
+        </Button>
       )}
       <CoachProgramBulkOperations
         programs={programs}

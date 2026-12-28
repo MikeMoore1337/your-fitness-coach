@@ -11,6 +11,7 @@ import {
   activeWorkoutQueueStorageKey,
   activeWorkoutRestStorageKey,
   quickWeightKey,
+  programDraftStorageKey,
   clearSensitiveUserScopedStorage,
 } from '../../../src/shared/userScopedStorage';
 
@@ -43,6 +44,8 @@ describe('user-scoped browser storage registry', () => {
   });
 
   it('cleans every current and legacy sensitive domain while preserving global preferences', () => {
+    const cycle = programDraftStorageKey('week-cycle', 'client_1234');
+    localStorage.setItem(cycle, '{"length_weeks":4}');
     const sensitiveKeys = USER_SCOPED_PERSISTENT_STORAGE_REGISTRY.flatMap(({ prefixes }) =>
       prefixes.map((prefix) => `${prefix}fixture`),
     );
@@ -59,6 +62,7 @@ describe('user-scoped browser storage registry', () => {
     clearSensitiveUserScopedStorage();
 
     for (const key of sensitiveKeys) expect(localStorage.getItem(key)).toBeNull();
+    expect(localStorage.getItem(cycle)).toBeNull();
     expect(localStorage.getItem('fit_access_token')).toBeNull();
     expect(localStorage.getItem('fit_refresh_token')).toBeNull();
     expect(sessionStorage.getItem(AUTHENTICATED_USER_ID_STORAGE_KEY)).toBeNull();
