@@ -179,7 +179,24 @@ test('#1863 empty schedule opens the current assignment instead of the Plan over
     workoutStatus: 'none',
   });
   await page.route('**/workouts/schedule', (r) => r.fulfill({ json: [] }));
+  let releasePlan!: () => void;
+  const waitForPlan = new Promise<void>((resolve) => {
+    releasePlan = resolve;
+  });
+  await page.route('**/programs/templates/mine', async (route) => {
+    await waitForPlan;
+    await route.fallback();
+  });
+  const calendar = page.waitForResponse('**/workouts/schedule');
   await page.goto('/app?section=programs');
+  try {
+    await calendar;
+    await expect(page.getByText('Загружаем текущую программу…')).toBeVisible();
+    // The title above the disclosure changes height when the plan arrives.
+    await expect(page.locator('.workout-schedule-card summary')).toHaveCount(0);
+  } finally {
+    releasePlan();
+  }
   await expect(page.locator('.program-active__summary')).toBeVisible();
   await expect(page.locator('.program-active__summary')).not.toContainText('в разделе «План»');
   await page.locator('.workout-schedule-card summary').first().click();

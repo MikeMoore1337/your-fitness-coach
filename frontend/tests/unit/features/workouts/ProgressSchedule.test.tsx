@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider, QueryObserver } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -465,6 +465,48 @@ describe('ProgressSchedule', () => {
       }
     },
   );
+
+  it('keeps the open calendar mounted when a failed plan query retries', async () => {
+    scheduleRows = [];
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const queryKey = ['templates', 'mine'];
+    await expect(
+      client.fetchQuery({
+        queryKey,
+        queryFn: async () => {
+          throw new Error('offline');
+        },
+      }),
+    ).rejects.toThrow('offline');
+    render(
+      <NavigationProvider>
+        <QueryClientProvider client={client}>
+          <SchedulePanel hasActiveProgram readOnly={false} />
+        </QueryClientProvider>
+      </NavigationProvider>,
+    );
+    fireEvent.click(screen.getByText('Расписание'));
+    const empty = await screen.findByText(/В календаре на ближайшие восемь недель нет тренировок/);
+    expect(empty).toBeVisible();
+    let finish!: () => void;
+    const pending = new Promise<never[]>((resolve) => {
+      finish = () => resolve([]);
+    });
+    let retry!: Promise<never[]>;
+    await act(async () => {
+      retry = client.fetchQuery({ queryKey, queryFn: () => pending });
+    });
+    try {
+      expect(client.getQueryState(queryKey)?.status).toBe('pending');
+      expect(empty).toBeVisible();
+    } finally {
+      await act(async () => {
+        finish();
+        await retry;
+      });
+    }
+    expect(empty).toBeVisible();
+  });
 
   it.each([
     [false, false, 'Выберите или создайте программу'],

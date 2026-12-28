@@ -1,4 +1,4 @@
-import { useEffect, useSyncExternalStore, type ReactNode } from 'react';
+import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../shared/api/client';
 import type { ProgramTemplate, WorkoutScheduleItem } from '../../shared/api/types';
@@ -101,12 +101,22 @@ export function SchedulePanel({
     (notify) => queryClient.getQueryCache().subscribe(notify),
     () => queryClient.getQueryState<ProgramTemplate[]>(['templates', 'mine']),
   );
+  // On Plan the header above this disclosure changes height on the first load.
+  // Fetch in parallel, but keep the toggle out of reach until its position is stable.
+  const planPending =
+    hasActiveProgram !== undefined &&
+    templates?.status === 'pending' &&
+    templates.fetchStatus !== 'paused';
+  // A retry after an error or offline pause must not unmount an open workout.
+  const [waitingForPlan, setWaitingForPlan] = useState(planPending);
+  if (waitingForPlan && !planPending) setWaitingForPlan(false);
   const templatesReady = templates?.status === 'success';
   const canOpenAssignment =
     templatesReady &&
     templates.data?.some((item) => item.is_active_for_current_user && item.assigned_program_id);
   useEffect(() => {
     if (
+      waitingForPlan ||
       !focusedWorkoutId ||
       !schedule.data?.some((item) => item.id === focusedWorkoutId && item.status !== 'completed')
     )
@@ -119,7 +129,9 @@ export function SchedulePanel({
     }
     row?.focus({ preventScroll: true });
     row?.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
-  }, [focusedWorkoutId, schedule.data]);
+  }, [focusedWorkoutId, schedule.data, waitingForPlan]);
+
+  if (waitingForPlan) return <LoadingState label="Загружаем расписание…" />;
 
   const today = dateInputValue(new Date(), timeZone ?? undefined);
   const upcoming =
