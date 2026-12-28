@@ -4,10 +4,13 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Workout } from '../../../../src/shared/api/types';
 import { TodayWorkout } from '../../../../src/features/workouts/TodayWorkout';
+import { ActiveWorkoutSyncProvider } from '../../../../src/features/workouts/ActiveWorkoutSync';
+import { queueContextId } from '../../../../src/features/workouts/activeWorkoutQueue';
 
 const mocks = vi.hoisted(() => ({
   enqueue: vi.fn().mockResolvedValue(true),
   api: vi.fn(),
+  acceptedVersions: {} as Record<string, { origin_id: string; version: number }>,
 }));
 
 vi.mock('../../../../src/app/AuthProvider', () => ({ useAuth: () => ({ user: { id: 1 } }) }));
@@ -24,6 +27,7 @@ vi.mock('../../../../src/features/workouts/useScreenWakeLock', () => ({
 vi.mock('../../../../src/features/workouts/useActiveWorkoutQueue', () => ({
   useActiveWorkoutQueue: () => ({
     pendingBySet: new Map(),
+    acceptedVersions: mocks.acceptedVersions,
     pendingCount: 0,
     durable: true,
     syncState: 'synced',
@@ -52,11 +56,14 @@ function renderWorkout(
     actual_weight: 40,
   },
   mode: 'bilateral' | 'per_side' | 'alternating' = 'bilateral',
+  metric: 'strength' | 'cardio' = 'strength',
 ) {
   const previous = {
     id: 201,
     set_number: 1,
-    ...previousValues,
+    ...(metric === 'cardio'
+      ? { actual_reps: null, actual_weight: null, duration_minutes: 22, distance_km: 3 }
+      : previousValues),
     is_completed: true,
     version: 1,
   };
@@ -82,7 +89,7 @@ function renderWorkout(
         id: 101,
         exercise_id: 11,
         exercise_title: 'Жим штанги лёжа',
-        metric_type: 'strength',
+        metric_type: metric,
         sort_order: 1,
         prescribed_sets: 2,
         prescribed_reps: '8-10',
@@ -131,14 +138,24 @@ function renderWorkout(
   });
   client.setQueryData(['workout', 'today'], workout);
   client.setQueryData(['workout', 'exercise-history', 11], { recent_sessions: [] });
-  const { container } = render(
+  const view = (visible: boolean, userId = 1) => (
     <QueryClientProvider client={client}>
-      <TodayWorkout />
-    </QueryClientProvider>,
+      <ActiveWorkoutSyncProvider enabled userId={userId}>
+        {visible && <TodayWorkout />}
+      </ActiveWorkoutSyncProvider>
+    </QueryClientProvider>
   );
+  const { container, rerender } = render(view(true));
   const row = container.querySelector<HTMLElement>('[data-workout-set-id="202"]');
   if (!row) throw new Error('Current set is missing');
-  return { row, controls: within(row), container, client, workout };
+  return {
+    row,
+    controls: within(row),
+    container,
+    client,
+    workout,
+    show: (visible: boolean, userId?: number) => rerender(view(visible, userId)),
+  };
 }
 
 function expectDomOrder(elements: HTMLElement[]) {
@@ -152,6 +169,7 @@ function expectDomOrder(elements: HTMLElement[]) {
 beforeEach(() => {
   mocks.enqueue.mockClear();
   mocks.api.mockReset();
+  mocks.acceptedVersions = {};
   vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
   vi.spyOn(window, 'scrollBy').mockImplementation(() => {});
   vi.stubGlobal(
@@ -322,6 +340,124 @@ describe('workout weight validation', () => {
       expect(right.getByRole('button', { name: 'Отметить выполненной' })).toBeEnabled();
     },
   );
+});
+
+describe('active workout drafts across quick actions', () => {
+  it.each(['strength', 'cardio'] as const)(
+    'keeps a %s prefill local until confirmation',
+    async (metric) => {
+      const user = userEvent.setup();
+      const { controls, container, show } = renderWorkout(
+        true,
+        false,
+        undefined,
+        'bilateral',
+        metric,
+      );
+      await user.click(controls.getByRole('button', { name: /^Подставить предыдущий/ }));
+      show(false);
+      show(true);
+      const current = within(container.querySelector<HTMLElement>('[data-workout-set-id="202"]')!);
+      if (metric === 'strength') {
+        expect(current.getByLabelText(/^Вес,/)).toHaveValue('40');
+        expect(current.getByLabelText(/^Повторы,/)).toHaveValue(8);
+      } else {
+        expect(current.getByLabelText(/^Длительность,/)).toHaveValue(22);
+        expect(current.getByLabelText(/^Дистанция,/)).toHaveValue('3');
+      }
+      expect(mocks.enqueue).not.toHaveBeenCalled();
+    },
+  );
+
+  it('keeps raw cardio distance and duration out of the queue while away', () => {
+    const { controls, container, show } = renderWorkout(
+      false,
+      false,
+      undefined,
+      'bilateral',
+      'cardio',
+    );
+    fireEvent.change(controls.getByLabelText(/^Дистанция,/), { target: { value: '1,234' } });
+    fireEvent.change(controls.getByLabelText(/^Длительность,/), { target: { value: '22' } });
+    show(false);
+    show(true);
+    expect(within(container).getByLabelText(/^Дистанция,/)).toHaveValue('1,234');
+    expect(within(container).getByLabelText(/^Длительность,/)).toHaveValue(22);
+    expect(mocks.enqueue).not.toHaveBeenCalled();
+  });
+
+  it.each(['bilateral', 'per_side', 'alternating'] as const)(
+    'restores the rejected %s input without submitting or carrying it to another user',
+    async (mode) => {
+      const user = userEvent.setup();
+      const { controls, container, show } = renderWorkout(false, false, undefined, mode);
+      fireEvent.change(controls.getByLabelText(/^Вес,/), { target: { value: '12,345' } });
+      await user.type(controls.getByLabelText(/^Повторы,/), '10');
+      await user.click(controls.getByRole('button', { name: /^2 —/ }));
+      await user.click(controls.getByRole('button', { name: /^Завершить/ }));
+      show(false);
+      show(true);
+      const current = within(container);
+      expect(current.getByLabelText(/^Вес,/)).toHaveValue('12,345');
+      expect(current.getByLabelText(/^Вес,/)).toHaveAccessibleDescription(
+        'До двух знаков после запятой',
+      );
+      expect(current.getByLabelText(/^Повторы,/)).toHaveValue(10);
+      expect(current.getByRole('button', { name: /^2 —/ })).toHaveAttribute('aria-pressed', 'true');
+      expect(mocks.enqueue).not.toHaveBeenCalled();
+      show(false);
+      show(true, 2);
+      expect(current.getByLabelText(/^Вес,/)).toHaveValue('');
+    },
+  );
+
+  it.each([true, false])(
+    'keeps unsent input only across our own delayed autosave (own: %s)',
+    (own) => {
+      const { controls, container, show, workout, client } = renderWorkout(false);
+      fireEvent.change(controls.getByLabelText(/^Вес,/), { target: { value: '12,345' } });
+      show(false);
+      mocks.acceptedVersions['202'] = {
+        origin_id: own ? queueContextId : 'another-tab',
+        version: 2,
+      };
+      const exercise = workout.exercises[0]!;
+      client.setQueryData(['workout', 'today'], {
+        ...workout,
+        exercises: [
+          { ...exercise, sets: [{ ...exercise.sets[0], version: 2, actual_weight: 12.34 }] },
+        ],
+      });
+      show(true);
+      expect(within(container).getByLabelText(/^Вес,/)).toHaveValue(own ? '12,345' : '12.34');
+      expect(mocks.enqueue).not.toHaveBeenCalled();
+    },
+  );
+
+  it('retains a completed edit until explicitly cancelled, then restores the original result', async () => {
+    const user = userEvent.setup();
+    const { container, show, workout, client } = renderWorkout(true);
+    const previous = () =>
+      within(container.querySelector<HTMLElement>('[data-workout-set-id="201"]')!);
+    await user.click(previous().getByRole('button', { name: 'Редактировать' }));
+    fireEvent.change(previous().getByLabelText(/^Вес,/), { target: { value: '25,5' } });
+    show(false);
+    // The offline completion is accepted while a later edit is still local.
+    mocks.acceptedVersions['201'] = { origin_id: queueContextId, version: 2 };
+    const exercise = workout.exercises[0]!;
+    client.setQueryData(['workout', 'today'], {
+      ...workout,
+      exercises: [{ ...exercise, sets: [{ ...exercise.sets[0], version: 2 }, exercise.sets[1]] }],
+    });
+    show(true);
+    expect(previous().getByLabelText(/^Вес,/)).toHaveValue('25,5');
+    await user.click(previous().getByRole('button', { name: 'Отмена' }));
+    show(false);
+    show(true);
+    expect(previous().getByLabelText(/^Вес,/)).toHaveValue('40');
+    expect(previous().getByLabelText(/^Вес,/)).toBeDisabled();
+    expect(mocks.enqueue).not.toHaveBeenCalled();
+  });
 });
 
 describe('active set action order', () => {

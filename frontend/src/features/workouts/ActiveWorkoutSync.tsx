@@ -7,11 +7,12 @@ import {
   loadCurrentActiveWorkoutSnapshot,
 } from './activeWorkoutQueue';
 import { useActiveWorkoutQueue } from './useActiveWorkoutQueue';
-import { WorkoutFormDraftContext, type WorkoutFormDrafts } from './workoutFormDrafts';
+import type { WorkoutFormDrafts } from './workoutFormDrafts';
 
-export const ActiveWorkoutSyncContext = createContext<ReturnType<
-  typeof useActiveWorkoutQueue
-> | null>(null);
+type ActiveWorkoutSync = ReturnType<typeof useActiveWorkoutQueue> & {
+  drafts: WorkoutFormDrafts | null;
+};
+export const ActiveWorkoutSyncContext = createContext<ActiveWorkoutSync | null>(null);
 
 export function ActiveWorkoutSyncProvider({
   userId,
@@ -51,8 +52,8 @@ export function ActiveWorkoutSyncProvider({
     return () => window.removeEventListener(ACTIVE_WORKOUT_QUEUE_CHANGED_EVENT, onQueueChanged);
   }, [enabled, queryClient, userId]);
   return (
-    <ActiveWorkoutSyncContext.Provider value={enabled ? sync : null}>
-      <WorkoutFormDraftContext.Provider value={drafts}>{children}</WorkoutFormDraftContext.Provider>
+    <ActiveWorkoutSyncContext.Provider value={enabled ? { ...sync, drafts } : null}>
+      {children}
     </ActiveWorkoutSyncContext.Provider>
   );
 }

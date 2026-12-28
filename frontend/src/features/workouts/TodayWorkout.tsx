@@ -78,6 +78,13 @@ import { WorkoutSetPlanEditor } from './WorkoutSetPlanEditor';
 import { reconcileFinishedWorkout } from './finishWorkoutRecovery';
 import { useActiveWorkoutQueue } from './useActiveWorkoutQueue';
 import { ActiveWorkoutSyncContext } from './ActiveWorkoutSync';
+import {
+  useWorkoutFormDraft,
+  type CompletedCardioDraft,
+  type CompletedStrengthDraft,
+  type SideDraft,
+  type SidesDraft,
+} from './workoutFormDrafts';
 import { useRuntimeCapabilities } from '../../shared/runtime/runtime';
 import { useOnlineStatus } from '../../shared/ui/OnlineStatus';
 import { formatCalendarDate } from '../../shared/dateTime';
@@ -448,14 +455,6 @@ function parseSetWeight(draft: string) {
   return { value, error: null };
 }
 
-type CompletedStrengthDraft = {
-  reps: string;
-  weight: string;
-  rir: RirValue | null;
-  setKind: SetKind;
-  reachedFailure: boolean;
-};
-
 function WorkoutSetRow({
   exerciseId,
   set,
@@ -520,32 +519,38 @@ function WorkoutSetRow({
   ) => Promise<boolean>;
 }) {
   const timed = (pending?.values.hold_seconds ?? set.hold_seconds) != null;
+  const completed = pending?.values.is_completed ?? set.is_completed;
+  const { restored, remember } = useWorkoutFormDraft(set, completed);
+  const saved = restored?.kind === 'strength' ? restored : null;
+  const [localOnly, setLocalOnly] = useState(!completed && !!saved);
   const [reps, setReps] = useState<string>(
-    String(
-      pending?.values.hold_seconds ??
-        set.hold_seconds ??
-        pending?.values.actual_reps ??
-        set.actual_reps ??
-        '',
-    ),
+    saved?.values.reps ??
+      String(
+        pending?.values.hold_seconds ??
+          set.hold_seconds ??
+          pending?.values.actual_reps ??
+          set.actual_reps ??
+          '',
+      ),
   );
   const [weight, setWeight] = useState<string>(
-    String(pending?.values.actual_weight ?? set.actual_weight ?? ''),
+    saved?.values.weight ?? String(pending?.values.actual_weight ?? set.actual_weight ?? ''),
   );
-  const [showWeightError, setShowWeightError] = useState(false);
+  const [showWeightError, setShowWeightError] = useState(saved?.showError ?? false);
   const weightError = showWeightError ? parseSetWeight(weight).error : null;
   const weightErrorId = useId();
-  const [rir, setRir] = useState<RirValue | null>(pending?.values.rir ?? set.rir ?? null);
+  const [rir, setRir] = useState<RirValue | null>(
+    saved ? saved.values.rir : (pending?.values.rir ?? set.rir ?? null),
+  );
   const [setKind, setSetKind] = useState<SetKind>(
-    pending?.values.set_kind ?? set.set_kind ?? 'working',
+    saved?.values.setKind ?? pending?.values.set_kind ?? set.set_kind ?? 'working',
   );
   const [reachedFailure, setReachedFailure] = useState(
-    pending?.values.reached_failure ?? set.reached_failure ?? false,
+    saved?.values.reachedFailure ?? pending?.values.reached_failure ?? set.reached_failure ?? false,
   );
-  const completed = pending?.values.is_completed ?? set.is_completed;
   const { confirm } = useFeedback();
-  const [editingCompleted, setEditingCompleted] = useState(false);
-  const editingCompletedSnapshot = useRef<CompletedStrengthDraft | null>(null);
+  const [editingCompleted, setEditingCompleted] = useState(!!saved?.original);
+  const editingCompletedSnapshot = useRef<CompletedStrengthDraft | null>(saved?.original ?? null);
   const [completing, setCompleting] = useState(false);
   const completionInFlight = useRef(false);
   const completionFeedbackPlayed = useRef(completed);
@@ -642,6 +647,7 @@ function WorkoutSetRow({
     const nextSetKind = next.setKind ?? setKind;
     const nextReachedFailure = next.reachedFailure ?? reachedFailure;
     const nextCompleted = next.completed ?? completed;
+    setLocalOnly(false);
     if (immediate) {
       completionInFlight.current = true;
       setCompleting(true);
@@ -772,8 +778,20 @@ function WorkoutSetRow({
   // An earlier autosave can be acknowledged before the first attempt to complete the set.
   // Read the latest draft on incoming updates without reapplying server data on each keystroke.
   const keepDraft = useEffectEvent(
-    () => editingCompleted || (!completed && !!parseSetWeight(weight).error),
+    () => editingCompleted || (!completed && (localOnly || !!parseSetWeight(weight).error)),
   );
+  useEffect(() => {
+    remember(
+      keepDraft() && !completing
+        ? {
+            kind: 'strength',
+            values: { reps, weight, rir, setKind, reachedFailure },
+            original: editingCompletedSnapshot.current,
+            showError: showWeightError,
+          }
+        : null,
+    );
+  });
   useEffect(() => {
     if (keepDraft()) return;
     if (pending) {
@@ -1084,6 +1102,7 @@ function WorkoutSetRow({
               const nextReps = canPrefillReps ? String(previousValues?.actual_reps) : reps;
               const nextWeight = canPrefillWeight ? String(previousValues?.actual_weight) : weight;
               editing.current = true;
+              setLocalOnly(true);
               setReps(nextReps);
               setWeight(nextWeight);
               trackProductEvent({
@@ -1223,15 +1242,6 @@ function WorkoutSetRow({
 type SideMode = 'per_side' | 'alternating';
 type SideName = 'left' | 'right';
 type SideFact = NonNullable<NonNullable<WorkoutSet['sides']>['left']>;
-type SideDraft = {
-  reps: string;
-  weight: string;
-  rir: RirValue | null;
-  failure: boolean | null;
-  completed: boolean;
-  present: boolean;
-};
-type SidesDraft = Record<SideName, SideDraft>;
 
 function sideDraft(value: SideFact | null | undefined): SideDraft {
   return {
@@ -1378,22 +1388,26 @@ function SideWorkoutSetRow({
 }) {
   const { confirm } = useFeedback();
   const sourceSides = pending?.values.sides ?? set.sides;
-  const [draft, setDraft] = useState<SidesDraft>(() => sideDrafts(sourceSides));
-  const [showWeightErrors, setShowWeightErrors] = useState(false);
+  const completed = pending?.values.is_completed ?? set.is_completed;
+  const { restored, remember } = useWorkoutFormDraft(set, completed);
+  const saved = restored?.kind === 'sides' ? restored : null;
+  const [draft, setDraft] = useState<SidesDraft>(() => saved?.values ?? sideDrafts(sourceSides));
+  const [showWeightErrors, setShowWeightErrors] = useState(saved?.showError ?? false);
   const leftWeightInput = useRef<HTMLInputElement>(null);
   const rightWeightInput = useRef<HTMLInputElement>(null);
   const [splitRequested, setSplitRequested] = useState(
-    () => JSON.stringify(sourceSides?.left ?? null) !== JSON.stringify(sourceSides?.right ?? null),
+    () =>
+      saved?.split ??
+      JSON.stringify(sourceSides?.left ?? null) !== JSON.stringify(sourceSides?.right ?? null),
   );
   const [firstSide, setFirstSide] = useState<SideName | ''>(
-    pending?.values.first_side ?? set.first_side ?? '',
+    saved?.firstSide ?? pending?.values.first_side ?? set.first_side ?? '',
   );
-  const [editingCompleted, setEditingCompleted] = useState(false);
+  const [editingCompleted, setEditingCompleted] = useState(completed && !!saved);
   const [saving, setSaving] = useState(false);
   const [justConfirmed, setJustConfirmed] = useState(false);
   const activeInput = useRef(false);
   const inFlight = useRef(false);
-  const completed = pending?.values.is_completed ?? set.is_completed;
   const completionFeedbackPlayed = useRef(completed);
   const split = splitRequested || JSON.stringify(draft.left) !== JSON.stringify(draft.right);
   const setKind = pending?.values.set_kind ?? set.set_kind ?? 'working';
@@ -1412,6 +1426,19 @@ function SideWorkoutSetRow({
       !completed &&
       !!(parseSetWeight(draft.left.weight).error || parseSetWeight(draft.right.weight).error),
   );
+  useEffect(() => {
+    remember(
+      !saving && (editingCompleted || keepDraft())
+        ? {
+            kind: 'sides',
+            values: draft,
+            firstSide,
+            split: splitRequested,
+            showError: showWeightErrors,
+          }
+        : null,
+    );
+  });
   useEffect(() => {
     if (activeInput.current || editingCompleted || keepDraft()) return;
     const incoming = pending?.values.sides ?? set.sides;
@@ -1903,13 +1930,6 @@ function SideWorkoutSetRow({
   );
 }
 
-type CompletedCardioDraft = {
-  duration: string;
-  distance: string;
-  averageHeartRate: string;
-  heartRateZone: string;
-};
-
 function CardioWorkoutRow({
   set,
   disabled,
@@ -1945,31 +1965,40 @@ function CardioWorkoutRow({
     completing?: boolean,
   ) => Promise<boolean>;
 }) {
+  const completed = pending?.values.is_completed ?? set.is_completed;
+  const { restored, remember } = useWorkoutFormDraft(set, completed);
+  const saved = restored?.kind === 'cardio' ? restored : null;
+  const [localOnly, setLocalOnly] = useState(!completed && !!saved);
   const [duration, setDuration] = useState(
-    String(pending ? (pending.values.duration_minutes ?? '') : (set.duration_minutes ?? '')),
+    saved?.values.duration ??
+      String(pending ? (pending.values.duration_minutes ?? '') : (set.duration_minutes ?? '')),
   );
   const [distance, setDistance] = useState(
-    String(pending ? (pending.values.distance_km ?? '') : (set.distance_km ?? '')),
+    saved?.values.distance ??
+      String(pending ? (pending.values.distance_km ?? '') : (set.distance_km ?? '')),
   );
   const [averageHeartRate, setAverageHeartRate] = useState(
-    String(
-      pending ? (pending.values.average_heart_rate_bpm ?? '') : (set.average_heart_rate_bpm ?? ''),
-    ),
+    saved?.values.averageHeartRate ??
+      String(
+        pending
+          ? (pending.values.average_heart_rate_bpm ?? '')
+          : (set.average_heart_rate_bpm ?? ''),
+      ),
   );
   const [heartRateZone, setHeartRateZone] = useState(
-    String(pending ? (pending.values.heart_rate_zone ?? '') : (set.heart_rate_zone ?? '')),
+    saved?.values.heartRateZone ??
+      String(pending ? (pending.values.heart_rate_zone ?? '') : (set.heart_rate_zone ?? '')),
   );
-  const completed = pending?.values.is_completed ?? set.is_completed;
   const { confirm } = useFeedback();
-  const [editingCompleted, setEditingCompleted] = useState(false);
-  const editingCompletedSnapshot = useRef<CompletedCardioDraft | null>(null);
+  const [editingCompleted, setEditingCompleted] = useState(!!saved?.original);
+  const editingCompletedSnapshot = useRef<CompletedCardioDraft | null>(saved?.original ?? null);
   const [completing, setCompleting] = useState(false);
   const completionInFlight = useRef(false);
   const completionFeedbackPlayed = useRef(completed);
   const reopenInFlight = useRef(false);
   const retryCompletion = syncFailed && pending?.values.is_completed;
   const [justConfirmed, setJustConfirmed] = useState(false);
-  const [validation, setValidation] = useState<string | null>(null);
+  const [validation, setValidation] = useState<string | null>(saved?.validation ?? null);
   const editing = useRef(false);
   const rowRef = useRef<HTMLDivElement | null>(null);
   const serverVersion = set.version ?? 1;
@@ -2013,6 +2042,7 @@ function CardioWorkoutRow({
         parsedDistance <= 0 ||
         parsedDistance > 1000)
     ) {
+      if (!completed) setLocalOnly(true);
       if (immediate) {
         setValidation('Укажите дистанцию больше 0 и не больше 1000 км, до двух знаков.');
         completionInFlight.current = false;
@@ -2020,6 +2050,7 @@ function CardioWorkoutRow({
       }
       return false;
     }
+    setLocalOnly(false);
     try {
       const accepted = await enqueue(
         set.id,
@@ -2124,7 +2155,21 @@ function CardioWorkoutRow({
     }
   };
 
+  const keepDraft = useEffectEvent(() => editingCompleted || (!completed && localOnly));
   useEffect(() => {
+    remember(
+      !completing && keepDraft()
+        ? {
+            kind: 'cardio',
+            original: editingCompletedSnapshot.current,
+            validation,
+            values: { duration, distance, averageHeartRate, heartRateZone },
+          }
+        : null,
+    );
+  });
+  useEffect(() => {
+    if (keepDraft()) return;
     if (editing.current) {
       if (!pending) editing.current = false;
       return;
@@ -2262,6 +2307,7 @@ function CardioWorkoutRow({
                 ? String(previousValues?.distance_km)
                 : distance;
               editing.current = true;
+              setLocalOnly(true);
               setDuration(nextDuration);
               setDistance(nextDistance);
               trackProductEvent({
