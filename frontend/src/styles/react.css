@@ -951,14 +951,12 @@ details:not([open]) > :not(summary) {
 .pwa-update-notice button {
   min-height: 44px;
 }
-.pwa-install-prompt__actions button:not(.secondary),
-.pwa-update-notice button:not(.secondary) {
+.pwa-install-prompt__actions button:not(.secondary) {
   border-color: transparent;
   background: var(--v2-lime);
   color: var(--v2-on-lime);
 }
-.pwa-install-prompt__actions button:not(.secondary):hover:not(:disabled),
-.pwa-update-notice button:not(.secondary):hover:not(:disabled) {
+.pwa-install-prompt__actions button:not(.secondary):hover:not(:disabled) {
   background: var(--v2-lime-hover);
 }
 .pwa-install-prompt__actions button.secondary,
@@ -1005,7 +1003,15 @@ details:not([open]) > :not(summary) {
   .pwa-install-prompt__actions button {
     flex: 1 1 160px;
   }
-  .pwa-update-notice button {
+  .pwa-update-notice > div {
+    padding-inline-end: var(--touch-target);
+  }
+  .pwa-update-notice__close {
+    position: absolute;
+    top: var(--v2-space-2);
+    right: var(--v2-space-2);
+  }
+  .pwa-update-notice button.secondary {
     flex: 0 0 auto;
     width: 100%;
   }
