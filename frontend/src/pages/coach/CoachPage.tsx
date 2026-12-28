@@ -93,7 +93,9 @@ import {
 } from '../../features/profile/TrainingPreferencesForm';
 import {
   activityLabel,
+  canAssignProgram,
   clientDisplayName,
+  clientProgramLabel,
   filterCoachClients,
   needsCoachAttention,
   type CoachClientFilter,
@@ -946,11 +948,13 @@ function CoachClientDetail({
       <section className="coach-client-overview" aria-label="Контекст клиента">
         <div>
           <span className="eyebrow">Текущий контекст</span>
-          <strong>{activeProgram?.title ?? 'Активной программы нет'}</strong>
+          <strong>{clientProgramLabel(client)}</strong>
           <small>
-            {summary?.training.next_workout
-              ? `Следующая тренировка · ${formatCoachDate(summary.training.next_workout.scheduled_date)} · ${summary.training.next_workout.title}`
-              : 'Следующая тренировка не запланирована'}
+            {!summary
+              ? 'Нет данных о ближайшей тренировке'
+              : client.program_status !== 'none' && summary.training.next_workout
+                ? `Следующая тренировка · ${formatCoachDate(summary.training.next_workout.scheduled_date)} · ${summary.training.next_workout.title}`
+                : 'Следующая тренировка не запланирована'}
           </small>
         </div>
         <div>
@@ -1003,11 +1007,13 @@ function CoachClientDetail({
         <div className="coach-client-programs">
           <div className="coach-client-programs__head">
             <div>
-              <strong>{activeProgram ? 'Активная программа' : 'Программа не назначена'}</strong>
+              <strong>{clientProgramLabel(client)}</strong>
               <span>
-                {summary?.training.next_workout
-                  ? `Следующая тренировка ${formatCoachDate(summary.training.next_workout.scheduled_date)} — ${summary.training.next_workout.title}`
-                  : 'Ближайшая тренировка пока не запланирована'}
+                {!summary
+                  ? 'Нет данных о ближайшей тренировке'
+                  : client.program_status !== 'none' && summary.training.next_workout
+                    ? `Следующая тренировка ${formatCoachDate(summary.training.next_workout.scheduled_date)} — ${summary.training.next_workout.title}`
+                    : 'Ближайшая тренировка пока не запланирована'}
               </span>
             </div>
             {activeProgram && (
@@ -1021,59 +1027,58 @@ function CoachClientDetail({
               </button>
             )}
           </div>
-          {!programs.length ? (
-            <EmptyState
-              title="У клиента ещё нет назначенной программы"
-              text="Создайте и назначьте её в общем конструкторе ниже."
-            />
-          ) : (
-            programs.map((program) => (
-              <article
-                className={`coach-client-program${program.id === focusedProgramId ? ' is-focused' : ''}`}
-                key={program.id}
-              >
-                <div>
-                  <span className="eyebrow">
-                    {program.is_active ? 'Текущая программа клиента' : 'Архив клиента'}
-                  </span>
-                  <strong>{program.title}</strong>
-                  <small>
-                    Выполнено {program.workouts_completed} из {program.workouts_total} тренировок
-                  </small>
-                </div>
-                <Badge tone={program.is_active ? 'success' : 'neutral'}>
-                  {program.is_active ? 'Активна' : 'Архив'}
-                </Badge>
-                {program.is_active && (
-                  <>
-                    {!capabilities.canMutatePrograms && (
-                      <p className="muted demo-capability-notice" role="status">
-                        Изменение этапов программы доступно после входа в рабочий кабинет.
-                      </p>
-                    )}
-                    {!isDemo && (
-                      <fieldset
-                        className="demo-capability-fieldset"
-                        disabled={!capabilities.canMutatePrograms}
-                      >
-                        <AssignedProgramDetails
-                          programId={program.id}
-                          currentRevisionNumber={program.current_revision_number}
-                          startDate={program.start_date}
-                          durationWeeks={program.duration_weeks}
-                        />
-                      </fieldset>
-                    )}
-                  </>
-                )}
-              </article>
-            ))
-          )}
+          {programs.map((program) => (
+            <article
+              className={`coach-client-program${program.id === focusedProgramId ? ' is-focused' : ''}`}
+              key={program.id}
+            >
+              <div>
+                <span className="eyebrow">
+                  {program.is_active ? 'Текущая программа клиента' : 'Архив клиента'}
+                </span>
+                <strong>{program.title}</strong>
+                <small>
+                  Выполнено {program.workouts_completed} из {program.workouts_total} тренировок
+                </small>
+              </div>
+              <Badge tone={program.is_active ? 'success' : 'neutral'}>
+                {program.is_active ? 'Активна' : 'Архив'}
+              </Badge>
+              {program.is_active && (
+                <>
+                  {!capabilities.canMutatePrograms && (
+                    <p className="muted demo-capability-notice" role="status">
+                      Изменение этапов программы доступно после входа в рабочий кабинет.
+                    </p>
+                  )}
+                  {!isDemo && (
+                    <fieldset
+                      className="demo-capability-fieldset"
+                      disabled={!capabilities.canMutatePrograms}
+                    >
+                      <AssignedProgramDetails
+                        programId={program.id}
+                        currentRevisionNumber={program.current_revision_number}
+                        startDate={program.start_date}
+                        durationWeeks={program.duration_weeks}
+                      />
+                    </fieldset>
+                  )}
+                </>
+              )}
+            </article>
+          ))}
         </div>
-        {capabilities.canMutatePrograms ? (
+        {!capabilities.canMutatePrograms ? (
+          <p className="muted">Изменение программ доступно в рабочем кабинете.</p>
+        ) : canAssignProgram(client) && client.telegram_user_id != null ? (
           <ProgramAssignmentDisclosure key={`program-${client.id}`} client={client} />
         ) : (
-          <p className="muted">Изменение программ доступно в рабочем кабинете.</p>
+          <p className="muted">
+            {client.program_status === 'personal' || client.program_status === 'coach'
+              ? 'Новую программу можно назначить после завершения текущей.'
+              : 'Назначить программу сейчас нельзя.'}
+          </p>
         )}
       </ClientDataSection>
 
@@ -1270,22 +1275,44 @@ export default function CoachPage({
     queryFn: ({ signal }) => api<Client[]>('/api/v1/coach/clients', { signal }),
     refetchOnMount: 'always',
     refetchInterval: LIVE_DATA_REFETCH_INTERVAL_MS,
-    refetchOnWindowFocus: true,
+    refetchOnWindowFocus: 'always',
   });
   const programs = useQuery({
     queryKey: ['coach', 'programs'],
-    queryFn: () => api<CoachAssignedProgram[]>('/api/v1/coach/assigned-programs'),
-    enabled: true,
-    refetchInterval: tab === 'programs' ? LIVE_DATA_REFETCH_INTERVAL_MS : false,
-    refetchOnWindowFocus: true,
+    queryFn: ({ signal }) =>
+      api<CoachAssignedProgram[]>('/api/v1/coach/assigned-programs', { signal }),
+    refetchOnMount: 'always',
+    refetchInterval: LIVE_DATA_REFETCH_INTERVAL_MS,
+    refetchOnWindowFocus: 'always',
   });
+  const roster = clients.isError || !clients.isFetchedAfterMount ? undefined : clients.data;
+  const rosterStates = roster?.map((c) => [c.id, c.status, c.program_status].join(':')).join(',');
+  const previousStates = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    if (rosterStates == null || rosterStates === previousStates.current) return;
+    const changed = previousStates.current !== undefined;
+    previousStates.current = rosterStates;
+    if (!changed) return;
+    const { inbox, attention, capacity, clientSummaries } = queryKeys.trainer;
+    for (const queryKey of [inbox, attention, capacity, clientSummaries]) {
+      void queryClient.invalidateQueries({ queryKey });
+    }
+  }, [rosterStates, queryClient]);
+  const visiblePrograms = useMemo(() => {
+    if (!roster || programs.isError || !programs.isFetchedAfterMount) return [];
+    const active = new Map(
+      roster.filter((c) => c.status === 'active').map((c) => [c.id, c.program_status]),
+    );
+    return (programs.data ?? []).filter((p) =>
+      p.is_active ? active.get(p.client_id) === 'coach' : active.has(p.client_id),
+    );
+  }, [roster, programs.data, programs.isError, programs.isFetchedAfterMount]);
   const clientSummaries = useQuery({
     queryKey: queryKeys.trainer.clientSummaries,
     queryFn: loadCoachClientSummaries,
-    enabled:
-      tab === 'clients' && Boolean(clients.data?.some((client) => client.status === 'active')),
+    enabled: tab === 'clients' && Boolean(roster?.some((client) => client.status === 'active')),
     refetchInterval: tab === 'clients' ? LIVE_DATA_REFETCH_INTERVAL_MS : false,
-    refetchOnWindowFocus: true,
+    refetchOnWindowFocus: 'always',
   });
   const summaryMap = useMemo(
     () =>
@@ -1299,8 +1326,8 @@ export default function CoachPage({
     invalidDestination || clients.isError
       ? null
       : selectedId != null
-        ? clients.data?.find((client) => client.id === selectedId && client.status === 'active')
-        : clients.data?.find((client) => client.status === 'active');
+        ? roster?.find((client) => client.id === selectedId && client.status === 'active')
+        : roster?.find((client) => client.status === 'active');
   const mutation = useMutation({
     mutationFn: ({ path, method, body }: { path: string; method: string; body?: unknown }) =>
       api(path, { method, body }),
@@ -1315,26 +1342,26 @@ export default function CoachPage({
   });
   const filteredPrograms = useMemo(() => {
     const q = programSearch.toLowerCase();
-    return (programs.data ?? []).filter(
+    return visiblePrograms.filter(
       (item) =>
         !q ||
         `${item.title} ${item.client_full_name} ${item.client_username}`.toLowerCase().includes(q),
     );
-  }, [programs.data, programSearch]);
+  }, [visiblePrograms, programSearch]);
   const selectedPrograms = useMemo(
-    () => (programs.data ?? []).filter((item) => item.client_id === selected?.id),
-    [programs.data, selected?.id],
+    () => visiblePrograms.filter((item) => item.client_id === selected?.id),
+    [visiblePrograms, selected?.id],
   );
   const activeClients = useMemo(
-    () => (clients.data ?? []).filter((client) => client.status === 'active'),
-    [clients.data],
+    () => (roster ?? []).filter((client) => client.status === 'active'),
+    [roster],
   );
   const clientLabels = useMemo(
     () =>
-      Array.from(new Set((clients.data ?? []).flatMap((client) => client.labels ?? []))).sort(
+      Array.from(new Set((roster ?? []).flatMap((client) => client.labels ?? []))).sort(
         (left, right) => left.localeCompare(right, 'ru'),
       ),
-    [clients.data],
+    [roster],
   );
   useEffect(() => {
     if (runtime.kind === 'demo' || !user?.is_coach || activeClients.length === 0) return;
@@ -1343,33 +1370,23 @@ export default function CoachPage({
       { dedupe: 'session' },
     );
   }, [activeClients.length, runtime.kind, user?.is_coach]);
-  const pendingCount = (clients.data ?? []).filter((client) => client.status === 'pending').length;
+  const pendingCount = (roster ?? []).filter((client) => client.status === 'pending').length;
   const [paymentPeriod, setPaymentPeriod] = useState<number>();
   const [memberFilter, setMemberFilter] = useState<number[] | null>(null);
   const [programTargets, setProgramTargets] = useState<number[]>([]);
   const filteredClients = useMemo(
     () =>
       filterCoachClients({
-        clients: (clients.data ?? []).filter(
-          (c) => !memberFilter || memberFilter.includes(Number(c.id)),
-        ),
+        clients: (roster ?? []).filter((c) => !memberFilter || memberFilter.includes(Number(c.id))),
         filter: clientFilter,
         labelFilter: clientLabelFilter,
-        programs: programs.data ?? [],
         search: clientSearch,
         summaries: summaryMap,
       }),
-    [
-      memberFilter,
-      clientLabelFilter,
-      clientFilter,
-      clientSearch,
-      clients.data,
-      programs.data,
-      summaryMap,
-    ],
+    [memberFilter, clientLabelFilter, clientFilter, clientSearch, roster, summaryMap],
   );
-  const selectedSummary = selected?.id ? summaryMap.get(selected.id) : undefined;
+  const selectedSummary =
+    selected?.id && !clientSummaries.isError ? summaryMap.get(selected.id) : undefined;
   if (!user?.is_coach) return <Redirect to="/app" />;
   const copyInvite = async (value: string) => {
     try {
@@ -1580,32 +1597,38 @@ export default function CoachPage({
                 : 'Инструменты'
         }
       >
-        {tab === 'today' && (
-          <>
-            {runtime.kind !== 'demo' && capabilities.canManageCoach && (
-              <CoachPractice
-                key={user.id}
-                owner={user.id}
-                clients={activeClients}
-                onTool={openCoachTool}
-                onClient={openClient}
-              />
-            )}
-            <CoachToday
-              clients={clients.data ?? []}
-              programs={programs.data ?? []}
-              clientsLoading={clients.isLoading}
-              programsLoading={programs.isPending}
-              pendingCount={pendingCount}
-              onNavigate={(destination, filter) => navigateCoach(destination, filter)}
-              inboxPosition={inboxPosition}
-              onAttentionAction={(position) => {
-                if (runtime.kind !== 'demo') setInboxPosition(position);
-                markDemoStep('attention');
-              }}
+        {tab === 'today' &&
+          (clients.isError ? (
+            <ErrorState
+              message="Не удалось проверить список клиентов."
+              retry={() => void clients.refetch()}
             />
-          </>
-        )}
+          ) : (
+            <>
+              {runtime.kind !== 'demo' && capabilities.canManageCoach && (
+                <CoachPractice
+                  key={user.id}
+                  owner={user.id}
+                  clients={activeClients}
+                  onTool={openCoachTool}
+                  onClient={openClient}
+                />
+              )}
+              <CoachToday
+                clients={roster ?? []}
+                programs={visiblePrograms}
+                clientsLoading={clients.isLoading || !clients.isFetchedAfterMount}
+                programsLoading={programs.isPending}
+                pendingCount={pendingCount}
+                onNavigate={(destination, filter) => navigateCoach(destination, filter)}
+                inboxPosition={inboxPosition}
+                onAttentionAction={(position) => {
+                  if (runtime.kind !== 'demo') setInboxPosition(position);
+                  markDemoStep('attention');
+                }}
+              />
+            </>
+          ))}
         {tab === 'clients' && (
           <>
             {runtime.kind !== 'demo' && capabilities.canManageCoach && !clientDetailOpen && (
@@ -1629,7 +1652,7 @@ export default function CoachPage({
                 </button>
               </div>
             )}
-            {!clients.isLoading && activeClients.length === 0 && (
+            {roster && activeClients.length === 0 && (
               <CoachZeroState
                 inviteCreating={inviteCreating}
                 inviteDisabled={!capabilities.canManageCoach}
@@ -1678,7 +1701,7 @@ export default function CoachPage({
                     </select>
                   </label>
                 </div>
-                {clients.isLoading ? (
+                {clients.isLoading || !clients.isFetchedAfterMount ? (
                   <LoadingState />
                 ) : clients.error ? (
                   <ErrorState message={(clients.error as Error).message} />
@@ -1696,9 +1719,6 @@ export default function CoachPage({
                   <div className="coach-client-list">
                     {filteredClients.map((client) => {
                       const summary = client.id ? summaryMap.get(client.id) : undefined;
-                      const activeProgram = (programs.data ?? []).find(
-                        (program) => program.client_id === client.id && program.is_active,
-                      );
                       return (
                         <article
                           className={`coach-client-row${selected?.id === client.id ? ' selected' : ''}`}
@@ -1714,11 +1734,7 @@ export default function CoachPage({
                           >
                             <span className="coach-client-row__identity">
                               <strong>{clientDisplayName(client)}</strong>
-                              <small>
-                                {client.status === 'pending'
-                                  ? 'Ожидает подтверждения'
-                                  : activeProgram?.title || 'Нет активной программы'}
-                              </small>
+                              <small>{clientProgramLabel(client)}</small>
                               {(client.labels ?? []).length > 0 && (
                                 <span className="coach-client-row__labels">
                                   {(client.labels ?? []).map((label) => (
@@ -1786,7 +1802,8 @@ export default function CoachPage({
               {clientDetailOpen &&
               (clients.isPending ||
                 !clients.isFetchedAfterMount ||
-                (destination?.programId && programs.isPending)) ? (
+                (destination?.programId &&
+                  (programs.isPending || !programs.isFetchedAfterMount))) ? (
                 <LoadingState label="Загружаем карточку клиента…" />
               ) : clientDetailOpen &&
                 (!selected ||
@@ -1844,13 +1861,23 @@ export default function CoachPage({
             </div>
           </>
         )}
-        {tab === 'programs' && (
-          <CoachProgramOperations
-            initialTargets={programTargets}
-            clients={clients.data ?? []}
-            programs={programs.data ?? []}
-          />
-        )}
+        {tab === 'programs' &&
+          (clients.isError ? (
+            <ErrorState
+              message="Не удалось проверить список клиентов."
+              retry={() => void clients.refetch()}
+            />
+          ) : !roster ? (
+            <LoadingState label="Проверяем список клиентов…" />
+          ) : (
+            <Suspense fallback={<LoadingState />}>
+              <CoachProgramOperations
+                initialTargets={programTargets}
+                clients={roster}
+                programs={visiblePrograms}
+              />
+            </Suspense>
+          ))}
         {tab === 'programs' && (
           <Card className="coach-programs-card" title="Программы клиентов">
             <label className="coach-programs-search">
@@ -1973,9 +2000,9 @@ export default function CoachPage({
                   />
                 )}
                 <CoachRosterAnalytics
-                  clients={clients.data ?? []}
+                  clients={roster ?? []}
                   onOpenClient={openClient}
-                  programs={programs.data ?? []}
+                  programs={visiblePrograms}
                   summaries={clientSummaries.data}
                 />
               </>

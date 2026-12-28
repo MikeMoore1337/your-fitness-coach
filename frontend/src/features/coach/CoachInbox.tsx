@@ -5,7 +5,13 @@ import { useEffect, useRef, useState } from 'react';
 import { CoachProgressionInbox } from './CoachProgressionInbox';
 import { useMutation, useQueryClient, useQuery } from '@tanstack/react-query';
 import { api } from '../../shared/api/client';
-import type { CoachAssignedProgram, CoachInbox, CoachInboxItem } from '../../shared/api/types';
+import type {
+  Client,
+  CoachAssignedProgram,
+  CoachInbox,
+  CoachInboxItem,
+} from '../../shared/api/types';
+import { canAssignProgram } from './coachWorkspace';
 import { queryKeys } from '../../shared/queryKeys';
 import { AppLink } from '../../shared/navigation/router';
 import {
@@ -53,11 +59,13 @@ export type InboxPosition = {
 };
 
 export function CoachInbox({
+  clients,
   position,
   onAction,
   programs = [],
   loadingPrograms = false,
 }: {
+  clients?: Client[];
   position?: InboxPosition;
   onAction?: (position: InboxPosition) => void;
   programs?: CoachAssignedProgram[];
@@ -84,12 +92,18 @@ export function CoachInbox({
   const inbox = useQuery<CoachInbox>({
     queryKey: queryKeys.trainer.inbox,
     queryFn: () => api<CoachInbox>('/api/v1/coach/inbox?limit=50'),
-    refetchOnMount: initial ? 'always' : true,
+    refetchOnMount: 'always',
     staleTime: 15_000,
     refetchOnWindowFocus: true,
     retry: false,
   });
+  const roster =
+    clients && new Map(clients.filter((c) => c.status === 'active').map((c) => [c.id, c]));
   const items = (inbox.data?.items ?? []).filter((item) => {
+    if (roster) {
+      const client = roster.get(item.client.id);
+      if (!client || (item.action === 'assign_program' && !canAssignProgram(client))) return false;
+    }
     if (filter === 'reviews') return item.action === 'review_check_in';
     if (filter === 'feedback') return item.key.startsWith('attention:workout_feedback:');
     if (filter === 'missing')

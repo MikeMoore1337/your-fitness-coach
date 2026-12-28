@@ -7,7 +7,8 @@ import { NavigationProvider } from '../../../../src/shared/navigation/router';
 import { FeedbackProvider } from '../../../../src/shared/ui/FeedbackProvider';
 import type { ProgramTemplate } from '../../../../src/shared/api/types';
 
-const { apiMock, reloadUser } = vi.hoisted(() => ({
+const { apiMock, reloadUser, actor } = vi.hoisted(() => ({
+  actor: { id: 7, profile: { timezone: 'Europe/Moscow' }, has_active_program: false },
   apiMock: vi.fn(),
   reloadUser: vi.fn(),
 }));
@@ -36,7 +37,7 @@ vi.mock('../../../../src/shared/api/client', () => {
 
 vi.mock('../../../../src/app/AuthProvider', () => ({
   useAuth: () => ({
-    user: { id: 7, profile: { timezone: 'Europe/Moscow' } },
+    user: actor,
     reloadUser,
   }),
 }));
@@ -104,7 +105,9 @@ const catalog = [
   },
 ];
 
-function renderBuilder(props: { editingTemplate?: ProgramTemplate } = {}) {
+function renderBuilder(
+  props: { editingTemplate?: ProgramTemplate; targetTelegramId?: number } = {},
+) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
@@ -138,6 +141,7 @@ function emulateMobileEditorViewport() {
 
 describe('ProgramBuilder type-aware prescription', () => {
   beforeEach(() => {
+    actor.has_active_program = false;
     localStorage.clear();
     Object.defineProperty(Element.prototype, 'scrollIntoView', {
       configurable: true,
@@ -165,6 +169,25 @@ describe('ProgramBuilder type-aware prescription', () => {
     cleanup();
     document.querySelectorAll('[data-mobile-copy-editor-test]').forEach((node) => node.remove());
     vi.unstubAllGlobals();
+  });
+
+  it('never sends replacement consent for a client based on the coach’s personal plan', async () => {
+    actor.has_active_program = true;
+    const user = userEvent.setup();
+    renderBuilder({ targetTelegramId: 1234 });
+    await user.click(await screen.findByRole('combobox', { name: 'Поиск упражнения' }));
+    await user.click(screen.getByRole('option', { name: /Велотренажёр/ }));
+    await user.click(screen.getByRole('button', { name: 'Проверить и назначить' }));
+    expect(screen.queryByText(/При замене текущая программа/)).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Создать и назначить' }));
+    await waitFor(() =>
+      expect(apiMock).toHaveBeenCalledWith(
+        '/api/v1/programs/templates',
+        expect.objectContaining({
+          body: expect.objectContaining({ target_telegram_user_id: 1234, replace_active: false }),
+        }),
+      ),
+    );
   });
 
   it('для cardio запрашивает длительность и не отправляет силовое назначение', async () => {

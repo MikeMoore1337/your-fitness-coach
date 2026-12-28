@@ -63,6 +63,60 @@ def _setup_coach_clients(client, *, count: int = 2):
     return coach_headers, client_headers, client_values
 
 
+def test_client_program_status_is_scoped_to_the_current_relationship(client):
+    headers, athletes, clients = _setup_coach_clients(client, count=5)
+    other = _auth(client, 97510, is_coach=True)
+    with get_session_context() as db:
+        coach = db.query(User).filter_by(telegram_user_id=97501).one()
+        previous = db.query(User).filter_by(telegram_user_id=97510).one()
+        for (uid, _), source, state in zip(
+            clients,
+            [clients[0][0], coach.id, previous.id, coach.id, None],
+            ["active", "scheduled", "active", "completed", "archived"],
+            strict=True,
+        ):
+            db.add(
+                UserProgram(
+                    user_id=uid,
+                    assigned_by_user_id=source,
+                    status=state,
+                    is_active=state in {"active", "scheduled"},
+                )
+            )
+        db.query(CoachClient).filter_by(client_user_id=clients[0][0]).one().nutrition_access = False
+        db.commit()
+
+    def statuses(path="/api/v1/coach/clients"):
+        response = client.get(path, headers=headers)
+        assert response.status_code == 200
+        rows = response.json()
+        assert all("template_id" not in row and "assigned_by_user_id" not in row for row in rows)
+        return {row["id"]: row["program_status"] for row in rows}
+
+    expected = dict(
+        zip(
+            [uid for uid, _ in clients],
+            ["personal", "coach", "unavailable", "none", "none"],
+            strict=True,
+        )
+    )
+    assert statuses() == statuses("/api/v1/programs/clients") == expected
+    assert client.get("/api/v1/coach/clients", headers=athletes[0]).status_code == 403
+    assert client.get("/api/v1/coach/clients", headers=other).json() == []
+    assert client.get("/api/v1/coach/assigned-programs", headers=other).json() == []
+    assigned = client.get("/api/v1/coach/assigned-programs", headers=headers).json()
+    assert {row["client_id"] for row in assigned} == {clients[1][0], clients[3][0]}
+    uid = clients[0][0]
+    with get_session_context() as db:
+        program = db.query(UserProgram).filter_by(user_id=uid).one()
+        program.is_active = False
+        program.status = "completed"
+        db.commit()
+    assert statuses()[uid] == "none"
+    assert client.delete(f"/api/v1/coach/clients/{uid}", headers=headers).status_code == 204
+    assert uid not in statuses()
+
+
 def _template_payload(exercise_id: int, *, title: str, sets: int, telegram_user_id: int):
     start = today_msk()
     return {

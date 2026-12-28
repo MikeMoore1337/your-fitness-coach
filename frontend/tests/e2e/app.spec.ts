@@ -1584,6 +1584,7 @@ async function mockApi(
                 telegram_user_id: 3002,
                 username: 'client',
                 full_name: coachClientName,
+                program_status: withCoachProgram ? 'coach' : 'none',
                 goal: 'maintenance',
                 level: 'beginner',
                 height_cm: 175,

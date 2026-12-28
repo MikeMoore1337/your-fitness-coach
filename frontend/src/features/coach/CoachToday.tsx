@@ -1,9 +1,8 @@
-import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import type { Client, CoachAssignedProgram, CoachCapacityResponse } from '../../shared/api/types';
 import { api } from '../../shared/api/client';
 import { queryKeys } from '../../shared/queryKeys';
-import type { CoachClientFilter } from './coachWorkspace';
+import { canAssignProgram, type CoachClientFilter } from './coachWorkspace';
 import { CoachInbox, type InboxPosition } from './CoachInbox';
 import { CoachWorkflowAutomation } from './CoachWorkflowAutomation';
 import { Badge, Button, ErrorState, LoadingState } from '../../shared/ui/common';
@@ -35,18 +34,11 @@ export function CoachToday({
   const capacity = useQuery<CoachCapacityResponse>({
     queryKey: queryKeys.trainer.capacity,
     queryFn: () => api<CoachCapacityResponse>('/api/v1/coach/capacity'),
+    refetchOnMount: 'always',
     staleTime: 15_000,
     retry: false,
   });
-  const activeProgramClientIds = useMemo(
-    () =>
-      new Set(programs.filter((program) => program.is_active).map((program) => program.client_id)),
-    [programs],
-  );
-  const withoutProgram = clients.filter(
-    (client) =>
-      client.status === 'active' && client.id != null && !activeProgramClientIds.has(client.id),
-  );
+  const withoutProgram = clients.filter(canAssignProgram);
   const firstBottleneck = capacity.data?.bottlenecks[0];
   return (
     <section className="coach-today" data-testid="coach-today" aria-labelledby="coach-today-title">
@@ -59,6 +51,7 @@ export function CoachToday({
       </header>
 
       <CoachInbox
+        clients={clients}
         position={inboxPosition}
         onAction={onAttentionAction}
         programs={programs.filter((p) =>
@@ -167,7 +160,7 @@ export function CoachToday({
                 <small>
                   {withoutProgram.length
                     ? `${withoutProgram.length} ${withoutProgram.length === 1 ? 'клиент' : 'клиента'}`
-                    : 'Все активные клиенты покрыты'}
+                    : 'Нет клиентов для нового назначения'}
                 </small>
               </span>
               {withoutProgram.length > 0 ? (
