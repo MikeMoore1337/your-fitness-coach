@@ -124,6 +124,42 @@ const zeroNutrition = {
   fiber_g: null,
 };
 
+function snackDay(
+  protein_g: string | null,
+  fat_g: string | null,
+  carbs_g: string | null,
+  withTarget: boolean,
+): FoodDiaryDay {
+  const day = makeDay([]);
+  const totals = { energy_kcal: '320.00', protein_g, fat_g, carbs_g, fiber_g: null };
+  const snack: FoodDiaryEntry = {
+    ...entry,
+    food_id: null,
+    food_name: 'Перекус после прогулки',
+    meal_type: 'snacks',
+    entry_kind: 'quick_add',
+    amount: '1',
+    amount_unit: 'serving',
+    weight_g: null,
+    nutrition: totals,
+  };
+  day.meals[3] = { meal_type: 'snacks', entries: [snack], totals };
+  day.status = 'incomplete';
+  day.totals = totals;
+  day.targets = withTarget
+    ? { energy_kcal: '2200', protein_g: '150', fat_g: '80', carbs_g: '220' }
+    : null;
+  day.remaining = withTarget
+    ? {
+        energy_kcal: '1880',
+        protein_g: protein_g === null ? null : String(150 - Number(protein_g)),
+        fat_g: fat_g === null ? null : String(80 - Number(fat_g)),
+        carbs_g: carbs_g === null ? null : String(220 - Number(carbs_g)),
+      }
+    : null;
+  return day;
+}
+
 function renderDiary({
   initialFoodQuickAdd = false,
   readOnlyEntries = false,
@@ -219,6 +255,113 @@ describe('NutritionDiary', () => {
     expect(within(summary).getByText('Нет данных')).toBeVisible();
     expect(within(summary).getByText('Цель: 140 г')).toBeVisible();
     expect(within(summary).queryByRole('progressbar', { name: /Белки/ })).not.toBeInTheDocument();
+    expect(summary).not.toHaveTextContent(/только калории|не указаны/);
+  });
+
+  it('explains the partial snack once and keeps protein progress after setting a goal', async () => {
+    let withTarget = false;
+    apiMock.mockImplementation(async () => snackDay('24', null, null, withTarget));
+    const { queryClient } = renderDiary();
+    const summary = await screen.findByRole('complementary', { name: 'КБЖУ' });
+    const message = 'В перекусе не указаны жиры и углеводы';
+    expect(within(summary).getByLabelText('Сумма макронутриентов')).toHaveTextContent('Белки24 г');
+    expect(within(summary).getByText(message)).toBeVisible();
+
+    withTarget = true;
+    await act(async () => queryClient.refetchQueries({ queryKey: ['nutrition', 'diary'] }));
+    expect(within(summary).getByRole('progressbar', { name: 'Белки: 24 из 150 г' })).toBeVisible();
+    expect(within(summary).getByText('Осталось 126 г')).toBeVisible();
+    expect(within(summary).getAllByRole('progressbar')).toHaveLength(2);
+    expect(summary).not.toHaveTextContent(/только калории/i);
+    expect(screen.getAllByText(message)).toHaveLength(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Перекусы' }));
+    const details = within(screen.getByLabelText('Пищевая ценность записи'));
+    for (const value of ['Б 24', 'Ж —', 'У —']) expect(details.getByText(value)).toBeVisible();
+  });
+
+  describe.each([false, true])('snack with target %s', (withTarget) => {
+    it.each([
+      [null, null, null, 'белки, жиры и углеводы'],
+      ['24', null, null, 'жиры и углеводы'],
+      [null, '8', null, 'белки и углеводы'],
+      [null, null, '20', 'белки и жиры'],
+      ['24', '0', null, 'углеводы'],
+      ['24', null, '20', 'жиры'],
+      [null, '8', '20', 'белки'],
+      ['24', '0', '20', ''],
+    ] as const)(
+      'reports only missing snack values for %s / %s / %s',
+      async (protein, fat, carbs, missing) => {
+        apiMock.mockResolvedValue(snackDay(protein, fat, carbs, withTarget));
+        renderDiary();
+        const summary = await screen.findByRole('complementary', { name: 'КБЖУ' });
+        expect(summary).not.toHaveTextContent(/только калории/i);
+        if (missing) {
+          expect(within(summary).getByText(`В перекусе не указаны ${missing}`)).toBeVisible();
+        } else {
+          expect(summary).not.toHaveTextContent(/не указаны/);
+        }
+        if (!withTarget) {
+          expect(within(summary).queryByRole('progressbar')).not.toBeInTheDocument();
+          const totals = within(summary).getByLabelText('Сумма макронутриентов');
+          expect(totals).toHaveTextContent(`Белки${protein ?? '—'} г`);
+          expect(totals).toHaveTextContent(`Жиры${fat ?? '—'} г`);
+          expect(totals).toHaveTextContent(`Углеводы${carbs ?? '—'} г`);
+          return;
+        }
+        expect(within(summary).getAllByRole('progressbar')).toHaveLength(
+          1 + [protein, fat, carbs].filter((value) => value !== null).length,
+        );
+        if (fat === '0') {
+          expect(
+            within(summary).getByRole('progressbar', { name: 'Жиры: 0 из 80 г' }),
+          ).toBeVisible();
+          expect(within(summary).getByText('Осталось 80 г')).toBeVisible();
+        }
+      },
+    );
+  });
+
+  it('keeps separate meal gaps across reload and drops only the deleted snack gap', async () => {
+    const initial = snackDay('24', null, null, false);
+    const breakfast = { ...nutrition, protein_g: null };
+    const morning = { ...entry, id: 42, nutrition: breakfast };
+    const toast = {
+      ...entry,
+      id: 43,
+      food_name: 'Тост',
+      nutrition: { ...zeroNutrition, energy_kcal: '80', protein_g: '2', carbs_g: '18' },
+    };
+    const breakfastTotals = { ...breakfast, energy_kcal: '500', carbs_g: '72', fiber_g: null };
+    initial.meals[0] = {
+      meal_type: 'breakfast',
+      entries: [morning, toast],
+      totals: breakfastTotals,
+    };
+    initial.totals = { ...initial.totals, energy_kcal: '820', protein_g: null };
+    let day = initial;
+    apiMock.mockImplementation(async (path: string, options?: { method?: string }) => {
+      if (path.endsWith('/entries/41') && options?.method === 'DELETE') {
+        day = { ...initial, meals: [initial.meals[0]!], totals: breakfastTotals };
+        return;
+      }
+      return day;
+    });
+    const view = renderDiary();
+    expect(await screen.findByText('Не во всех записях завтрака указаны белки')).toBeVisible();
+    expect(screen.getByText('В перекусе не указаны жиры и углеводы')).toBeVisible();
+    expect(screen.getByLabelText('Сумма макронутриентов')).toHaveTextContent('Белки— г');
+    view.unmount();
+    renderDiary();
+    expect(await screen.findByText('В перекусе не указаны жиры и углеводы')).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: 'Перекусы' }));
+    expect(screen.getByText('Б 24')).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: 'Удалить Перекус после прогулки' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Удалить запись?' });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Удалить' }));
+    await waitFor(() => expect(screen.queryByText(/В перекусе/)).not.toBeInTheDocument());
+    expect(screen.getByText('Не во всех записях завтрака указаны белки')).toBeVisible();
+    expect(screen.getByLabelText('Сумма макронутриентов')).toHaveTextContent('Жиры12 г');
   });
 
   it('preserves a zero goal and zero consumption', async () => {
@@ -472,6 +615,7 @@ describe('NutritionDiary', () => {
     renderDiary();
     expect(await screen.findByText('Не удалось загрузить дневник')).toBeVisible();
     expect(screen.getByRole('region', { name: 'Гидратация' })).toBeVisible();
+    expect(screen.queryByText(/не указаны|только калории/)).not.toBeInTheDocument();
   });
 
   it('keeps confirmation for Yesterday inside a meal', async () => {
