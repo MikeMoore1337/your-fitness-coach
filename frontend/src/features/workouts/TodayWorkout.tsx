@@ -3,6 +3,8 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useEffectEvent,
+  useId,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -43,6 +45,8 @@ import { SetTextInput } from './SetTextInput';
 import { ExerciseGuideDialog } from '../exercises/ExerciseGuideDialog';
 import { ExerciseMediaAsset } from '../exercises/ExerciseMediaAsset';
 import {
+  ACTIVE_WORKOUT_QUEUE_CHANGED_EVENT,
+  activeWorkoutQueueKey,
   activeWorkoutRestKey,
   loadCurrentActiveWorkoutSnapshot,
   type ActiveWorkoutMutation,
@@ -55,6 +59,7 @@ import {
   beginMeasuredRest,
   loadRestJournal,
   listenToRestJournal,
+  pendingRestSessions,
   restartMeasuredRest,
   markRestBackground,
   recoverRestAfterAbsence,
@@ -234,7 +239,7 @@ function changedPlanText(value: unknown): string | null {
 
 function focusWorkoutControl(
   row: HTMLDivElement | null,
-  field: 'reps' | 'distance' | 'rir' | 'done',
+  field: 'weight' | 'reps' | 'distance' | 'rir' | 'done',
 ) {
   if (field === 'rir') {
     row
@@ -433,6 +438,16 @@ function WorkoutDuration({ startedAt, completedAt }: { startedAt: string; comple
   );
 }
 
+function parseSetWeight(draft: string) {
+  if (!draft.trim()) return { value: null, error: null };
+  const value = parseDecimalDraft(draft);
+  if (value == null) return { value: null, error: 'Введите вес числом' };
+  if (!hasDecimalScale(draft, 2)) return { value: null, error: 'До двух знаков после запятой' };
+  if (value < 0 || value > 99999999.99)
+    return { value: null, error: 'Укажите вес от 0 до 99 999 999,99 кг' };
+  return { value, error: null };
+}
+
 type CompletedStrengthDraft = {
   reps: string;
   weight: string;
@@ -517,6 +532,9 @@ function WorkoutSetRow({
   const [weight, setWeight] = useState<string>(
     String(pending?.values.actual_weight ?? set.actual_weight ?? ''),
   );
+  const [showWeightError, setShowWeightError] = useState(false);
+  const weightError = showWeightError ? parseSetWeight(weight).error : null;
+  const weightErrorId = useId();
   const [rir, setRir] = useState<RirValue | null>(pending?.values.rir ?? set.rir ?? null);
   const [setKind, setSetKind] = useState<SetKind>(
     pending?.values.set_kind ?? set.set_kind ?? 'working',
@@ -609,21 +627,21 @@ function WorkoutSetRow({
     startRest = immediate,
   ) => {
     if (completionInFlight.current) return false;
+    const parsedWeight = parseSetWeight(next.weight ?? weight);
+    if (parsedWeight.error) {
+      if (immediate) {
+        setShowWeightError(true);
+        focusWorkoutControl(rowRef.current, 'weight');
+      }
+      return false;
+    }
     const nextReps = next.reps ?? reps;
     if (timed && (!/^\d{1,4}$/.test(nextReps) || Number(nextReps) < 1 || Number(nextReps) > 3600))
       return false;
-    const nextWeight = next.weight ?? weight;
     const nextRir = next.rir === undefined ? rir : next.rir;
     const nextSetKind = next.setKind ?? setKind;
     const nextReachedFailure = next.reachedFailure ?? reachedFailure;
     const nextCompleted = next.completed ?? completed;
-    const parsedWeight = nextWeight.trim() === '' ? null : parseDecimalDraft(nextWeight);
-    if (
-      nextWeight.trim() !== '' &&
-      (parsedWeight == null || !hasDecimalScale(nextWeight, 2) || parsedWeight < 0)
-    ) {
-      return false;
-    }
     if (immediate) {
       completionInFlight.current = true;
       setCompleting(true);
@@ -635,7 +653,7 @@ function WorkoutSetRow({
         {
           ...(timed ? { hold_seconds: Number(nextReps) } : {}),
           actual_reps: timed || nextReps === '' ? null : Number(nextReps),
-          actual_weight: parsedWeight,
+          actual_weight: parsedWeight.value,
           rir: nextRir,
           set_kind: nextSetKind,
           reached_failure: nextReachedFailure,
@@ -695,6 +713,7 @@ function WorkoutSetRow({
 
   const cancelEditingCompleted = () => {
     const snapshot = editingCompletedSnapshot.current;
+    setShowWeightError(false);
     if (snapshot) {
       setReps(snapshot.reps);
       setWeight(snapshot.weight);
@@ -750,7 +769,13 @@ function WorkoutSetRow({
     }
   };
 
+  // An earlier autosave can be acknowledged before the first attempt to complete the set.
+  // Read the latest draft on incoming updates without reapplying server data on each keystroke.
+  const keepDraft = useEffectEvent(
+    () => editingCompleted || (!completed && !!parseSetWeight(weight).error),
+  );
   useEffect(() => {
+    if (keepDraft()) return;
     if (pending) {
       if (editing.current) return;
       setReps(
@@ -906,11 +931,7 @@ function WorkoutSetRow({
           </span>
           {canRepeatAndComplete && previousResult ? (
             <PreviousSetDetails
-              edit={() =>
-                rowRef.current
-                  ?.querySelector<HTMLInputElement>('[data-workout-field="weight"]')
-                  ?.focus()
-              }
+              edit={() => focusWorkoutControl(rowRef.current, 'weight')}
               format={formatSetResult}
               exerciseId={exerciseId}
               title={exerciseTitle}
@@ -950,10 +971,17 @@ function WorkoutSetRow({
       <div className={`active-workout-set__controls${isCurrent ? ' has-rir' : ''}`}>
         <label className="active-workout-input">
           <span>Вес, кг</span>
+          {weightError && (
+            <small id={weightErrorId} className="ui-field__error" role="alert">
+              {weightError}
+            </small>
+          )}
           <input
             data-workout-field="weight"
             disabled={completedFieldsDisabled}
             aria-label={`Вес, ${exerciseTitle}, подход ${set.set_number}`}
+            aria-invalid={weightError ? true : undefined}
+            aria-describedby={weightError ? weightErrorId : undefined}
             enterKeyHint="next"
             inputMode="decimal"
             type="text"
@@ -970,6 +998,7 @@ function WorkoutSetRow({
               const nextWeight = event.target.value;
               editing.current = true;
               setWeight(nextWeight);
+              if (showWeightError && !parseSetWeight(nextWeight).error) setShowWeightError(false);
               if (!editingCompleted) enqueueSave({ weight: nextWeight });
             }}
           />
@@ -1219,16 +1248,10 @@ function sideDrafts(values: WorkoutSet['sides']): SidesDraft {
   return { left: sideDraft(values?.left), right: sideDraft(values?.right) };
 }
 
-function encodeSide(value: SideDraft): SideFact | null | undefined {
+function encodeSide(value: SideDraft, weight: number | null): SideFact | null | undefined {
   if (!value.present) return null;
   const reps = value.reps.trim() === '' ? null : Number(value.reps);
-  const weight = value.weight.trim() === '' ? null : parseDecimalDraft(value.weight);
-  if (
-    (reps !== null && (!Number.isInteger(reps) || reps < 0 || reps > 2147483647)) ||
-    (value.weight.trim() !== '' &&
-      (weight == null || weight < 0 || weight > 99999999.99 || !hasDecimalScale(value.weight, 2)))
-  )
-    return undefined;
+  if (reps !== null && (!Number.isInteger(reps) || reps < 0 || reps > 2147483647)) return undefined;
   return {
     actual_reps: reps,
     actual_weight: weight,
@@ -1356,6 +1379,9 @@ function SideWorkoutSetRow({
   const { confirm } = useFeedback();
   const sourceSides = pending?.values.sides ?? set.sides;
   const [draft, setDraft] = useState<SidesDraft>(() => sideDrafts(sourceSides));
+  const [showWeightErrors, setShowWeightErrors] = useState(false);
+  const leftWeightInput = useRef<HTMLInputElement>(null);
+  const rightWeightInput = useRef<HTMLInputElement>(null);
   const [splitRequested, setSplitRequested] = useState(
     () => JSON.stringify(sourceSides?.left ?? null) !== JSON.stringify(sourceSides?.right ?? null),
   );
@@ -1381,8 +1407,13 @@ function SideWorkoutSetRow({
   const canUsePrevious = previousMode === mode && !!previousSides;
   const canUsePast = past?.execution_mode === mode && !!pastSides;
 
+  const keepDraft = useEffectEvent(
+    () =>
+      !completed &&
+      !!(parseSetWeight(draft.left.weight).error || parseSetWeight(draft.right.weight).error),
+  );
   useEffect(() => {
-    if (activeInput.current || editingCompleted) return;
+    if (activeInput.current || editingCompleted || keepDraft()) return;
     const incoming = pending?.values.sides ?? set.sides;
     setDraft(sideDrafts(incoming));
     setFirstSide(pending?.values.first_side ?? set.first_side ?? '');
@@ -1395,10 +1426,22 @@ function SideWorkoutSetRow({
     startRest = false,
     nextFirstSide = firstSide,
   ) => {
-    const left = encodeSide(next.left);
-    const right = encodeSide(next.right);
+    const leftWeight = parseSetWeight(next.left.weight);
+    const rightWeight = parseSetWeight(next.right.weight);
+    if (leftWeight.error || rightWeight.error) {
+      if (immediate) {
+        setShowWeightErrors(true);
+        const invalidInput = leftWeight.error ? leftWeightInput : rightWeightInput;
+        invalidInput.current?.focus();
+      }
+      return false;
+    }
+    const left = encodeSide(next.left, leftWeight.value);
+    const right = encodeSide(next.right, rightWeight.value);
     if (left === undefined || right === undefined || inFlight.current) return false;
     if (immediate) {
+      // Only a valid confirmation may lock a side for editing.
+      setDraft(next);
       inFlight.current = true;
       setSaving(true);
     }
@@ -1459,6 +1502,12 @@ function SideWorkoutSetRow({
 
   const update = (next: SidesDraft) => {
     setDraft(next);
+    if (
+      showWeightErrors &&
+      !parseSetWeight(next.left.weight).error &&
+      !parseSetWeight(next.right.weight).error
+    )
+      setShowWeightErrors(false);
     if (!editingCompleted) void persist(next, false);
   };
   const updateOne = (key: SideName, changes: Partial<SideDraft>) => {
@@ -1468,6 +1517,13 @@ function SideWorkoutSetRow({
   const updateBoth = (changes: Partial<SideDraft>) => {
     const shared = { ...draft.left, ...changes, present: true };
     update({ left: shared, right: { ...shared } });
+  };
+  const toggleSide = (key: SideName) => () => {
+    const next = {
+      ...draft,
+      [key]: { ...draft[key], present: true, completed: !draft[key].completed },
+    };
+    void persist(next, false, true);
   };
   const applyHistory = (sides: WorkoutSet['sides']) => {
     if (!sides) return;
@@ -1505,7 +1561,6 @@ function SideWorkoutSetRow({
           left: { ...draft.left, present: true, completed: true },
           right: { ...draft.left, present: true, completed: true },
         };
-    setDraft(next);
     await persist(next, true, true, true);
   };
   const reopen = async () => {
@@ -1521,8 +1576,12 @@ function SideWorkoutSetRow({
     await persist(draft, false, true);
   };
   const locked = disabled || saving || (completed && !editingCompleted);
+  const leftWeightErrorId = useId();
+  const rightWeightErrorId = useId();
   const inputs = (key: SideName, label: string, shared: boolean) => {
     const value = draft[key];
+    const weightError = showWeightErrors ? parseSetWeight(value.weight).error : null;
+    const weightErrorId = key === 'left' ? leftWeightErrorId : rightWeightErrorId;
     const blocked = locked || (!shared && value.completed && !editingCompleted);
     const change = (changes: Partial<SideDraft>) =>
       shared ? updateBoth(changes) : updateOne(key, changes);
@@ -1531,9 +1590,17 @@ function SideWorkoutSetRow({
         <div className="active-workout-set__controls has-rir active-workout-sides__inputs">
           <label className="active-workout-input">
             <span>Вес · {shared ? 'на сторону' : label}, кг</span>
+            {weightError && (
+              <small id={weightErrorId} className="ui-field__error" role="alert">
+                {weightError}
+              </small>
+            )}
             <input
+              ref={key === 'left' ? leftWeightInput : rightWeightInput}
               data-workout-field="weight"
               aria-label={`Вес, ${shared ? 'на сторону' : label}, ${exerciseTitle}, подход ${set.set_number}`}
+              aria-invalid={weightError ? true : undefined}
+              aria-describedby={weightError ? weightErrorId : undefined}
               type="text"
               inputMode="decimal"
               value={value.weight}
@@ -1686,6 +1753,7 @@ function SideWorkoutSetRow({
                 variant="ghost"
                 onClick={() => {
                   setDraft(sideDrafts(sourceSides));
+                  setShowWeightErrors(false);
                   setEditingCompleted(false);
                 }}
               >
@@ -1779,14 +1847,7 @@ function SideWorkoutSetRow({
                   type="button"
                   variant="secondary"
                   disabled={disabled || saving}
-                  onClick={() => {
-                    const next = {
-                      ...draft,
-                      [key]: { ...draft[key], present: true, completed: !draft[key].completed },
-                    };
-                    setDraft(next);
-                    void persist(next, false, true);
-                  }}
+                  onClick={toggleSide(key)}
                 >
                   {draft[key].completed ? 'Изменить' : 'Отметить выполненной'}
                 </Button>
@@ -2571,7 +2632,7 @@ export function RestTimer({
     let syncInFlight = false;
     let disposed = false;
     const pendingIds = () =>
-      loadRestJournal(userId, workoutId).flatMap((item) => [
+      pendingRestSessions(userId, workoutId).flatMap((item) => [
         ...(!item.server_id ? [`start:${item.start_mutation_id}`] : []),
         ...item.pending.map((operation) => `action:${operation.mutation_id}`),
       ]);
@@ -2626,18 +2687,33 @@ export function RestTimer({
       sync();
     };
     const unsubscribe = listenToRestJournal(refresh);
+    const onSetAcknowledged = () => {
+      if (!loadRestJournal(userId, workoutId).some((row) => !row.server_id)) return;
+      scheduleRetry();
+      sync();
+    };
+    const onQueueChanged = (event: Event) => {
+      if ((event as CustomEvent<number>).detail === userId) onSetAcknowledged();
+    };
+    const onQueueStorage = (event: StorageEvent) => {
+      if (event.key === activeWorkoutQueueKey(userId, workoutId)) onSetAcknowledged();
+    };
     const reconcile = () => {
       refresh();
     };
     scheduleRetry();
     sync();
     window.addEventListener('online', reconcile);
+    window.addEventListener(ACTIVE_WORKOUT_QUEUE_CHANGED_EVENT, onQueueChanged);
+    window.addEventListener('storage', onQueueStorage);
     window.addEventListener('offline', reconcile);
     window.addEventListener('pageshow', reconcile);
     return () => {
       disposed = true;
       unsubscribe();
       window.removeEventListener('online', reconcile);
+      window.removeEventListener(ACTIVE_WORKOUT_QUEUE_CHANGED_EVENT, onQueueChanged);
+      window.removeEventListener('storage', onQueueStorage);
       window.removeEventListener('offline', reconcile);
       window.removeEventListener('pageshow', reconcile);
       if (retryTimer !== undefined) window.clearInterval(retryTimer);
