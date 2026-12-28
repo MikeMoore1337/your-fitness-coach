@@ -625,7 +625,7 @@ export function TemplatesList({
               </div>
               {isSummary ? (
                 <div className="program-active__summary">
-                  <span>Ближайшие тренировки и календарь — в разделе «План».</span>
+                  <span>Ближайшие тренировки — в «Расписании» ниже.</span>
                   {readOnly ? (
                     <span className="muted">Управление доступно после входа.</span>
                   ) : (

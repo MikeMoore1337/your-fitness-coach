@@ -1,8 +1,9 @@
-import { useEffect, type ReactNode } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useEffect, useSyncExternalStore, type ReactNode } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../shared/api/client';
-import type { WorkoutScheduleItem } from '../../shared/api/types';
+import type { ProgramTemplate, WorkoutScheduleItem } from '../../shared/api/types';
 import { dateInputValue, formatCalendarDate } from '../../shared/dateTime';
+import { AppLink } from '../../shared/navigation/router';
 import { workoutStatusLabel } from '../../shared/statusLabels';
 import {
   DisclosureIcon,
@@ -76,11 +77,15 @@ function ScheduleRow({
 }
 
 export function SchedulePanel({
+  hasActiveProgram,
+  readOnly,
   timeZone,
   focusedWorkoutId,
   focusedCommentId,
   focusedExerciseId,
 }: {
+  hasActiveProgram?: boolean;
+  readOnly?: boolean;
   timeZone?: string | null;
   focusedWorkoutId?: number | null;
   focusedCommentId?: number | null;
@@ -90,6 +95,16 @@ export function SchedulePanel({
     queryKey: ['workout', 'schedule'],
     queryFn: () => api<WorkoutScheduleItem[]>('/api/v1/workouts/schedule'),
   });
+  // Observe the same Plan data as TemplatesList without a second request.
+  const queryClient = useQueryClient();
+  const templates = useSyncExternalStore(
+    (notify) => queryClient.getQueryCache().subscribe(notify),
+    () => queryClient.getQueryState<ProgramTemplate[]>(['templates', 'mine']),
+  );
+  const templatesReady = templates?.status === 'success';
+  const canOpenAssignment =
+    templatesReady &&
+    templates.data?.some((item) => item.is_active_for_current_user && item.assigned_program_id);
   useEffect(() => {
     if (
       !focusedWorkoutId ||
@@ -144,7 +159,30 @@ export function SchedulePanel({
           retry={() => void schedule.refetch()}
         />
       ) : !schedule.data?.length ? (
-        <EmptyState title="Активного расписания пока нет" />
+        <>
+          <EmptyState
+            title="В календаре на ближайшие восемь недель нет тренировок"
+            text={
+              readOnly
+                ? 'Настроить программу можно после входа.'
+                : canOpenAssignment
+                  ? 'Проверьте даты программы и порядок тренировок.'
+                  : hasActiveProgram === false && templatesReady
+                    ? 'Выберите или создайте программу выше, чтобы запланировать тренировки.'
+                    : hasActiveProgram && templatesReady
+                      ? 'Проверьте, осталась ли незавершённая тренировка в разделе «Сегодня».'
+                      : undefined
+            }
+          />
+          {canOpenAssignment && !readOnly && (
+            <AppLink
+              className="button-link secondary-link"
+              to="/app?section=programs&view=manage&panel=operations"
+            >
+              Проверить назначение
+            </AppLink>
+          )}
+        </>
       ) : (
         <div className="list-grid workout-schedule-list">
           {primary.map(row)}

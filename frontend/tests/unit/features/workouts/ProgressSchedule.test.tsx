@@ -1,7 +1,10 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider, QueryObserver } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ProgressSchedule } from '../../../../src/features/workouts/ProgressSchedule';
+import {
+  ProgressSchedule,
+  SchedulePanel,
+} from '../../../../src/features/workouts/ProgressSchedule';
 import { NavigationProvider } from '../../../../src/shared/navigation/router';
 import { FeedbackProvider } from '../../../../src/shared/ui/FeedbackProvider';
 
@@ -460,6 +463,58 @@ describe('ProgressSchedule', () => {
           ).toBeVisible(),
         );
       }
+    },
+  );
+
+  it.each([
+    [false, false, 'Выберите или создайте программу'],
+    [true, false, 'Проверьте даты программы'],
+    [true, true, 'Настроить программу можно после входа.'],
+  ] as const)(
+    'explains an empty calendar (program %s, read-only %s)',
+    async (hasActiveProgram, readOnly, hint) => {
+      scheduleRows = [];
+      const client = new QueryClient();
+      client.setQueryData(
+        ['templates', 'mine'],
+        hasActiveProgram ? [{ is_active_for_current_user: true, assigned_program_id: 17 }] : [],
+      );
+      const refresh = vi.fn(async () => []);
+      const unsubscribe = new QueryObserver(client, {
+        queryKey: ['templates', 'mine'],
+        queryFn: refresh,
+        staleTime: Infinity,
+      }).subscribe(() => {});
+      render(
+        <NavigationProvider>
+          <QueryClientProvider client={client}>
+            <SchedulePanel hasActiveProgram={hasActiveProgram} readOnly={readOnly} />
+          </QueryClientProvider>
+        </NavigationProvider>,
+      );
+      fireEvent.click(screen.getByText('Расписание'));
+      expect(
+        await screen.findByText(/В календаре на ближайшие восемь недель нет тренировок/),
+      ).toBeVisible();
+      expect(screen.getByText(hint, { exact: false })).toBeVisible();
+      const action = screen.queryByRole('link', { name: 'Проверить назначение' });
+      if (hasActiveProgram && !readOnly) {
+        expect(action).toHaveAttribute(
+          'href',
+          '/app?section=programs&view=manage&panel=operations',
+        );
+        await client.invalidateQueries({ queryKey: ['templates'] });
+        expect(refresh).toHaveBeenCalledTimes(1);
+        await waitFor(() =>
+          expect(
+            screen.queryByRole('link', { name: 'Проверить назначение' }),
+          ).not.toBeInTheDocument(),
+        );
+        expect(screen.getByText(/незавершённая тренировка/)).toBeVisible();
+      } else {
+        expect(action).not.toBeInTheDocument();
+      }
+      unsubscribe();
     },
   );
 
