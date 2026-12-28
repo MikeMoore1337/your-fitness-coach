@@ -230,7 +230,9 @@ def review_coach_check_in(
         .with_for_update()
         .first()
     )
-    if check_in is None:
+    if check_in is None or (
+        payload.client_id is not None and payload.client_id != check_in.user_id
+    ):
         raise CoachReviewError("Недельный итог не найден", 404)
     try:
         client = get_client_with_nutrition_access(db, coach, check_in.user_id)

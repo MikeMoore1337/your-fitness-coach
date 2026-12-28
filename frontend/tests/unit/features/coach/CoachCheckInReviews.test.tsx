@@ -48,8 +48,8 @@ it.each([true, false])(
     await waitFor(() => expect(request).toHaveBeenCalledTimes(3));
     expect(JSON.parse(String(request.mock.calls[1]?.[1]?.body))).toEqual(
       publish
-        ? { response: 'Проверено', publish_to_relationship_id: 42 }
-        : { response: 'Проверено' },
+        ? { client_id: 2, response: 'Проверено', publish_to_relationship_id: 42 }
+        : { client_id: 2, response: 'Проверено' },
     );
   },
 );

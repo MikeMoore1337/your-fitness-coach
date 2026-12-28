@@ -27,6 +27,100 @@ def _user(db, telegram_user_id: int) -> User:
     return db.query(User).filter(User.telegram_user_id == telegram_user_id).one()
 
 
+def test_weekly_review_requires_matching_recipient_and_current_consent(client) -> None:
+    from fitminiapp_api.models.coach_reviews import ClientCheckInFeedback
+    from fitminiapp_api.models.notification import Notification
+
+    headers = _login(client, 985_250, is_coach=True)
+    a = _login(client, 985_251, is_coach=False)
+    b = _login(client, 985_252, is_coach=False)
+    with get_session_context() as db:
+        coach = _user(db, 985_250)
+        targets = []
+        for number in (985_251, 985_252):
+            user = _user(db, number)
+            link = CoachClient(
+                coach_user_id=coach.id, client_user_id=user.id, nutrition_access=True
+            )
+            db.add(link)
+            for week in (2, 1):
+                start = today_msk() - timedelta(weeks=week)
+                end = start + timedelta(days=6)
+                row = WeeklyCheckIn(
+                    user_id=user.id,
+                    week_start=start,
+                    week_end=end,
+                    submitted_on=end,
+                    timezone="Europe/Moscow",
+                    status="completed",
+                    summary_version="test-v1",
+                    summary={},
+                    note=f"Итог {week}",
+                )
+                db.add(row)
+                db.flush()
+                targets.append((user.id, link.id, row.id))
+        db.commit()
+
+    first, _, selected, later = targets
+    owner, relation, report = selected
+    path = f"/api/v1/coach/check-ins/{report}/review"
+    body = {
+        "client_id": owner,
+        "publish_to_relationship_id": relation,
+        "response": "Ответ за вторую неделю",
+    }
+    for invalid in (
+        {"client_id": first[0], "response": "Личная запись"},
+        {**body, "client_id": first[0]},
+        {**body, "publish_to_relationship_id": first[1]},
+    ):
+        assert client.post(path, headers=headers, json=invalid).status_code == 404
+    assert client.post(path, headers=a, json=body).status_code == 403
+    with get_session_context() as db:
+        for model in (CoachCheckInReview, ClientCheckInFeedback, CoachTask, Notification):
+            assert db.query(model).count() == 0
+
+    for _ in range(2):
+        result = client.post(path, headers=headers, json=body)
+        assert result.status_code == 200, result.text
+        assert (result.json()["client_id"], result.json()["check_in_id"]) == (owner, report)
+    feedback = "/api/v1/check-ins/trainer-feedback"
+    assert client.get(feedback, headers=a).json() == []
+    received = client.get(feedback, headers=b).json()
+    assert len(received) == 1 and received[0]["response"] == body["response"]
+
+    with get_session_context() as db:
+        link = db.query(CoachClient).filter_by(id=relation).one()
+        link.nutrition_access = False
+        db.commit()
+    assert client.get(feedback, headers=b).json() == []
+    assert (
+        client.post(
+            path, headers=headers, json={"client_id": owner, "response": "Изменено"}
+        ).status_code
+        == 404
+    )
+    later_path = f"/api/v1/coach/check-ins/{later[2]}/review"
+    assert client.post(later_path, headers=headers, json=body).status_code == 404
+    with get_session_context() as db:
+        db.query(WeeklyCheckIn).filter_by(id=later[2]).delete()
+        db.query(CoachClient).filter_by(id=relation).one().nutrition_access = True
+        db.commit()
+    assert client.post(later_path, headers=headers, json=body).status_code == 404
+    with get_session_context() as db:
+        review = db.query(CoachCheckInReview).one()
+        assert (review.client_user_id, review.check_in_id, review.response) == (owner, report, None)
+        published = db.query(ClientCheckInFeedback).one()
+        assert (published.relationship_id, published.check_in_id, published.response) == (
+            relation,
+            report,
+            body["response"],
+        )
+        assert db.query(Notification).filter_by(category="coach_feedback").one().user_id == owner
+        assert db.query(CoachTask).count() == 0
+
+
 def test_check_in_review_is_scoped_and_creates_a_bounded_follow_up(client) -> None:
     coach_headers = _login(client, 985_001, is_coach=True)
     other_coach_headers = _login(client, 985_002, is_coach=True)

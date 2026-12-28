@@ -7,6 +7,7 @@ import type {
   WorkoutTimelineItem,
 } from '../../shared/api/types';
 import { queryKeys } from '../../shared/queryKeys';
+import { AppLink } from '../../shared/navigation/router';
 import { workoutStatusLabel } from '../../shared/statusLabels';
 import {
   Badge,
@@ -101,10 +102,12 @@ export function ClientAnalytics({
   });
   const timeline = useQuery({
     queryKey: [...queryKeys.trainer.clientWorkouts(clientId), focusedWorkoutId ?? 'recent'],
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       api<WorkoutTimelineItem[]>(
         `/api/v1/coach/clients/${clientId}/workouts?limit=30${focusedWorkoutId ? `&workout_id=${focusedWorkoutId}` : ''}`,
+        { signal },
       ),
+    ...(focusedWorkoutId ? { refetchOnMount: 'always' as const, retry: false } : {}),
     select: (items) =>
       focusedWorkoutId ? items.filter((workout) => workout.id === focusedWorkoutId) : items,
   });
@@ -132,12 +135,12 @@ export function ClientAnalytics({
   });
 
   useEffect(() => {
-    if (!focusedWorkoutId || !timeline.data) return;
+    if (!focusedWorkoutId || !timeline.data || !timeline.isFetchedAfterMount) return;
     const details = document.getElementById(`coach-workout-${focusedWorkoutId}`);
     if (!(details instanceof HTMLDetailsElement)) return;
     details.open = true;
     details.scrollIntoView({ block: 'start' });
-  }, [focusedWorkoutId, timeline.data]);
+  }, [focusedWorkoutId, timeline.data, timeline.isFetchedAfterMount]);
 
   return (
     <div className="stack">
@@ -237,15 +240,20 @@ export function ClientAnalytics({
 
       <div>
         <h3>Лента тренировок</h3>
-        {timeline.isLoading ? (
+        {timeline.isPending || (focusedWorkoutId && !timeline.isFetchedAfterMount) ? (
           <LoadingState />
+        ) : focusedWorkoutId && (timeline.error || !timeline.data?.length) ? (
+          <>
+            <EmptyState title="Тренировка недоступна" />
+            <AppLink to="/coach">К событиям</AppLink>
+          </>
         ) : timeline.error ? (
           <ErrorState
             message={(timeline.error as Error).message}
             retry={() => void timeline.refetch()}
           />
         ) : !timeline.data?.length ? (
-          <EmptyState title={focusedWorkoutId ? 'Тренировка недоступна' : 'Тренировок пока нет'} />
+          <EmptyState title="Тренировок пока нет" />
         ) : (
           <div className="list-grid top-gap">
             {timeline.data.map((workout) => (
