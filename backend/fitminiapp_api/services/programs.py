@@ -4,7 +4,7 @@ from copy import deepcopy
 from datetime import date, timedelta
 from uuid import uuid4
 
-from sqlalchemy import and_, func, or_
+from sqlalchemy import and_, case, func, or_
 from sqlalchemy.orm import Session, aliased, contains_eager, joinedload, selectinload
 
 from fitminiapp_api.core.timezone import (
@@ -1709,6 +1709,15 @@ def list_clients(
     *,
     include_preferences_context: bool = False,
 ) -> list[dict]:
+    # Match the assignment lock's is_active predicate. Only disclose this coach's
+    # own assignments or a self-assignment, never a previous coach or template.
+    program_status = case(
+        (UserProgram.id.is_(None), "none"),
+        (UserProgram.status.not_in(("scheduled", "active")), "unavailable"),
+        (UserProgram.assigned_by_user_id == User.id, "personal"),
+        (UserProgram.assigned_by_user_id == coach.id, "coach"),
+        else_="unavailable",
+    )
     clients = (
         db.query(
             User,
@@ -1716,8 +1725,13 @@ def list_clients(
             CoachClient.operational_status,
             CoachClient.labels,
             CoachClient.nutrition_access,
+            program_status.label("program_status"),
         )
         .join(CoachClient, CoachClient.client_user_id == User.id)
+        .outerjoin(
+            UserProgram,
+            and_(UserProgram.user_id == User.id, UserProgram.is_active.is_(True)),
+        )
         .options(joinedload(User.profile))
         .filter(
             CoachClient.coach_user_id == coach.id,
@@ -1741,9 +1755,9 @@ def list_clients(
         .all()
     )
 
-    client_users = [user for user, _private_name, _operational_status, _labels, _access in clients]
+    client_users = [row.User for row in clients]
     users_by_id = {user.id: user for user in client_users}
-    nutrition_user_ids = [user.id for user, _, _, _, access in clients if access is not False]
+    nutrition_user_ids = [row.User.id for row in clients if row.nutrition_access is not False]
     # One extra query for all clients, never one query per client.
     # Keep each client's local-day cutoff, but group clients sharing that date
     # so the SQL predicate count does not grow with the client list.
@@ -1820,7 +1834,8 @@ def list_clients(
             labels=labels,
             latest_weight_kg=latest_weight_by_user.get(user.id),
         )
-        for user, private_name, operational_status, labels, _access in clients
+        | {"program_status": status}
+        for user, private_name, operational_status, labels, _access, status in clients
     ] + [_client_entry_from_invite(invite) for invite in invites]
 
 

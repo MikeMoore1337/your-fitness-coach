@@ -5,10 +5,12 @@ import { TemplatesList } from '../../../../src/features/programs/TemplatesList';
 import { FeedbackProvider } from '../../../../src/shared/ui/FeedbackProvider';
 import { NavigationProvider } from '../../../../src/shared/navigation/router';
 
+const profile = vi.hoisted(() => ({ active: false }));
 vi.mock('../../../../src/app/AuthProvider', () => ({
   useAuth: () => ({
     user: {
       id: 1,
+      has_active_program: profile.active,
       profile: {
         timezone: 'Europe/Moscow',
         goal: 'recomposition',
@@ -95,6 +97,7 @@ describe('TemplatesList editing', () => {
   let previewDetailChanged = false;
 
   beforeEach(() => {
+    profile.active = false;
     activeProgram = true;
     activeProgramSource = 'own';
     deleteResponse = null;
@@ -354,6 +357,14 @@ describe('TemplatesList editing', () => {
       ).toBeInTheDocument();
     },
   );
+
+  it('keeps an active assignment visible after removal of its source template', async () => {
+    activeProgram = false;
+    profile.active = true;
+    renderList('summary');
+    expect(await screen.findByRole('heading', { name: 'Есть активная программа' })).toBeVisible();
+    expect(screen.queryByText('План ещё не выбран')).not.toBeInTheDocument();
+  });
 
   it('does not show active-program deletion when no program is assigned', async () => {
     activeProgram = false;

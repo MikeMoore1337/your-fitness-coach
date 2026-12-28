@@ -10612,6 +10612,8 @@ export interface components {
         };
         /** ClientResponse */
         ClientResponse: {
+            /** Program Status */
+            program_status?: ("none" | "personal" | "coach" | "unavailable") | null;
             /** Id */
             id?: number | null;
             /** Invite Id */

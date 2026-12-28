@@ -163,7 +163,7 @@ function rolloutReasonLabels(codes: string[]): string {
     future_exercise_removal: 'Удаление будущего упражнения требует ручной проверки.',
     new_exercises: 'Есть новые упражнения.',
     prescription_changes: 'Есть изменения назначения.',
-    no_active_program: 'У клиента нет активной программы тренера.',
+    no_active_program: 'Нет доступной программы для обновления.',
   };
   return codes.map((code) => labels[code] ?? code).join(' ');
 }
@@ -733,7 +733,7 @@ export function CoachProgramBulkOperations({
           <EmptyState title="Сначала выберите клиентов" text="Выбор клиентов находится выше." />
         ) : missingProgramNames.length ? (
           <p role="status">
-            У этих клиентов нет активной программы тренера: {missingProgramNames.join(', ')}.
+            Общая правка недоступна для следующих клиентов — {missingProgramNames.join(', ')}.
           </p>
         ) : targets.some((target) => target.program.workouts_planned === 0) ? (
           <p role="status">У выбранных программ нет будущих запланированных тренировок.</p>
@@ -921,7 +921,7 @@ export function CoachProgramBulkOperations({
           <EmptyState title="Сначала выберите клиентов" text="Выбор клиентов находится выше." />
         ) : missingProgramNames.length ? (
           <p role="status">
-            У этих клиентов нет активной программы тренера: {missingProgramNames.join(', ')}.
+            Предложение недоступно для следующих клиентов — {missingProgramNames.join(', ')}.
           </p>
         ) : proposalLoading ? (
           <LoadingState label="Проверяем предложения выбранных клиентов…" />

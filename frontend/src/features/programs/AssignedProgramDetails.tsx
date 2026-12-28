@@ -368,6 +368,8 @@ export function AssignedProgramDetails({
       queryClient.invalidateQueries({ queryKey: ['assigned-program', programId] }),
       queryClient.invalidateQueries({ queryKey: ['templates'] }),
       queryClient.invalidateQueries({ queryKey: ['coach', 'programs'] }),
+      queryClient.invalidateQueries({ queryKey: ['coach', 'clients'] }),
+      queryClient.invalidateQueries({ queryKey: ['coach', 'client-summaries'] }),
       queryClient.invalidateQueries({ queryKey: ['workout'] }),
     ]);
 

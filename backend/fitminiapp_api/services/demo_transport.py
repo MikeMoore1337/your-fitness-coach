@@ -1542,6 +1542,7 @@ def _client(session: _DemoSession, slug: str) -> dict[str, Any]:
         "kbju": _nutrition_target(DEMO_CLIENT_IDS[slug], _today(session), session),
         "labels": session.state.setdefault("crm_labels", {}).get(slug, []),
         "status": "active",
+        "program_status": "none" if slug == "ivan" else "coach",
         "operational_status": session.state.setdefault("crm_operational_status", {}).get(
             slug, "active"
         ),
