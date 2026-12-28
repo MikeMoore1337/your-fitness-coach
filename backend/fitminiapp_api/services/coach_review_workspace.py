@@ -27,7 +27,7 @@ from fitminiapp_api.schemas.coach_review_workspace import (
     CoachReviewWorkspaceResponse,
 )
 from fitminiapp_api.services.coach_crm import current_relationship
-from fitminiapp_api.services.coach_reviews import current_weekly_record
+from fitminiapp_api.services.coach_reviews import CoachReviewError, current_weekly_record
 
 _PRIVATE_NOTE_LOOKBACK = timedelta(days=180)
 
@@ -435,6 +435,8 @@ def _build(
     db: Session,
     coach: User,
     clients: list[User],
+    *,
+    check_in_id: int | None = None,
 ) -> dict[int, CoachReviewWorkspaceResponse]:
     client_ids = [client.id for client in clients]
     nutrition_visible_ids = {
@@ -448,16 +450,26 @@ def _build(
         )
         .all()
     }
-    check_ins = (
-        db.query(WeeklyCheckIn)
-        .filter(WeeklyCheckIn.user_id.in_(client_ids), WeeklyCheckIn.status == "completed")
-        .order_by(
-            WeeklyCheckIn.user_id.asc(), WeeklyCheckIn.week_start.desc(), WeeklyCheckIn.id.desc()
-        )
-        .all()
-        if client_ids
-        else []
+    query = db.query(WeeklyCheckIn).filter(
+        WeeklyCheckIn.user_id.in_(client_ids), WeeklyCheckIn.status == "completed"
     )
+    if check_in_id is not None:
+        # A previous week is relative to the selected report, not to today's date.
+        selected_week = (
+            query.with_entities(WeeklyCheckIn.week_start)
+            .filter(
+                WeeklyCheckIn.id == check_in_id, WeeklyCheckIn.user_id.in_(nutrition_visible_ids)
+            )
+            .correlate(None)
+            .scalar_subquery()
+        )
+        query = query.filter(WeeklyCheckIn.week_start <= selected_week)
+    query = query.order_by(
+        WeeklyCheckIn.user_id.asc(), WeeklyCheckIn.week_start.desc(), WeeklyCheckIn.id.desc()
+    )
+    check_ins = (query.limit(2) if len(client_ids) == 1 else query).all() if client_ids else []
+    if check_in_id is not None and (not check_ins or check_ins[0].id != check_in_id):
+        raise CoachReviewError("Недельный итог не найден", 404)
     check_ins_by_client: dict[int, list[WeeklyCheckIn]] = defaultdict(list)
     for row in check_ins:
         if len(check_ins_by_client[row.user_id]) < 2:
@@ -486,6 +498,7 @@ def _build(
             state=cast(object, _state(current)),
             previous_check_in=previous,
             current_check_in=current,
+            selected_check_in_note=rows[0].note if check_in_id is not None else None,
             training_actuals=training,
             progression_facts=progression,
             nutrition=nutrition,
@@ -502,8 +515,10 @@ def build_coach_review_workspace(
     db: Session,
     coach: User,
     client: User,
+    *,
+    check_in_id: int | None = None,
 ) -> CoachReviewWorkspaceResponse:
-    return _build(db, coach, [client])[client.id]
+    return _build(db, coach, [client], check_in_id=check_in_id)[client.id]
 
 
 def build_coach_review_workspaces(

@@ -57,7 +57,11 @@ import {
   type CoachTab,
 } from '../../shared/navigation/router';
 import { LIVE_DATA_REFETCH_INTERVAL_MS } from '../../shared/sync';
-import { positiveIntegerParam } from '../../shared/navigation/routeParams';
+import {
+  coachDestination,
+  coachCheckInPath,
+  type CoachDestination,
+} from '../../features/coach/coachDestination';
 import { coachClientProfileDraftStorageKey } from '../../shared/userScopedStorage';
 import { handleTabKeyDown } from '../../shared/ui/tabs';
 import { DateInput } from '../../shared/ui/PickerInput';
@@ -724,10 +728,7 @@ function ProgramAssignmentDisclosure({ client }: { client: Client }) {
 
 function CoachClientDetail({
   client,
-  focusedAttention,
-  focusedProgramId,
-  focusedWorkoutId,
-  focusedReviewWorkspace,
+  destination,
   onBack,
   onOpenCatalog,
   onFocusWorkout,
@@ -737,20 +738,20 @@ function CoachClientDetail({
   summary,
 }: {
   client: Client;
-  focusedAttention: 'weekly_check_in' | null;
-  focusedProgramId: number | null;
-  focusedWorkoutId: number | null;
-  focusedReviewWorkspace: boolean;
+  destination: CoachDestination | null;
   onBack: () => void;
   onOpenCatalog: () => void;
   onFocusWorkout: (workoutId: number) => void;
-  onFocusCheckIn: () => void;
+  onFocusCheckIn: (checkInId: number) => void;
   onQuickAction: (kind: CoachQuickActionKind) => void;
   programs: CoachAssignedProgram[];
   summary?: TrainerClientProgressSummary;
 }) {
   const capabilities = useRuntimeCapabilities();
   const isDemo = useRuntime().kind === 'demo';
+  const focusedWorkoutId = destination?.workoutId ?? null;
+  const focusedProgramId = destination?.programId ?? null;
+  const focusedReviewWorkspace = destination?.section === 'review';
   const [timelineRequest, setTimelineRequest] = useState<number | null>(null);
   const [programRequest, setProgramRequest] = useState<number | null>(null);
   const [progressRequest, setProgressRequest] = useState<number | null>(null);
@@ -938,6 +939,7 @@ function CoachClientDetail({
       >
         <CoachReviewWorkspace
           clientId={client.id}
+          checkInId={destination?.checkInId}
           enabled={focusedReviewWorkspace || reviewWorkspaceRequest != null}
         />
       </ClientDataSection>
@@ -952,7 +954,7 @@ function CoachClientDetail({
         key={`timeline-${client.id}-${timelineRequest ?? 'closed'}`}
         title="Лента активности"
         description="Тренировки, недельные итоги и замеры в одной хронологии"
-        open={timelineRequest != null}
+        open={destination?.section === 'timeline' || timelineRequest != null}
       >
         <CoachClientTimeline
           clientId={client.id}
@@ -971,7 +973,7 @@ function CoachClientDetail({
         key={`program-${client.id}-${focusedProgramId ?? 'none'}-${programRequest ?? 'closed'}`}
         title="Программа тренировок"
         description="Текущий план, ближайшая тренировка и новое назначение"
-        open={Boolean(focusedProgramId || programRequest)}
+        open={destination?.section === 'program' || programRequest != null}
       >
         <div className="coach-client-programs">
           <div className="coach-client-programs__head">
@@ -1052,17 +1054,16 @@ function CoachClientDetail({
 
       <ClientDataSection
         id="coach-client-progress"
-        key={`progress-${client.id}-${focusedAttention ?? 'none'}-${focusedWorkoutId ?? 'none'}-${progressRequest ?? 'closed'}`}
+        key={`progress-${client.id}-${focusedWorkoutId ?? 'none'}-${progressRequest ?? 'closed'}`}
         title="Тренировки, прогресс и замеры"
         description={adherenceText(summary)}
-        open={Boolean(focusedAttention || focusedProgramId || focusedWorkoutId || progressRequest)}
+        open={Boolean(focusedWorkoutId || progressRequest)}
       >
         <ClientAnalytics
           clientId={client.id}
           clientName={clientDisplayName(client)}
           canComment={client.status === 'active'}
           canSchedule={capabilities.canManageCoach}
-          focusedCheckIn={focusedAttention === 'weekly_check_in'}
           focusedWorkoutId={focusedWorkoutId}
         />
         <Suspense fallback={<LoadingState />}>
@@ -1169,8 +1170,13 @@ export default function CoachPage({
   const { toast, confirm } = useFeedback();
   const queryClient = useQueryClient();
   const searchParams = new URLSearchParams(search);
-  const initialClientId = positiveIntegerParam(searchParams, 'client_id');
-  const routeTab = initialClientId ? 'clients' : coachTabFromSearch(search);
+  const routeDestination = coachDestination(searchParams);
+  // DemoCabinet remounts this page on URL changes, then handles local selections in place.
+  const [demoDestination, setDemoDestination] = useState(routeDestination);
+  const target = runtime.kind === 'demo' ? demoDestination : routeDestination;
+  const invalidDestination = target === 'invalid';
+  const destination = invalidDestination ? null : target;
+  const routeTab = invalidDestination ? 'clients' : coachTabFromSearch(search);
   const routeTool = coachToolFromSearch(searchParams.get('tool'));
   const [localTab, setLocalTab] = useState<CoachTab>(routeTab);
   const [localTool, setLocalTool] = useState<CoachTool | null>(routeTool);
@@ -1179,18 +1185,12 @@ export default function CoachPage({
     if (runtime.kind === 'demo') onDemoTabChange?.(tab);
   }, [onDemoTabChange, runtime.kind, tab]);
   const activeTool = runtime.kind === 'demo' ? localTool : routeTool;
-  const initialWorkoutId = positiveIntegerParam(searchParams, 'workout_id');
-  const initialAttentionFocus =
-    searchParams.get('focus') === 'weekly_check_in' ? ('weekly_check_in' as const) : null;
-  const initialReviewWorkspaceFocus = searchParams.get('focus') === 'review_workspace';
-  const [selectedId, setSelectedId] = useState<number | null>(initialClientId);
-  const [localClientDetailOpen, setLocalClientDetailOpen] = useState(Boolean(initialClientId));
-  const clientDetailOpen =
-    runtime.kind === 'demo' ? localClientDetailOpen : Boolean(initialClientId);
+  const [catalogClientId, setCatalogClientId] = useState<number | null>(null);
+  const clientDetailOpen = Boolean(destination || invalidDestination);
   const usefulActionStartedAt = useRef<number | null>(null);
   const usefulActionTracked = useRef(false);
   useTelegramOverlayBackButton(clientDetailOpen, () => {
-    if (runtime.kind === 'demo') setLocalClientDetailOpen(false);
+    if (runtime.kind === 'demo') setDemoDestination(null);
     else navigate(coachPathForTab('clients'), true);
   });
 
@@ -1222,11 +1222,6 @@ export default function CoachPage({
   const [clientFilter, setClientFilter] = useState<CoachClientFilter>('all');
   const [clientLabelFilter, setClientLabelFilter] = useState('');
   const [programSearch, setProgramSearch] = useState('');
-  const [focusedProgramId, setFocusedProgramId] = useState<number | null>(null);
-  const [focusedWorkoutId, setFocusedWorkoutId] = useState<number | null>(initialWorkoutId);
-  const [focusedAttention, setFocusedAttention] = useState<'weekly_check_in' | null>(
-    initialAttentionFocus,
-  );
   const [inviteLink, setInviteLink] = useState<InviteLink | null>(null);
   const [inviteCreating, setInviteCreating] = useState(false);
 
@@ -1272,17 +1267,20 @@ export default function CoachPage({
       ),
     [clientSummaries.data?.items],
   );
+  const selectedId = destination?.clientId ?? (activeTool === 'catalog' ? catalogClientId : null);
   const selected =
-    (selectedId == null ? null : clients.data?.find((item) => item.id === selectedId)) ??
-    clients.data?.find((item) => item.status === 'active') ??
-    null;
+    invalidDestination || clients.isError
+      ? null
+      : selectedId != null
+        ? clients.data?.find((client) => client.id === selectedId && client.status === 'active')
+        : clients.data?.find((client) => client.status === 'active');
   const mutation = useMutation({
     mutationFn: ({ path, method, body }: { path: string; method: string; body?: unknown }) =>
       api(path, { method, body }),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ['coach'] });
-      setSelectedId(null);
-      if (runtime.kind === 'demo') setLocalClientDetailOpen(false);
+      setCatalogClientId(null);
+      if (runtime.kind === 'demo') setDemoDestination(null);
       else navigate(coachPathForTab('clients'), true);
       toast('Данные тренера обновлены');
     },
@@ -1400,7 +1398,7 @@ export default function CoachPage({
     if (filter) setClientFilter(filter);
     setLocalTab(destination);
     setLocalTool(null);
-    if (destination !== 'clients') setLocalClientDetailOpen(false);
+    if (destination !== 'clients') setDemoDestination(null);
     const nextPath = coachPathForTab(destination);
     if (runtime.kind !== 'demo' && `${path}${search}` !== nextPath) navigate(nextPath);
   };
@@ -1409,14 +1407,14 @@ export default function CoachPage({
     setPaymentPeriod(undefined);
     setLocalTab('tools');
     setLocalTool(tool);
-    setLocalClientDetailOpen(false);
+    setDemoDestination(null);
     if (runtime.kind !== 'demo') {
       const nextPath = `/coach?tab=tools&tool=${tool}`;
       if (`${path}${search}` !== nextPath) navigate(nextPath);
     }
   };
 
-  const openClient = (clientId: number) => {
+  const openClient = (clientId: number, programId?: number) => {
     trackCoachUsefulAction();
     markDemoStep('client');
     trackProductEvent({
@@ -1427,14 +1425,13 @@ export default function CoachPage({
       name: 'coach_client_opened',
       surface: productEventSurface(),
     });
-    setSelectedId(clientId);
-    setFocusedProgramId(null);
-    setFocusedWorkoutId(null);
-    setFocusedAttention(null);
-    setLocalClientDetailOpen(true);
-    setLocalTab('clients');
-    if (runtime.kind !== 'demo') {
-      navigate(`/coach?tab=clients&client_id=${clientId}`);
+    if (runtime.kind === 'demo') {
+      setDemoDestination({ clientId, section: programId ? 'program' : 'client', programId });
+      setLocalTab('clients');
+    } else {
+      navigate(
+        `/coach?tab=clients&client_id=${clientId}${programId ? `&focus=program&program_id=${programId}` : ''}`,
+      );
     }
   };
 
@@ -1755,33 +1752,63 @@ export default function CoachPage({
                   </div>
                 )}
               </Card>
-              {selected?.id && selected.status === 'active' && (
-                <CoachClientDetail
-                  key={selected.id}
-                  client={selected}
-                  focusedAttention={focusedAttention}
-                  focusedProgramId={focusedProgramId}
-                  focusedWorkoutId={focusedWorkoutId}
-                  focusedReviewWorkspace={initialReviewWorkspaceFocus}
-                  onBack={() => {
-                    if (runtime.kind === 'demo') setLocalClientDetailOpen(false);
-                    else navigate(coachPathForTab('clients'), true);
-                  }}
-                  onOpenCatalog={() => openCoachTool('catalog')}
-                  onFocusWorkout={(workoutId) => {
-                    trackCoachQuickAction('review_workout');
-                    setFocusedWorkoutId(workoutId);
-                    setFocusedAttention(null);
-                  }}
-                  onFocusCheckIn={() => {
-                    trackCoachQuickAction('review_check_in');
-                    setFocusedAttention('weekly_check_in');
-                    setFocusedWorkoutId(null);
-                  }}
-                  onQuickAction={trackCoachQuickAction}
-                  programs={selectedPrograms}
-                  summary={selectedSummary}
-                />
+              {clientDetailOpen &&
+              (clients.isPending || (destination?.programId && programs.isPending)) ? (
+                <LoadingState label="Загружаем карточку клиента…" />
+              ) : clientDetailOpen &&
+                (!selected ||
+                  (destination?.programId &&
+                    !selectedPrograms.some((p) => p.id === destination.programId))) ? (
+                <div className="coach-client-detail">
+                  <EmptyState
+                    title="Ссылка недоступна"
+                    text="Проверьте ссылку или выберите клиента заново."
+                  />
+                  <Button onClick={() => navigateCoach('today')}>К событиям</Button>
+                </div>
+              ) : (
+                selected?.id &&
+                selected.status === 'active' && (
+                  <CoachClientDetail
+                    key={
+                      destination && destination.section !== 'client'
+                        ? `${selected.id}-${destination.section}-${destination.checkInId ?? destination.workoutId ?? destination.programId ?? ''}`
+                        : selected.id
+                    }
+                    client={selected}
+                    destination={destination}
+                    onBack={() => {
+                      if (runtime.kind === 'demo') setDemoDestination(null);
+                      else navigate(coachPathForTab('clients'), true);
+                    }}
+                    onOpenCatalog={() => {
+                      if (!selected.id) return;
+                      setCatalogClientId(selected.id);
+                      openCoachTool('catalog');
+                    }}
+                    onFocusWorkout={(workoutId) => {
+                      trackCoachQuickAction('review_workout');
+                      if (!selected.id) return;
+                      if (runtime.kind === 'demo')
+                        setDemoDestination({
+                          clientId: selected.id,
+                          section: 'workout',
+                          workoutId,
+                        });
+                      else navigate(`/coach?client_id=${selected.id}&workout_id=${workoutId}`);
+                    }}
+                    onFocusCheckIn={(checkInId) => {
+                      trackCoachQuickAction('review_check_in');
+                      if (!selected.id) return;
+                      if (runtime.kind === 'demo')
+                        setDemoDestination({ clientId: selected.id, section: 'review', checkInId });
+                      else navigate(coachCheckInPath(selected.id, checkInId));
+                    }}
+                    onQuickAction={trackCoachQuickAction}
+                    programs={selectedPrograms}
+                    summary={selectedSummary}
+                  />
+                )
               )}
             </div>
           </>
@@ -1840,8 +1867,7 @@ export default function CoachPage({
                       <button
                         type="button"
                         onClick={() => {
-                          openClient(item.client_id);
-                          setFocusedProgramId(item.id);
+                          openClient(item.client_id, item.id);
                         }}
                       >
                         Открыть клиента
@@ -1852,10 +1878,7 @@ export default function CoachPage({
                           className="secondary"
                           disabled={!capabilities.canMutatePrograms || !capabilities.canManageCoach}
                           onClick={() => {
-                            setSelectedId(item.client_id);
-                            setFocusedWorkoutId(null);
-                            setFocusedAttention(null);
-                            setLocalClientDetailOpen(true);
+                            setCatalogClientId(item.client_id);
                             openCoachTool('catalog');
                           }}
                         >

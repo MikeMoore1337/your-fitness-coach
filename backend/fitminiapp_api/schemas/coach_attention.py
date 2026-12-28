@@ -62,7 +62,7 @@ class CoachAttentionItem(BaseModel):
         ...,
         min_length=12,
         max_length=160,
-        pattern=r"^/coach\?client_id=[1-9][0-9]*(?:&(?:workout_id|focus)=[a-z0-9_:-]+)?$",
+        pattern=r"^/coach\?client_id=[1-9][0-9]*(?:&workout_id=[1-9][0-9]*|&focus=program|&focus=weekly_check_in&check_in_id=[1-9][0-9]*)?$",
     )
     created_at: datetime
     priority: Literal["urgent", "soon", "normal"] = "normal"

@@ -8,7 +8,7 @@ from fitminiapp_api.core.timezone import now_msk_naive
 from fitminiapp_api.models.user import User
 from fitminiapp_api.schemas.coach_crm import CoachOperationsTodayResponse
 from fitminiapp_api.schemas.coach_reviews import CoachCheckInReviewListResponse
-from fitminiapp_api.services.coach_attention import build_coach_attention
+from fitminiapp_api.services.coach_attention import build_coach_attention, check_in_destination
 from fitminiapp_api.services.coach_crm import operations_today
 from fitminiapp_api.services.coach_reviews import list_coach_check_in_reviews
 
@@ -108,7 +108,7 @@ def build_coach_inbox(
                 "source_kind": "weekly_check_in",
                 "source_id": check_in_id,
                 "action": "review_check_in",
-                "destination": f"/coach?client_id={review.client_id}&focus=weekly_check_in",
+                "destination": check_in_destination(review.client_id, check_in_id),
                 "priority": "urgent",
                 "created_at": created_at,
                 "evidence": [

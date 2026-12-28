@@ -509,11 +509,15 @@ def coach_check_in_reviews(
 )
 def coach_client_review_workspace(
     client_id: int,
+    check_in_id: int | None = Query(default=None, gt=0, le=2_147_483_647),
     current_user: User = Depends(require_coach),
     db: Session = Depends(get_db),
 ) -> CoachReviewWorkspaceResponse:
     client = _managed_client(db, current_user, client_id)
-    return build_coach_review_workspace(db, current_user, client)
+    try:
+        return build_coach_review_workspace(db, current_user, client, check_in_id=check_in_id)
+    except CoachReviewError as exc:
+        raise _review_error(exc) from exc
 
 
 @router.post(
@@ -1370,11 +1374,12 @@ def coach_client_progress_summaries(
 def coach_client_workout_timeline(
     client_id: int,
     limit: int = Query(default=30, ge=1, le=100),
+    workout_id: int | None = Query(default=None, gt=0, le=2_147_483_647),
     current_user: User = Depends(require_coach),
     db: Session = Depends(get_db),
 ):
     client = _managed_client(db, current_user, client_id)
-    return build_workout_timeline(db, client, limit=limit)
+    return build_workout_timeline(db, client, limit=limit, workout_id=workout_id)
 
 
 @router.patch(
