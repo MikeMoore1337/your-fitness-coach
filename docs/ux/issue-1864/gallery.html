@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="ru" data-theme="dark"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>До и после · Макет 04 · Your Fitness Coach</title>
+<style>
+*{box-sizing:border-box}html{font:16px/1.5 system-ui,sans-serif;background:#101310;color:#eef0ea}body{max-width:1700px;margin:auto;padding:20px clamp(12px,3vw,48px) 40px}header,.toolbar{display:flex;align-items:end;justify-content:space-between;gap:12px;flex-wrap:wrap}a{color:#c6f866;text-underline-offset:4px}h1{font-size:clamp(23px,3vw,32px);line-height:1.15;letter-spacing:-.03em;margin:8px 0}p,small,figcaption{color:#c4cbc0}label{font-size:14px;min-width:0}select,.go{display:block;color:inherit;background:#1e221e;max-width:100%;min-height:44px;font:inherit;border:1px solid #778577;border-radius:12px;margin-top:4px;padding:8px 12px}.go{background:#b6f238;color:#101310;font-weight:700;text-decoration:none;padding:10px 20px}.toolbar{margin:18px 0;justify-content:start;padding:14px 0 20px;border-block:1px solid #3a413a}main{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;max-width:var(--max,900px);margin:auto}figure{margin:0}img{border-radius:12px;display:block;width:100%;height:auto;border:1px solid #414a42}figcaption{margin-bottom:10px;font-size:15px}strong{display:block;color:#fff;font-size:18px}#detail{color:#d9f9b5;font-variant-numeric:tabular-nums}a:focus-visible,select:focus-visible{outline:3px solid #b6f238;outline-offset:3px}@media(max-width:680px){main{grid-template-columns:1fr}.toolbar{gap:10px}label:last-child{width:100%}select{width:100%}}
+</style></head>
+<body><header><div><small>Your Fitness Coach · #1864 · Предложение 04.1</small><h1>Текущий подход на первом экране</h1></div><a class="go" href="index.html">Открыть макет</a></header>
+<p>Слева показан исходный DEV или первая тема. На узком экране снимки идут друг под другом. Размер снимка можно увеличить нажатием. Макет использует тестовые данные. Приложение не изменено.</p>
+<div class="toolbar">
+<label>Окно<select id="width"><option value="393">Телефон · 393 × 852</option><option value="360">Телефон · 360 × 800</option><option value="430">Телефон · 430 × 932</option><option value="1440">Компьютер · 1440 × 900</option></select></label>
+<label>Первая тема<select id="theme"><option value="dark">Тёмная</option><option value="light">Светлая</option></select></label>
+<label>Состояние<select id="view"></select></label>
+</div><p id="detail" role="status"></p><main id="examples"></main>
+<p>Работающий DEV 7a5fd3bd3 и изолированная база с синтетическим занятием используют один образ. Версия макета — 04.1. Уменьшение высоты окна имитирует клавиатуру. Устройства и Telegram не проверялись.</p>
+<a href="README.md">Разбор и критерии</a> · <a href="measurements.json">Замеры</a> · <a href="screens/">Все снимки</a>
+<script>
+const data={"before":"Первый экран · DEV и макет","fields":"Поля после прокрутки · DEV","keyboard":"Уменьшенное окно · DEV и макет","start":"Первое занятие без истории","history":"Первый рабочий подход","active":"Быстрый повтор и отдых","advance":"Сразу после записи","repeat":"Сразу после повтора","multiple":"Два подхода записаны","rows":"Список результатов","edit":"Правка выполненного подхода","timer":"Управление отдыхом","technique":"Техника упражнения","past":"Результаты прошлой тренировки","invalid":"Ошибка точности веса","body":"Без отягощения","advanced":"Дроп-сет и отказ","superset":"Суперсет","options":"Параметры подхода","menu":"Дополнительные действия","list":"Выбор упражнения","next":"Следующее упражнение","resume":"Возврат с черновиком","offline":"Ожидание сети","conflict":"Конфликт версий","yesterday":"Ограничение замены","long":"Длинное название","no-media":"Нет подходящего видео","finish":"Досрочное завершение","end":"Итог и оценка","safe":"Отступы 59 и 34 px","larger":"Масштаб текста 125 %","large":"Масштаб текста 150 %","forced":"Системная палитра","scenarios":"Выбор сценария","wkstart":"WebKit · старт","wkactive":"WebKit · отдых","wkanimated":"WebKit · движение по кадрам"},w=document.querySelector('#width'),theme=document.querySelector('#theme'),view=document.querySelector('#view')
+function refresh(){
+ const width=w.value,t=theme.value,key=view.value,alt=t==='dark'?'light':'dark',name=x=>x==='dark'?'Тёмная':'Светлая'
+ let panels=[[`chromium-${width}-${t}-${key}`,name(t)],[`chromium-${width}-${alt}-${key}`,name(alt)]]
+ let comment='Две темы · Chromium · '+data[key]
+ if(key==='before'||key==='keyboard'){
+ const state=key==='before'?'start':'keyboard'
+ panels=[[`dev-${width}-${t}-${state}`,'DEV · исходный экран'],[`chromium-${width}-${t}-${state}`,'Макет 04.1']]
+ comment=key==='keyboard'?'393 × 482 · Курсор в поле веса. В DEV нижний край кнопки совпадает с краем окна. В макете с отдыхом под ней остаётся 71 px. В обоих случаях навигация скрыта.':width==='393'?'Старт · поле веса 1289 → 364 px, завершение 1459 → 498 px, ещё прокрутить 737 → 0 px.':'Старт · поле веса 1156 → 449 px, завершение 1349 → 595 px, ещё прокрутить 505 → 0 px.'
+ }else if(key.startsWith('wk')){
+ panels=panels.map(([file,title])=>[file.replace('chromium','webkit').replace('-wk','-'),title]);comment='Две темы · WebKit · '+data[key]
+ }else if(key==='fields'){panels=panels.map(([file,title])=>[file.replace('chromium','dev'),title]);comment='Исходный DEV · после прокрутки к полям и ввода 12,5 кг × 7'}
+ document.querySelector('#detail').textContent=comment
+ const examples=document.querySelector('#examples');examples.style.setProperty('--max',width!=='1440'?'850px':'1700px')
+ examples.innerHTML=panels.map(([file,title])=>`<figure><figcaption><strong>${title}</strong>${data[key]}</figcaption><a href="screens/${file}.png"><img alt="${title} · ${data[key]}" src="screens/${file}.png"></a></figure>`).join('')
+}
+function options(){let k=view.value;view.replaceChildren(...Object.entries(data).filter(([v])=>['360','430'].includes(w.value)?['start','active'].includes(v):w.value==='393'||!['keyboard','safe','large','larger','forced','no-media'].includes(v)).map(([v,n])=>new Option(n,v)));if([...view.options].some(o=>o.value===k))view.value=k;refresh()}
+w.onchange=options;theme.onchange=view.onchange=refresh;options()
+</script></body></html>
