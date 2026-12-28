@@ -137,6 +137,14 @@ test('@critical Issue #998 preserves input order and keyboard disclosure control
   await rirButtons.last().focus();
   await page.keyboard.press('Tab');
   await expect(complete).toBeFocused();
+  for (const action of [
+    '.exercise-guide-trigger',
+    'button[aria-haspopup="dialog"]:nth-child(2)',
+    'button[aria-haspopup="dialog"]:nth-child(3)',
+  ]) {
+    await page.keyboard.press('Tab');
+    await expect(currentSet.locator('.workout-tools').locator(action)).toBeFocused();
+  }
   await page.keyboard.press('Tab');
   await expect(rirSummary).toBeFocused();
 

@@ -191,11 +191,14 @@ test('active workout переживает offline edit, refresh и reconnect б�
   await page.reload();
   await page.getByRole('button', { name: 'Продолжить тренировку' }).click();
   await page.getByRole('button', { name: /Открыть упражнение|1 из 1 сохранено/ }).click();
+  await expect(page.locator('.is-compact-result')).toContainText('40 кг × 8');
+  await page.getByRole('button', { name: 'Редактировать', exact: true }).click();
   await expect(
     page.getByRole('spinbutton', { name: 'Повторы, Жим штанги лежа, подход 1' }),
   ).toHaveValue('8');
   await expect(page.getByLabel('Вес, Жим штанги лежа, подход 1')).toHaveValue('40');
 
+  await page.getByRole('dialog').getByRole('button', { name: 'Отмена', exact: true }).click();
   workoutOffline = false;
   workoutMissing = false;
   const callsBeforeReconnect = setPatchCalls;

@@ -286,10 +286,12 @@ for (const theme of ['dark', 'light'] as const) {
         );
       });
       await expect(
-        row.locator(
-          '.active-workout-set__controls + .active-workout-set__prefill-actions--history',
-        ),
-      ).toHaveCount(1);
+        row.locator('.active-workout-set__controls .active-workout-set__repeat'),
+      ).toBeVisible();
+      await row.getByRole('button', { name: 'История', exact: true }).click();
+      const history = row.getByRole('dialog', { name: 'История' });
+      await expect(history.locator('.active-workout-set__prefill-actions--history')).toHaveCount(1);
+      await history.getByRole('button', { name: 'Закрыть' }).click();
       const before = await row.evaluate((element) => {
         const top = element.getBoundingClientRect().top;
         return ['.active-workout-set__rir-row', '.active-workout-set__done'].map((selector) => {

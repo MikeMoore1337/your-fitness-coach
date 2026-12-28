@@ -344,6 +344,7 @@ test('completion note and set history remain independent', async ({ page }) => {
   await expect(set.locator('.active-workout-set__history')).toContainText('42.5 кг × 8');
   await expect(set.getByLabel(/^Вес,/)).toHaveValue('');
   await expect(set.getByLabel(/^Повторы,/)).toHaveValue('');
+  await set.getByRole('button', { name: 'История', exact: true }).click();
   await set.getByRole('button', { name: 'Подставить из прошлой тренировки' }).click();
   await expect(set.getByLabel(/^Вес,/)).toHaveValue('42.5');
   await expect(set.getByLabel(/^Повторы,/)).toHaveValue('8');

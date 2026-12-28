@@ -17,6 +17,23 @@ const mediaThumbnailUrl = '/static/exercise-guides/gymvisual/bench-press-0025-EI
 const mediaAnimationUrl = '/static/exercise-guides/gymvisual/bench-press-0025-EIeI8Vf.gif';
 const replacementMediaThumbnailUrl =
   '/static/exercise-guides/gymvisual/dumbbell-bench-press-0289-SpYC0Kp.jpg';
+async function showMeasuredRest(page: Page) {
+  const panel = page.locator('.active-workout-rest');
+  await expect(panel.getByRole('timer', { name: 'Отдых' })).toBeVisible();
+  const menu = panel.getByRole('button', { name: 'Управление отдыхом' });
+  if (await menu.isVisible()) {
+    await menu.click();
+    await page
+      .getByRole('dialog', { name: 'Отдых между подходами' })
+      .getByRole('button', { name: 'Показать оба таймера' })
+      .click();
+  }
+  await expect(panel.getByRole('button', { name: 'Пропустить', exact: true })).toBeVisible();
+}
+async function showHistory(row: Locator) {
+  await row.getByRole('button', { name: 'История', exact: true }).click();
+  await expect(row.getByRole('dialog', { name: 'История' })).toBeVisible();
+}
 
 test.describe('V16 estimated 1RM evidence', () => {
   for (const theme of ['dark', 'light'] as const) {
@@ -546,10 +563,12 @@ for (const surface of ['pwa', 'telegram'] as const) {
     else await page.getByRole('button', { name: 'Клиент', exact: true }).click();
     await page.getByRole('button', { name: 'Продолжить тренировку' }).click();
     const row = page.locator('[data-workout-set-id="201"]');
+    await showHistory(row);
     await expect(row.locator('.active-workout-set__history')).toContainText('Левая: 18 кг × 9');
     await expect(
       row.getByRole('button', { name: 'Подставить из прошлой тренировки' }),
     ).toBeDisabled();
+    await row.getByRole('button', { name: 'Закрыть', exact: true }).click();
     await page.getByRole('button', { name: /Выполнение упражнения: обычное/ }).click();
     await page.getByLabel('По сторонам', { exact: true }).click();
     await expect.poll(() => server.readSet(203).execution_mode).toBe('per_side');
@@ -1751,6 +1770,7 @@ test.describe('#1097 rest clock typography and v2 compact layout', () => {
       await expect.poll(() => server.readSet(201).is_completed).toBe(true);
 
       const panel = page.locator('.active-workout-rest');
+      await showMeasuredRest(page);
       await expect(panel.locator('.active-workout-rest__actual-value')).toBeVisible();
       await expect(panel.locator('.active-workout-rest__actual-value span')).toHaveText('ФАКТ');
       await expect(panel.getByRole('button', { name: 'Стоп: завершить отдых' })).toBeVisible();
@@ -2218,6 +2238,7 @@ async function verifyIssue1099RestSwipe(page: Page, info: TestInfo, surface: 'br
   const { server, row, reps } = await prepareIssue1099KeyboardCase(page, surface, {
     verifyPwaServiceWorker: false,
   });
+  await showMeasuredRest(page);
   await reps.fill('12');
   await expect.poll(() => server.readSet(202).actual_reps).toBe(12);
   await expect.poll(() => activeWorkoutQueueLength(page)).toBe(0);
@@ -3376,6 +3397,7 @@ for (const width of [320, 360, 393, 430]) {
       await expect.poll(() => server.readSet(201).is_completed).toBe(true);
 
       const panel = page.locator('.active-workout-rest');
+      await showMeasuredRest(page);
       await expect(panel).toHaveCSS('position', 'fixed');
       await expect(page.getByRole('timer', { name: 'Отдых' })).toBeVisible();
 
@@ -3456,8 +3478,17 @@ test.describe('#1001 completion navigation', () => {
         const currentSet = page.locator('.active-workout-set.is-current');
         await expect(currentSet).toHaveCount(1);
         await expect(currentSet).toHaveCSS('box-shadow', 'none');
-        await expect(currentSet).toHaveCSS('border-width', '1px');
-        await expect(currentSet).toHaveCSS('border-color', 'rgb(178, 245, 32)');
+        const panel = currentSet.locator('.strength-set__body');
+        await expect(panel).toHaveCSS('border-width', '1px');
+        const border = await panel.evaluate((el) => {
+          const sample = document.createElement('span');
+          sample.style.color = 'var(--v2-border)';
+          el.append(sample);
+          const token = getComputedStyle(sample).color;
+          sample.remove();
+          return token;
+        });
+        await expect(panel).toHaveCSS('border-color', border);
         for (const [id, nextId] of [
           [201, 202],
           [202, 203],
@@ -3591,11 +3622,12 @@ test.describe('#1001 completion navigation', () => {
                 requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
               ),
           );
-          expect(
-            await page.evaluate(
-              () => (window as unknown as { completionScrolls: string[] }).completionScrolls,
-            ),
-          ).toEqual(['scrollBy']);
+          // Reposition only when the newly active controls would be obscured. Visibility is checked above.
+          const scrollCalls = await page.evaluate(
+            () => (window as unknown as { completionScrolls: string[] }).completionScrolls,
+          );
+          expect(scrollCalls.length).toBeLessThanOrEqual(1);
+          expect(scrollCalls.every((method) => method === 'scrollBy')).toBe(true);
           expect(server.readSet(id)).toMatchObject(
             id === 204
               ? { is_completed: true, duration_minutes: 25 }
@@ -4053,6 +4085,7 @@ test('P1 sequential completions reach the final workout set without duplicate ti
     await row.getByRole('button', { name: /^Завершить:/ }).click();
     await expect(page.getByRole('timer', { name: 'Отдых' })).toBeVisible();
     expect(server.readSet(id).is_completed).toBe(true);
+    await showMeasuredRest(page);
     await page.getByRole('button', { name: 'Пропустить', exact: true }).click();
     await expect(page.getByRole('timer', { name: 'Отдых' })).toHaveCount(0);
     await expect(page.getByRole('status').filter({ hasText: 'Отдых пропущен' })).toBeVisible();
@@ -5863,6 +5896,7 @@ test('compares repeat-set actions on the same synthetic workout', async ({ page 
 
   const second = page.locator('[data-workout-set-id="202"]');
   await expect(second).toHaveAttribute('aria-current', 'step');
+  await showHistory(second);
   await second
     .getByRole('button', { name: 'Подставить предыдущий подход сегодня' })
     .scrollIntoViewIfNeeded();
@@ -5948,13 +5982,15 @@ test('active workout keeps one obvious next action through logging, timer and fi
   const firstSet = page.locator('[data-workout-set-id="201"]');
   await expect(firstSet).toHaveAttribute('aria-current', 'step');
   await expect(firstSet.getByText('Тяжёлый подход', { exact: true })).toBeVisible();
+  await showHistory(firstSet);
   await expect(page.getByRole('complementary', { name: 'Контекст упражнения' })).toContainText(
     '40 кг × 8',
   );
   await expect(page.getByRole('complementary', { name: 'Контекст упражнения' })).toContainText(
     'Расчётный максимум на 1 повтор',
   );
-  await expect(firstSet.getByText('Повторы в запасе (RIR)', { exact: true })).toBeVisible();
+  await firstSet.getByRole('button', { name: 'Закрыть', exact: true }).click();
+  await expect(firstSet.getByRole('group', { name: 'Повторы в запасе' })).toBeVisible();
   await clickDetailsSummary(firstSet.getByText('Разминка и блины', { exact: true }));
   await firstSet.getByLabel('Целевой вес, кг').fill('80');
   await expect(firstSet.locator('.active-workout-plate-result')).toContainText('На сторону:');
@@ -5973,6 +6009,7 @@ test('active workout keeps one obvious next action through logging, timer and fi
   await secondSet.getByLabel('Вес, Жим штанги лёжа, подход 2').fill('35');
   await expect.poll(() => secondSetPatchBodies.length).toBeGreaterThan(0);
   const patchesBeforePrefill = secondSetPatchBodies.length;
+  await showHistory(secondSet);
   await secondSet.getByRole('button', { name: 'Подставить предыдущий подход сегодня' }).click();
   await expect.poll(() => secondSetPatchBodies.length).toBe(patchesBeforePrefill);
   await expect(secondSet.getByLabel('Вес, Жим штанги лёжа, подход 2')).toHaveValue('35');
@@ -6001,6 +6038,7 @@ test('active workout keeps one obvious next action through logging, timer and fi
   const thirdSet = page.locator('[data-workout-set-id="203"]');
   await expect(thirdSet).toHaveAttribute('aria-current', 'step');
   await thirdSet.getByRole('button', { name: /^4\+ —/ }).click();
+  await showHistory(thirdSet);
   await thirdSet.getByRole('button', { name: 'Подставить предыдущий подход сегодня' }).click();
   const thirdDone = thirdSet.getByRole('button', {
     name: 'Завершить: Жим штанги лёжа, подход 3',
@@ -6090,17 +6128,17 @@ async function runIssue1164SpacingScenario(
   const secondSet = page.locator('[data-workout-set-id="202"]');
   await expect(secondSet).toHaveAttribute('aria-current', 'step');
   await expect(secondSet.locator('.active-workout-set__history')).toContainText('40 кг × 8');
-  await expect(secondSet.locator('.active-workout-set__context')).toContainText('8–10 повторений');
-  await expect(secondSet.locator('.active-workout-set__context')).toContainText('Отдых 90 с');
+  await expect(secondSet.locator('.strength-set__compare')).toContainText('8–10 повторений');
+  await expect(secondSet.locator('.strength-set__rest')).toContainText('Отдых 90 с');
   await expect(page.getByRole('button', { name: 'Стоп: завершить отдых' })).toBeVisible();
   await captureState('02-rest-prefill-visible', secondSet, true);
 
   const measure = async () =>
     page.evaluate(() => {
       const row = document.querySelector<HTMLElement>('[data-workout-set-id="202"]');
-      const previous = row?.querySelector<HTMLElement>('.active-workout-set__history');
-      const prefill = row?.querySelector<HTMLElement>('.active-workout-set__prefill-actions');
-      const context = row?.querySelector<HTMLElement>('.active-workout-set__context');
+      const previous = row?.querySelector<HTMLElement>('.active-workout-set__head');
+      const prefill = row?.querySelector<HTMLElement>('.workout-tools');
+      const context = row?.querySelector<HTMLElement>('.strength-set__compare');
       const controls = row?.querySelector<HTMLElement>('.active-workout-set__controls');
       if (!row || !previous || !prefill || !context || !controls) return null;
       const prefillStyle = getComputedStyle(prefill);
@@ -6121,10 +6159,13 @@ async function runIssue1164SpacingScenario(
   expect(beforePrefill!.contextGap).toBeLessThanOrEqual(24);
   expect(beforePrefill!.prefillAfterControlsGap).toBeGreaterThanOrEqual(-1);
 
+  await showHistory(secondSet);
   await secondSet.getByRole('button', { name: 'Подставить предыдущий подход сегодня' }).click();
+  await showHistory(secondSet);
   await expect(
     secondSet.getByRole('button', { name: 'Подставить предыдущий подход сегодня' }),
   ).toBeDisabled();
+  await secondSet.getByRole('button', { name: 'Закрыть', exact: true }).click();
   const afterPrefill = await measure();
   expect(afterPrefill).not.toBeNull();
   expect(afterPrefill!.prefillHeight).toBe(beforePrefill!.prefillHeight);
@@ -6181,6 +6222,7 @@ async function runIssue1164SpacingScenario(
     )
     .toBe(true);
 
+  await showMeasuredRest(page);
   await page.getByRole('button', { name: 'Свернуть таймер' }).click();
   await expect(page.getByRole('button', { name: 'Развернуть таймер' })).toBeVisible();
   expect((await measure())?.contextGap).toBeLessThanOrEqual(24);
@@ -6230,7 +6272,9 @@ test('active workout keeps the current exercise primary and exposes keyboard han
   await page.keyboard.press('Tab');
   await expect(done).toBeFocused();
 
-  const nextExercise = page.locator('.active-workout-exercise').filter({ hasText: 'Велотренажёр' });
+  const nextExercise = page
+    .locator('.active-workout-exercise')
+    .filter({ has: page.getByRole('heading', { name: 'Велотренажёр', exact: true }) });
   await expect(nextExercise.getByRole('button', { name: 'Открыть упражнение' })).toBeVisible();
   await expect(nextExercise.locator('[id$="-details"][hidden]')).toHaveCount(1);
   await nextExercise.getByRole('button', { name: 'Открыть упражнение' }).click();
@@ -6357,25 +6401,13 @@ test('blocked exercise media stays compact and neutral in active workout', async
   await expect(media).toContainText('Для этого упражнения нет проверенного визуального материала.');
   await expect(media.locator('img')).toHaveCount(0);
   const box = await media.boundingBox();
-  expect(box?.height).toBeGreaterThanOrEqual(150);
-  expect(box?.height).toBeLessThan(220);
-  const widthGeometry = await media.evaluate((element) => {
-    const exercise = element.closest<HTMLElement>('.active-workout-exercise');
-    if (!exercise) return null;
-    const style = getComputedStyle(exercise);
-    const contentWidth =
-      exercise.getBoundingClientRect().width -
-      parseFloat(style.paddingLeft) -
-      parseFloat(style.paddingRight) -
-      parseFloat(style.borderLeftWidth) -
-      parseFloat(style.borderRightWidth);
-    return {
-      contentWidth,
-      mediaWidth: element.getBoundingClientRect().width,
-    };
-  });
-  expect(widthGeometry).not.toBeNull();
-  expect(widthGeometry?.mediaWidth).toBeGreaterThanOrEqual((widthGeometry?.contentWidth ?? 0) - 1);
+  expect(box?.height).toBeGreaterThanOrEqual(60);
+  expect(box?.height).toBeLessThanOrEqual(80);
+  expect(box?.width).toBeCloseTo(box?.height ?? 0, 0);
+  await expect(media.getByRole('img')).toHaveAccessibleName(/Изображение пока недоступно/);
+  await expect(
+    page.locator('.active-workout-set.is-current [data-workout-field=done]'),
+  ).toBeInViewport({ ratio: 1 });
   await page.screenshot({
     path: '../.artifacts/tasks/391/evidence/screenshots/active-workout-blocked-mobile-390x844.png',
     fullPage: true,
@@ -6671,7 +6703,7 @@ test('active workout has touch-size controls and no horizontal overflow', async 
   await expect(exercise).toHaveCSS('border-radius', '0px');
   await expect(exercise).toHaveCSS('border-top-color', 'rgb(208, 208, 208)');
   await expect(exercise).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
-  const guideButton = page.getByRole('button', { name: 'Техника' });
+  const guideButton = page.getByRole('button', { name: 'Техника', exact: true });
   await expect(guideButton).toHaveText('Техника');
   await guideButton.click();
   await expect(page.getByRole('heading', { name: 'Техника выполнения' })).toBeVisible();
@@ -6740,7 +6772,9 @@ test('touch Mobile Web keeps mixed controls usable with hover none', async ({
       'data-media-mode',
       'static-poster',
     );
-    const cardio = page.locator('.active-workout-exercise').filter({ hasText: 'Велотренажёр' });
+    const cardio = page
+      .locator('.active-workout-exercise')
+      .filter({ has: page.getByRole('heading', { name: 'Велотренажёр', exact: true }) });
     await cardio.getByRole('button', { name: 'Открыть упражнение' }).click();
     const done = cardio.getByRole('button', { name: 'Завершить кардио: Велотренажёр' });
     expect((await done.boundingBox())?.height).toBeGreaterThanOrEqual(44);
@@ -6852,7 +6886,9 @@ test('#985 confirms the last cardio interval on its visible collapsed exercise',
   await page.goto('/app');
   await page.getByRole('button', { name: 'Клиент' }).click();
   await page.getByRole('button', { name: 'Продолжить тренировку' }).click();
-  const exercise = page.locator('.active-workout-exercise').filter({ hasText: 'Велотренажёр' });
+  const exercise = page
+    .locator('.active-workout-exercise')
+    .filter({ has: page.getByRole('heading', { name: 'Велотренажёр', exact: true }) });
   await exercise.getByRole('spinbutton', { name: 'Длительность, Велотренажёр' }).fill('27');
   await expect(page.getByText('Синхронизировано')).toBeVisible();
   await exercise.evaluate((element) => {
@@ -6930,7 +6966,9 @@ test('#985 cardio confirms only after save and does not replay on reload', async
   await page.goto('/app');
   await page.getByRole('button', { name: 'Клиент' }).click();
   await page.getByRole('button', { name: 'Продолжить тренировку' }).click();
-  const cardio = page.locator('.active-workout-exercise').filter({ hasText: 'Велотренажёр' });
+  const cardio = page
+    .locator('.active-workout-exercise')
+    .filter({ has: page.getByRole('heading', { name: 'Велотренажёр', exact: true }) });
   await cardio.getByRole('button', { name: 'Открыть упражнение' }).click();
   await cardio.getByRole('spinbutton', { name: 'Длительность, Велотренажёр' }).fill('27');
   await expect(page.getByText('Синхронизировано')).toBeVisible();
@@ -6963,7 +7001,9 @@ for (const theme of ['dark', 'light'] as const) {
     await page.goto('/app');
     await page.getByRole('button', { name: 'Клиент' }).click();
     await page.getByRole('button', { name: 'Продолжить тренировку' }).click();
-    const cardio = page.locator('.active-workout-exercise').filter({ hasText: 'Велотренажёр' });
+    const cardio = page
+      .locator('.active-workout-exercise')
+      .filter({ has: page.getByRole('heading', { name: 'Велотренажёр', exact: true }) });
     await cardio.getByRole('button', { name: 'Открыть упражнение' }).click();
     await cardio.getByRole('spinbutton', { name: 'Длительность, Велотренажёр' }).fill('27');
     await expect(page.getByText('Синхронизировано')).toBeVisible();
@@ -7003,7 +7043,9 @@ test('mixed workout keeps cardio type-aware, compact and stable during input', a
   await page.getByRole('button', { name: 'Клиент' }).click();
   await page.getByRole('button', { name: 'Продолжить тренировку' }).click();
 
-  const cardio = page.locator('.active-workout-exercise').filter({ hasText: 'Велотренажёр' });
+  const cardio = page
+    .locator('.active-workout-exercise')
+    .filter({ has: page.getByRole('heading', { name: 'Велотренажёр', exact: true }) });
   await cardio.getByRole('button', { name: 'Открыть упражнение' }).click();
   await expect(cardio.getByRole('heading', { name: 'Велотренажёр' })).toBeVisible();
   await expect(cardio.getByText('План: 25 мин')).toBeVisible();
@@ -7068,7 +7110,7 @@ test('mixed workout keeps cardio type-aware, compact and stable during input', a
   await page.getByRole('button', { name: 'Продолжить тренировку' }).click();
   const desktopCardio = page
     .locator('.active-workout-exercise')
-    .filter({ hasText: 'Велотренажёр' });
+    .filter({ has: page.getByRole('heading', { name: 'Велотренажёр', exact: true }) });
   await desktopCardio.getByRole('button', { name: 'Кардио сохранено' }).click();
   await expect(page.locator('html')).toHaveAttribute('data-color-scheme', 'light');
   await expect
@@ -7095,6 +7137,7 @@ test('#980 completed strength sets require an explicit edit or reopen action', a
   await first.getByRole('spinbutton', { name: /^Повторы,/ }).fill('9');
   await first.getByRole('button', { name: /^2 —/ }).click();
   await first.getByRole('button', { name: /^Завершить:/ }).click();
+  await showMeasuredRest(page);
   await expect(page.getByRole('button', { name: 'Пропустить', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Пропустить', exact: true }).click();
   await expect(
@@ -7169,7 +7212,9 @@ test('#980 completed cardio results keep their values through edit and reopen', 
   await page.getByRole('button', { name: 'Клиент' }).click();
   await page.getByRole('button', { name: 'Продолжить тренировку' }).click();
 
-  const cardio = page.locator('.active-workout-exercise').filter({ hasText: 'Велотренажёр' });
+  const cardio = page
+    .locator('.active-workout-exercise')
+    .filter({ has: page.getByRole('heading', { name: 'Велотренажёр', exact: true }) });
   await cardio.getByRole('button', { name: 'Открыть упражнение' }).click();
   await cardio.getByRole('spinbutton', { name: 'Длительность, Велотренажёр' }).fill('27');
   await cardio.getByLabel('Дистанция, Велотренажёр').fill('6.4');
@@ -7225,7 +7270,7 @@ for (const theme of ['dark', 'light'] as const) {
     await page.getByRole('button', { name: 'Продолжить тренировку' }).click();
     const guide = page
       .locator('.active-workout-exercise')
-      .filter({ hasText: 'Велотренажёр' })
+      .filter({ has: page.getByRole('heading', { name: 'Велотренажёр', exact: true }) })
       .getByRole('button', { name: 'Подробнее', exact: true });
     await expect(guide).toBeVisible();
     await guide.scrollIntoViewIfNeeded();
@@ -7382,7 +7427,9 @@ test.describe('#980 completed set visual candidate', () => {
       }
       await first.getByRole('button', { name: 'Отмена' }).click();
 
-      const cardio = page.locator('.active-workout-exercise').filter({ hasText: 'Велотренажёр' });
+      const cardio = page
+        .locator('.active-workout-exercise')
+        .filter({ has: page.getByRole('heading', { name: 'Велотренажёр', exact: true }) });
       await cardio.getByRole('button', { name: 'Открыть упражнение' }).click();
       await cardio.getByLabel('Длительность, Велотренажёр').fill('27');
       await cardio.getByLabel('Дистанция, Велотренажёр').fill('6.4');
@@ -7468,6 +7515,7 @@ for (const issue1162Width of [320, 360, 393, 430]) {
       await first.getByRole('button', { name: /^2 —/ }).click();
       await first.getByRole('button', { name: /^Завершить:/ }).click();
       await expect.poll(() => server.readSet(201).is_completed).toBe(true);
+      await showMeasuredRest(page);
       await expect(page.getByRole('button', { name: 'Пропустить', exact: true })).toBeVisible();
       await page.getByRole('button', { name: 'Пропустить', exact: true }).click();
 
@@ -7597,6 +7645,7 @@ test('#1162 long exercise titles keep completed actions inline at 320px', async 
   await first.getByRole('button', { name: /^2 —/ }).click();
   await first.getByRole('button', { name: /^Завершить:/ }).click();
   await expect.poll(() => server.readSet(201).is_completed).toBe(true);
+  await showMeasuredRest(page);
   await expect(page.getByRole('button', { name: 'Пропустить', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Пропустить', exact: true }).click();
 
@@ -7646,16 +7695,21 @@ test.describe('#980 completed-set geometry regression', () => {
           .locator('.active-workout-exercise')
           .filter({ hasText: 'Жим штанги лёжа' })
           .first();
+        await showHistory(strength);
         await expect(strengthExercise.locator('.active-workout-history')).toBeVisible();
-        const historyGap = await strengthExercise.evaluate((exercise) => {
-          const history = exercise.querySelector<HTMLElement>('.active-workout-history');
-          const sets = exercise.querySelector<HTMLElement>('.active-workout-exercise__sets');
-          if (!history || !sets) return null;
-          return sets.getBoundingClientRect().top - history.getBoundingClientRect().bottom;
-        });
+        const historyGap = await strength
+          .getByRole('dialog', { name: 'История' })
+          .evaluate((exercise) => {
+            const history = exercise.querySelector<HTMLElement>('.active-workout-history');
+            const sets = exercise.querySelector<HTMLElement>(
+              '.active-workout-set__prefill-actions',
+            );
+            if (!history || !sets) return null;
+            return history.getBoundingClientRect().top - sets.getBoundingClientRect().bottom;
+          });
         expect(historyGap).not.toBeNull();
         expect(historyGap ?? 0).toBeGreaterThanOrEqual(8);
-
+        await strength.getByRole('button', { name: 'Закрыть', exact: true }).click();
         await strength.getByLabel(/^Вес,/).fill('42.5');
         await strength.getByLabel(/^Повторы,/).fill('9');
         await strength.getByRole('button', { name: /^Завершить:/ }).click();
@@ -7675,7 +7729,7 @@ test.describe('#980 completed-set geometry regression', () => {
           const app = document.querySelector<HTMLElement>('#appContent');
           const exercise = document
             .querySelector<HTMLElement>('[data-workout-set-id="201"]')
-            ?.closest('.active-workout-exercise');
+            ?.closest('.workout-sheet__panel');
           const row = document.querySelector<HTMLElement>('[data-workout-set-id="201"]');
           const input = row?.querySelector<HTMLInputElement>('[data-workout-field="weight"]');
           const controls = row?.querySelector<HTMLElement>('.active-workout-set__controls');
@@ -7727,6 +7781,8 @@ test.describe('#980 completed-set geometry regression', () => {
         );
         expect(strengthGeometry.documentWidth.scroll).toBeLessThanOrEqual(width + 1);
         expect(strengthGeometry.weightStyle?.boxSizing).toBe('border-box');
+        await strength.getByRole('button', { name: 'Отмена', exact: true }).click();
+        await expect(page.getByRole('dialog')).toHaveCount(0);
 
         const summaryGeometry = await page.evaluate(() =>
           Array.from(
@@ -7860,7 +7916,9 @@ test.describe('#980 completed-set geometry regression', () => {
         expect(finishGeometry.overlap).toBe(false);
         expect(finishGeometry.hit).toBe(true);
 
-        const cardio = page.locator('.active-workout-exercise').filter({ hasText: 'Велотренажёр' });
+        const cardio = page
+          .locator('.active-workout-exercise')
+          .filter({ has: page.getByRole('heading', { name: 'Велотренажёр', exact: true }) });
         await cardio.getByRole('button', { name: 'Открыть упражнение' }).click();
         await cardio.getByLabel('Длительность, Велотренажёр').fill('27');
         await cardio.getByLabel('Дистанция, Велотренажёр').fill('6.4');
@@ -7939,6 +7997,7 @@ test.describe('#980 completed editing keyboard and safe-area regression', () => 
         await strength.getByLabel(/^Повторы,/).fill('9');
         await strength.getByRole('button', { name: /^Завершить:/ }).click();
         await expect.poll(() => server.readSet(201).is_completed).toBe(true);
+        await showMeasuredRest(page);
         await page.getByRole('button', { name: 'Пропустить', exact: true }).click();
         await strength.getByRole('button', { name: 'Редактировать' }).click();
 
@@ -7959,7 +8018,7 @@ test.describe('#980 completed editing keyboard and safe-area regression', () => 
           const input = document.querySelector<HTMLInputElement>(
             '[data-workout-set-id="201"] [data-workout-field="weight"]',
           );
-          const exercise = input?.closest<HTMLElement>('.active-workout-exercise');
+          const exercise = input?.closest<HTMLElement>('.workout-sheet__panel');
           const dock = document.querySelector<HTMLElement>('#appBottomNav');
           const inputBox = input?.getBoundingClientRect();
           const exerciseBox = exercise?.getBoundingClientRect();
@@ -8080,7 +8139,9 @@ test('TMA active workout keeps in-page back while native back stays hidden and k
         .trim(),
     ),
   ).toBe('844px');
-  const tmaCardio = page.locator('.active-workout-exercise').filter({ hasText: 'Велотренажёр' });
+  const tmaCardio = page
+    .locator('.active-workout-exercise')
+    .filter({ has: page.getByRole('heading', { name: 'Велотренажёр', exact: true }) });
   await tmaCardio.getByRole('button', { name: 'Открыть упражнение' }).click();
   await expect(
     tmaCardio.getByRole('spinbutton', { name: 'Длительность, Велотренажёр' }),
@@ -8312,6 +8373,7 @@ test.describe('#914 rest timer pointer lifecycle', () => {
       .toMatchObject({ actual_weight: 42.5, actual_reps: 9, rir: '2' });
     await expect.poll(() => activeWorkoutQueueLength(page)).toBe(0);
     await expect(page.locator('.active-workout-sync')).toContainText('Синхронизировано');
+    await showMeasuredRest(page);
     await page.clock.setFixedTime(new Date('2026-10-10T12:00:02Z'));
     const writes: Array<{ method: string; path: string; completed: unknown }> = [];
     page.on('request', (request) => {
@@ -8371,7 +8433,7 @@ test.describe('#914 rest timer pointer lifecycle', () => {
           )!
         : panel.querySelector('button')!;
       const previous = document.querySelector<HTMLElement>(
-        '[data-workout-set-id="201"] [data-workout-field="done"]',
+        '[data-workout-set-id="201"] .strength-set__body',
       )!;
       const control = button.getBoundingClientRect();
       const targetY = atSkip ? control.y + control.height / 2 : control.bottom + 3;
@@ -8381,6 +8443,8 @@ test.describe('#914 rest timer pointer lifecycle', () => {
       const previousBox = previous.getBoundingClientRect();
       const x = Math.min(finalControl.x + finalControl.width / 2, previousBox.right - 2);
       const y = atSkip ? finalControl.y + finalControl.height / 2 : finalControl.bottom + 3;
+      if (atSkip && !button.contains(document.elementFromPoint(x, y)))
+        throw Error('Кнопка «Пропустить» перекрыта');
       return {
         x,
         y,
@@ -8817,6 +8881,7 @@ test('Task 520 owner visual package covers friction-reduction states', async ({ 
   await page.screenshot({ path: `${packagePath}/mobile-light-rest.png`, fullPage: true });
 
   const secondSet = page.locator('[data-workout-set-id="202"]');
+  await showHistory(secondSet);
   await secondSet.getByRole('button', { name: 'Подставить предыдущий подход сегодня' }).click();
   await page.screenshot({ path: `${packagePath}/mobile-light-prefilled-set.png`, fullPage: true });
   await secondSet.getByText('Дополнительно', { exact: true }).click();
@@ -8880,6 +8945,7 @@ test('Task 520 owner visual package covers friction-reduction states', async ({ 
   const remainingThirdSet = page.locator('[data-workout-set-id="203"]');
   const skipSecondRest = page.getByRole('button', { name: 'Пропустить' });
   if (await skipSecondRest.isVisible()) await skipSecondRest.click();
+  await showHistory(remainingThirdSet);
   await remainingThirdSet
     .getByRole('button', { name: 'Подставить предыдущий подход сегодня' })
     .click();
@@ -9098,6 +9164,7 @@ for (const theme1166 of ['dark', 'light'] as const) {
           animations: 'disabled',
         });
       };
+      await showMeasuredRest(page);
       await expect(page.getByRole('button', { name: 'Свернуть таймер' })).toBeVisible();
       await shot('01-running');
       await page.getByRole('button', { name: 'Свернуть таймер' }).click();
@@ -9138,6 +9205,7 @@ for (const theme of ['light', 'dark'] as const) {
     await expect(page.getByRole('complementary', { name: 'Отдых между подходами' })).toBeVisible();
     const third = page.locator('[data-workout-set-id="203"]');
     await expect(third).toHaveAttribute('aria-current', 'step');
+    await showHistory(third);
     await expect(third.getByRole('group', { name: 'История подхода 3' })).toBeVisible();
     for (const [id, value] of [
       [201, 160],
@@ -9163,7 +9231,7 @@ for (const theme of ['light', 'dark'] as const) {
           ),
       );
       const layout = await third.evaluate((row) => {
-        const history = row.querySelector('.active-workout-set__history')!.getBoundingClientRect();
+        const history = row.querySelector('.strength-set__compare')!.getBoundingClientRect();
         const controls = row
           .querySelector('.active-workout-set__controls')!
           .getBoundingClientRect();
@@ -9173,7 +9241,11 @@ for (const theme of ['light', 'dark'] as const) {
         return { history, controls, buttons, scrollWidth: document.documentElement.scrollWidth };
       });
       expect(layout.history.bottom).toBeLessThanOrEqual(layout.controls.top + 1);
-      expect(layout.buttons).toHaveLength(3);
+      expect(layout.buttons).toHaveLength(2);
+      const repeat = third.getByRole('button', { name: /^Повторить .* и завершить/ });
+      const repeatBox = await repeat.boundingBox();
+      expect(repeatBox?.height).toBeGreaterThanOrEqual(44);
+      expect(repeatBox?.height).toBeLessThanOrEqual(60);
       for (let index = 1; index < layout.buttons.length; index += 1) {
         expect(layout.buttons[index - 1]!.bottom).toBeLessThanOrEqual(
           layout.buttons[index]!.top + 1,
@@ -9243,16 +9315,18 @@ for (const theme of ['light', 'dark'] as const) {
     const past = third.getByRole('button', { name: 'Подставить из прошлой тренировки' });
     await expect(past).toBeEnabled();
     const today = third.getByRole('button', { name: 'Подставить предыдущий подход сегодня' });
-    await third.getByRole('button', { name: 'Завершить: Жим штанги лёжа, подход 3' }).focus();
-    await page.keyboard.press('Tab');
+    await today.focus();
     await expect(today).toBeFocused();
     await page.keyboard.press('Tab');
-    await expect(third.getByRole('button', { name: /^Повторить .* и завершить/ })).toBeFocused();
-    await page.keyboard.press('Tab');
     await expect(past).toBeFocused();
+    await third.getByRole('button', { name: 'Закрыть', exact: true }).click();
+    await third.getByRole('button', { name: 'Завершить: Жим штанги лёжа, подход 3' }).focus();
+    await page.keyboard.press('Tab');
+    await expect(third.getByRole('button', { name: /^Повторить .* и завершить/ })).toBeFocused();
     await third.getByRole('button', { name: '2 — ещё примерно 2 повтора' }).click();
     await third.getByText('Дополнительно', { exact: true }).click();
     await third.getByLabel('Подход до отказа').check();
+    await showHistory(third);
     await past.click();
     await expect(third.getByLabel('Вес, Жим штанги лёжа, подход 3')).toHaveValue('200');
     await expect(third.getByLabel('Повторы, Жим штанги лёжа, подход 3')).toHaveValue('8');
@@ -9284,9 +9358,12 @@ for (const theme of ['light', 'dark'] as const) {
     await expect(first.locator('.active-workout-set__history')).toContainText(
       'Нет завершённого подхода',
     );
+    await showHistory(first);
     await expect(
       first.getByRole('button', { name: 'Подставить из прошлой тренировки' }),
     ).toBeDisabled();
+    await first.getByRole('button', { name: 'Закрыть', exact: true }).click();
+    await expect(first.getByRole('button', { name: 'История', exact: true })).toBeFocused();
     if (process.env.YFC_1132_CAPTURE === '1' && info.project.name === 'chromium') {
       const directory = resolve(
         process.cwd(),
@@ -9355,6 +9432,7 @@ for (const theme of ['light', 'dark'] as const) {
     await page.getByRole('button', { name: 'Клиент' }).click();
     await page.getByRole('button', { name: 'Продолжить тренировку' }).click();
     const first = page.locator('[data-workout-set-id="201"]');
+    await showHistory(first);
     const past = first.getByRole('button', { name: 'Подставить из прошлой тренировки' });
     await expect(past).toBeEnabled();
     await expect(
@@ -9408,6 +9486,7 @@ test('Issue #1641 keeps entered weight when reusing the first historical set aft
     ).toContainText(`${value} кг × 8`);
   }
   const first = page.locator('[data-workout-set-id="201"]');
+  await showHistory(first);
   const history = first.getByRole('group', { name: 'История подхода 1' });
   await expect(history).toContainText('23.10.2026');
   await expect(history).toContainText('Нет завершённого подхода');
@@ -9416,8 +9495,10 @@ test('Issue #1641 keeps entered weight when reusing the first historical set aft
   const reuse = first.getByRole('button', { name: 'Подставить из прошлой тренировки' });
   await expect(weight).toHaveValue('');
   await expect(reps).toHaveValue('');
+  await first.getByRole('button', { name: 'Закрыть', exact: true }).click();
   await weight.fill('35');
   await expect.poll(() => server.readSet(201).actual_weight).toBe(35);
+  await showHistory(first);
   await expect(reuse).toBeEnabled();
   await reuse.click();
   await expect(weight).toHaveValue('35');
@@ -9427,6 +9508,7 @@ test('Issue #1641 keeps entered weight when reusing the first historical set aft
 
   await page.reload();
   await page.getByRole('button', { name: 'Продолжить тренировку' }).click();
+  await showHistory(first);
   await expect(first.getByRole('group', { name: 'История подхода 1' })).toContainText('160 кг × 8');
   await expect(weight).toHaveValue('35');
   await expect(reps).toHaveValue('8');
@@ -9448,6 +9530,7 @@ test('Issue #1132 preserves history and explicit prefill in mocked Telegram Mini
   await expect(page.locator('html')).toHaveAttribute('data-yfc-layout-surface', 'telegram');
   await page.getByRole('button', { name: 'Продолжить тренировку' }).click();
   const first = page.locator('[data-workout-set-id="201"]');
+  await showHistory(first);
   const past = first.getByRole('button', { name: 'Подставить из прошлой тренировки' });
   await expect(past).toBeEnabled();
   await expect(first.getByRole('group', { name: 'История подхода 1' })).toContainText('160 кг × 8');
@@ -9481,6 +9564,7 @@ test('Issue #1132 hides stale history offline and reloads it after reconnect', a
   await page.getByRole('button', { name: 'Клиент' }).click();
   await page.getByRole('button', { name: 'Продолжить тренировку' }).click();
   const first = page.locator('[data-workout-set-id="201"]');
+  await showHistory(first);
   const button = first.getByRole('button', { name: 'Подставить из прошлой тренировки' });
   await expect(button).toBeEnabled();
   await expect(first.locator('.active-workout-set__history')).toContainText('160 кг × 8');
@@ -9509,15 +9593,18 @@ test('Issue #1132 hides history during pending writes and reloads after a versio
   await page.getByRole('button', { name: 'Клиент' }).click();
   await page.getByRole('button', { name: 'Продолжить тренировку' }).click();
   const first = page.locator('[data-workout-set-id="201"]');
+  await showHistory(first);
   const history = first.locator('.active-workout-set__history');
   const button = first.getByRole('button', { name: 'Подставить из прошлой тренировки' });
   await expect(button).toBeEnabled();
   const release = server.holdNextPatch();
   server.readSet(201).version += 1;
   const weight = first.getByLabel('Вес, Жим штанги лёжа, подход 1');
+  await first.getByRole('button', { name: 'Закрыть', exact: true }).click();
   await weight.fill('35');
   try {
     await expect.poll(() => server.patches.length).toBeGreaterThan(0);
+    await showHistory(first);
     await expect(history).toContainText('Обновляем историю');
     await expect(button).toBeDisabled();
   } finally {
@@ -9557,18 +9644,22 @@ for (const theme of ['light', 'dark'] as const) {
     const editPlan = row.getByRole('button', { name: 'Изменить план подхода' });
     const helpers = row.getByText('Разминка и блины', { exact: true });
     const advanced = row.getByText('Дополнительно', { exact: true });
+    await showHistory(row);
     await expect(prefill).toBeVisible();
     await expect(past).toBeVisible();
     await expect(past).toBeDisabled();
-
+    await row.getByRole('button', { name: 'Закрыть', exact: true }).click();
     const order = await row.evaluate((element) => {
       const selectors = [
-        '.active-workout-set__history',
-        '.active-workout-set__context',
+        '.strength-set__rest',
+        '.strength-set__compare',
         '[data-workout-field="weight"]',
         '[data-workout-field="reps"]',
         '.active-workout-set__rir-row button',
         '[data-workout-field="done"]',
+        '.active-workout-set__repeat',
+        '.workout-tools',
+        '.active-workout-set__history',
         '.active-workout-set__prefill-actions button:first-child',
         '.active-workout-set__prefill-actions button:last-child',
         '.active-workout-set__contextual-help summary',
@@ -9611,10 +9702,10 @@ for (const theme of ['light', 'dark'] as const) {
       await page.setViewportSize({ width, height: 844 });
       const geometry = await row.evaluate((element) => {
         const selectors = [
-          '.active-workout-set__history',
-          '.active-workout-set__context',
+          '.active-workout-set__head',
+          '.strength-set__compare',
           '.active-workout-set__controls',
-          '.active-workout-set__prefill-actions',
+          '.workout-tools',
           '.active-workout-set__contextual-help',
           '.exercise-execution-note',
           '.active-workout-set__helpers',
@@ -9654,7 +9745,15 @@ for (const theme of ['light', 'dark'] as const) {
 
     await done.focus();
     const quick = row.getByRole('button', { name: /^Повторить .* и завершить/ });
-    for (const next of [prefill, quick, help, note, editPlan, helpers, advanced]) {
+    for (const next of [
+      quick,
+      ...(await row.locator('.workout-tools button:visible').all()),
+      help,
+      note,
+      editPlan,
+      helpers,
+      advanced,
+    ]) {
       await page.keyboard.press('Tab');
       await expect(next).toBeFocused();
     }
@@ -9703,11 +9802,14 @@ for (const theme of ['light', 'dark'] as const) {
     await capture('prefill-open');
     await page.setViewportSize({ width: 393, height: 844 });
 
+    await showHistory(row);
     await prefill.click();
     await expect(weight).toHaveValue('40');
     await expect(reps).toHaveValue('8');
+    await showHistory(row);
     await expect(prefill).toBeDisabled();
     await expect(past).toBeDisabled();
+    await row.getByRole('button', { name: 'Закрыть', exact: true }).click();
     const gap = await row.evaluate((element) => {
       const controls = element
         .querySelector('.active-workout-set__controls')!
@@ -9715,9 +9817,7 @@ for (const theme of ['light', 'dark'] as const) {
       const helpBox = element
         .querySelector('.active-workout-set__contextual-help')!
         .getBoundingClientRect();
-      const actions = element
-        .querySelector('.active-workout-set__prefill-actions')!
-        .getBoundingClientRect();
+      const actions = element.querySelector('.workout-tools')!.getBoundingClientRect();
       return {
         afterControls: actions.top - controls.bottom,
         beforeHelp: helpBox.top - actions.bottom,
@@ -9772,12 +9872,14 @@ test('Issue #1293 disables prefill without a previous result', async ({ page }) 
   await page.getByRole('button', { name: 'Продолжить тренировку' }).click();
   const row = page.locator('[data-workout-set-id="201"]');
   await expect(row).toHaveAttribute('aria-current', 'step');
+  await showHistory(row);
   await expect(
     row.getByRole('button', { name: 'Подставить предыдущий подход сегодня' }),
   ).toBeDisabled();
   await expect(
     row.getByRole('button', { name: 'Подставить из прошлой тренировки' }),
   ).toBeDisabled();
+  await row.getByRole('button', { name: 'Закрыть', exact: true }).click();
   for (const width of [320, 360, 393, 430]) {
     await page.setViewportSize({ width, height: 844 });
     const spacing = await row.evaluate((element) => {
@@ -9801,6 +9903,7 @@ test('Issue #1293 disables prefill without a previous result', async ({ page }) 
   const done = row.getByRole('button', { name: 'Завершить: Жим штанги лёжа, подход 1' });
   await done.focus();
   for (const next of [
+    ...(await row.locator('.workout-tools button:visible').all()),
     row.getByText('Что такое RIR?', { exact: true }),
     row.locator('.exercise-execution-note > summary'),
     row.getByRole('button', { name: 'Изменить план подхода' }),
@@ -9821,6 +9924,7 @@ test('Issue #1293 keeps explicit completion and optional RIR', async ({ page }) 
   const row = page.locator('[data-workout-set-id="202"]');
   await row.getByRole('button', { name: '4+ — осталось много сил' }).click();
   await expect.poll(() => server.readSet(202).rir).toBe('4+');
+  await showHistory(row);
   await row.getByRole('button', { name: 'Подставить предыдущий подход сегодня' }).click();
   expect(server.readSet(202).is_completed).toBe(false);
   await row.getByRole('button', { name: 'Завершить: Жим штанги лёжа, подход 2' }).click();
@@ -9862,6 +9966,7 @@ test.describe('#1292 compact rest panel', () => {
         await first.getByRole('button', { name: 'Завершить: Жим штанги лёжа, подход 1' }).click();
         const panel = page.getByRole('complementary', { name: 'Отдых между подходами' });
         await expect(panel.getByRole('button', { name: 'Стоп: завершить отдых' })).toBeVisible();
+        await showMeasuredRest(page);
         await expect.poll(() => Object.values(restApi.intervals).length).toBe(1);
         const current = page.locator('[data-workout-set-id="202"]');
         const weight = current.getByLabel('Вес, Жим штанги лёжа, подход 2');
@@ -10054,8 +10159,17 @@ test.describe('#1292 compact rest panel', () => {
         await expect(panel).toBeInViewport();
         const sticky = await panel.boundingBox();
         expect(sticky).not.toBeNull();
-        expect(sticky!.y).toBeGreaterThanOrEqual(-1);
-        expect(sticky!.y).toBeLessThanOrEqual(1);
+        // Desktop keeps the app header and its Add action above the pinned timer.
+        const header = page.locator('.app-desktop-header');
+        const edge =
+          width === 1440
+            ? await header.evaluate((element) => element.getBoundingClientRect().bottom)
+            : 0;
+        if (width === 1440) {
+          expect(edge).toBe(74);
+          await header.getByRole('button', { name: 'Быстро добавить' }).click({ trial: true });
+        }
+        expect(Math.abs(sticky!.y - edge)).toBeLessThanOrEqual(1);
         if (width < 681) {
           await page.setViewportSize({ width, height: 480 });
           await weight.evaluate((element) =>
@@ -10235,6 +10349,7 @@ test.describe('#1292 compact rest panel', () => {
 
         await panel.getByRole('button', { name: 'Новый отдых' }).click();
         await expect.poll(() => restApi.restartCount()).toBe(1);
+        await showMeasuredRest(page);
         await panel.getByRole('button', { name: 'Пропустить' }).click();
         await expect(panel.locator('.active-workout-rest__complete-summary')).toContainText(
           'Отдых пропущен',
@@ -10277,6 +10392,7 @@ test.describe('#1292 compact rest panel', () => {
         await first.getByRole('button', { name: 'Завершить: Жим штанги лёжа, подход 1' }).click();
         await expect.poll(() => server.readSet(201).is_completed).toBe(true);
         const panel = page.getByRole('complementary', { name: 'Отдых между подходами' });
+        await showMeasuredRest(page);
         await panel.getByRole('button', { name: 'Пропустить' }).click();
         await expect(panel.locator('.active-workout-rest__complete-summary')).toContainText(
           'Отдых пропущен',
@@ -10374,6 +10490,7 @@ test.describe('#1338 v2 compact timer', () => {
 
     const panel = page.getByRole('complementary', { name: 'Отдых между подходами' });
     const releaseFirstAction = restApi.holdNextAction();
+    await showMeasuredRest(page);
     try {
       const firstRequest = page.waitForRequest(
         (request) =>
@@ -10529,6 +10646,7 @@ test.describe('#1338 v2 compact timer', () => {
           }
         };
 
+        await showMeasuredRest(page);
         await expect(panel.locator('.active-workout-rest__actions button')).toHaveCount(4);
         await expect(panel.getByRole('timer')).toHaveText('1:30');
         await capture('active', 110);
@@ -10722,6 +10840,7 @@ test.describe('#1338 v2 compact timer', () => {
           });
         }
       };
+      await showMeasuredRest(page);
       const release = restApi.holdNextAction();
       await panel.getByRole('button', { name: '+30 сек', exact: true }).click();
       await expect(panel.locator('.active-workout-rest__status')).toContainText('Сохраняется…');
@@ -10811,6 +10930,7 @@ for (const theme of ['dark', 'light'] as const)
       const second = page.locator('[data-workout-set-id="202"]');
       await expect(second).toHaveAttribute('aria-current', 'step');
 
+      await showHistory(second);
       await second
         .getByRole('button', { name: /Действия с предыдущим подходом/ })
         .click({ timeout: 5000 });
@@ -10831,3 +10951,61 @@ for (const theme of ['dark', 'light'] as const)
       ]);
     });
   }
+
+for (const [width, height] of [
+  [393, 852],
+  [1440, 900],
+] as const) {
+  test(`#1864 keeps the first set and repeat usable on entry at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await mockActiveWorkout(page, true, 'approved_animated', false, null, true);
+    await page.goto('/app');
+    await page.getByRole('button', { name: 'Клиент', exact: true }).click();
+    await page.getByRole('button', { name: 'Продолжить тренировку' }).click();
+    const current = page.locator('.active-workout-set.is-current');
+    const expectReachable = async (control: Locator) => {
+      await expect(control).toBeInViewport({ ratio: 1 });
+      await expect
+        .poll(() =>
+          control.evaluate((element) => {
+            const { x, y, width, height } = element.getBoundingClientRect();
+            return element.contains(document.elementFromPoint(x + width / 2, y + height / 2));
+          }),
+        )
+        .toBe(true);
+    };
+    await expect(current).toHaveAttribute('data-workout-set-id', '201');
+    await page.evaluate(() => document.fonts.ready);
+    const weight = current.getByLabel(/^Вес,/);
+    const reps = current.getByLabel(/^Повторы,/);
+    const done = current.getByRole('button', { name: /^Завершить:/ });
+    await expect(weight).not.toBeFocused();
+    await expect(reps).not.toBeFocused();
+    for (const control of [weight, reps, done]) await expectReachable(control);
+    await weight.fill('12,5');
+    await reps.fill('7');
+    await done.click();
+    await expect(current).toHaveAttribute('data-workout-set-id', '202');
+    const repeat = current.getByRole('button', { name: /^Повторить .* и завершить/ });
+    await expect(repeat).toContainText('12,5 кг × 7');
+    await expectReachable(repeat);
+    await repeat.click();
+    await expect(current).toHaveAttribute('data-workout-set-id', '203');
+    await expect(page.locator('.is-compact-result')).toHaveCount(2);
+    await expectReachable(done);
+
+    // Finishing from lower down the page must also reveal the new exercise, not only its inputs.
+    await done.evaluate((element) => element.scrollIntoView({ block: 'center' }));
+    await weight.fill('12,5');
+    await reps.fill('7');
+    await done.click();
+    const next = page.locator('.active-workout-exercise.is-current');
+    const heading = next.getByRole('heading', { name: 'Велотренажёр', exact: true });
+    await expect(heading).toBeVisible();
+    await expectReachable(heading);
+    await expectReachable(next.getByRole('spinbutton', { name: 'Длительность, Велотренажёр' }));
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      width,
+    );
+  });
+}

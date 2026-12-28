@@ -883,7 +883,7 @@ test('Task 513 Active Workout keeps technique access beside set logging', async 
 
   const media = page.locator('.active-workout-exercise__media img');
   await expect(media).toHaveAttribute('data-media-mode', 'animated');
-  const techniqueButton = page.getByRole('button', { name: 'Техника' });
+  const techniqueButton = page.getByRole('button', { name: 'Техника', exact: true });
   await expect(techniqueButton).toBeVisible();
   await expect(
     page.evaluate(
