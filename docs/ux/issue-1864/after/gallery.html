@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Текущий подход · Приёмка приложения #1864</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;padding:clamp(12px,2vw,32px);max-width:1800px;font:16px/1.5 system-ui,sans-serif;background:#101313;color:#f5f6f7}
+header,.filters,nav{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{font-size:clamp(21px,3vw,34px);line-height:1.13;margin:6px 0 10px}p,label{color:#c3cbca;margin:0}a{color:#c0fd43;text-underline-offset:3px}
+select,button{font:inherit;font-weight:600;min-height:44px;background:#1a1e1e;color:inherit;border:1px solid #59605f;border-radius:12px;padding:8px 12px}
+.filters{margin:1rem 0}.filters label{flex:1 1 155px;min-width:0}.filters label:last-child{flex-grow:3;flex-basis:260px}
+select{display:block;width:100%;margin-top:5px;color:white}button{cursor:pointer}button:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #c0fd43;outline-offset:3px}
+figure{margin:18px auto;text-align:center}img{max-width:100%;max-height:80vh;display:block;margin:auto}figcaption{margin-bottom:10px;color:#c3cbca}
+nav{justify-content:center}.id{color:#c0fd43;font-weight:700;font-size:.95rem}#note{margin:0 auto;max-width:82ch;text-align:center}
+</style>
+<header><div><div class="id">Your Fitness Coach · Пакет 04 · #1864</div><h1>Текущий подход</h1></div>
+<p>Макет 04.1 · dd7362c20<br>Приложение · 80db2a939</p></header>
+<div class="filters">
+<label>Материалы<select id="kind"><option value="comparisons">Рядом с макетом</option><option value="chromium">Chromium</option><option value="webkit">WebKit</option></select></label>
+<label>Ширина<select id="size"></select></label>
+<label>Тема<select id="theme"><option value="dark">Тёмная</option><option value="light">Светлая</option></select></label>
+<label>Состояние<select id="state"></select></label>
+</div>
+<nav aria-label="Просмотр"><button id="prev">Назад</button><a id="open" target="_blank" rel="noopener">Открыть в полном размере</a><button id="next">Дальше</button></nav>
+<figure><figcaption aria-live="polite"></figcaption><img alt=""></figure>
+<p id="note"></p>
+<script>
+const labels={
+  "start": "Первый подход",
+  "normal": "После первого подхода",
+  "matched": "План, история и повтор",
+  "active": "Второй подход после ввода",
+  "multiple": "После быстрого повтора",
+  "next": "Следующее упражнение",
+  "manual": "Переход из списка",
+  "resume": "Возврат к занятию",
+  "invalid": "Ошибка точности веса",
+  "keyboard": "Клавиатура 393 × 482",
+  "list": "Обзор упражнений",
+  "menu": "Ещё",
+  "past": "История подхода",
+  "technique": "Карточка упражнения",
+  "timer": "Управление отдыхом",
+  "rows": "Записанные результаты",
+  "edit": "Изменение результата",
+  "finish": "Пропуск 19 подходов",
+  "end": "Итог занятия",
+  "feedback": "Сохранённая обратная связь",
+  "advanced": "Разминка и параметры подхода",
+  "body": "Собственный вес",
+  "text": "Ввод текстом",
+  "offline": "Сохранение на устройстве",
+  "reconnected": "После синхронизации",
+  "conflict": "Сравнение версий",
+  "safe": "Безопасные отступы 59 и 34 px",
+  "large": "Размер текста 20 px",
+  "larger": "Размер текста 24 px",
+  "forced": "Системные цвета",
+  "long": "Длинное название · 4 ч",
+  "no-media": "Недоступная иллюстрация",
+  "superset": "Суперсет",
+  "yesterday": "Ограничение замены за вчера"
+}
+const screens=new Set(["chromium-1440-dark-active.png","chromium-1440-dark-edit.png","chromium-1440-dark-end.png","chromium-1440-dark-feedback.png","chromium-1440-dark-finish.png","chromium-1440-dark-list.png","chromium-1440-dark-matched.png","chromium-1440-dark-multiple.png","chromium-1440-dark-next.png","chromium-1440-dark-normal.png","chromium-1440-dark-resume.png","chromium-1440-dark-start.png","chromium-1440-light-active.png","chromium-1440-light-edit.png","chromium-1440-light-end.png","chromium-1440-light-feedback.png","chromium-1440-light-finish.png","chromium-1440-light-list.png","chromium-1440-light-matched.png","chromium-1440-light-multiple.png","chromium-1440-light-next.png","chromium-1440-light-normal.png","chromium-1440-light-resume.png","chromium-1440-light-start.png","chromium-360-dark-start.png","chromium-360-light-start.png","chromium-393-dark-active.png","chromium-393-dark-advanced.png","chromium-393-dark-body.png","chromium-393-dark-conflict.png","chromium-393-dark-edit.png","chromium-393-dark-end.png","chromium-393-dark-feedback.png","chromium-393-dark-finish.png","chromium-393-dark-forced.png","chromium-393-dark-invalid.png","chromium-393-dark-keyboard.png","chromium-393-dark-large.png","chromium-393-dark-larger.png","chromium-393-dark-list.png","chromium-393-dark-long.png","chromium-393-dark-manual.png","chromium-393-dark-matched.png","chromium-393-dark-menu.png","chromium-393-dark-multiple.png","chromium-393-dark-next.png","chromium-393-dark-no-media.png","chromium-393-dark-normal.png","chromium-393-dark-offline.png","chromium-393-dark-past.png","chromium-393-dark-reconnected.png","chromium-393-dark-resume.png","chromium-393-dark-rows.png","chromium-393-dark-safe.png","chromium-393-dark-start.png","chromium-393-dark-superset.png","chromium-393-dark-technique.png","chromium-393-dark-text.png","chromium-393-dark-timer.png","chromium-393-dark-yesterday.png","chromium-393-light-active.png","chromium-393-light-advanced.png","chromium-393-light-body.png","chromium-393-light-conflict.png","chromium-393-light-edit.png","chromium-393-light-end.png","chromium-393-light-feedback.png","chromium-393-light-finish.png","chromium-393-light-forced.png","chromium-393-light-invalid.png","chromium-393-light-keyboard.png","chromium-393-light-large.png","chromium-393-light-larger.png","chromium-393-light-list.png","chromium-393-light-long.png","chromium-393-light-manual.png","chromium-393-light-matched.png","chromium-393-light-menu.png","chromium-393-light-multiple.png","chromium-393-light-next.png","chromium-393-light-no-media.png","chromium-393-light-normal.png","chromium-393-light-offline.png","chromium-393-light-past.png","chromium-393-light-reconnected.png","chromium-393-light-resume.png","chromium-393-light-rows.png","chromium-393-light-safe.png","chromium-393-light-start.png","chromium-393-light-superset.png","chromium-393-light-technique.png","chromium-393-light-text.png","chromium-393-light-timer.png","chromium-393-light-yesterday.png","chromium-430-dark-start.png","chromium-430-light-start.png","webkit-1440-dark-active.png","webkit-1440-dark-edit.png","webkit-1440-dark-end.png","webkit-1440-dark-feedback.png","webkit-1440-dark-finish.png","webkit-1440-dark-list.png","webkit-1440-dark-multiple.png","webkit-1440-dark-next.png","webkit-1440-dark-resume.png","webkit-1440-dark-start.png","webkit-1440-light-active.png","webkit-1440-light-edit.png","webkit-1440-light-end.png","webkit-1440-light-feedback.png","webkit-1440-light-finish.png","webkit-1440-light-list.png","webkit-1440-light-multiple.png","webkit-1440-light-next.png","webkit-1440-light-resume.png","webkit-1440-light-start.png","webkit-360-dark-start.png","webkit-360-light-start.png","webkit-393-dark-active.png","webkit-393-dark-edit.png","webkit-393-dark-end.png","webkit-393-dark-feedback.png","webkit-393-dark-finish.png","webkit-393-dark-invalid.png","webkit-393-dark-keyboard.png","webkit-393-dark-list.png","webkit-393-dark-menu.png","webkit-393-dark-multiple.png","webkit-393-dark-past.png","webkit-393-dark-rows.png","webkit-393-dark-start.png","webkit-393-dark-technique.png","webkit-393-dark-timer.png","webkit-393-light-active.png","webkit-393-light-edit.png","webkit-393-light-end.png","webkit-393-light-feedback.png","webkit-393-light-finish.png","webkit-393-light-invalid.png","webkit-393-light-keyboard.png","webkit-393-light-list.png","webkit-393-light-menu.png","webkit-393-light-multiple.png","webkit-393-light-past.png","webkit-393-light-rows.png","webkit-393-light-start.png","webkit-393-light-technique.png","webkit-393-light-timer.png","webkit-430-dark-start.png","webkit-430-light-start.png"])
+const byId=id=>document.getElementById(id)
+const kind=byId('kind'),size=byId('size'),theme=byId('theme'),state=byId('state')
+function options(el,items){const before=el.value;el.replaceChildren(...items.map(([id,text])=>new Option(text,id)));if(items.some(x=>x[0]===before))el.value=before}
+function update(){
+ const compare=kind.value==='comparisons'
+ options(size,(compare?['393','1440']:['393','1440','360','430']).map(x=>[x,x+' px']))
+ const name=s=>[size.value,theme.value,s].join('-')+'.png'
+ const file=s=>kind.value+'-'+name(s)
+ const list=compare?['active','start','edit','finish','end']:Object.keys(labels).filter(s=>screens.has(file(s)))
+ options(state,list.map(s=>[s,compare&&s==='active'?'План и прошлый результат':labels[s]]))
+ const tag=state.value, url=compare?'comparisons/'+name(tag):'screens/'+file(tag)
+ const title=[compare?'Макет и приложение · Chromium':kind.selectedOptions[0].text,size.value+' × '+(tag==='keyboard'?482:size.value==='1440'?900:852),theme.selectedOptions[0].text+' тема',state.selectedOptions[0].text].join(' · ')
+ const img=document.querySelector('img')
+ img.alt=title;img.src=url;byId('open').href=url
+ document.querySelector('figcaption').textContent=title
+ byId('note').textContent=(compare&&tag==='active'||tag==='matched')?'Для сравнения в ответах чтения заданы план 80 кг × 8 и история 80 кг × 7. Записанные сегодня 80 кг × 10 получены из API.':['superset','long','no-media','yesterday'].includes(tag)?'Состояние задано в тестовом ответе чтения занятия.':'Изолированное приложение с синтетическими аккаунтами. Размеры указаны в CSS-пикселях.'
+}
+for (const el of [kind,size,theme,state])el.onchange=update
+function step(d){state.selectedIndex=(state.selectedIndex+d+state.length)%state.length;update()}
+byId('prev').onclick=()=>step(-1);byId('next').onclick=()=>step(1)
+update()
+</script>
+</html>

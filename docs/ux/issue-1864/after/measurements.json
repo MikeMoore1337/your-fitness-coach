@@ -1,0 +1,507 @@
+{
+  "issue": 1864,
+  "base": "7a5fd3bd34a3aea219a4c372c11d6d4fa9d64f4f",
+  "prototype": "dd7362c20f390b6d67b4daf614c0b69a7cbc02a6",
+  "app": "80db2a939002ed3f837d046a6c50c99b636d374a",
+  "ciRun": 52389919814,
+  "notes": [
+    "Windows Playwright Chromium and WebKit. All participants and workout data are synthetic. Measures rounded to CSS px.",
+    "weight, reps, done, dock, timer = [x, y, width, height]. usable = bottom boundary. hits = center of weight, reps, submit reachable respectively.",
+    "For menus, edits, intentional scroll and completion, geometry refers to primary controls behind the dialog or off screen. Do not treat it as a pass criterion there.",
+    "scrollNeeded = extra movement to clear the bottom of the visible area. scrollY = document scroll, including the host app.",
+    "Read-only fixtures adjust the previous plan and history, or workout title, duration, media, grouping or scheduled day. No mocked writes.",
+    "Earlier extended capture hit the hourly 60/status request limit of the isolated AI-coach endpoint. Final captures include the light advanced recheck in a fresh instance with default limits."
+  ],
+  "network": {
+    "coachWithoutWorkout": 8,
+    "expectedConflicts": 2,
+    "cancelledRequests": 49,
+    "other": []
+  },
+  "scenarios": {
+    "extra-chromium-light-advanced": {
+      "mode": "advanced",
+      "methods": [
+        [
+          "warmup",
+          null,
+          10,
+          8
+        ],
+        [
+          "working",
+          "2",
+          12.5,
+          7
+        ],
+        [
+          "drop",
+          null,
+          10,
+          7
+        ]
+      ],
+      "draft": [
+        "14.5",
+        "9"
+      ],
+      "navigation": true
+    },
+    "extra-chromium-light-conflict": {
+      "mode": "conflict",
+      "code": 409,
+      "values": [
+        40,
+        8,
+        false
+      ],
+      "versions": [
+        1,
+        2
+      ]
+    },
+    "flow-chromium-393-light": {
+      "tag": "chromium-393-light",
+      "rest": {
+        "clock": "1:30",
+        "target": 90
+      },
+      "mobileBeforeEdit": [
+        [
+          12.5,
+          7,
+          true
+        ],
+        [
+          12.5,
+          7,
+          true
+        ],
+        [
+          null,
+          null,
+          false
+        ]
+      ],
+      "desktopAfterEdit": [
+        [
+          12.5,
+          8,
+          true
+        ],
+        [
+          12.5,
+          7,
+          true
+        ],
+        [
+          null,
+          null,
+          false
+        ]
+      ],
+      "final": {
+        "status": "completed",
+        "completed": 2,
+        "total": 21,
+        "reps": 15
+      },
+      "delivery": {
+        "matchedCoachTimeline": true,
+        "matchedFeedback": true,
+        "matchedNote": true,
+        "records": 1,
+        "reload": "3 contexts",
+        "uniqueSets": 21
+      }
+    },
+    "edge-chromium-dark": {
+      "manualSwitch": true,
+      "clock": "4:00:00",
+      "complete": true
+    },
+    "extra-chromium-dark-offline": {
+      "mode": "offline",
+      "queued": 1,
+      "reconnected": [
+        12.5,
+        7,
+        true
+      ],
+      "count": 1
+    },
+    "edge-chromium-light": {
+      "manualSwitch": true,
+      "clock": "4:00:00",
+      "complete": true
+    },
+    "extra-chromium-dark-conflict": {
+      "mode": "conflict",
+      "code": 409,
+      "values": [
+        40,
+        8,
+        false
+      ],
+      "versions": [
+        1,
+        2
+      ]
+    },
+    "extra-chromium-light-offline": {
+      "mode": "offline",
+      "queued": 1,
+      "reconnected": [
+        12.5,
+        7,
+        true
+      ],
+      "count": 1
+    },
+    "flow-webkit-393-dark": {
+      "tag": "webkit-393-dark",
+      "rest": {
+        "clock": "1:30",
+        "target": 90
+      },
+      "mobileBeforeEdit": [
+        [
+          12.5,
+          7,
+          true
+        ],
+        [
+          12.5,
+          7,
+          true
+        ],
+        [
+          null,
+          null,
+          false
+        ]
+      ],
+      "desktopAfterEdit": [
+        [
+          12.5,
+          8,
+          true
+        ],
+        [
+          12.5,
+          7,
+          true
+        ],
+        [
+          null,
+          null,
+          false
+        ]
+      ],
+      "final": {
+        "status": "completed",
+        "completed": 2,
+        "total": 21,
+        "reps": 15
+      },
+      "delivery": {
+        "matchedCoachTimeline": true,
+        "matchedFeedback": true,
+        "matchedNote": true,
+        "records": 1,
+        "reload": "3 contexts",
+        "uniqueSets": 21
+      }
+    },
+    "extra-chromium-dark-advanced": {
+      "mode": "advanced",
+      "methods": [
+        [
+          "warmup",
+          null,
+          10,
+          8
+        ],
+        [
+          "working",
+          "2",
+          12.5,
+          7
+        ],
+        [
+          "drop",
+          null,
+          10,
+          7
+        ]
+      ],
+      "draft": [
+        "14.5",
+        "9"
+      ],
+      "navigation": true
+    },
+    "flow-chromium-393-dark": {
+      "tag": "chromium-393-dark",
+      "rest": {
+        "clock": "1:30",
+        "target": 90
+      },
+      "mobileBeforeEdit": [
+        [
+          12.5,
+          7,
+          true
+        ],
+        [
+          12.5,
+          7,
+          true
+        ],
+        [
+          null,
+          null,
+          false
+        ]
+      ],
+      "desktopAfterEdit": [
+        [
+          12.5,
+          8,
+          true
+        ],
+        [
+          12.5,
+          7,
+          true
+        ],
+        [
+          null,
+          null,
+          false
+        ]
+      ],
+      "final": {
+        "status": "completed",
+        "completed": 2,
+        "total": 21,
+        "reps": 15
+      },
+      "delivery": {
+        "matchedCoachTimeline": true,
+        "matchedFeedback": true,
+        "matchedNote": true,
+        "records": 1,
+        "reload": "3 contexts",
+        "uniqueSets": 21
+      }
+    },
+    "flow-webkit-393-light": {
+      "tag": "webkit-393-light",
+      "rest": {
+        "clock": "1:30",
+        "target": 90
+      },
+      "mobileBeforeEdit": [
+        [
+          12.5,
+          7,
+          true
+        ],
+        [
+          12.5,
+          7,
+          true
+        ],
+        [
+          null,
+          null,
+          false
+        ]
+      ],
+      "desktopAfterEdit": [
+        [
+          12.5,
+          8,
+          true
+        ],
+        [
+          12.5,
+          7,
+          true
+        ],
+        [
+          null,
+          null,
+          false
+        ]
+      ],
+      "final": {
+        "status": "completed",
+        "completed": 2,
+        "total": 21,
+        "reps": 15
+      },
+      "delivery": {
+        "matchedCoachTimeline": true,
+        "matchedFeedback": true,
+        "matchedNote": true,
+        "records": 1,
+        "reload": "3 contexts",
+        "uniqueSets": 21
+      }
+    }
+  },
+  "shots": {
+    "chromium-1440-dark-active.png": {"tag":"active","weight":[271,551,314,66],"reps":[601,551,314,66],"done":[271,693,380,52],"scrollY":12,"usable":900,"scrollNeeded":0,"overflow":0,"focus":"BODY","hits":[true,true,true],"viewport":[1440,900],"dock":[0,0,220,900],"timer":[250,229,1160,56],"readFixture":false},
+    "chromium-1440-dark-edit.png": {"tag":"edit","weight":[271,-183,314,66],"reps":[601,-183,314,66],"done":[271,-41,380,52],"scrollY":0,"usable":900,"scrollNeeded":0,"overflow":0,"focus":"INPUT","hits":[false,false,false],"viewport":[1440,900],"dock":null,"timer":null,"readFixture":false},
+    "chromium-1440-dark-end.png": {"tag":"end","weight":null,"reps":null,"done":null,"scrollY":0,"usable":900,"scrollNeeded":null,"overflow":0,"focus":"H2","hits":[null,null,null],"viewport":[1440,900],"dock":[0,0,220,900],"timer":null,"readFixture":false},
+    "chromium-1440-dark-feedback.png": {"tag":"feedback","weight":null,"reps":null,"done":null,"scrollY":616,"usable":900,"scrollNeeded":null,"overflow":0,"focus":"BODY","hits":[null,null,null],"viewport":[1440,900],"dock":[0,0,220,900],"timer":null,"readFixture":false},
+    "chromium-1440-dark-finish.png": {"tag":"finish","weight":[271,-1663,314,66],"reps":[601,-1663,314,66],"done":[271,-1521,380,52],"scrollY":0,"usable":900,"scrollNeeded":0,"overflow":0,"focus":"BUTTON","hits":[false,false,false],"viewport":[1440,900],"dock":[0,0,220,900],"timer":null,"readFixture":false},
+    "chromium-1440-dark-list.png": {"tag":"list","weight":[271,551,314,66],"reps":[601,551,314,66],"done":[271,693,380,52],"scrollY":0,"usable":900,"scrollNeeded":0,"overflow":0,"focus":"BUTTON","hits":[false,false,false],"viewport":[1440,900],"dock":null,"timer":[250,229,1160,56],"readFixture":false},
+    "chromium-1440-dark-matched.png": {"tag":"matched","weight":[271,551,314,66],"reps":[601,551,314,66],"done":[271,693,380,52],"scrollY":12,"usable":900,"scrollNeeded":0,"overflow":0,"focus":"BODY","hits":[true,true,true],"viewport":[1440,900],"dock":[0,0,220,900],"timer":[250,229,1160,56],"readFixture":true},
+    "chromium-1440-dark-multiple.png": {"tag":"multiple","weight":[271,551,314,66],"reps":[601,551,314,66],"done":[271,693,380,52],"scrollY":12,"usable":900,"scrollNeeded":0,"overflow":0,"focus":"BODY","hits":[true,true,true],"viewport":[1440,900],"dock":[0,0,220,900],"timer":[250,229,1160,56],"readFixture":false},
+    "chromium-1440-dark-next.png": {"tag":"next","weight":[271,551,314,66],"reps":[601,551,314,66],"done":[271,693,644,52],"scrollY":12,"usable":900,"scrollNeeded":0,"overflow":0,"focus":"H3","hits":[true,true,true],"viewport":[1440,900],"dock":[0,0,220,900],"timer":[250,229,1160,56],"readFixture":false},
+    "chromium-1440-dark-normal.png": {"tag":"normal","weight":[271,551,314,66],"reps":[601,551,314,66],"done":[271,693,380,52],"scrollY":12,"usable":900,"scrollNeeded":0,"overflow":0,"focus":"BODY","hits":[true,true,true],"viewport":[1440,900],"dock":[0,0,220,900],"timer":[250,229,1160,56],"readFixture":false},
+    "chromium-1440-dark-resume.png": {"tag":"resume","weight":[271,479,314,66],"reps":[601,479,314,66],"done":[271,621,380,52],"scrollY":12,"usable":900,"scrollNeeded":0,"overflow":0,"focus":"BODY","hits":[true,true,true],"viewport":[1440,900],"dock":[0,0,220,900],"timer":null,"readFixture":false},
+    "chromium-1440-dark-start.png": {"tag":"start","weight":[271,479,314,66],"reps":[601,479,314,66],"done":[271,621,644,52],"scrollY":12,"usable":900,"scrollNeeded":0,"overflow":0,"focus":"BODY","hits":[true,true,true],"viewport":[1440,900],"dock":[0,0,220,900],"timer":null,"readFixture":false},
+    "chromium-1440-light-active.png": {"tag":"active","weight":[271,551,314,66],"reps":[601,551,314,66],"done":[271,693,380,52],"scrollY":12,"usable":900,"scrollNeeded":0,"overflow":0,"focus":"BODY","hits":[true,true,true],"viewport":[1440,900],"dock":[0,0,220,900],"timer":[250,229,1160,56],"readFixture":false},
+    "chromium-1440-light-edit.png": {"tag":"edit","weight":[271,-183,314,66],"reps":[601,-183,314,66],"done":[271,-41,380,52],"scrollY":0,"usable":900,"scrollNeeded":0,"overflow":0,"focus":"INPUT","hits":[false,false,false],"viewport":[1440,900],"dock":null,"timer":null,"readFixture":false},
+    "chromium-1440-light-end.png": {"tag":"end","weight":null,"reps":null,"done":null,"scrollY":0,"usable":900,"scrollNeeded":null,"overflow":0,"focus":"H2","hits":[null,null,null],"viewport":[1440,900],"dock":[0,0,220,900],"timer":null,"readFixture":false},
+    "chromium-1440-light-feedback.png": {"tag":"feedback","weight":null,"reps":null,"done":null,"scrollY":548,"usable":900,"scrollNeeded":null,"overflow":0,"focus":"BODY","hits":[null,null,null],"viewport":[1440,900],"dock":[0,0,220,900],"timer":null,"readFixture":false},
+    "chromium-1440-light-finish.png": {"tag":"finish","weight":[271,-1663,314,66],"reps":[601,-1663,314,66],"done":[271,-1521,380,52],"scrollY":0,"usable":900,"scrollNeeded":0,"overflow":0,"focus":"BUTTON","hits":[false,false,false],"viewport":[1440,900],"dock":[0,0,220,900],"timer":null,"readFixture":false},
+    "chromium-1440-light-list.png": {"tag":"list","weight":[271,551,314,66],"reps":[601,551,314,66],"done":[271,693,380,52],"scrollY":0,"usable":900,"scrollNeeded":0,"overflow":0,"focus":"BUTTON","hits":[false,false,false],"viewport":[1440,900],"dock":null,"timer":[250,229,1160,56],"readFixture":false},
+    "chromium-1440-light-matched.png": {"tag":"matched","weight":[271,551,314,66],"reps":[601,551,314,66],"done":[271,693,380,52],"scrollY":12,"usable":900,"scrollNeeded":0,"overflow":0,"focus":"BODY","hits":[true,true,true],"viewport":[1440,900],"dock":[0,0,220,900],"timer":[250,229,1160,56],"readFixture":true},
+    "chromium-1440-light-multiple.png": {"tag":"multiple","weight":[271,551,314,66],"reps":[601,551,314,66],"done":[271,693,380,52],"scrollY":12,"usable":900,"scrollNeeded":0,"overflow":0,"focus":"BODY","hits":[true,true,true],"viewport":[1440,900],"dock":[0,0,220,900],"timer":[250,229,1160,56],"readFixture":false},
+    "chromium-1440-light-next.png": {"tag":"next","weight":[271,551,314,66],"reps":[601,551,314,66],"done":[271,693,644,52],"scrollY":12,"usable":900,"scrollNeeded":0,"overflow":0,"focus":"H3","hits":[true,true,true],"viewport":[1440,900],"dock":[0,0,220,900],"timer":[250,229,1160,56],"readFixture":false},
+    "chromium-1440-light-normal.png": {"tag":"normal","weight":[271,551,314,66],"reps":[601,551,314,66],"done":[271,693,380,52],"scrollY":12,"usable":900,"scrollNeeded":0,"overflow":0,"focus":"BODY","hits":[true,true,true],"viewport":[1440,900],"dock":[0,0,220,900],"timer":[250,229,1160,56],"readFixture":false},
+    "chromium-1440-light-resume.png": {"tag":"resume","weight":[271,479,314,66],"reps":[601,479,314,66],"done":[271,621,380,52],"scrollY":12,"usable":900,"scrollNeeded":0,"overflow":0,"focus":"BODY","hits":[true,true,true],"viewport":[1440,900],"dock":[0,0,220,900],"timer":null,"readFixture":false},
+    "chromium-1440-light-start.png": {"tag":"start","weight":[271,479,314,66],"reps":[601,479,314,66],"done":[271,621,644,52],"scrollY":12,"usable":900,"scrollNeeded":0,"overflow":0,"focus":"BODY","hits":[true,true,true],"viewport":[1440,900],"dock":[0,0,220,900],"timer":null,"readFixture":false},
+    "chromium-360-dark-start.png": {"tag":"start","weight":[27,383,147,66],"reps":[186,383,147,66],"done":[27,537,306,52],"scrollY":74,"usable":778,"scrollNeeded":0,"overflow":0,"focus":"BODY","hits":[true,true,true],"viewport":[360,852],"dock":[10,778,340,62],"timer":null,"readFixture":false},
+    "chromium-360-light-start.png": {"tag":"start","weight":[27,383,147,66],"reps":[186,383,147,66],"done":[27,537,306,52],"scrollY":74,"usable":778,"scrollNeeded":0,"overflow":0,"focus":"BODY","hits":[true,true,true],"viewport":[360,852],"dock":[10,778,340,62],"timer":null,"readFixture":false},
+    "chromium-393-dark-active.png": {"tag":"active","weight":[27,344,164,66],"reps":[203,344,164,66],"done":[27,478,339,52],"scrollY":155,"usable":778,"scrollNeeded":0,"overflow":0,"focus":"BODY","hits":[true,true,true],"viewport":[393,852],"dock":[10,778,373,62],"timer":[12,0,369,56],"readFixture":false},
+    "chromium-393-dark-advanced.png": {"tag":"advanced","weight":[27,-243,164,66],"reps":[203,-243,164,66],"done":[27,-109,339,52],"scrollY":686,"usable":778,"scrollNeeded":0,"overflow":0,"focus":"SUMMARY","hits":[false,false,false],"viewport":[393,852],"dock":[10,778,373,62],"timer":null,"readFixture":false},
+    "chromium-393-dark-body.png": {"tag":"body","weight":[27,425,164,66],"reps":[203,425,164,66],"done":[27,559,339,52],"scrollY":74,"usable":778,"scrollNeeded":0,"overflow":0,"focus":"H3","hits":[true,true,true],"viewport":[393,852],"dock":[10,778,373,62],"timer":[12,0,369,56],"readFixture":false},
+    "chromium-393-dark-conflict.png": {"tag":"conflict","weight":[27,793,164,66],"reps":[203,793,164,66],"done":[27,927,339,52],"scrollY":74,"usable":778,"scrollNeeded":201,"overflow":0,"focus":"BODY","hits":[false,false,false],"viewport":[393,852],"dock":[10,778,373,62],"timer":null,"readFixture":false},
+    "chromium-393-dark-edit.png": {"tag":"edit","weight":[27,-318,164,66],"reps":[203,-318,164,66],"done":[27,-184,339,52],"scrollY":0,"usable":852,"scrollNeeded":0,"overflow":0,"focus":"BUTTON","hits":[false,false,false],"viewport":[393,852],"dock":null,"timer":[12,0,369,56],"readFixture":false},
+    "chromium-393-dark-end.png": {"tag":"end","weight":null,"reps":null,"done":null,"scrollY":0,"usable":778,"scrollNeeded":null,"overflow":0,"focus":"H2","hits":[null,null,null],"viewport":[393,852],"dock":[10,778,373,62],"timer":null,"readFixture":false},
+    "chromium-393-dark-feedback.png": {"tag":"feedback","weight":null,"reps":null,"done":null,"scrollY":616,"usable":778,"scrollNeeded":null,"overflow":0,"focus":"BODY","hits":[null,null,null],"viewport":[393,852],"dock":[10,778,373,62],"timer":null,"readFixture":false},
+    "chromium-393-dark-finish.png": {"tag":"finish","weight":[27,-2766,164,66],"reps":[203,-2766,164,66],"done":[27,-2632,339,52],"scrollY":0,"usable":778,"scrollNeeded":0,"overflow":0,"focus":"BUTTON","hits":[false,false,false],"viewport":[393,852],"dock":[10,778,373,62],"timer":[12,0,369,56],"readFixture":false},
+    "chromium-393-dark-forced.png": {"tag":"forced","weight":[27,369,164,66],"reps":[203,369,164,66],"done":[27,503,339,52],"scrollY":74,"usable":778,"scrollNeeded":0,"overflow":0,"focus":"BODY","hits":[true,true,true],"viewport":[393,852],"dock":[10,778,373,62],"timer":null,"readFixture":false},
+    "chromium-393-dark-invalid.png": {"tag":"invalid","weight":[27,411,164,66],"reps":[203,411,164,66],"done":[27,545,339,52],"scrollY":74,"usable":852,"scrollNeeded":0,"overflow":0,"focus":"INPUT","hits":[true,true,true],"viewport":[393,852],"dock":null,"timer":null,"readFixture":false},
+    "chromium-393-dark-keyboard.png": {"tag":"keyboard","weight":[27,288,164,66],"reps":[203,288,164,66],"done":[27,422,339,52],"scrollY":155,"usable":482,"scrollNeeded":0,"overflow":0,"focus":"INPUT","hits":[true,true,true],"viewport":[393,482],"dock":null,"timer":null,"readFixture":false},
+    "chromium-393-dark-large.png": {"tag":"large","weight":[27,421,164,66],"reps":[203,421,164,66],"done":[27,555,339,52],"scrollY":74,"usable":726,"scrollNeeded":0,"overflow":0,"focus":"BODY","hits":[true,true,true],"viewport":[393,852],"dock":[10,726,373,114],"timer":null,"readFixture":false},
+    "chromium-393-dark-larger.png": {"tag":"larger","weight":[27,532,164,66],"reps":[203,532,164,66],"done":[27,666,339,52],"scrollY":74,"usable":724,"scrollNeeded":0,"overflow":0,"focus":"BODY","hits":[true,true,true],"viewport":[393,852],"dock":[10,724,373,116],"timer":null,"readFixture":false},
+    "chromium-393-dark-list.png": {"tag":"list","weight":[27,344,164,66],"reps":[203,344,164,66],"done":[27,478,339,52],"scrollY":0,"usable":852,"scrollNeeded":0,"overflow":0,"focus":"BUTTON","hits":[false,false,false],"viewport":[393,852],"dock":null,"timer":[12,0,369,56],"readFixture":false},
+    "chromium-393-dark-long.png": {"tag":"long","weight":[27,535,164,66],"reps":[203,535,164,66],"done":[27,669,339,52],"scrollY":184,"usable":778,"scrollNeeded":0,"overflow":0,"focus":"BODY","hits":[true,true,true],"viewport":[393,852],"dock":[10,778,373,62],"timer":null,"readFixture":true},
+    "chromium-393-dark-manual.png": {"tag":"manual","weight":[27,403,164,66],"reps":[203,403,164,66],"done":[27,537,339,52],"scrollY":74,"usable":778,"scrollNeeded":0,"overflow":0,"focus":"H3","hits":[true,true,true],"viewport":[393,852],"dock":[10,778,373,62],"timer":null,"readFixture":false},
+    "chromium-393-dark-matched.png": {"tag":"matched","weight":[27,425,164,66],"reps":[203,425,164,66],"done":[27,559,339,52],"scrollY":74,"usable":778,"scrollNeeded":0,"overflow":0,"focus":"BODY","hits":[true,true,true],"viewport":[393,852],"dock":[10,778,373,62],"timer":[12,0,369,56],"readFixture":true},
+    "chromium-393-dark-menu.png": {"tag":"menu","weight":[27,344,164,66],"reps":[203,344,164,66],"done":[27,478,339,52],"scrollY":0,"usable":852,"scrollNeeded":0,"overflow":0,"focus":"BUTTON","hits":[false,false,false],"viewport":[393,852],"dock":null,"timer":[12,0,369,56],"readFixture":false},
+    "chromium-393-dark-multiple.png": {"tag":"multiple","weight":[27,344,164,66],"reps":[203,344,164,66],"done":[27,478,339,52],"scrollY":155,"usable":778,"scrollNeeded":0,"overflow":0,"focus":"BODY","hits":[true,true,true],"viewport":[393,852],"dock":[10,778,373,62],"timer":[12,0,369,56],"readFixture":false},
+    "chromium-393-dark-next.png": {"tag":"next","weight":[27,455,164,66],"reps":[203,455,164,66],"done":[27,589,339,52],"scrollY":78,"usable":778,"scrollNeeded":0,"overflow":0,"focus":"BODY","hits":[true,true,true],"viewport":[393,852],"dock":[10,778,373,62],"timer":[12,0,369,56],"readFixture":false},
+    "chromium-393-dark-no-media.png": {"tag":"no-media","weight":[27,369,164,66],"reps":[203,369,164,66],"done":[27,503,339,52],"scrollY":74,"usable":778,"scrollNeeded":0,"overflow":0,"focus":"BODY","hits":[true,true,true],"viewport":[393,852],"dock":[10,778,373,62],"timer":null,"readFixture":true},
+    "chromium-393-dark-normal.png": {"tag":"normal","weight":[27,425,164,66],"reps":[203,425,164,66],"done":[27,559,339,52],"scrollY":74,"usable":778,"scrollNeeded":0,"overflow":0,"focus":"BODY","hits":[true,true,true],"viewport":[393,852],"dock":[10,778,373,62],"timer":[12,0,369,56],"readFixture":false},
+    "chromium-393-dark-offline.png": {"tag":"offline","weight":[27,461,164,66],"reps":[203,461,164,66],"done":[27,595,339,52],"scrollY":74,"usable":778,"scrollNeeded":0,"overflow":0,"focus":"BODY","hits":[true,true,true],"viewport":[393,852],"dock":[10,778,373,62],"timer":[12,0,369,56],"readFixture":false},
+    "chromium-393-dark-past.png": {"tag":"past","weight":[27,344,164,66],"reps":[203,344,164,66],"done":[27,478,339,52],"scrollY":0,"usable":852,"scrollNeeded":0,"overflow":0,"focus":"BUTTON","hits":[false,false,false],"viewport":[393,852],"dock":null,"timer":[12,0,369,56],"readFixture":false},
+    "chromium-393-dark-reconnected.png": {"tag":"reconnected","weight":[27,425,164,66],"reps":[203,425,164,66],"done":[27,559,339,52],"scrollY":74,"usable":778,"scrollNeeded":0,"overflow":0,"focus":"BODY","hits":[true,true,true],"viewport":[393,852],"dock":[10,778,373,62],"timer":[12,0,369,56],"readFixture":false},
+    "chromium-393-dark-resume.png": {"tag":"resume","weight":[27,459,164,66],"reps":[203,459,164,66],"done":[27,593,339,52],"scrollY":74,"usable":778,"scrollNeeded":0,"overflow":0,"focus":"BODY","hits":[true,true,true],"viewport":[393,852],"dock":[10,778,373,62],"timer":[12,0,369,56],"readFixture":false},
+    "chromium-393-dark-rows.png": {"tag":"rows","weight":[27,-318,164,66],"reps":[203,-318,164,66],"done":[27,-184,339,52],"scrollY":817,"usable":778,"scrollNeeded":0,"overflow":0,"focus":"BODY","hits":[false,false,false],"viewport":[393,852],"dock":[10,778,373,62],"timer":[12,0,369,56],"readFixture":false},
+    "chromium-393-dark-safe.png": {"tag":"safe","weight":[27,416,164,66],"reps":[203,416,164,66],"done":[27,550,339,52],"scrollY":74,"usable":770,"scrollNeeded":0,"overflow":0,"focus":"BODY","hits":[true,true,true],"viewport":[393,852],"dock":[10,770,373,62],"timer":null,"readFixture":false},
+    "chromium-393-dark-start.png": {"tag":"start","weight":[27,369,164,66],"reps":[203,369,164,66],"done":[27,503,339,52],"scrollY":74,"usable":778,"scrollNeeded":0,"overflow":0,"focus":"BODY","hits":[true,true,true],"viewport":[393,852],"dock":[10,778,373,62],"timer":null,"readFixture":false},
+    "chromium-393-dark-superset.png": {"tag":"superset","weight":[27,401,164,66],"reps":[203,401,164,66],"done":[27,535,339,52],"scrollY":74,"usable":778,"scrollNeeded":0,"overflow":0,"focus":"BODY","hits":[true,true,true],"viewport":[393,852],"dock":[10,778,373,62],"timer":null,"readFixture":true},
+    "chromium-393-dark-technique.png": {"tag":"technique","weight":[27,344,164,66],"reps":[203,344,164,66],"done":[27,478,339,52],"scrollY":0,"usable":778,"scrollNeeded":0,"overflow":0,"focus":"BUTTON","hits":[false,false,false],"viewport":[393,852],"dock":[10,778,373,62],"timer":[12,0,369,56],"readFixture":false},
+    "chromium-393-dark-text.png": {"tag":"text","weight":[27,-1204,164,66],"reps":[203,-1204,164,66],"done":[27,-1070,339,52],"scrollY":1737,"usable":778,"scrollNeeded":0,"overflow":0,"focus":"BODY","hits":[false,false,false],"viewport":[393,852],"dock":[10,778,373,62],"timer":[12,0,369,56],"readFixture":false},
+    "chromium-393-dark-timer.png": {"tag":"timer","weight":[27,344,164,66],"reps":[203,344,164,66],"done":[27,478,339,52],"scrollY":0,"usable":852,"scrollNeeded":0,"overflow":0,"focus":"BUTTON","hits":[false,false,false],"viewport":[393,852],"dock":null,"timer":[12,0,369,56],"readFixture":false},
+    "chromium-393-dark-yesterday.png": {"tag":"yesterday","weight":[27,417,164,66],"reps":[203,417,164,66],"done":[27,551,339,52],"scrollY":74,"usable":778,"scrollNeeded":0,"overflow":0,"focus":"BODY","hits":[true,true,true],"viewport":[393,852],"dock":[10,778,373,62],"timer":null,"readFixture":true},
+    "chromium-393-light-active.png": {"tag":"active","weight":[27,344,164,66],"reps":[203,344,164,66],"done":[27,478,339,52],"scrollY":155,"usable":778,"scrollNeeded":0,"overflow":0,"focus":"BODY","hits":[true,true,true],"viewport":[393,852],"dock":[10,778,373,62],"timer":[12,0,369,56],"readFixture":false},
+    "chromium-393-light-advanced.png": {"tag":"advanced","weight":[27,-243,164,66],"reps":[203,-243,164,66],"done":[27,-109,339,52],"scrollY":686,"usable":778,"scrollNeeded":0,"overflow":0,"focus":"SUMMARY","hits":[false,false,false],"viewport":[393,852],"dock":[10,778,373,62],"timer":null,"readFixture":false},
+    "chromium-393-light-body.png": {"tag":"body","weight":[27,425,164,66],"reps":[203,425,164,66],"done":[27,559,339,52],"scrollY":74,"usable":778,"scrollNeeded":0,"overflow":0,"focus":"H3","hits":[true,true,true],"viewport":[393,852],"dock":[10,778,373,62],"timer":[12,0,369,56],"readFixture":false},
+    "chromium-393-light-conflict.png": {"tag":"conflict","weight":[27,793,164,66],"reps":[203,793,164,66],"done":[27,927,339,52],"scrollY":74,"usable":778,"scrollNeeded":201,"overflow":0,"focus":"BODY","hits":[false,false,false],"viewport":[393,852],"dock":[10,778,373,62],"timer":null,"readFixture":false},
+    "chromium-393-light-edit.png": {"tag":"edit","weight":[27,-318,164,66],"reps":[203,-318,164,66],"done":[27,-184,339,52],"scrollY":0,"usable":852,"scrollNeeded":0,"overflow":0,"focus":"BUTTON","hits":[false,false,false],"viewport":[393,852],"dock":null,"timer":[12,0,369,56],"readFixture":false},
+    "chromium-393-light-end.png": {"tag":"end","weight":null,"reps":null,"done":null,"scrollY":0,"usable":778,"scrollNeeded":null,"overflow":0,"focus":"H2","hits":[null,null,null],"viewport":[393,852],"dock":[10,778,373,62],"timer":null,"readFixture":false},
+    "chromium-393-light-feedback.png": {"tag":"feedback","weight":null,"reps":null,"done":null,"scrollY":548,"usable":778,"scrollNeeded":null,"overflow":0,"focus":"BODY","hits":[null,null,null],"viewport":[393,852],"dock":[10,778,373,62],"timer":null,"readFixture":false},
+    "chromium-393-light-finish.png": {"tag":"finish","weight":[27,-2766,164,66],"reps":[203,-2766,164,66],"done":[27,-2632,339,52],"scrollY":0,"usable":778,"scrollNeeded":0,"overflow":0,"focus":"BUTTON","hits":[false,false,false],"viewport":[393,852],"dock":[10,778,373,62],"timer":[12,0,369,56],"readFixture":false},
+    "chromium-393-light-forced.png": {"tag":"forced","weight":[27,369,164,66],"reps":[203,369,164,66],"done":[27,503,339,52],"scrollY":74,"usable":778,"scrollNeeded":0,"overflow":0,"focus":"BODY","hits":[true,true,true],"viewport":[393,852],"dock":[10,778,373,62],"timer":null,"readFixture":false},
+    "chromium-393-light-invalid.png": {"tag":"invalid","weight":[27,411,164,66],"reps":[203,411,164,66],"done":[27,545,339,52],"scrollY":74,"usable":852,"scrollNeeded":0,"overflow":0,"focus":"INPUT","hits":[true,true,true],"viewport":[393,852],"dock":null,"timer":null,"readFixture":false},
+    "chromium-393-light-keyboard.png": {"tag":"keyboard","weight":[27,288,164,66],"reps":[203,288,164,66],"done":[27,422,339,52],"scrollY":155,"usable":482,"scrollNeeded":0,"overflow":0,"focus":"INPUT","hits":[true,true,true],"viewport":[393,482],"dock":null,"timer":null,"readFixture":false},
+    "chromium-393-light-large.png": {"tag":"large","weight":[27,421,164,66],"reps":[203,421,164,66],"done":[27,555,339,52],"scrollY":74,"usable":726,"scrollNeeded":0,"overflow":0,"focus":"BODY","hits":[true,true,true],"viewport":[393,852],"dock":[10,726,373,114],"timer":null,"readFixture":false},
+    "chromium-393-light-larger.png": {"tag":"larger","weight":[27,532,164,66],"reps":[203,532,164,66],"done":[27,666,339,52],"scrollY":74,"usable":724,"scrollNeeded":0,"overflow":0,"focus":"BODY","hits":[true,true,true],"viewport":[393,852],"dock":[10,724,373,116],"timer":null,"readFixture":false},
+    "chromium-393-light-list.png": {"tag":"list","weight":[27,344,164,66],"reps":[203,344,164,66],"done":[27,478,339,52],"scrollY":0,"usable":852,"scrollNeeded":0,"overflow":0,"focus":"BUTTON","hits":[false,false,false],"viewport":[393,852],"dock":null,"timer":[12,0,369,56],"readFixture":false},
+    "chromium-393-light-long.png": {"tag":"long","weight":[27,535,164,66],"reps":[203,535,164,66],"done":[27,669,339,52],"scrollY":184,"usable":778,"scrollNeeded":0,"overflow":0,"focus":"BODY","hits":[true,true,true],"viewport":[393,852],"dock":[10,778,373,62],"timer":null,"readFixture":true},
+    "chromium-393-light-manual.png": {"tag":"manual","weight":[27,403,164,66],"reps":[203,403,164,66],"done":[27,537,339,52],"scrollY":74,"usable":778,"scrollNeeded":0,"overflow":0,"focus":"H3","hits":[true,true,true],"viewport":[393,852],"dock":[10,778,373,62],"timer":null,"readFixture":false},
+    "chromium-393-light-matched.png": {"tag":"matched","weight":[27,425,164,66],"reps":[203,425,164,66],"done":[27,559,339,52],"scrollY":74,"usable":778,"scrollNeeded":0,"overflow":0,"focus":"BODY","hits":[true,true,true],"viewport":[393,852],"dock":[10,778,373,62],"timer":[12,0,369,56],"readFixture":true},
+    "chromium-393-light-menu.png": {"tag":"menu","weight":[27,344,164,66],"reps":[203,344,164,66],"done":[27,478,339,52],"scrollY":0,"usable":852,"scrollNeeded":0,"overflow":0,"focus":"BUTTON","hits":[false,false,false],"viewport":[393,852],"dock":null,"timer":[12,0,369,56],"readFixture":false},
+    "chromium-393-light-multiple.png": {"tag":"multiple","weight":[27,344,164,66],"reps":[203,344,164,66],"done":[27,478,339,52],"scrollY":155,"usable":778,"scrollNeeded":0,"overflow":0,"focus":"BODY","hits":[true,true,true],"viewport":[393,852],"dock":[10,778,373,62],"timer":[12,0,369,56],"readFixture":false},
+    "chromium-393-light-next.png": {"tag":"next","weight":[27,455,164,66],"reps":[203,455,164,66],"done":[27,589,339,52],"scrollY":78,"usable":778,"scrollNeeded":0,"overflow":0,"focus":"BODY","hits":[true,true,true],"viewport":[393,852],"dock":[10,778,373,62],"timer":[12,0,369,56],"readFixture":false},
+    "chromium-393-light-no-media.png": {"tag":"no-media","weight":[27,369,164,66],"reps":[203,369,164,66],"done":[27,503,339,52],"scrollY":74,"usable":778,"scrollNeeded":0,"overflow":0,"focus":"BODY","hits":[true,true,true],"viewport":[393,852],"dock":[10,778,373,62],"timer":null,"readFixture":true},
+    "chromium-393-light-normal.png": {"tag":"normal","weight":[27,425,164,66],"reps":[203,425,164,66],"done":[27,559,339,52],"scrollY":74,"usable":778,"scrollNeeded":0,"overflow":0,"focus":"BODY","hits":[true,true,true],"viewport":[393,852],"dock":[10,778,373,62],"timer":[12,0,369,56],"readFixture":false},
+    "chromium-393-light-offline.png": {"tag":"offline","weight":[27,461,164,66],"reps":[203,461,164,66],"done":[27,595,339,52],"scrollY":74,"usable":778,"scrollNeeded":0,"overflow":0,"focus":"BODY","hits":[true,true,true],"viewport":[393,852],"dock":[10,778,373,62],"timer":[12,0,369,56],"readFixture":false},
+    "chromium-393-light-past.png": {"tag":"past","weight":[27,344,164,66],"reps":[203,344,164,66],"done":[27,478,339,52],"scrollY":0,"usable":852,"scrollNeeded":0,"overflow":0,"focus":"BUTTON","hits":[false,false,false],"viewport":[393,852],"dock":null,"timer":[12,0,369,56],"readFixture":false},
+    "chromium-393-light-reconnected.png": {"tag":"reconnected","weight":[27,425,164,66],"reps":[203,425,164,66],"done":[27,559,339,52],"scrollY":74,"usable":778,"scrollNeeded":0,"overflow":0,"focus":"BODY","hits":[true,true,true],"viewport":[393,852],"dock":[10,778,373,62],"timer":[12,0,369,56],"readFixture":false},
+    "chromium-393-light-resume.png": {"tag":"resume","weight":[27,459,164,66],"reps":[203,459,164,66],"done":[27,593,339,52],"scrollY":74,"usable":778,"scrollNeeded":0,"overflow":0,"focus":"BODY","hits":[true,true,true],"viewport":[393,852],"dock":[10,778,373,62],"timer":[12,0,369,56],"readFixture":false},
+    "chromium-393-light-rows.png": {"tag":"rows","weight":[27,-318,164,66],"reps":[203,-318,164,66],"done":[27,-184,339,52],"scrollY":817,"usable":778,"scrollNeeded":0,"overflow":0,"focus":"BODY","hits":[false,false,false],"viewport":[393,852],"dock":[10,778,373,62],"timer":[12,0,369,56],"readFixture":false},
+    "chromium-393-light-safe.png": {"tag":"safe","weight":[27,416,164,66],"reps":[203,416,164,66],"done":[27,550,339,52],"scrollY":74,"usable":770,"scrollNeeded":0,"overflow":0,"focus":"BODY","hits":[true,true,true],"viewport":[393,852],"dock":[10,770,373,62],"timer":null,"readFixture":false},
+    "chromium-393-light-start.png": {"tag":"start","weight":[27,369,164,66],"reps":[203,369,164,66],"done":[27,503,339,52],"scrollY":74,"usable":778,"scrollNeeded":0,"overflow":0,"focus":"BODY","hits":[true,true,true],"viewport":[393,852],"dock":[10,778,373,62],"timer":null,"readFixture":false},
+    "chromium-393-light-superset.png": {"tag":"superset","weight":[27,401,164,66],"reps":[203,401,164,66],"done":[27,535,339,52],"scrollY":74,"usable":778,"scrollNeeded":0,"overflow":0,"focus":"BODY","hits":[true,true,true],"viewport":[393,852],"dock":[10,778,373,62],"timer":null,"readFixture":true},
+    "chromium-393-light-technique.png": {"tag":"technique","weight":[27,344,164,66],"reps":[203,344,164,66],"done":[27,478,339,52],"scrollY":0,"usable":778,"scrollNeeded":0,"overflow":0,"focus":"BUTTON","hits":[false,false,false],"viewport":[393,852],"dock":[10,778,373,62],"timer":[12,0,369,56],"readFixture":false},
+    "chromium-393-light-text.png": {"tag":"text","weight":[27,-1204,164,66],"reps":[203,-1204,164,66],"done":[27,-1070,339,52],"scrollY":1737,"usable":778,"scrollNeeded":0,"overflow":0,"focus":"BODY","hits":[false,false,false],"viewport":[393,852],"dock":[10,778,373,62],"timer":[12,0,369,56],"readFixture":false},
+    "chromium-393-light-timer.png": {"tag":"timer","weight":[27,344,164,66],"reps":[203,344,164,66],"done":[27,478,339,52],"scrollY":0,"usable":852,"scrollNeeded":0,"overflow":0,"focus":"BUTTON","hits":[false,false,false],"viewport":[393,852],"dock":null,"timer":[12,0,369,56],"readFixture":false},
+    "chromium-393-light-yesterday.png": {"tag":"yesterday","weight":[27,417,164,66],"reps":[203,417,164,66],"done":[27,551,339,52],"scrollY":74,"usable":778,"scrollNeeded":0,"overflow":0,"focus":"BODY","hits":[true,true,true],"viewport":[393,852],"dock":[10,778,373,62],"timer":null,"readFixture":true},
+    "chromium-430-dark-start.png": {"tag":"start","weight":[27,369,182,66],"reps":[221,369,182,66],"done":[27,503,376,52],"scrollY":74,"usable":778,"scrollNeeded":0,"overflow":0,"focus":"BODY","hits":[true,true,true],"viewport":[430,852],"dock":[10,778,410,62],"timer":null,"readFixture":false},
+    "chromium-430-light-start.png": {"tag":"start","weight":[27,369,182,66],"reps":[221,369,182,66],"done":[27,503,376,52],"scrollY":74,"usable":778,"scrollNeeded":0,"overflow":0,"focus":"BODY","hits":[true,true,true],"viewport":[430,852],"dock":[10,778,410,62],"timer":null,"readFixture":false},
+    "webkit-1440-dark-active.png": {"tag":"active","weight":[271,551,314,66],"reps":[601,551,314,66],"done":[271,693,380,52],"scrollY":12,"usable":900,"scrollNeeded":0,"overflow":0,"focus":"BODY","hits":[true,true,true],"viewport":[1440,900],"dock":[0,0,220,900],"timer":[250,229,1160,56],"readFixture":false},
+    "webkit-1440-dark-edit.png": {"tag":"edit","weight":[271,-183,314,66],"reps":[601,-183,314,66],"done":[271,-41,380,52],"scrollY":0,"usable":900,"scrollNeeded":0,"overflow":0,"focus":"INPUT","hits":[false,false,false],"viewport":[1440,900],"dock":null,"timer":null,"readFixture":false},
+    "webkit-1440-dark-end.png": {"tag":"end","weight":null,"reps":null,"done":null,"scrollY":0,"usable":900,"scrollNeeded":null,"overflow":0,"focus":"H2","hits":[null,null,null],"viewport":[1440,900],"dock":[0,0,220,900],"timer":null,"readFixture":false},
+    "webkit-1440-dark-feedback.png": {"tag":"feedback","weight":null,"reps":null,"done":null,"scrollY":572,"usable":900,"scrollNeeded":null,"overflow":0,"focus":"BODY","hits":[null,null,null],"viewport":[1440,900],"dock":[0,0,220,900],"timer":null,"readFixture":false},
+    "webkit-1440-dark-finish.png": {"tag":"finish","weight":[271,-1663,314,66],"reps":[601,-1663,314,66],"done":[271,-1521,380,52],"scrollY":0,"usable":900,"scrollNeeded":0,"overflow":0,"focus":"BUTTON","hits":[false,false,false],"viewport":[1440,900],"dock":[0,0,220,900],"timer":null,"readFixture":false},
+    "webkit-1440-dark-list.png": {"tag":"list","weight":[271,551,314,66],"reps":[601,551,314,66],"done":[271,693,380,52],"scrollY":0,"usable":900,"scrollNeeded":0,"overflow":0,"focus":"BUTTON","hits":[false,false,false],"viewport":[1440,900],"dock":null,"timer":[250,229,1160,56],"readFixture":false},
+    "webkit-1440-dark-multiple.png": {"tag":"multiple","weight":[271,551,314,66],"reps":[601,551,314,66],"done":[271,693,380,52],"scrollY":12,"usable":900,"scrollNeeded":0,"overflow":0,"focus":"BODY","hits":[true,true,true],"viewport":[1440,900],"dock":[0,0,220,900],"timer":[250,229,1160,56],"readFixture":false},
+    "webkit-1440-dark-next.png": {"tag":"next","weight":[271,551,314,66],"reps":[601,551,314,66],"done":[271,693,644,52],"scrollY":12,"usable":900,"scrollNeeded":0,"overflow":0,"focus":"H3","hits":[true,true,true],"viewport":[1440,900],"dock":[0,0,220,900],"timer":[250,229,1160,56],"readFixture":false},
+    "webkit-1440-dark-resume.png": {"tag":"resume","weight":[271,479,314,66],"reps":[601,479,314,66],"done":[271,621,380,52],"scrollY":12,"usable":900,"scrollNeeded":0,"overflow":0,"focus":"BODY","hits":[true,true,true],"viewport":[1440,900],"dock":[0,0,220,900],"timer":null,"readFixture":false},
+    "webkit-1440-dark-start.png": {"tag":"start","weight":[271,479,314,66],"reps":[601,479,314,66],"done":[271,621,644,52],"scrollY":12,"usable":900,"scrollNeeded":0,"overflow":0,"focus":"BODY","hits":[true,true,true],"viewport":[1440,900],"dock":[0,0,220,900],"timer":null,"readFixture":false},
+    "webkit-1440-light-active.png": {"tag":"active","weight":[271,551,314,66],"reps":[601,551,314,66],"done":[271,693,380,52],"scrollY":12,"usable":900,"scrollNeeded":0,"overflow":0,"focus":"BODY","hits":[true,true,true],"viewport":[1440,900],"dock":[0,0,220,900],"timer":[250,229,1160,56],"readFixture":false},
+    "webkit-1440-light-edit.png": {"tag":"edit","weight":[271,-183,314,66],"reps":[601,-183,314,66],"done":[271,-41,380,52],"scrollY":0,"usable":900,"scrollNeeded":0,"overflow":0,"focus":"INPUT","hits":[false,false,false],"viewport":[1440,900],"dock":null,"timer":null,"readFixture":false},
+    "webkit-1440-light-end.png": {"tag":"end","weight":null,"reps":null,"done":null,"scrollY":0,"usable":900,"scrollNeeded":null,"overflow":0,"focus":"H2","hits":[null,null,null],"viewport":[1440,900],"dock":[0,0,220,900],"timer":null,"readFixture":false},
+    "webkit-1440-light-feedback.png": {"tag":"feedback","weight":null,"reps":null,"done":null,"scrollY":572,"usable":900,"scrollNeeded":null,"overflow":0,"focus":"BODY","hits":[null,null,null],"viewport":[1440,900],"dock":[0,0,220,900],"timer":null,"readFixture":false},
+    "webkit-1440-light-finish.png": {"tag":"finish","weight":[271,-1663,314,66],"reps":[601,-1663,314,66],"done":[271,-1521,380,52],"scrollY":0,"usable":900,"scrollNeeded":0,"overflow":0,"focus":"BUTTON","hits":[false,false,false],"viewport":[1440,900],"dock":[0,0,220,900],"timer":null,"readFixture":false},
+    "webkit-1440-light-list.png": {"tag":"list","weight":[271,551,314,66],"reps":[601,551,314,66],"done":[271,693,380,52],"scrollY":0,"usable":900,"scrollNeeded":0,"overflow":0,"focus":"BUTTON","hits":[false,false,false],"viewport":[1440,900],"dock":null,"timer":[250,229,1160,56],"readFixture":false},
+    "webkit-1440-light-multiple.png": {"tag":"multiple","weight":[271,551,314,66],"reps":[601,551,314,66],"done":[271,693,380,52],"scrollY":12,"usable":900,"scrollNeeded":0,"overflow":0,"focus":"BODY","hits":[true,true,true],"viewport":[1440,900],"dock":[0,0,220,900],"timer":[250,229,1160,56],"readFixture":false},
+    "webkit-1440-light-next.png": {"tag":"next","weight":[271,551,314,66],"reps":[601,551,314,66],"done":[271,693,644,52],"scrollY":12,"usable":900,"scrollNeeded":0,"overflow":0,"focus":"H3","hits":[true,true,true],"viewport":[1440,900],"dock":[0,0,220,900],"timer":[250,229,1160,56],"readFixture":false},
+    "webkit-1440-light-resume.png": {"tag":"resume","weight":[271,479,314,66],"reps":[601,479,314,66],"done":[271,621,380,52],"scrollY":12,"usable":900,"scrollNeeded":0,"overflow":0,"focus":"BODY","hits":[true,true,true],"viewport":[1440,900],"dock":[0,0,220,900],"timer":null,"readFixture":false},
+    "webkit-1440-light-start.png": {"tag":"start","weight":[271,479,314,66],"reps":[601,479,314,66],"done":[271,621,644,52],"scrollY":12,"usable":900,"scrollNeeded":0,"overflow":0,"focus":"BODY","hits":[true,true,true],"viewport":[1440,900],"dock":[0,0,220,900],"timer":null,"readFixture":false},
+    "webkit-360-dark-start.png": {"tag":"start","weight":[27,383,147,66],"reps":[186,383,147,66],"done":[27,537,306,52],"scrollY":74,"usable":778,"scrollNeeded":0,"overflow":0,"focus":"BODY","hits":[true,true,true],"viewport":[360,852],"dock":[10,778,340,62],"timer":null,"readFixture":false},
+    "webkit-360-light-start.png": {"tag":"start","weight":[27,383,147,66],"reps":[186,383,147,66],"done":[27,537,306,52],"scrollY":74,"usable":778,"scrollNeeded":0,"overflow":0,"focus":"BODY","hits":[true,true,true],"viewport":[360,852],"dock":[10,778,340,62],"timer":null,"readFixture":false},
+    "webkit-393-dark-active.png": {"tag":"active","weight":[27,345,164,66],"reps":[203,345,164,66],"done":[27,479,339,52],"scrollY":154,"usable":778,"scrollNeeded":0,"overflow":0,"focus":"BODY","hits":[true,true,true],"viewport":[393,852],"dock":[10,778,373,62],"timer":[12,0,369,56],"readFixture":false},
+    "webkit-393-dark-edit.png": {"tag":"edit","weight":[27,-318,164,66],"reps":[203,-318,164,66],"done":[27,-184,339,52],"scrollY":0,"usable":852,"scrollNeeded":0,"overflow":0,"focus":"BUTTON","hits":[false,false,false],"viewport":[393,852],"dock":null,"timer":[12,0,369,56],"readFixture":false},
+    "webkit-393-dark-end.png": {"tag":"end","weight":null,"reps":null,"done":null,"scrollY":0,"usable":778,"scrollNeeded":null,"overflow":0,"focus":"H2","hits":[null,null,null],"viewport":[393,852],"dock":[10,778,373,62],"timer":null,"readFixture":false},
+    "webkit-393-dark-feedback.png": {"tag":"feedback","weight":null,"reps":null,"done":null,"scrollY":572,"usable":778,"scrollNeeded":null,"overflow":0,"focus":"BODY","hits":[null,null,null],"viewport":[393,852],"dock":[10,778,373,62],"timer":null,"readFixture":false},
+    "webkit-393-dark-finish.png": {"tag":"finish","weight":[27,-2766,164,66],"reps":[203,-2766,164,66],"done":[27,-2632,339,52],"scrollY":0,"usable":778,"scrollNeeded":0,"overflow":0,"focus":"BUTTON","hits":[false,false,false],"viewport":[393,852],"dock":[10,778,373,62],"timer":[12,0,369,56],"readFixture":false},
+    "webkit-393-dark-invalid.png": {"tag":"invalid","weight":[27,411,164,66],"reps":[203,411,164,66],"done":[27,545,339,52],"scrollY":74,"usable":852,"scrollNeeded":0,"overflow":0,"focus":"INPUT","hits":[true,true,true],"viewport":[393,852],"dock":null,"timer":null,"readFixture":false},
+    "webkit-393-dark-keyboard.png": {"tag":"keyboard","weight":[27,289,164,66],"reps":[203,289,164,66],"done":[27,423,339,52],"scrollY":154,"usable":482,"scrollNeeded":0,"overflow":0,"focus":"INPUT","hits":[true,true,true],"viewport":[393,482],"dock":null,"timer":null,"readFixture":false},
+    "webkit-393-dark-list.png": {"tag":"list","weight":[27,345,164,66],"reps":[203,345,164,66],"done":[27,479,339,52],"scrollY":0,"usable":852,"scrollNeeded":0,"overflow":0,"focus":"BUTTON","hits":[false,false,false],"viewport":[393,852],"dock":null,"timer":[12,0,369,56],"readFixture":false},
+    "webkit-393-dark-menu.png": {"tag":"menu","weight":[27,345,164,66],"reps":[203,345,164,66],"done":[27,479,339,52],"scrollY":0,"usable":852,"scrollNeeded":0,"overflow":0,"focus":"BUTTON","hits":[false,false,false],"viewport":[393,852],"dock":null,"timer":[12,0,369,56],"readFixture":false},
+    "webkit-393-dark-multiple.png": {"tag":"multiple","weight":[27,345,164,66],"reps":[203,345,164,66],"done":[27,479,339,52],"scrollY":154,"usable":778,"scrollNeeded":0,"overflow":0,"focus":"BODY","hits":[true,true,true],"viewport":[393,852],"dock":[10,778,373,62],"timer":[12,0,369,56],"readFixture":false},
+    "webkit-393-dark-past.png": {"tag":"past","weight":[27,345,164,66],"reps":[203,345,164,66],"done":[27,479,339,52],"scrollY":0,"usable":852,"scrollNeeded":0,"overflow":0,"focus":"BUTTON","hits":[false,false,false],"viewport":[393,852],"dock":null,"timer":[12,0,369,56],"readFixture":false},
+    "webkit-393-dark-rows.png": {"tag":"rows","weight":[27,-318,164,66],"reps":[203,-318,164,66],"done":[27,-184,339,52],"scrollY":817,"usable":778,"scrollNeeded":0,"overflow":0,"focus":"BODY","hits":[false,false,false],"viewport":[393,852],"dock":[10,778,373,62],"timer":[12,0,369,56],"readFixture":false},
+    "webkit-393-dark-start.png": {"tag":"start","weight":[27,369,164,66],"reps":[203,369,164,66],"done":[27,503,339,52],"scrollY":74,"usable":778,"scrollNeeded":0,"overflow":0,"focus":"BODY","hits":[true,true,true],"viewport":[393,852],"dock":[10,778,373,62],"timer":null,"readFixture":false},
+    "webkit-393-dark-technique.png": {"tag":"technique","weight":[27,345,164,66],"reps":[203,345,164,66],"done":[27,479,339,52],"scrollY":0,"usable":778,"scrollNeeded":0,"overflow":0,"focus":"BUTTON","hits":[false,false,false],"viewport":[393,852],"dock":[10,778,373,62],"timer":[12,0,369,56],"readFixture":false},
+    "webkit-393-dark-timer.png": {"tag":"timer","weight":[27,345,164,66],"reps":[203,345,164,66],"done":[27,479,339,52],"scrollY":0,"usable":852,"scrollNeeded":0,"overflow":0,"focus":"BUTTON","hits":[false,false,false],"viewport":[393,852],"dock":null,"timer":[12,0,369,56],"readFixture":false},
+    "webkit-393-light-active.png": {"tag":"active","weight":[27,345,164,66],"reps":[203,345,164,66],"done":[27,479,339,52],"scrollY":154,"usable":778,"scrollNeeded":0,"overflow":0,"focus":"BODY","hits":[true,true,true],"viewport":[393,852],"dock":[10,778,373,62],"timer":[12,0,369,56],"readFixture":false},
+    "webkit-393-light-edit.png": {"tag":"edit","weight":[27,-318,164,66],"reps":[203,-318,164,66],"done":[27,-184,339,52],"scrollY":0,"usable":852,"scrollNeeded":0,"overflow":0,"focus":"BUTTON","hits":[false,false,false],"viewport":[393,852],"dock":null,"timer":[12,0,369,56],"readFixture":false},
+    "webkit-393-light-end.png": {"tag":"end","weight":null,"reps":null,"done":null,"scrollY":0,"usable":778,"scrollNeeded":null,"overflow":0,"focus":"H2","hits":[null,null,null],"viewport":[393,852],"dock":[10,778,373,62],"timer":null,"readFixture":false},
+    "webkit-393-light-feedback.png": {"tag":"feedback","weight":null,"reps":null,"done":null,"scrollY":572,"usable":778,"scrollNeeded":null,"overflow":0,"focus":"BODY","hits":[null,null,null],"viewport":[393,852],"dock":[10,778,373,62],"timer":null,"readFixture":false},
+    "webkit-393-light-finish.png": {"tag":"finish","weight":[27,-2766,164,66],"reps":[203,-2766,164,66],"done":[27,-2632,339,52],"scrollY":0,"usable":778,"scrollNeeded":0,"overflow":0,"focus":"BUTTON","hits":[false,false,false],"viewport":[393,852],"dock":[10,778,373,62],"timer":[12,0,369,56],"readFixture":false},
+    "webkit-393-light-invalid.png": {"tag":"invalid","weight":[27,411,164,66],"reps":[203,411,164,66],"done":[27,545,339,52],"scrollY":74,"usable":852,"scrollNeeded":0,"overflow":0,"focus":"INPUT","hits":[true,true,true],"viewport":[393,852],"dock":null,"timer":null,"readFixture":false},
+    "webkit-393-light-keyboard.png": {"tag":"keyboard","weight":[27,289,164,66],"reps":[203,289,164,66],"done":[27,423,339,52],"scrollY":154,"usable":482,"scrollNeeded":0,"overflow":0,"focus":"INPUT","hits":[true,true,true],"viewport":[393,482],"dock":null,"timer":null,"readFixture":false},
+    "webkit-393-light-list.png": {"tag":"list","weight":[27,345,164,66],"reps":[203,345,164,66],"done":[27,479,339,52],"scrollY":0,"usable":852,"scrollNeeded":0,"overflow":0,"focus":"BUTTON","hits":[false,false,false],"viewport":[393,852],"dock":null,"timer":[12,0,369,56],"readFixture":false},
+    "webkit-393-light-menu.png": {"tag":"menu","weight":[27,345,164,66],"reps":[203,345,164,66],"done":[27,479,339,52],"scrollY":0,"usable":852,"scrollNeeded":0,"overflow":0,"focus":"BUTTON","hits":[false,false,false],"viewport":[393,852],"dock":null,"timer":[12,0,369,56],"readFixture":false},
+    "webkit-393-light-multiple.png": {"tag":"multiple","weight":[27,345,164,66],"reps":[203,345,164,66],"done":[27,479,339,52],"scrollY":154,"usable":778,"scrollNeeded":0,"overflow":0,"focus":"BODY","hits":[true,true,true],"viewport":[393,852],"dock":[10,778,373,62],"timer":[12,0,369,56],"readFixture":false},
+    "webkit-393-light-past.png": {"tag":"past","weight":[27,345,164,66],"reps":[203,345,164,66],"done":[27,479,339,52],"scrollY":0,"usable":852,"scrollNeeded":0,"overflow":0,"focus":"BUTTON","hits":[false,false,false],"viewport":[393,852],"dock":null,"timer":[12,0,369,56],"readFixture":false},
+    "webkit-393-light-rows.png": {"tag":"rows","weight":[27,-318,164,66],"reps":[203,-318,164,66],"done":[27,-184,339,52],"scrollY":817,"usable":778,"scrollNeeded":0,"overflow":0,"focus":"BODY","hits":[false,false,false],"viewport":[393,852],"dock":[10,778,373,62],"timer":[12,0,369,56],"readFixture":false},
+    "webkit-393-light-start.png": {"tag":"start","weight":[27,369,164,66],"reps":[203,369,164,66],"done":[27,503,339,52],"scrollY":74,"usable":778,"scrollNeeded":0,"overflow":0,"focus":"BODY","hits":[true,true,true],"viewport":[393,852],"dock":[10,778,373,62],"timer":null,"readFixture":false},
+    "webkit-393-light-technique.png": {"tag":"technique","weight":[27,345,164,66],"reps":[203,345,164,66],"done":[27,479,339,52],"scrollY":0,"usable":778,"scrollNeeded":0,"overflow":0,"focus":"BUTTON","hits":[false,false,false],"viewport":[393,852],"dock":[10,778,373,62],"timer":[12,0,369,56],"readFixture":false},
+    "webkit-393-light-timer.png": {"tag":"timer","weight":[27,345,164,66],"reps":[203,345,164,66],"done":[27,479,339,52],"scrollY":0,"usable":852,"scrollNeeded":0,"overflow":0,"focus":"BUTTON","hits":[false,false,false],"viewport":[393,852],"dock":null,"timer":[12,0,369,56],"readFixture":false},
+    "webkit-430-dark-start.png": {"tag":"start","weight":[27,369,182,66],"reps":[221,369,182,66],"done":[27,503,376,52],"scrollY":74,"usable":778,"scrollNeeded":0,"overflow":0,"focus":"BODY","hits":[true,true,true],"viewport":[430,852],"dock":[10,778,410,62],"timer":null,"readFixture":false},
+    "webkit-430-light-start.png": {"tag":"start","weight":[27,369,182,66],"reps":[221,369,182,66],"done":[27,503,376,52],"scrollY":74,"usable":778,"scrollNeeded":0,"overflow":0,"focus":"BODY","hits":[true,true,true],"viewport":[430,852],"dock":[10,778,410,62],"timer":null,"readFixture":false}
+  }
+}
