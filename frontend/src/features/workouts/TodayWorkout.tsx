@@ -4168,7 +4168,18 @@ export function TodayWorkout({
           Math.max(top, timer && timer.top < bottom && timer.bottom > top ? timer.bottom : top) + 8;
         const safeBottom =
           Math.min(bottom, dock && dock.height > 0 && dock.top > safeTop ? dock.top : bottom) - 8;
-        const box = controls.getBoundingClientRect();
+        const fields = controls.getBoundingClientRect();
+        const exercise = row?.closest('.active-workout-exercise');
+        const sameExercise = exercise?.querySelector(
+          `[data-workout-set-id="${completionNavigation.setId}"]`,
+        );
+        // On exercise change keep its name in view when it fits together with the controls.
+        const heading = !sameExercise && exercise?.querySelector('.active-workout-exercise__head');
+        const start = heading ? heading.getBoundingClientRect().top : fields.top;
+        const box =
+          fields.bottom - start <= safeBottom - safeTop
+            ? { top: start, bottom: fields.bottom, height: fields.bottom - start }
+            : fields;
         if (box.top >= safeTop && box.bottom <= safeBottom) return;
         const targetTop = safeTop + Math.max(0, (safeBottom - safeTop - box.height) / 2);
         let delta = box.top - targetTop;

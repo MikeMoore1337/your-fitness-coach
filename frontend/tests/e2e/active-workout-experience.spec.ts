@@ -10993,6 +10993,17 @@ for (const [width, height] of [
     await expect(current).toHaveAttribute('data-workout-set-id', '203');
     await expect(page.locator('.is-compact-result')).toHaveCount(2);
     await expectReachable(done);
+
+    // Finishing from lower down the page must also reveal the new exercise, not only its inputs.
+    await done.evaluate((element) => element.scrollIntoView({ block: 'center' }));
+    await weight.fill('12,5');
+    await reps.fill('7');
+    await done.click();
+    const next = page.locator('.active-workout-exercise.is-current');
+    const heading = next.getByRole('heading', { name: 'Велотренажёр', exact: true });
+    await expect(heading).toBeVisible();
+    await expectReachable(heading);
+    await expectReachable(next.getByRole('spinbutton', { name: 'Длительность, Велотренажёр' }));
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
       width,
     );
