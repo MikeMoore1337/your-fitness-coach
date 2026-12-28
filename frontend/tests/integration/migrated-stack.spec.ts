@@ -1,7 +1,7 @@
 import { createHash, createHmac } from 'node:crypto';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
-import { chromium, expect, test as base } from '@playwright/test';
+import { chromium, expect, test as base, type Page } from '@playwright/test';
 import { installTelegramHarness } from '../e2e/fixtures/mobile-tma';
 
 const test = base.extend({
@@ -360,6 +360,133 @@ function syntheticTelegramInitData(userId: number): string {
   return new URLSearchParams({ ...fields, hash }).toString();
 }
 
+async function seedSingleSetWorkout(page: Page, telegramUserId: number, durationWeeks: number) {
+  const login = await page.request.post('/api/v1/auth/dev-login', {
+    data: {
+      telegram_user_id: telegramUserId,
+      full_name: 'Синтетическая проверка',
+    },
+  });
+  expect(login.status()).toBe(200);
+  const token = (await login.json()).access_token as string;
+  const headers = { Authorization: `Bearer ${token}` };
+  const catalog = await page.request.get('/api/v1/programs/exercises', { headers });
+  expect(catalog.status()).toBe(200);
+  const exercise = (await catalog.json()).find(
+    (item: { metric_type: string }) => item.metric_type === 'strength',
+  );
+  expect(exercise).toBeTruthy();
+  const created = await page.request.post('/api/v1/programs/templates', {
+    headers,
+    data: {
+      title: 'Синтетическая тренировка',
+      goal: 'strength',
+      level: 'beginner',
+      assign_after_create: false,
+      days: [
+        {
+          title: 'День',
+          exercises: [
+            {
+              exercise_id: exercise.id,
+              prescribed_sets: 1,
+              prescribed_reps: '8',
+              rest_seconds: 90,
+            },
+          ],
+        },
+      ],
+    },
+  });
+  expect(created.status()).toBe(200);
+  const date = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Moscow' }).format(new Date());
+  const weekday = (new Date(`${date}T12:00:00Z`).getUTCDay() + 6) % 7;
+  const assigned = await page.request.post(
+    `/api/v1/programs/templates/${(await created.json()).template.id}/assign-to-me`,
+    {
+      headers,
+      data: { start_date: date, duration_weeks: durationWeeks, schedule_weekdays: [weekday] },
+    },
+  );
+  expect(assigned.status()).toBe(200);
+  const before = await page.request.get('/api/v1/workouts/today', { headers });
+  expect(before.status()).toBe(200);
+  const workoutId = (await before.json()).id as number;
+  return { token, workoutId, date, headers };
+}
+
+test('PostgreSQL #1859 quick actions keep the workout summary and save each record once', async ({
+  page,
+}, info) => {
+  const { token, workoutId, date, headers } = await seedSingleSetWorkout(
+    page,
+    Date.now() * 10 + info.workerIndex,
+    3,
+  );
+  await page.addInitScript((value) => sessionStorage.setItem('fit_access_token', value), token);
+  const writes: string[] = [];
+  page.on('request', (request) => {
+    const path = new URL(request.url()).pathname;
+    if (
+      request.method() !== 'GET' &&
+      (/\/workouts\/cardio$/.test(path) || path.includes('/check-ins/daily/'))
+    )
+      writes.push(path);
+  });
+  const navigate = async (section: string, action: string) => {
+    await page
+      .getByRole('navigation', { name: 'Основная навигация' })
+      .getByRole('link', { name: section, exact: true })
+      .click();
+    await page.getByTestId('quick-add-trigger').click();
+    await page
+      .getByTestId('quick-add-sheet')
+      .getByRole('link', { name: action, exact: true })
+      .click();
+  };
+  const summary = page.getByText('Итог тренировки', { exact: true });
+  await page.goto('/app?section=today');
+  await page.getByRole('button', { name: 'Начать тренировку', exact: true }).first().click();
+  const row = page.locator('.active-workout-set.is-current');
+  await row.getByLabel(/^Повторы,/).fill('10');
+  await row.getByRole('button', { name: /^Завершить:/ }).click();
+  await page.getByRole('button', { name: 'Завершить тренировку', exact: true }).click();
+  await expect(summary).toBeVisible();
+
+  await navigate('Прогресс', 'Кардио');
+  const cardio = page.locator('.cardio-log--quick');
+  await expect(cardio.getByLabel('Длительность, мин')).toBeVisible();
+  await expect(summary).toHaveCount(0);
+  await cardio.getByLabel('Вид активности').selectOption('walking');
+  await cardio.getByLabel('Длительность, мин').fill('22');
+  await cardio.getByRole('button', { name: 'Сохранить кардио' }).click();
+  await expect(cardio.getByText(/22 мин/).first()).toBeVisible();
+
+  await navigate('План', 'Самочувствие');
+  await page.getByLabel('Сколько спали, часов').fill('7,5');
+  await expect(summary).toHaveCount(0);
+  await page.getByRole('button', { name: 'Сохранить отметку' }).click();
+  await expect(page.getByText(/7,5 ч/).first()).toBeVisible();
+  await page.reload();
+  await expect(page.getByText(/7,5 ч/).first()).toBeVisible();
+  await page.getByRole('link', { name: 'Посмотреть итог' }).click();
+  await expect(page.locator(`#workout-history-${workoutId}`)).toBeVisible();
+  await page.goto('/app?section=today');
+  await expect(summary).toBeVisible();
+  const sessions = await page.request.get(
+    `/api/v1/workouts/cardio?date_from=${date}&date_to=${date}`,
+    { headers },
+  );
+  expect(await sessions.json()).toEqual([
+    expect.objectContaining({ activity_type: 'walking', duration_minutes: 22 }),
+  ]);
+  const checkIn = await page.request.get(`/api/v1/check-ins/daily?local_date=${date}`, { headers });
+  expect((await checkIn.json()).record.sleep_duration_minutes).toBe(450);
+  const workout = await page.request.get('/api/v1/workouts/today', { headers });
+  expect(await workout.json()).toMatchObject({ id: workoutId, status: 'completed' });
+  expect(writes).toEqual(['/api/v1/workouts/cardio', `/api/v1/check-ins/daily/${date}`]);
+});
+
 for (const surface of [
   'pwa',
   'pwa-expiry',
@@ -386,57 +513,9 @@ for (const surface of [
     await page.setViewportSize({ width: 393, height: 844 });
     const telegramUserId = Date.now() * 10 + info.workerIndex;
     const initData = syntheticTelegramInitData(telegramUserId);
-    const login = await page.request.post('/api/v1/auth/dev-login', {
-      data: {
-        telegram_user_id: telegramUserId,
-        full_name: 'Синтетическая проверка',
-      },
-    });
-    expect(login.status()).toBe(200);
-    const token = (await login.json()).access_token as string;
-    let headers = { Authorization: `Bearer ${token}` };
-    const catalog = await page.request.get('/api/v1/programs/exercises', { headers });
-    expect(catalog.status()).toBe(200);
-    const exercise = (await catalog.json()).find(
-      (item: { metric_type: string }) => item.metric_type === 'strength',
-    );
-    expect(exercise).toBeTruthy();
-    const created = await page.request.post('/api/v1/programs/templates', {
-      headers,
-      data: {
-        title: 'Синтетическая тренировка',
-        goal: 'strength',
-        level: 'beginner',
-        assign_after_create: false,
-        days: [
-          {
-            title: 'День',
-            exercises: [
-              {
-                exercise_id: exercise.id,
-                prescribed_sets: 1,
-                prescribed_reps: '8',
-                rest_seconds: 90,
-              },
-            ],
-          },
-        ],
-      },
-    });
-    expect(created.status()).toBe(200);
-    const date = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Moscow' }).format(new Date());
-    const weekday = (new Date(`${date}T12:00:00Z`).getUTCDay() + 6) % 7;
-    const assigned = await page.request.post(
-      `/api/v1/programs/templates/${(await created.json()).template.id}/assign-to-me`,
-      {
-        headers,
-        data: { start_date: date, duration_weeks: 1, schedule_weekdays: [weekday] },
-      },
-    );
-    expect(assigned.status()).toBe(200);
-    const before = await page.request.get('/api/v1/workouts/today', { headers });
-    expect(before.status()).toBe(200);
-    const workoutId = (await before.json()).id as number;
+    const seed = await seedSingleSetWorkout(page, telegramUserId, 1);
+    const { token, workoutId } = seed;
+    let headers = seed.headers;
     await page.addInitScript(
       ({ value, expiry }) => {
         if (!expiry || sessionStorage.getItem('audit_skip_initial_token') !== '1')

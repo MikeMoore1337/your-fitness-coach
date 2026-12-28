@@ -818,6 +818,7 @@ export function useActiveWorkoutQueue(userId: number | undefined, workout: Worko
 
   return {
     pendingBySet,
+    acceptedVersions: state.accepted_versions,
     pendingCount: state.queue.length,
     durable,
     syncState,
