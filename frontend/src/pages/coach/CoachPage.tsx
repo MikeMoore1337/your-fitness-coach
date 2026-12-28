@@ -1241,7 +1241,8 @@ export default function CoachPage({
   };
   const clients = useQuery({
     queryKey: queryKeys.trainer.clients,
-    queryFn: () => api<Client[]>('/api/v1/coach/clients'),
+    queryFn: ({ signal }) => api<Client[]>('/api/v1/coach/clients', { signal }),
+    refetchOnMount: 'always',
     refetchInterval: LIVE_DATA_REFETCH_INTERVAL_MS,
     refetchOnWindowFocus: true,
   });
@@ -1753,7 +1754,9 @@ export default function CoachPage({
                 )}
               </Card>
               {clientDetailOpen &&
-              (clients.isPending || (destination?.programId && programs.isPending)) ? (
+              (clients.isPending ||
+                !clients.isFetchedAfterMount ||
+                (destination?.programId && programs.isPending)) ? (
                 <LoadingState label="Загружаем карточку клиента…" />
               ) : clientDetailOpen &&
                 (!selected ||

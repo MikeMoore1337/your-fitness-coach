@@ -11,6 +11,7 @@ from fitminiapp_api.schemas.coach_crm import CoachTaskResponse
 class CoachCheckInReviewRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
+    client_id: int | None = Field(default=None, gt=0, le=2_147_483_647, strict=True)
     publish_to_relationship_id: int | None = Field(default=None, gt=0)
     response: str | None = Field(default=None, max_length=2000)
     follow_up_title: str | None = Field(default=None, max_length=240)

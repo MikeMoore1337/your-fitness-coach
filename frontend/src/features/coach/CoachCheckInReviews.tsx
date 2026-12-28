@@ -1,7 +1,7 @@
 import { coachCheckInPath } from './coachDestination';
 import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { api } from '../../shared/api/client';
+import { api, ApiError } from '../../shared/api/client';
 import type {
   CoachCheckInReviewItem,
   CoachCheckInReviewListResponse,
@@ -20,7 +20,7 @@ type Draft = {
 };
 
 function draftKey(item: CoachCheckInReviewItem) {
-  return [item.relationship_id, item.check_in_id].join(':');
+  return [item.client_id, item.relationship_id, item.check_in_id].join(':');
 }
 
 function draftFor(): Draft {
@@ -52,11 +52,13 @@ export function CoachCheckInReviews({ timezone = 'Europe/Moscow' }: { timezone?:
   const scope = history ? 'reviewed' : 'pending';
   const reviews = useQuery<CoachCheckInReviewListResponse>({
     queryKey: queryKeys.trainer.checkInReviews(scope),
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       api<CoachCheckInReviewListResponse>(
         '/api/v1/coach/check-ins/review?status=' + scope + '&limit=50',
+        { signal },
       ),
-    staleTime: 15_000,
+    staleTime: 0,
+    refetchOnMount: 'always',
     refetchOnWindowFocus: true,
     retry: false,
   });
@@ -76,6 +78,7 @@ export function CoachCheckInReviews({ timezone = 'Europe/Moscow' }: { timezone?:
       return api<CoachCheckInReviewItem>(`/api/v1/coach/check-ins/${item.check_in_id}/review`, {
         method: 'POST',
         body: {
+          client_id: item.client_id,
           response: draft.response.trim() || null,
           ...followUp,
           ...(draft.publish ? { publish_to_relationship_id: item.relationship_id } : {}),
@@ -96,8 +99,13 @@ export function CoachCheckInReviews({ timezone = 'Europe/Moscow' }: { timezone?:
       ]);
       toast(draft.publish ? 'Отправлено клиенту' : 'Итог отмечен как проверенный');
     },
-    onError: (error) =>
-      toast(error instanceof Error ? error.message : 'Не удалось сохранить', 'error'),
+    onError: (error, { item }) => {
+      if (error instanceof ApiError && [403, 404].includes(error.status)) {
+        setDrafts((current) => ({ ...current, [draftKey(item)]: draftFor() }));
+        void queryClient.resetQueries({ queryKey: queryKeys.trainer.checkInReviews(scope) });
+      }
+      toast(error instanceof Error ? error.message : 'Не удалось сохранить', 'error');
+    },
   });
 
   const items = reviews.data?.items ?? [];
@@ -122,7 +130,7 @@ export function CoachCheckInReviews({ timezone = 'Europe/Moscow' }: { timezone?:
         <Button type="button" variant="secondary" onClick={() => setHistory((v) => !v)}>
           {history ? 'К новым итогам' : 'Проверенные итоги'}
         </Button>
-        {reviews.isPending ? (
+        {reviews.isPending || !reviews.isFetchedAfterMount ? (
           <LoadingState label="Загружаем итоги клиентов…" />
         ) : reviews.error ? (
           <ErrorState
@@ -264,6 +272,7 @@ export function CoachCheckInReviews({ timezone = 'Europe/Moscow' }: { timezone?:
                       </div>
                       <Button
                         disabled={
+                          reviews.isFetching ||
                           reviewMutation.isPending ||
                           (draft.publish && !draft.response.trim() && !draft.followUpTitle.trim())
                         }
