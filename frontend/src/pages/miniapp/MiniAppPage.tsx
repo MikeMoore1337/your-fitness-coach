@@ -733,6 +733,8 @@ export default function MiniAppPage({
                     <>
                       <TemplatesList mode="summary" readOnly={!capabilities.canMutatePrograms} />
                       <SchedulePanel
+                        hasActiveProgram={user?.has_active_program}
+                        readOnly={!capabilities.canMutatePrograms}
                         focusedCommentId={requestedFeedback?.commentId}
                         focusedExerciseId={requestedFeedback?.workoutExerciseId}
                         focusedWorkoutId={scheduleFocusId}

@@ -1,7 +1,17 @@
-import { lazy, Suspense, useEffect, useId, useMemo, useState } from 'react';
+import {
+  lazy,
+  Suspense,
+  useEffect,
+  useEffectEvent,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type RefObject,
+} from 'react';
 import { createPortal } from 'react-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { api, ApiError } from '../../shared/api/client';
+import { api, ApiError, apiErrorDetailIncludes } from '../../shared/api/client';
 import type {
   Workout,
   WorkoutAdaptationApply,
@@ -175,13 +185,17 @@ export function hasWorkoutExecutionEvidence(
 
 export function WorkoutAdaptation({
   workout,
+  dateRestrictionRef,
   safetyOnly = false,
+  safetyNoteOnly = false,
   entryContext = 'workout',
   initialTargetId,
   entryLabel,
 }: {
   workout: Workout;
+  dateRestrictionRef?: RefObject<HTMLParagraphElement | null>;
   safetyOnly?: boolean;
+  safetyNoteOnly?: boolean;
   entryContext?: 'today' | 'workout';
   initialTargetId?: number;
   entryLabel?: string;
@@ -229,6 +243,17 @@ export function WorkoutAdaptation({
   const selectedReason = reasons.find((item) => item.value === activeReason)!;
   const close = () => setOpen(false);
   const panelRef = useModalA11y<HTMLDivElement>(open, close, '.workout-adaptation-dialog__close');
+  const restrictionRef = useRef<HTMLParagraphElement>(null);
+  const focusRestriction = useEffectEvent(() => {
+    // The usual focus target is gone when the date changes during selection.
+    if (document.activeElement === document.body) {
+      (restrictionRef.current ?? dateRestrictionRef?.current)?.focus();
+    }
+  });
+  useEffect(() => {
+    if (!open) return;
+    return () => focusRestriction();
+  }, [open]);
 
   const [appliedProfileKey, setAppliedProfileKey] = useState('');
   const profileKey =
@@ -276,6 +301,7 @@ export function WorkoutAdaptation({
     queryFn: () =>
       api<WorkoutAlternative[]>(alternativesPath(workout.id, Number(targetId), equipmentIds)),
     enabled:
+      open &&
       online &&
       profilesReady &&
       activeReason === 'replace_exercise' &&
@@ -430,7 +456,10 @@ export function WorkoutAdaptation({
       setPreview(result);
       setError(null);
     },
-    onError: (reason) => setError({ kind: 'preview', message: (reason as Error).message }),
+    onError: (reason) => {
+      setPreview(null);
+      setError({ kind: 'preview', message: reason.message });
+    },
   });
   const applyMutation = useMutation({
     mutationFn: ({ request, token }: { request: WorkoutAdaptationRequest; token: string }) =>
@@ -457,7 +486,7 @@ export function WorkoutAdaptation({
         kind: conflict ? 'conflict' : 'apply',
         message: conflict
           ? 'Состав тренировки изменился после предпросмотра. Ваш выбор сохранён — обновите изменения перед применением.'
-          : (reason as Error).message,
+          : reason.message,
       });
     },
   });
@@ -482,15 +511,24 @@ export function WorkoutAdaptation({
 
   const resolvedEntryLabel =
     entryLabel ?? (safetyOnly ? 'Боль или травма во время тренировки' : 'Адаптировать тренировку');
+  const dateRejected = [alternatives.error, previewMutation.error, applyMutation.error].some(
+    (reason) =>
+      reason instanceof ApiError &&
+      reason.status === 409 &&
+      apiErrorDetailIncludes(reason, 'только тренировку на сегодня'),
+  );
 
-  if (initialTargetStarted && !canReplaceRemaining(workout, initialTarget)) {
+  if (dateRejected || (initialTargetStarted && !canReplaceRemaining(workout, initialTarget))) {
+    if (open) setOpen(false);
     return (
       <div
         className={`workout-adaptation-entry workout-adaptation-entry--${entryContext}`}
         data-testid="workout-adaptation-entry"
       >
-        <p className="muted" role="status">
-          Замена недоступна: в этом упражнении уже есть фактические данные.
+        <p className="muted" role="status" tabIndex={-1} ref={restrictionRef}>
+          {dateRejected
+            ? 'Изменить тренировку можно только в тот день, на который она назначена.'
+            : 'Замена недоступна: в этом упражнении уже есть фактические данные.'}
         </p>
       </div>
     );
@@ -1040,8 +1078,11 @@ export function WorkoutAdaptation({
                   <div className="adaptation-safety-note">
                     <strong>Не подбираем «лечебную» замену</strong>
                     <p>
-                      При боли приложение покажет только безопасную границу сценария. Диагноз и
-                      упражнение для восстановления должен определять квалифицированный специалист.
+                      {safetyNoteOnly
+                        ? 'Рекомендации доступны только в день тренировки.'
+                        : 'При боли приложение покажет только безопасную границу сценария.'}{' '}
+                      Диагноз и упражнение для восстановления должен определять квалифицированный
+                      специалист.
                     </p>
                   </div>
                 )}
@@ -1154,7 +1195,11 @@ export function WorkoutAdaptation({
               </div>
 
               <footer className="workout-adaptation-dialog__footer">
-                {isQuickReplacement ? (
+                {safetyNoteOnly ? (
+                  <Button type="button" variant="secondary" onClick={close}>
+                    Вернуться к тренировке
+                  </Button>
+                ) : isQuickReplacement ? (
                   <>
                     <div className="workout-adaptation-dialog__choice-row">
                       <Button

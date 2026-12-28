@@ -1253,6 +1253,24 @@ describe('TodayDashboard', () => {
     );
   });
 
+  it('uses the server calendar when the profile has no timezone', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2030-01-09T21:30:00Z'));
+    const timezone = authState.user.profile.timezone;
+    authState.user.profile.timezone = '';
+    try {
+      useAvailableData();
+      renderDashboard();
+      expect(
+        await screen.findByRole('heading', { name: 'Сегодня · четверг, 10 января' }),
+      ).toBeInTheDocument();
+      fireEvent.click(await screen.findByRole('button', { name: 'Подробнее' }));
+      expect(await screen.findByRole('button', { name: 'Адаптировать тренировку' })).toBeVisible();
+    } finally {
+      authState.user.profile.timezone = timezone;
+    }
+  });
+
   it('refreshes date-sensitive context after returning across the local midnight', async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date('2030-01-06T20:59:30.000Z'));

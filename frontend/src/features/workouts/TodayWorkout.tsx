@@ -87,7 +87,7 @@ import {
 } from './workoutFormDrafts';
 import { useRuntimeCapabilities } from '../../shared/runtime/runtime';
 import { useOnlineStatus } from '../../shared/ui/OnlineStatus';
-import { formatCalendarDate } from '../../shared/dateTime';
+import { dateInputValue, formatCalendarDate } from '../../shared/dateTime';
 import {
   productEventSurface,
   trackCoreProductEvent,
@@ -3421,14 +3421,17 @@ export function RestTimer({
 
 export function TodayWorkout({
   embedded = false,
+  today,
   onCompletionClose,
 }: {
   embedded?: boolean;
+  today?: string;
   onCompletionClose?: () => void;
 }) {
   const { toast, confirm } = useFeedback();
   const { user } = useAuth();
   const capabilities = useRuntimeCapabilities();
+  const dateRestrictionRef = useRef<HTMLParagraphElement>(null);
   const queryClient = useQueryClient();
   const [guide, setGuide] = useState<{ id: number; title: string } | null>(null);
   const [recoveryOpen, setRecoveryOpen] = useState(false);
@@ -3991,6 +3994,9 @@ export function TodayWorkout({
     week_number: data.week_number,
   };
   const started = data.status === 'in_progress';
+  const isWorkoutDay =
+    data.scheduled_date ===
+    (today ?? dateInputValue(new Date(), user?.profile?.timezone || 'Europe/Moscow'));
   const hasCardio = data.exercises.some((exercise) => exercise.metric_type === 'cardio');
   const nextLabel = currentSet
     ? currentSet.exercise.metric_type === 'cardio'
@@ -4011,9 +4017,14 @@ export function TodayWorkout({
         : 'Синхронизировано';
   const syncNeedsAction = syncFailed || (activeSync.pendingCount > 0 && syncOffline);
   const adaptationEntry =
-    data.status === 'planned' || started ? (
+    (data.status === 'planned' && isWorkoutDay) || started ? (
       capabilities.canMutatePrograms ? (
-        <WorkoutAdaptation workout={data} safetyOnly={started} />
+        <WorkoutAdaptation
+          key={data.status}
+          workout={data}
+          safetyOnly={started}
+          safetyNoteOnly={!isWorkoutDay}
+        />
       ) : (
         <p className="muted demo-capability-notice" role="status">
           Изменение плана тренировки доступно после входа.
@@ -4100,6 +4111,11 @@ export function TodayWorkout({
             </div>
           </div>
 
+          {started && capabilities.canMutatePrograms && !isWorkoutDay && (
+            <p className="muted" role="status" tabIndex={-1} ref={dateRestrictionRef}>
+              Заменить упражнение можно только в день тренировки. Запись подходов доступна.
+            </p>
+          )}
           {started && (
             <div
               className={`active-workout-sync is-${activeSync.syncState}`}
@@ -4343,12 +4359,13 @@ export function TodayWorkout({
             ).length;
             const canReplaceExercise =
               started &&
+              isWorkoutDay &&
               capabilities.canMutatePrograms &&
               (!hasWorkoutExecutionEvidence(exercise, activeSync.pendingBySet) ||
                 (canReplaceRemaining(data, exercise) &&
                   !exercise.sets.some((s) => activeSync.pendingBySet.has(s.id))));
             const replacementBlockedByExecution =
-              started && capabilities.canMutatePrograms && !canReplaceExercise;
+              started && isWorkoutDay && capabilities.canMutatePrograms && !canReplaceExercise;
             const isPersistedComplete = shouldCollapseCompletedExercise(exercise.sets, (setId) =>
               activeSync.pendingBySet.has(setId),
             );
@@ -4571,6 +4588,8 @@ export function TodayWorkout({
                     </button>
                     {canReplaceExercise && (
                       <WorkoutAdaptation
+                        key={exercise.exercise_id}
+                        dateRestrictionRef={dateRestrictionRef}
                         entryContext="workout"
                         entryLabel="Заменить только в этой тренировке"
                         initialTargetId={exercise.id}
@@ -4589,6 +4608,15 @@ export function TodayWorkout({
                   </div>
                 </header>
 
+                {replacementBlockedByExecution &&
+                  data.assigned_by_coach &&
+                  exerciseOpen &&
+                  exerciseCompleted > 0 &&
+                  exerciseCompleted < exercise.sets.length && (
+                    <p className="muted">
+                      В программе тренера заменить упражнение можно до записи первого подхода.
+                    </p>
+                  )}
                 {metricType === 'strength' && supportsSides && exerciseOpen && started && (
                   <div className="active-workout-sides__mode">
                     <button
