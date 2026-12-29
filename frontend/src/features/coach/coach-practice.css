@@ -194,3 +194,54 @@
     flex-wrap: wrap;
   }
 }
+
+.practice-filter {
+  display: flex;
+  align-items: start;
+  gap: 12px;
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+.practice-filter .ui-tabs {
+  width: fit-content;
+  max-width: 100%;
+}
+.practice-filter details[open] {
+  width: 100%;
+}
+.practice-filter summary {
+  gap: 6px;
+  font-size: 14px;
+}
+.practice .practice-appointment {
+  display: grid;
+  width: 100%;
+  padding: 12px 0;
+  min-height: 44px;
+  align-items: center;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 14px;
+  text-align: left;
+  border-top: 1px solid var(--coach-line);
+  border-radius: 0;
+  color: var(--v2-text-primary);
+  font-size: 14px;
+  white-space: normal;
+}
+.practice-appointment span {
+  display: grid;
+  gap: 4px;
+  overflow-wrap: anywhere;
+}
+.practice-appointment small,
+.practice-desk summary small {
+  font-size: 13px;
+  color: var(--v2-text-secondary);
+}
+.practice-appointment .practice-late {
+  color: var(--v2-danger);
+}
+.practice-desk .practice summary {
+  flex-wrap: wrap;
+  font-size: 14px;
+}

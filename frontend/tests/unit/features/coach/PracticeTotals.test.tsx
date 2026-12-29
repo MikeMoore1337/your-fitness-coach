@@ -1,6 +1,10 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, expect, it } from 'vitest';
-import { PracticeTotals, money } from '../../../../src/features/coach/PracticeTotals';
+import {
+  PracticeTotals,
+  money,
+  practiceRoster,
+} from '../../../../src/features/coach/PracticeTotals';
 import type { ApiSchemas } from '../../../../src/shared/api/types';
 const month: ApiSchemas['PracticeOverview'] = {
   today: '2026-12-29',
@@ -58,4 +62,15 @@ it('keeps refunds, corrections, outstanding periods and currencies separate', ()
   expect(screen.getAllByText('Остаток по сопровождению')[0]!.parentElement).toHaveTextContent(
     '1 350 ₽',
   );
+});
+
+it('disambiguates duplicate payment and booking recipients without changing unique names', () => {
+  const roster = practiceRoster([
+    { id: 1, full_name: 'Алексей Орлов', username: 'orlov_a' },
+    { id: 2, full_name: ' Алексей Орлов ' },
+    { id: 3, full_name: 'Анна' },
+  ]);
+  expect(roster.get(1)).toBe('Алексей Орлов · @orlov_a');
+  expect(roster.get(2)).toBe('Алексей Орлов · Клиент №2');
+  expect(roster.get(3)).toBe('Анна');
 });

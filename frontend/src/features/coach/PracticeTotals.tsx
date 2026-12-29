@@ -1,8 +1,27 @@
-import type { ApiSchemas } from '../../shared/api/types';
+import type { ApiSchemas, Client } from '../../shared/api/types';
 import { formatCalendarDate } from '../../shared/dateTime';
 import { DisclosureIcon } from '../../shared/ui/common';
 
 type Overview = ApiSchemas['PracticeOverview'];
+export function practiceRoster(clients: Pick<Client, 'id' | 'full_name' | 'username'>[]) {
+  const counts = new Map<string, number>();
+  const key = (name: string) => name.trim().toLocaleLowerCase('ru');
+  for (const c of clients)
+    if (c.full_name) {
+      const name = key(c.full_name);
+      counts.set(name, (counts.get(name) ?? 0) + 1);
+    }
+  return new Map(
+    clients.map((c) => {
+      const name = c.full_name?.trim();
+      const identity = c.username ? '@' + c.username : 'Клиент №' + c.id;
+      return [
+        c.id,
+        !name ? identity : (counts.get(key(name)) ?? 0) > 1 ? name + ' · ' + identity : name,
+      ] as const;
+    }),
+  );
+}
 const formatter = new Intl.NumberFormat('ru-RU');
 export function money(value: number, currency: string) {
   if (!Number.isSafeInteger(value) || !currency) return 'Сумма неизвестна';

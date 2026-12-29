@@ -9,7 +9,8 @@ import { Button, DisclosureIcon, SegmentedControl } from '../../shared/ui/common
 
 import { addCalendarDays, formatCalendarDate } from '../../shared/dateTime';
 import type { CoachTool } from './CoachToolsHub';
-import { money, PracticeTotals } from './PracticeTotals';
+import { Icon } from '../../shared/ui/Icon';
+import { money, PracticeTotals, practiceRoster } from './PracticeTotals';
 import './coach-practice.css';
 
 type Period = ApiSchemas['PeriodView'];
@@ -136,12 +137,12 @@ export function CoachPractice({
   const previousStart = previousEnd.slice(0, 7) + '-01';
   const monthLabel = (value: string) =>
     formatCalendarDate(value, { month: 'long' }).replace(/^./u, (c) => c.toUpperCase());
-  const roster = new Map(clients.map((c) => [c.id, clientName(c)]));
+  const roster = practiceRoster(clients);
   const periods = data.periods.filter((p) => !filter || String(p.client_id) === filter);
   const from = renew ? nextDay(renew.ends_on) : data.today;
   const options = clients.map((c) => (
     <option key={c.id} value={String(c.id)}>
-      {clientName(c)}
+      {roster.get(c.id)}
     </option>
   ));
   const row = (p: Period) => (
@@ -173,10 +174,22 @@ export function CoachPractice({
             </Button>
           </div>
           {meetings.slice(0, 3).map((s) => (
-            <div className="practice-row" key={s.id}>
-              <b>{s.starts_at.slice(11, 16)}</b>
-              <span>{s.client_name}</span>
-            </div>
+            <button
+              type="button"
+              className="practice-appointment text-button"
+              onClick={() => onTool('schedule')}
+              key={s.id}
+            >
+              <span>
+                <b>{s.starts_at.slice(11, 16)}</b>
+                <small>{s.duration_minutes} мин</small>
+              </span>
+              <span>
+                <b>{roster.get(s.client_id) ?? s.client_name}</b>
+                <small>{{ gym: 'В зале', online: 'Онлайн', other: 'Другое' }[s.format]}</small>
+              </span>
+              <Icon name="chevron-right" size={16} />
+            </button>
           ))}
           {!meetings.length && (
             <p>
@@ -187,11 +200,24 @@ export function CoachPractice({
                   : 'Сегодня встреч нет'}
             </p>
           )}
-          <Button variant="secondary" onClick={() => onTool('tasks')}>
-            {overdue.length
-              ? 'Просрочено · ' + overdue.length + ' · ' + overdue[0]!.title
-              : 'Задачи тренера'}
-          </Button>
+          <button
+            type="button"
+            className="practice-appointment text-button"
+            onClick={() => onTool('tasks')}
+          >
+            <Icon name="clock" size={16} />
+            <span>
+              {overdue.length ? (
+                <>
+                  <b className="practice-late">Просрочено · {overdue.length}</b>
+                  <small>{overdue[0]!.title}</small>
+                </>
+              ) : (
+                'Задачи тренера'
+              )}
+            </span>
+            <Icon name="chevron-right" size={16} />
+          </button>
         </section>
       )}
       <section className="practice" aria-label="Практика тренера">
@@ -230,9 +256,12 @@ export function CoachPractice({
         {mode === 'overview' && (
           <>
             <PracticeTotals compact data={data} roster={roster} />
-            <details open={data.periods.some((p) => p.reminder)}>
+            <details>
               <summary className="yfc-disclosure-summary">
                 Сопровождение и периоды
+                {data.periods.some((p) => p.reminder) && (
+                  <small>К продлению · {data.periods.filter((p) => p.reminder).length}</small>
+                )}
                 <DisclosureIcon />
               </summary>
               <div className="practice-actions">
@@ -531,62 +560,64 @@ export function CoachPractice({
         )}
         {mode === 'analytics' && (
           <>
-            <details>
-              <summary className="yfc-disclosure-summary">
-                Выбрать даты
-                <DisclosureIcon />
-              </summary>
-              <div className="practice-grid">
-                <label className="field">
-                  С
-                  <DateInput
-                    className="ui-input"
-                    value={range.start || data.starts_on}
-                    onChange={(e) => setRange({ start: e.target.value, end: data.ends_on })}
-                  />
-                </label>
-                <label className="field">
-                  По
-                  <DateInput
-                    className="ui-input"
-                    value={range.end || data.ends_on}
-                    onChange={(e) => setRange({ end: e.target.value, start: data.starts_on })}
-                  />
-                </label>
-              </div>
-              <Button
-                variant="secondary"
-                onClick={() =>
-                  setRange({
-                    start: data.today.slice(0, 4) + '-01-01',
-                    end: data.today.slice(0, 4) + '-12-31',
-                  })
+            <div className="practice-filter">
+              <SegmentedControl
+                ariaLabel="Отчётный месяц"
+                value={
+                  !params
+                    ? 'current'
+                    : data.starts_on === previousStart && data.ends_on === previousEnd
+                      ? 'previous'
+                      : 'custom'
                 }
-              >
-                Год
-              </Button>
-            </details>
-            <SegmentedControl
-              ariaLabel="Отчётный месяц"
-              value={
-                !params
-                  ? 'current'
-                  : data.starts_on === previousStart && data.ends_on === previousEnd
-                    ? 'previous'
-                    : 'custom'
-              }
-              onChange={(value) =>
-                setRange(
-                  value === 'current'
-                    ? { start: '', end: '' }
-                    : { start: previousStart, end: previousEnd },
-                )
-              }
-              options={[
-                { label: monthLabel(previousStart), value: 'previous' },
-                { label: monthLabel(monthStart), value: 'current' },
-              ]}
-            />
+                onChange={(value) =>
+                  setRange(
+                    value === 'current'
+                      ? { start: '', end: '' }
+                      : { start: previousStart, end: previousEnd },
+                  )
+                }
+                options={[
+                  { label: monthLabel(previousStart), value: 'previous' },
+                  { label: monthLabel(monthStart), value: 'current' },
+                ]}
+              />
+              <details>
+                <summary className="yfc-disclosure-summary">
+                  Выбрать даты
+                  <DisclosureIcon />
+                </summary>
+                <div className="practice-grid">
+                  <label className="field">
+                    С
+                    <DateInput
+                      className="ui-input"
+                      value={range.start || data.starts_on}
+                      onChange={(e) => setRange({ start: e.target.value, end: data.ends_on })}
+                    />
+                  </label>
+                  <label className="field">
+                    По
+                    <DateInput
+                      className="ui-input"
+                      value={range.end || data.ends_on}
+                      onChange={(e) => setRange({ end: e.target.value, start: data.starts_on })}
+                    />
+                  </label>
+                </div>
+                <Button
+                  variant="secondary"
+                  onClick={() =>
+                    setRange({
+                      start: data.today.slice(0, 4) + '-01-01',
+                      end: data.today.slice(0, 4) + '-12-31',
+                    })
+                  }
+                >
+                  Год
+                </Button>
+              </details>
+            </div>
             <PracticeTotals data={data} roster={roster} />
             <details>
               <summary className="yfc-disclosure-summary">

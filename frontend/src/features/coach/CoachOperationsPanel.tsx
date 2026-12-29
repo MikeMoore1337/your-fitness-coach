@@ -1,4 +1,4 @@
-import { money } from './PracticeTotals';
+import { money, practiceRoster } from './PracticeTotals';
 import { DateInput, TimeInput } from '../../shared/ui/PickerInput';
 import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -376,6 +376,7 @@ export function CoachOperationsPanel({
     () => clients.filter((client): client is Client & { id: number } => client.id != null),
     [clients],
   );
+  const recipients = useMemo(() => practiceRoster(clientsWithId), [clientsWithId]);
   const operations = useQuery<CoachOperationsToday>({
     queryKey: queryKeys.trainer.operationsToday,
     queryFn: () => api<CoachOperationsToday>('/api/v1/coach/operations/today'),
@@ -1333,7 +1334,7 @@ export function CoachOperationsPanel({
                       return (
                         <article className="payment-record" key={item.id}>
                           <div>
-                            <strong>{item.client_name}</strong>
+                            <strong>{recipients.get(item.client_id) ?? item.client_name}</strong>
                             <p>
                               {item.period_id
                                 ? 'Сопровождение'
@@ -1426,7 +1427,7 @@ export function CoachOperationsPanel({
                     {(focusedPackages ?? []).map((item) => (
                       <div className="coach-operations__fact-row" key={`package-${item.id}`}>
                         <div>
-                          <strong>{item.client_name}</strong>
+                          <strong>{recipients.get(item.client_id) ?? item.client_name}</strong>
                           <span>
                             {item.name}
                             {item.counts_sessions
