@@ -159,21 +159,26 @@
 .exercise-catalog .exercise-catalog-item button.exercise-catalog-item__main {
   --catalog-thumb: clamp(58px, 18vw, 72px);
   grid-template-columns: var(--catalog-thumb) minmax(0, 1fr) 20px;
-  padding: 14px 6px;
-  gap: var(--v2-space-3);
+  padding: 11px 2px;
+  gap: 10px;
 }
 .exercise-catalog .exercise-catalog-item {
   padding: 0;
 }
 .exercise-catalog-item button.exercise-catalog-item__main .exercise-catalog-item__copy {
-  gap: 4px;
+  gap: 3px;
+  line-height: 1.2;
+}
+.exercise-catalog-item button.exercise-catalog-item__main .exercise-catalog-item__copy > strong {
+  font-size: var(--font-size-body-lg);
+  line-height: 1.2;
 }
 .exercise-catalog-item
   button.exercise-catalog-item__main
   .exercise-catalog-item__copy
   > span:not(.exercise-catalog-item__badges) {
   font-size: 0.875rem;
-  line-height: 1.4;
+  line-height: 1.25;
 }
 .exercise-catalog-item__copy .exercise-catalog-item__badges:empty {
   display: none;
@@ -190,6 +195,7 @@
   height: var(--catalog-thumb);
   min-width: 0;
 }
+.exercise-catalog .exercise-catalog-item__main .exercise-media-picture,
 .exercise-catalog .exercise-catalog-item__main .exercise-catalog-item__thumb {
   background: white;
   object-fit: contain;
@@ -233,6 +239,16 @@
   color: var(--muted);
   background: var(--v2-surface-secondary);
   text-align: center;
+}
+@media (max-width: 389px) {
+  .exercise-catalog .exercise-catalog-item button.exercise-catalog-item__main {
+    --catalog-thumb: 58px;
+    gap: 8px;
+    padding: 7px 0;
+  }
+  .exercise-catalog-item button.exercise-catalog-item__main .exercise-catalog-item__copy > strong {
+    font-size: var(--font-size-body);
+  }
 }
 @media (min-width: 900px) {
   :has(> .exercise-catalog + .exercise-guide-dock) {

@@ -551,12 +551,8 @@ export function ExerciseCatalog({
                   {' · '}
                   {difficultyLabels[exercise.difficulty_level]}
                 </span>
-                {exercise.has_guide && (
-                  <span>
-                    {exercise.media_video_sources?.length
-                      ? 'Видео с техникой'
-                      : 'Техника выполнения'}
-                  </span>
+                {exercise.has_guide && !!exercise.media_video_sources?.length && (
+                  <span>Видео с техникой</span>
                 )}
                 <span className="exercise-catalog-item__badges">
                   {isCardioMetric(exercise.metric_type) && <Badge>Время и дистанция</Badge>}
