@@ -1,9 +1,65 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { installPlatformApi } from './fixtures/platform-api';
 
 const widths = [320, 360, 393, 430] as const;
 const themes = ['dark', 'light'] as const;
 const phase = process.env.YFC_REVIEW_PHASE === 'before' ? 'before' : 'after';
+
+async function expectUniformNutritionExtras(page: Page) {
+  const cards = page.locator('.nutrition-extras__body > :is(button, details)');
+  await expect(cards).toHaveCount(4);
+  await page.evaluate(() => document.fonts.ready);
+  const rows = await cards.evaluateAll((elements) => {
+    const typography = (element: Element) => {
+      const { fontFamily, fontSize, fontWeight, lineHeight, color } = getComputedStyle(element);
+      return { fontFamily, fontSize, fontWeight, lineHeight, color };
+    };
+    return elements.map((card) => {
+      const rect = card.getBoundingClientRect();
+      const frame = getComputedStyle(card);
+      const control = card.querySelector(':scope > summary') ?? card;
+      const title = control.querySelector('strong')!;
+      const note = control.querySelector('small')!;
+      const arrow = control.querySelector('svg')!.getBoundingClientRect();
+      return {
+        top: rect.top,
+        bottom: rect.bottom,
+        appearance: {
+          width: rect.width,
+          borderWidths: [
+            frame.borderTopWidth,
+            frame.borderRightWidth,
+            frame.borderBottomWidth,
+            frame.borderLeftWidth,
+          ],
+          borderColors: [
+            frame.borderTopColor,
+            frame.borderRightColor,
+            frame.borderBottomColor,
+            frame.borderLeftColor,
+          ],
+          radius: frame.borderRadius,
+          background: frame.backgroundColor,
+          title: typography(title),
+          note: typography(note),
+          padding: getComputedStyle(control).padding,
+          textInset: title.getBoundingClientRect().left - rect.left,
+          arrowSize: [arrow.width, arrow.height],
+          arrowInset: rect.right - arrow.right,
+        },
+      };
+    });
+  });
+  const reference = rows[0]!.appearance;
+  expect(reference.background).not.toBe('rgba(0, 0, 0, 0)');
+  expect(reference.borderWidths).toEqual(['1px', '1px', '1px', '1px']);
+  expect(reference.radius).not.toBe('0px');
+  for (const [index, row] of rows.entries()) {
+    expect(row.appearance).toEqual(reference);
+    expect(row.bottom - row.top).toBeGreaterThanOrEqual(44);
+    if (index > 0) expect(row.top - rows[index - 1]!.bottom).toBeCloseTo(12, 0);
+  }
+}
 
 for (const theme of themes) {
   for (const width of widths) {
@@ -27,91 +83,7 @@ for (const theme of themes) {
         '.nutrition-extras__body > .meal-planner, .nutrition-extras__body > .grocery-list',
       );
       await expect(planningDetails).toHaveCount(2);
-      if (phase === 'after') {
-        const cardStyles = await planningDetails.evaluateAll((elements) =>
-          elements.map((element) => {
-            const styles = getComputedStyle(element);
-            return {
-              backgroundColor: styles.backgroundColor,
-              borderWidths: [
-                styles.borderTopWidth,
-                styles.borderRightWidth,
-                styles.borderBottomWidth,
-                styles.borderLeftWidth,
-              ],
-              borderRadius: styles.borderTopLeftRadius,
-            };
-          }),
-        );
-        for (const style of cardStyles) {
-          expect(style.backgroundColor).not.toBe('rgba(0, 0, 0, 0)');
-          expect(style.borderWidths).toEqual(['1px', '1px', '1px', '1px']);
-          expect(style.borderRadius).not.toBe('0px');
-        }
-        // The two planning cards keep a shared frame and heading typography.
-        const reference = planningDetails.first();
-        const settingsRadius = await reference.evaluate(
-          (element) => getComputedStyle(element).borderTopLeftRadius,
-        );
-        const settingsHeadingStyle = await reference
-          .locator(':scope > summary strong')
-          .evaluate((element) => {
-            const style = getComputedStyle(element);
-            return {
-              fontFamily: style.fontFamily,
-              fontSize: style.fontSize,
-              fontWeight: style.fontWeight,
-            };
-          });
-        for (const detail of await planningDetails.all()) {
-          const radius = await detail.evaluate(
-            (element) => getComputedStyle(element).borderTopLeftRadius,
-          );
-          expect(radius).toBe(settingsRadius);
-          const headingStyle = await detail
-            .locator(':scope > summary strong')
-            .evaluate((element) => {
-              const style = getComputedStyle(element);
-              return {
-                fontFamily: style.fontFamily,
-                fontSize: style.fontSize,
-                fontWeight: style.fontWeight,
-              };
-            });
-          expect(headingStyle).toEqual(settingsHeadingStyle);
-        }
-        // The planning sections retain their shared frame color and spacing.
-        const sectionLayout = await page
-          .locator('.nutrition-extras__body > :is(.meal-planner, .grocery-list)')
-          .evaluateAll((elements) =>
-            elements.map((element) => {
-              const bounds = element.getBoundingClientRect();
-              const style = getComputedStyle(element);
-              return {
-                className: element.className,
-                top: bounds.top,
-                bottom: bounds.bottom,
-                borderColors: [
-                  style.borderTopColor,
-                  style.borderRightColor,
-                  style.borderBottomColor,
-                  style.borderLeftColor,
-                ],
-                backgroundColor: style.backgroundColor,
-              };
-            }),
-          );
-        expect(sectionLayout).toHaveLength(2);
-        const settingsLayout = sectionLayout[0];
-        expect(settingsLayout).toBeDefined();
-        for (const item of sectionLayout) {
-          expect(item.borderColors).toEqual(settingsLayout!.borderColors);
-          expect(item.backgroundColor).toBe(settingsLayout!.backgroundColor);
-        }
-        for (let index = 1; index < sectionLayout.length; index++) {
-          expect(sectionLayout[index]!.top - sectionLayout[index - 1]!.bottom).toBeCloseTo(12, 0);
-        }
-      }
+      if (phase === 'after') await expectUniformNutritionExtras(page);
       for (const detail of await planningDetails.all()) {
         const summary = detail.locator(':scope > summary');
         const disclosure = summary.locator('svg[data-icon="disclosure-closed"]');
@@ -126,6 +98,8 @@ for (const theme of themes) {
         await expect(detail).toHaveAttribute('open', '');
         if (phase === 'after') await expect(summary).toHaveAttribute('aria-expanded', 'true');
         if (phase === 'after') {
+          await expect(summary).toBeFocused();
+          await expect(summary).toHaveCSS('outline-offset', '-3px');
           await expect
             .poll(() => disclosure.evaluate((element) => getComputedStyle(element).transform))
             .not.toBe(closedTransform);
@@ -297,28 +271,40 @@ for (const theme of themes) {
     await installPlatformApi(page, { browserSession: true, fixedDate: '2026-10-10' });
     await page.goto('/app?section=nutrition&date=2026-10-10');
 
-    const planningDetails = page.locator(
-      '.nutrition-extras__body > .meal-planner, .nutrition-extras__body > .grocery-list',
+    await expectUniformNutritionExtras(page);
+    const header = page.locator('.app-desktop-header');
+    const add = header.getByTestId('quick-add-trigger');
+    await expect(add).toBeVisible();
+    await page.evaluate(() =>
+      window.scrollTo({ top: document.body.scrollHeight, behavior: 'instant' }),
     );
-    await expect(planningDetails).toHaveCount(2);
-    const cardStyles = await planningDetails.evaluateAll((elements) =>
-      elements.map((element) => {
-        const styles = getComputedStyle(element);
-        return {
-          borderWidths: [
-            styles.borderTopWidth,
-            styles.borderRightWidth,
-            styles.borderBottomWidth,
-            styles.borderLeftWidth,
-          ],
-          borderRadius: styles.borderTopLeftRadius,
-        };
-      }),
-    );
-    for (const style of cardStyles) {
-      expect(style.borderWidths).toEqual(['1px', '1px', '1px', '1px']);
-      expect(style.borderRadius).not.toBe('0px');
-    }
+    const layout = await header.evaluate((element) => {
+      const bar = element.getBoundingClientRect();
+      const bounds = document.querySelector('#appContent')!.getBoundingClientRect();
+      const label = element
+        .querySelector('.app-desktop-header__workspace')!
+        .getBoundingClientRect();
+      const action = element.querySelector('button')!.getBoundingClientRect();
+      const style = getComputedStyle(element);
+      return {
+        top: bar.top,
+        left: bar.left - bounds.left,
+        right: bounds.right - bar.right,
+        insetStart: label.left - bar.left,
+        insetEnd: bar.right - action.right,
+        sides: [style.borderLeftWidth, style.borderRightWidth],
+      };
+    });
+    expect(layout.top).toBe(0);
+    expect(layout.left).toBeCloseTo(0, 0);
+    expect(layout.right).toBeCloseTo(0, 0);
+    expect(layout.insetStart).toBeGreaterThan(0);
+    expect(layout.insetEnd).toBeCloseTo(layout.insetStart, 0);
+    expect(layout.sides).toEqual(['1px', '1px']);
+    await add.click();
+    await expect(page.getByTestId('quick-add-sheet')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(add).toBeFocused();
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1),
     ).toBe(true);

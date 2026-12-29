@@ -4,11 +4,11 @@ import type { components } from '../../shared/api/schema';
 import { dateInputValue } from '../../shared/dateTime';
 import { AppLink } from '../../shared/navigation/router';
 import { Button } from '../../shared/ui/common';
-import { Icon } from '../../shared/ui/Icon';
 import { useSemanticMotion } from '../../shared/ui/useSemanticMotion';
 import { useTelegramOverlayBackButton } from '../../shared/telegram/useTelegramOverlayBackButton';
 import { ClientNutritionProposals } from './CoachNutritionProposals';
 import { NutritionDiary } from './NutritionDiary';
+import { NutritionExtraLabel } from './NutritionExtraLabel';
 import { PublicNutritionTargetDraft } from './PublicNutritionTargetDraft';
 import { NutritionTargets, type NutritionTargetsDraft } from './NutritionTargets';
 import type { MealType } from './FoodPickerDialog';
@@ -179,7 +179,7 @@ export function NutritionPage({
           </header>
           <div className="nutrition-extras__body">
             <Button
-              className="nutrition-extras__setting"
+              className="nutrition-extras__row"
               data-nutrition-focus="extras-settings"
               type="button"
               variant="secondary"
@@ -188,24 +188,22 @@ export function NutritionPage({
                 openLocal('settings');
               }}
             >
-              <span>
-                <strong>Настройки КБЖУ</strong>
-                <small>Рассчитать ориентиры или указать вручную</small>
-              </span>
-              <Icon name="chevron-right" size={20} />
+              <NutritionExtraLabel
+                title="Настройки КБЖУ"
+                note="Рассчитать ориентиры или указать вручную"
+              />
             </Button>
             {!demoSafeMode && !readOnlyEntries && (
               <Button
-                className="nutrition-extras__setting"
+                className="nutrition-extras__row"
                 type="button"
                 variant="secondary"
                 onClick={() => openLocal('import')}
               >
-                <span>
-                  <strong>Импорт питания</strong>
-                  <small>Добавить продукты из экспорта FatSecret</small>
-                </span>
-                <Icon name="chevron-right" size={20} />
+                <NutritionExtraLabel
+                  title="Импорт питания"
+                  note="Добавить продукты из экспорта FatSecret"
+                />
               </Button>
             )}
             {!demoSafeMode && (

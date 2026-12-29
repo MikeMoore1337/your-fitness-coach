@@ -3359,21 +3359,30 @@ body.public-shell-mode.public-shell-mode:has(.auth-public-shell--design-v2) {
     min-height: 74px;
     align-items: center;
     justify-content: space-between;
-    gap: 18px;
-    margin: -28px -30px 24px;
-    padding: 12px 30px;
-    border-bottom: 1px solid var(--v2-border);
-    background: var(--v2-surface-secondary);
+    gap: var(--v2-space-4);
+    margin: 0 auto var(--v2-space-4);
+    padding: var(--v2-space-3) var(--space-5);
+    border: 1px solid var(--v2-border);
+    border-radius: var(--v2-control-radius);
+    background: var(--v2-surface);
   }
 
-  .app-desktop-header__workspace span,
-  .app-desktop-header__workspace strong {
-    display: block;
+  .app-desktop-header__workspace {
+    display: grid;
+    gap: var(--v2-space-1);
+    min-width: 0;
+    color: var(--v2-text-primary);
+    overflow-wrap: anywhere;
   }
 
   .app-desktop-header__workspace span {
     color: var(--v2-text-secondary);
-    font-size: 0.8125rem;
+    font-size: var(--font-size-caption);
+  }
+
+  .app-desktop-header__workspace strong {
+    font-size: var(--font-size-section);
+    line-height: var(--line-height-tight);
   }
 
   .app-desktop-header .app-quick-add-trigger--floating {
@@ -3388,6 +3397,7 @@ body.public-shell-mode.public-shell-mode:has(.auth-public-shell--design-v2) {
     padding: 28px 30px 44px 250px;
   }
 
+  .app-desktop-header,
   body:has(.app-shell--design-v2 #appBottomNav) .container:not(.narrow) {
     max-width: 1180px;
   }
@@ -11402,35 +11412,6 @@ body.public-shell-mode:has(.public-shell.public-shell--design-v2) {
   border-color: var(--glass-edge);
 }
 
-.meal-planner {
-  margin-top: 24px;
-  border: 1px solid var(--glass-edge);
-  border-radius: var(--radius-panel);
-  background: var(--surface-panel);
-  overflow: hidden;
-}
-.meal-planner__summary {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  min-height: 64px;
-  padding: 14px 18px;
-  cursor: pointer;
-  list-style: none;
-}
-.meal-planner__summary::-webkit-details-marker {
-  display: none;
-}
-.meal-planner__summary > span:first-child {
-  display: grid;
-  gap: 3px;
-}
-.meal-planner__summary strong {
-  font-family: var(--font-body);
-  font-size: 22px;
-}
-.meal-planner__summary-note,
 .meal-planner__source-status {
   color: var(--text-muted);
   font-size: 13px;
@@ -11474,12 +11455,6 @@ body.public-shell-mode:has(.public-shell.public-shell--design-v2) {
   margin: 3px 0 0;
   font-family: var(--font-display);
   font-size: 20px;
-}
-.meal-planner__summary {
-  border-bottom: 1px solid transparent;
-}
-.meal-planner[open] > .meal-planner__summary {
-  border-bottom-color: var(--glass-edge);
 }
 .meal-planner__facts .eyebrow,
 .meal-planner__add-heading .eyebrow,
@@ -11687,13 +11662,9 @@ details.meal-planner__copy summary {
 }
 
 @media (max-width: 720px) {
-  .meal-planner__body,
-  .meal-planner__summary {
+  .meal-planner__body {
     padding-left: 12px;
     padding-right: 12px;
-  }
-  .meal-planner__summary-note {
-    display: none;
   }
   .meal-planner__form-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -11730,46 +11701,14 @@ details.meal-planner__copy summary {
   }
 }
 
-.grocery-list {
-  margin-top: 24px;
-  border: 1px solid var(--glass-edge);
-  border-radius: var(--radius-panel);
-  background: var(--surface-panel);
-  overflow: hidden;
-}
-.grocery-list__summary {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  min-height: 64px;
-  padding: 14px 18px;
-  cursor: pointer;
-  list-style: none;
-}
-.grocery-list__summary::-webkit-details-marker {
-  display: none;
-}
-.grocery-list__summary > span:first-child,
 .grocery-list__heading {
   display: grid;
   gap: 3px;
 }
-.grocery-list__summary strong {
-  font-family: var(--font-body);
-  font-size: 22px;
-}
-.grocery-list__summary-note,
 .grocery-list__item-meta,
 .grocery-list__sources {
   color: var(--text-muted);
   font-size: 13px;
-}
-.grocery-list__summary {
-  border-bottom: 1px solid transparent;
-}
-.grocery-list[open] > .grocery-list__summary {
-  border-bottom-color: var(--glass-edge);
 }
 .grocery-list__period {
   display: grid;
@@ -11931,13 +11870,9 @@ details.meal-planner__copy summary {
 }
 
 @media (max-width: 720px) {
-  .grocery-list__body,
-  .grocery-list__summary {
+  .grocery-list__body {
     padding-left: 12px;
     padding-right: 12px;
-  }
-  .grocery-list__summary-note {
-    display: none;
   }
   .grocery-list__item {
     grid-template-columns: 1fr;

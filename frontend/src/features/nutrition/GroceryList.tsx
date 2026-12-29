@@ -17,7 +17,6 @@ import type {
 import { queryKeys } from '../../shared/queryKeys';
 import { WeekStrip } from '../../shared/ui/WeekStrip';
 import {
-  DisclosureIcon,
   Button,
   EmptyState,
   ErrorState,
@@ -27,6 +26,7 @@ import {
   Select,
 } from '../../shared/ui/common';
 import { useFeedback } from '../../shared/ui/FeedbackProvider';
+import { NutritionExtraLabel } from './NutritionExtraLabel';
 
 type GroceryAmountUnit = Exclude<GroceryListItem['amount_unit'], null>;
 
@@ -309,13 +309,8 @@ export function GroceryList({
       onToggle={(event) => setOpen(event.currentTarget.open)}
       open={open}
     >
-      <summary aria-expanded={open} className="grocery-list__summary yfc-disclosure-summary">
-        <span>
-          <span className="eyebrow">Планирование питания</span>
-          <strong>Список покупок</strong>
-        </span>
-        <span className="grocery-list__summary-note">По плану питания</span>
-        <DisclosureIcon />
+      <summary aria-expanded={open} className="nutrition-extras__row yfc-disclosure-summary">
+        <NutritionExtraLabel title="Список покупок" note="По плану питания" />
       </summary>
       <div className="grocery-list__body">
         <WeekStrip
