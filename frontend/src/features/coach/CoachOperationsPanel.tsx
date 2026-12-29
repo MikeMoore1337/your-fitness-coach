@@ -126,13 +126,14 @@ function money(value: number, currency: string): string {
   return `${(value / 100).toLocaleString('ru-RU')} ${currency}`;
 }
 
+function clientName(clients: Client[], clientId: number): string {
+  const current = clients.find((c) => c.id === clientId);
+  return current ? clientLabel(current) : 'Клиент №' + clientId;
+}
+
 function clientLabel(client: Client): string {
   const identity = client.username ? '@' + client.username : 'Клиент №' + client.id;
   return client.full_name ? client.full_name + ' · ' + identity : identity;
-}
-function clientName(clients: Client[], clientId: number, fallback?: string | null): string {
-  const current = clients.find((c) => c.id === clientId);
-  return current ? clientLabel(current) : fallback || 'Клиент №' + clientId;
 }
 
 function weekdayForDate(value: string): number {
@@ -202,7 +203,7 @@ function SessionRow({
             <small>{item.duration_minutes} мин</small>
           </span>
           <span>
-            <strong>{clientName(clients, item.client_id, item.client_name)}</strong>
+            <strong>{clientName(clients, item.client_id)}</strong>
             <small>
               {formatLabels[item.format]} · {statusLabels[item.status]}
             </small>
@@ -216,7 +217,7 @@ function SessionRow({
               onClick={() => onOpenClient(item.client_id)}
               type="button"
             >
-              {clientName(clients, item.client_id, item.client_name)}
+              {clientName(clients, item.client_id)}
             </button>
             <Badge tone={sessionTone(item.status)}>{statusLabels[item.status]}</Badge>
           </div>
@@ -1388,8 +1389,7 @@ export function CoachOperationsPanel({
                       <div>
                         <strong>{task.title}</strong>
                         <span>
-                          {clientName(clients, task.client_id, task.client_name)} ·{' '}
-                          {taskKindLabels[task.kind]} ·{' '}
+                          {clientName(clients, task.client_id)} · {taskKindLabels[task.kind]} ·{' '}
                           <time dateTime={task.due_at_utc || task.due_at}>
                             {deadlineLabel(
                               task.due_at_utc || task.due_at,
