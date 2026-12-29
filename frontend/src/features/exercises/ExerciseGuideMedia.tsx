@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom';
 import { useState } from 'react';
 import type { ExerciseGuide } from '../../shared/api/types';
 import { ChevronIcon, CloseIcon } from '../../shared/ui/common';
@@ -81,11 +82,14 @@ function MediaPicture({
 
 export function ExerciseGuideMedia({
   items,
+  startWithPoster = false,
   onExpandedChange,
 }: {
   items: GuideMediaItem[];
+  startWithPoster?: boolean;
   onExpandedChange?: (expanded: boolean) => void;
 }) {
+  const [play, setPlay] = useState(!startWithPoster);
   const [expandedIndex, setExpandedIndex] = useState<number | null>(null);
   const [posterFallbackUrls, setPosterFallbackUrls] = useState<Set<string>>(() => new Set());
   const [animationFallbackUrls, setAnimationFallbackUrls] = useState<Set<string>>(() => new Set());
@@ -100,12 +104,16 @@ export function ExerciseGuideMedia({
   const lightboxRef = useModalA11y<HTMLDivElement>(expandedIndex !== null, close);
   const activeItem = expandedIndex === null ? null : items[expandedIndex];
   const activeItemUsesVideo = Boolean(
-    activeItem?.video_sources?.length && !reducedMotion && !failedVideoUrls.has(activeItem.url),
+    play &&
+    activeItem?.video_sources?.length &&
+    !reducedMotion &&
+    !failedVideoUrls.has(activeItem.url),
   );
   const activeItemUsesPoster = Boolean(
     activeItem?.type === 'animation' &&
     !failedPosterUrls.has(activeItem.url) &&
-    (reducedMotion ||
+    ((!play && activeItem.video_sources?.length) ||
+      reducedMotion ||
       posterFallbackUrls.has(activeItem.url) ||
       (activeItem.poster_preferred &&
         !animationFallbackUrls.has(activeItem.url) &&
@@ -178,7 +186,8 @@ export function ExerciseGuideMedia({
           const showPoster =
             item.type === 'animation' &&
             !failedPosterUrls.has(item.url) &&
-            (reducedMotion ||
+            ((!play && item.video_sources?.length) ||
+              reducedMotion ||
               posterFallbackUrls.has(item.url) ||
               (item.poster_preferred &&
                 !animationFallbackUrls.has(item.url) &&
@@ -190,7 +199,7 @@ export function ExerciseGuideMedia({
               ? item.sources
               : [];
           const useVideo = Boolean(
-            item.video_sources?.length && !reducedMotion && !failedVideoUrls.has(item.url),
+            play && item.video_sources?.length && !reducedMotion && !failedVideoUrls.has(item.url),
           );
           return (
             <figure className="exercise-guide-image" key={item.asset_id ?? item.url}>
@@ -214,6 +223,7 @@ export function ExerciseGuideMedia({
                 >
                   {useVideo ? (
                     <ExerciseGuideVideo
+                      requested={startWithPoster && play}
                       sources={item.video_sources ?? []}
                       poster={item.poster}
                       onError={() =>
@@ -238,90 +248,123 @@ export function ExerciseGuideMedia({
                   </span>
                 </button>
               )}
+              {failed && (
+                <button
+                  type="button"
+                  className="secondary"
+                  onClick={() =>
+                    setFailedUrls((current) => {
+                      const retry = new Set(current);
+                      retry.delete(item.url);
+                      return retry;
+                    })
+                  }
+                >
+                  Повторить загрузку
+                </button>
+              )}
               <figcaption>{item.phase}</figcaption>
             </figure>
           );
         })}
       </div>
-      {activeItem && !failedUrls.has(activeItem.url) && (
-        <div
-          className="exercise-lightbox"
-          role="dialog"
-          aria-modal="true"
-          aria-label={`Увеличенное изображение: ${activeItem.phase}`}
-          ref={lightboxRef}
-          tabIndex={-1}
-        >
+      {startWithPoster &&
+        !reducedMotion &&
+        items.some((item) => item.video_sources?.length && !failedVideoUrls.has(item.url)) && (
           <button
             type="button"
-            className="exercise-lightbox__backdrop"
-            aria-label="Закрыть увеличенное изображение"
-            onClick={close}
-          />
-          <button
-            type="button"
-            className="exercise-lightbox__close"
-            aria-label="Закрыть"
-            onClick={close}
+            className="secondary"
+            onClick={(event) => {
+              if (!play)
+                event.currentTarget.previousElementSibling?.scrollIntoView?.({ block: 'nearest' });
+              setPlay(!play);
+            }}
           >
-            <CloseIcon />
+            {play ? 'Остановить видео' : 'Смотреть видео'}
           </button>
-          {availableItemsCount > 1 && (
+        )}
+      {activeItem &&
+        !failedUrls.has(activeItem.url) &&
+        createPortal(
+          <div
+            className="exercise-lightbox"
+            role="dialog"
+            aria-modal="true"
+            aria-label={`Увеличенное изображение: ${activeItem.phase}`}
+            ref={lightboxRef}
+            tabIndex={-1}
+          >
             <button
               type="button"
-              className="exercise-lightbox__arrow exercise-lightbox__arrow--prev"
-              aria-label="Предыдущее изображение"
-              onClick={() => showAdjacent(-1)}
-            >
-              <ChevronIcon direction="left" />
-            </button>
-          )}
-          <figure>
-            <div className="exercise-lightbox__media">
-              {activeItemUsesVideo ? (
-                <ExerciseGuideVideo
-                  sources={activeItem.video_sources ?? []}
-                  poster={activeItem.poster}
-                  expanded
-                  onError={() =>
-                    setFailedVideoUrls((current) => new Set(current).add(activeItem.url))
-                  }
-                />
-              ) : (
-                <MediaPicture
-                  src={activeItemDisplayUrl ?? ''}
-                  sources={activeItemSources}
-                  sizes={lightboxSizes}
-                  alt={activeItem.alt}
-                  width={
-                    activeItemUsesPoster
-                      ? (activeItem.poster_width ?? activeItem.width)
-                      : activeItem.width
-                  }
-                  height={
-                    activeItemUsesPoster
-                      ? (activeItem.poster_height ?? activeItem.height)
-                      : activeItem.height
-                  }
-                  mode={activeItemUsesPoster ? 'static-poster' : activeItem.type}
-                  onError={() => markImageError(activeItem, activeItemDisplayUrl ?? '')}
-                />
-              )}
-            </div>
-            <figcaption>{activeItem.phase}</figcaption>
-          </figure>
-          {availableItemsCount > 1 && (
+              className="exercise-lightbox__backdrop"
+              aria-label="Закрыть увеличенное изображение"
+              onClick={close}
+            />
             <button
               type="button"
-              className="exercise-lightbox__arrow exercise-lightbox__arrow--next"
-              aria-label="Следующее изображение"
-              onClick={() => showAdjacent(1)}
+              className="exercise-lightbox__close"
+              aria-label="Закрыть"
+              onClick={close}
             >
-              <ChevronIcon />
+              <CloseIcon />
             </button>
-          )}
-        </div>
-      )}
+            {availableItemsCount > 1 && (
+              <button
+                type="button"
+                className="exercise-lightbox__arrow exercise-lightbox__arrow--prev"
+                aria-label="Предыдущее изображение"
+                onClick={() => showAdjacent(-1)}
+              >
+                <ChevronIcon direction="left" />
+              </button>
+            )}
+            <figure>
+              <div className="exercise-lightbox__media">
+                {activeItemUsesVideo ? (
+                  <ExerciseGuideVideo
+                    sources={activeItem.video_sources ?? []}
+                    poster={activeItem.poster}
+                    expanded
+                    onError={() =>
+                      setFailedVideoUrls((current) => new Set(current).add(activeItem.url))
+                    }
+                  />
+                ) : (
+                  <MediaPicture
+                    src={activeItemDisplayUrl ?? ''}
+                    sources={activeItemSources}
+                    sizes={lightboxSizes}
+                    alt={activeItem.alt}
+                    width={
+                      activeItemUsesPoster
+                        ? (activeItem.poster_width ?? activeItem.width)
+                        : activeItem.width
+                    }
+                    height={
+                      activeItemUsesPoster
+                        ? (activeItem.poster_height ?? activeItem.height)
+                        : activeItem.height
+                    }
+                    mode={activeItemUsesPoster ? 'static-poster' : activeItem.type}
+                    onError={() => markImageError(activeItem, activeItemDisplayUrl ?? '')}
+                  />
+                )}
+              </div>
+              <figcaption>{activeItem.phase}</figcaption>
+            </figure>
+            {availableItemsCount > 1 && (
+              <button
+                type="button"
+                className="exercise-lightbox__arrow exercise-lightbox__arrow--next"
+                aria-label="Следующее изображение"
+                onClick={() => showAdjacent(1)}
+              >
+                <ChevronIcon />
+              </button>
+            )}
+          </div>,
+          document.body,
+        )}
     </>
   );
 }

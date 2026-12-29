@@ -569,7 +569,7 @@ export default function MiniAppPage({
   }, [hash, navigate, search, section]);
 
   const showSectionHero =
-    !['today', 'progress', 'nutrition'].includes(section) && !equipmentProfilesView;
+    !['today', 'progress', 'nutrition', 'catalog'].includes(section) && !equipmentProfilesView;
   const showProfileSettings = section === 'profile' && !equipmentProfilesView;
   const heroTitle =
     sectionHero[section]?.title ?? (user?.profile?.full_name || user?.first_name || 'Мой фитнес');
@@ -603,6 +603,12 @@ export default function MiniAppPage({
             <h1>{heroTitle}</h1>
             <p className="muted">{heroDescription}</p>
           </div>
+          {section === 'programs' && (
+            <AppLink className="secondary plan-exercises" to="/app?section=catalog">
+              <Icon name="nav-exercise-catalog" size={20} />
+              Упражнения
+            </AppLink>
+          )}
         </header>
       )}
       {capabilities.canMutatePrograms && (section === 'programs' || section === 'catalog') && (

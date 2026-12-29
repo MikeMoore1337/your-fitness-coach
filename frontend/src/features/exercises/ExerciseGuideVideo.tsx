@@ -13,15 +13,17 @@ export function ExerciseGuideVideo({
   sources,
   poster,
   expanded = false,
+  requested = false,
   onError,
 }: {
   sources: VideoSource[];
   poster: string;
   expanded?: boolean;
+  requested?: boolean;
   onError: () => void;
 }) {
   const videoRef = useRef<HTMLVideoElement>(null);
-  const [visible, setVisible] = useState(expanded);
+  const [visible, setVisible] = useState(expanded || requested);
 
   useEffect(() => {
     const node = videoRef.current;

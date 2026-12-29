@@ -8936,11 +8936,6 @@ button.notification-row__main:focus-visible {
   background: transparent;
 }
 
-.app-section--catalog .exercise-guide-note--technique {
-  border-left: 3px solid var(--v2-lime);
-  padding-left: var(--v2-space-4);
-}
-
 .app-section--catalog .exercise-guide-note--warning {
   border-left: 3px solid var(--v2-warning);
   padding-left: var(--v2-space-4);

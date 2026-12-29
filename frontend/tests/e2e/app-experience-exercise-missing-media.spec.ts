@@ -41,6 +41,50 @@ const missingExercise = {
   media_animation_url: null,
 };
 
+test('catalog keeps responsive WebP images inside the square thumbnail', async ({ page }) => {
+  await installPlatformApi(page, { browserSession: true });
+  const file = 'exercise-guides/exercises-media/decline-dumbbell-press/poster-640.webp';
+  const url = '/static/' + file;
+  await page.route('**/api/v1/programs/exercises', (route) =>
+    route.fulfill({
+      json: [
+        {
+          ...gymExercise,
+          title: 'Жим гантелей вниз головой',
+          slug: 'decline-dumbbell-press',
+          media_thumbnail_url: url,
+          media_thumbnail_sources: [{ url, mime_type: 'image/webp', width: 640, height: 360 }],
+          media_animation_url: null,
+        },
+      ],
+    }),
+  );
+  await page.route('**' + url, (route) =>
+    route.fulfill({ path: '../backend/assets/' + file, contentType: 'image/webp' }),
+  );
+  await page.goto('/app?section=catalog');
+  const img = page.locator('.exercise-catalog-item picture > img');
+  await img.evaluate((el: HTMLImageElement) => el.decode());
+  for (const width of [360, 393, 1440]) {
+    await page.setViewportSize({ width, height: 852 });
+    const geometry = await img.evaluate((el) => {
+      const box = el.getBoundingClientRect();
+      const frame = el.parentElement!.getBoundingClientRect();
+      return {
+        height: box.height,
+        delta: Math.max(
+          Math.abs(frame.top - box.top),
+          Math.abs(frame.left - box.left),
+          Math.abs(frame.width - box.width),
+          Math.abs(frame.height - box.height),
+        ),
+      };
+    });
+    expect(geometry.height).toBeGreaterThanOrEqual(58);
+    expect(geometry.delta).toBeLessThanOrEqual(1);
+  }
+});
+
 test('catalog missing-media thumbnail keeps square geometry and preserves approved GymVisual media', async ({
   page,
 }) => {
