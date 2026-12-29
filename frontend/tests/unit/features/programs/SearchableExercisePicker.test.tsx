@@ -32,6 +32,44 @@ describe('SearchableExercisePicker mobile focus and selection', () => {
     vi.unstubAllGlobals();
   });
 
+  it.each(['грудь гантели', 'на грудь с гантелями'])(
+    'keeps canonical identity in the keyboard picker for %s',
+    async (query) => {
+      const choose = vi.fn();
+      const target = {
+        id: 21,
+        slug: 'flat',
+        title: 'Жим лёжа',
+        equipment_ids: ['dumbbell'],
+        primary_muscle_ids: ['chest'],
+      };
+      render(
+        <SearchableExercisePicker
+          value=""
+          onChange={choose}
+          exercises={[
+            { ...target, id: 22, title: 'Старый жим', slug: 'legacy', canonical_slug: 'flat' },
+            target,
+            {
+              ...target,
+              id: 23,
+              slug: 'row',
+              title: 'Тяга с упором грудью',
+              primary_muscle_ids: ['back'],
+            },
+          ]}
+        />,
+      );
+      const input = screen.getByRole('combobox');
+      fireEvent.focus(input);
+      expect(screen.getAllByRole('option')).toHaveLength(2);
+      fireEvent.change(input, { target: { value: query } });
+      expect(screen.getByRole('option')).toHaveTextContent(target.title);
+      fireEvent.keyDown(input, { key: 'Enter' });
+      expect(choose).toHaveBeenCalledExactlyOnceWith(target.id);
+    },
+  );
+
   it('clears only the query, keeps focus and returns focus after a new selection', async () => {
     const user = userEvent.setup();
     const onChange = vi.fn();
