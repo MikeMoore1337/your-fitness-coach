@@ -7,6 +7,9 @@ export type ExerciseSearchItem = {
   canonical_slug?: string | null;
   primary_muscle?: string | null;
   equipment?: string | null;
+  primary_muscle_ids?: string[] | null;
+  equipment_ids?: string[] | null;
+  required_equipment_ids?: string[] | null;
   aliases?: string[] | null;
   machine_variant_tags?: string[] | null;
   execution_variant_tags?: string[] | null;
@@ -32,6 +35,16 @@ type SearchGroup<T extends ExerciseSearchItem> = {
 
 function canonicalKey(exercise: ExerciseSearchItem): string {
   return exercise.canonical_slug ?? exercise.slug ?? `exercise-${exercise.id}`;
+}
+
+// Empty pickers keep their level-based ordering. Prefer the actual record over a legacy alias.
+export function canonicalExercises<T extends ExerciseSearchItem>(exercises: T[]) {
+  const unique = new Map<string, T>();
+  for (const exercise of exercises) {
+    const key = canonicalKey(exercise);
+    if (!unique.has(key) || exercise.slug === key) unique.set(key, exercise);
+  }
+  return [...unique.values()];
 }
 
 function buildSearchGroups<T extends ExerciseSearchItem>(exercises: T[]): SearchGroup<T>[] {
@@ -100,6 +113,73 @@ function fuzzyMatches(value: string, tokens: string[]): boolean {
   return edits === 1;
 }
 
+function synonyms(dict: Record<string, string>) {
+  return new Map(
+    Object.entries(dict).flatMap(([id, forms]) =>
+      forms.split(' ').map((form) => [form, id] as const),
+    ),
+  );
+}
+
+const muscles = synonyms({
+  chest: 'грудь груди грудные грудных грудную грудная грудным',
+  shoulders: 'плечи плеч плеча плечо дельты дельт',
+  back: 'спина спину спины спине',
+  biceps: 'бицепс бицепса бицепсы бицепсов',
+  triceps: 'трицепс трицепса трицепсы трицепсов',
+  abs: 'пресс пресса',
+  legs: 'ноги ног',
+  glutes: 'ягодицы ягодиц',
+});
+const equipment = synonyms({
+  dumbbell: 'гантель гантели гантелями гантелью гантелей гантелем гантлеи',
+  barbell: 'штанга штангу штангой штанги штангою',
+  kettlebell: 'гиря гирей гири гирями',
+  cable: 'блок блоке блока блоком кроссовер кроссовере',
+  bench: 'скамья скамье скамьей',
+  machine: 'тренажер тренажере тренажерах',
+});
+const filler = new Set(['на', 'с', 'со', 'для', 'упражнение', 'упражнения', 'мышцы', 'мышц']);
+
+function parseIntent(query: string) {
+  const noGear = /(?:^| )без (?:оборудования|инвентаря)(?= |$)/u;
+  const bare = noGear.test(query);
+  const words = query.replace(noGear, ' ').split(' ').filter(Boolean);
+  const groups: string[] = [];
+  const tools: string[] = [];
+  const rest: string[] = [];
+  for (const word of words) {
+    const muscle = muscles.get(word);
+    const tool = equipment.get(word);
+    if (muscle) groups.push(muscle);
+    else if (tool) tools.push(tool);
+    else if (!filler.has(word)) rest.push(word);
+  }
+  const unsupported =
+    words.some((w) => ['не', 'кроме', 'без'].includes(w)) || (bare && tools.length > 0);
+  const structured = bare || groups.length > 0 || tools.length > 0;
+  return { bare, groups, tools, unsupported, structured, rest };
+}
+
+type Intent = ReturnType<typeof parseIntent>;
+function fits(item: ExerciseSearchItem, intent: Intent) {
+  return (
+    (!intent.bare || item.required_equipment_ids?.length === 0) &&
+    intent.groups.every(
+      (id) =>
+        item.primary_muscle_ids?.includes(id) ||
+        (!item.primary_muscle_ids?.length &&
+          muscles.get(normalizeExerciseSearchText(item.primary_muscle ?? '')) === id),
+    ) &&
+    intent.tools.every(
+      (id) =>
+        item.equipment_ids?.includes(id) ||
+        (!item.equipment_ids?.length &&
+          equipment.get(normalizeExerciseSearchText(item.equipment ?? '')) === id),
+    )
+  );
+}
+
 function searchRank<T extends ExerciseSearchItem>(
   group: SearchGroup<T>,
   query: string,
@@ -121,19 +201,50 @@ export function rankExercisesForSearch<T extends ExerciseSearchItem>(
 ): T[] {
   const query = normalizeExerciseSearchText(rawQuery);
   const groups = buildSearchGroups(exercises);
-  const ranked = groups.map((group) => ({ group, rank: searchRank(group, query) }));
-  if (query && !ranked.some((item) => item.rank !== null)) {
-    const tokens = query.split(' ');
+  const intent = parseIntent(query);
+  const tokens = intent.structured ? intent.rest : query.split(' ');
+  const ranked = groups.map((group) => {
+    if (query && !intent.structured && !intent.rest.length)
+      return { group, rank: null, fuzzy: false };
+    const direct = searchRank(group, query);
+    // Names and aliases remain searchable even when a word describes a support or grip.
+    const titleFragment =
+      intent.rest.length > 0 &&
+      [...group.titles, ...group.aliases].some((value) => value.includes(query));
+    if (
+      !query ||
+      (direct !== null && (direct <= 3 || titleFragment) && !intent.bare && !intent.unsupported)
+    ) {
+      return { group, rank: direct, fuzzy: false };
+    }
+    const match = fits(group.exercise, intent);
+    if (intent.unsupported) return { group, rank: null, fuzzy: false };
+    if (!intent.structured) return { group, rank: direct, fuzzy: true };
+    // Keep literal name matching for legacy items without structured tags.
+    if (
+      !match &&
+      !intent.bare &&
+      !group.exercise.primary_muscle_ids?.length &&
+      !group.exercise.equipment_ids?.length
+    ) {
+      return { group, rank: direct, fuzzy: false };
+    }
+    const ok = match && tokens.every((token) => group.haystack.includes(token));
+    return { group, rank: ok ? 4 : null, fuzzy: match };
+  });
+  if (query && tokens.length && !ranked.some((item) => item.rank !== null)) {
     for (const item of ranked) {
       if (
+        item.fuzzy &&
         [...item.group.titles, ...item.group.aliases].some((value) => fuzzyMatches(value, tokens))
-      ) {
+      )
         item.rank = 5;
-      }
     }
   }
   return ranked
-    .filter((item): item is { group: SearchGroup<T>; rank: number } => item.rank !== null)
+    .filter(
+      (item): item is { group: SearchGroup<T>; rank: number; fuzzy: boolean } => item.rank !== null,
+    )
     .sort(
       (left, right) =>
         left.rank - right.rank ||

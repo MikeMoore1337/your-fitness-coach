@@ -121,6 +121,28 @@ describe('ExerciseCatalog', () => {
     expect(screen.getByRole('button', { name: 'Сбросить фильтры' })).toBeInTheDocument();
   });
 
+  it('offers only a useful relaxation and preserves every other restriction', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify(exercises)));
+    renderCatalog();
+    await screen.findByText('Подтягивания');
+    const input = screen.getByRole('searchbox');
+    fireEvent.change(input, { target: { value: 'спина на блоке' } });
+    fireEvent.change(screen.getByLabelText('Мышцы'), { target: { value: 'back' } });
+    fireEvent.change(screen.getByLabelText('Оборудование'), { target: { value: 'cable' } });
+    fireEvent.change(screen.getByRole('combobox', { name: 'Уровень' }), {
+      target: { value: 'intermediate' },
+    });
+    expect(screen.getByText('Упражнений с такими фильтрами нет')).toBeVisible();
+    expect(screen.getByText(/Без фильтра «Средний» найдётся 1 упражнение\./)).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: 'Убрать фильтр «Средний»' }));
+    expect(input).toHaveValue('спина на блоке');
+    expect(screen.getByLabelText('Мышцы')).toHaveValue('back');
+    expect(screen.getByLabelText('Оборудование')).toHaveValue('cable');
+    expect(screen.getByRole('combobox', { name: 'Уровень' })).toHaveValue('');
+    expect(screen.getByText(exercises[0]!.title)).toBeVisible();
+    expect(screen.queryByText('Подтягивания')).not.toBeInTheDocument();
+  });
+
   it('shows a retryable error state when the catalog request fails', async () => {
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(
       new Response(JSON.stringify({ detail: 'Каталог временно недоступен' }), { status: 503 }),
