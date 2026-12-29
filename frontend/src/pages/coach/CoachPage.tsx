@@ -1123,19 +1123,34 @@ function CoachClientDetail({
         )}
       </ClientDataSection>
 
+      {focusedWorkoutId && (
+        <ClientDataSection
+          id="coach-client-workout"
+          icon="nav-progress"
+          title={'Тренировка №' + focusedWorkoutId}
+          description="Отклик клиента"
+          open
+        >
+          <ClientAnalytics
+            clientId={client.id}
+            clientName={clientDisplayName(client)}
+            canComment={client.status === 'active'}
+            canSchedule={capabilities.canManageCoach}
+            focusedWorkoutId={focusedWorkoutId}
+          />
+        </ClientDataSection>
+      )}
       <ClientDataSection
         id="coach-client-progress"
         icon="nav-progress"
         title="Тренировки, прогресс и замеры"
         description={adherenceText(summary)}
-        open={Boolean(focusedWorkoutId)}
       >
         <ClientAnalytics
           clientId={client.id}
           clientName={clientDisplayName(client)}
           canComment={client.status === 'active'}
           canSchedule={capabilities.canManageCoach}
-          focusedWorkoutId={focusedWorkoutId}
         />
         <Suspense fallback={<LoadingState />}>
           <Diary

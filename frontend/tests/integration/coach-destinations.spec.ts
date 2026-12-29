@@ -120,6 +120,11 @@ for (const width of [393, 1440]) {
           const workout = page.locator(`#coach-workout-${item.source_id}`);
           await expect(page).toHaveURL(item.destination);
           await expect(title).toHaveText(item.client.name);
+          await expect(title).toBeInViewport();
+          await expect(workout.locator('.workout-feedback-disclosure')).toHaveJSProperty(
+            'open',
+            true,
+          );
           await expect(workout.locator('.workout-completion-context')).toContainText(
             'Отклик ' + item.client.name,
           );

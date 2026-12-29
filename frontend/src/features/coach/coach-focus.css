@@ -435,3 +435,18 @@
     padding: 4px;
   }
 }
+
+#coach-client-workout .compact-disclosure {
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  border: none;
+}
+#coach-client-workout .list-grid {
+  margin-top: 0;
+}
+#coach-client-workout .workout-completion-context {
+  border: 0;
+  padding: 12px;
+  background: var(--v2-surface-secondary);
+}
