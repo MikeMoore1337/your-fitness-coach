@@ -1,0 +1,18 @@
+[
+  {
+    "browser": "chromium",
+    "width": 360,
+    "theme": "dark",
+    "expected": 90,
+    "checked": 90,
+    "misses": []
+  },
+  {
+    "browser": "webkit",
+    "width": 360,
+    "theme": "dark",
+    "expected": 90,
+    "checked": 90,
+    "misses": []
+  }
+]
