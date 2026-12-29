@@ -406,7 +406,7 @@ export function CoachInbox({
         <>
           <ul className="coach-day-list">
             {items.map((item, index) => (
-              <li className="coach-inbox__item" key={item.key}>
+              <li className="coach-inbox__item" key={item.key} data-kind={item.kind}>
                 <span className="coach-day-avatar" aria-hidden="true">
                   {item.client.name
                     .trim()
@@ -420,13 +420,17 @@ export function CoachInbox({
                   <div className="coach-inbox__meta">
                     <strong>{identity(item)}</strong>
                     <span className="coach-day-priority" data-priority={item.priority}>
-                      {item.action === 'review_check_in'
-                        ? 'К проверке'
-                        : item.key.startsWith('attention:workout_feedback:')
-                          ? 'Ждёт ответа'
-                          : item.kind === 'task' && item.priority === 'urgent' && item.due_at
-                            ? 'Просрочено'
-                            : priorityLabels[item.priority]}
+                      {item.action === 'review_check_in' ? (
+                        'К проверке'
+                      ) : item.key.startsWith('attention:workout_feedback:') ? (
+                        'Ждёт ответа'
+                      ) : item.kind === 'task' && item.priority === 'urgent' && item.due_at ? (
+                        <>
+                          <Icon name="clock" size={14} /> Просрочено
+                        </>
+                      ) : (
+                        priorityLabels[item.priority]
+                      )}
                     </span>
                   </div>
                   {item.action !== 'review_check_in' && <span>{item.title}</span>}

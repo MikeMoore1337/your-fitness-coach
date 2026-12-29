@@ -160,8 +160,12 @@
   font-size: 12px;
   color: var(--v2-text-secondary);
 }
-.coach-day-priority[data-priority='urgent'] {
-  color: var(--v2-accent-text);
+.coach-day-list [data-kind='task'] .coach-day-priority[data-priority='urgent'],
+.coach-day-list [data-kind='task']:has([data-priority='urgent']) small {
+  color: var(--v2-danger);
+}
+.coach-day-priority svg {
+  vertical-align: text-bottom;
 }
 .coach-day-list small,
 .coach-day-pager small,
@@ -239,6 +243,13 @@
     font-size: 14px;
     overflow-wrap: anywhere;
     gap: 10px;
+  }
+  .coach-day-grid .coach-day-next {
+    text-decoration: none;
+    font-size: 13px;
+  }
+  .coach-day-next svg:first-child {
+    color: var(--v2-accent-text);
   }
   .coach-day-next svg:last-child {
     margin-left: auto;
