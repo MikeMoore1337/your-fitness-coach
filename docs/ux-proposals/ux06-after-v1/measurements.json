@@ -1,0 +1,6933 @@
+{
+  "revisions": {
+    "1869": "3ec0dd65cd056f05cb55affed784e21bd387ab81",
+    "1870": "45457b258dabab090e7344e1877310c4e4f628da",
+    "1871": "b9c1675219cd43267b0cb309ada37546dc36ed56",
+    "dev": "03576a43025e956f9066f9d056ca14a81f7821bc",
+    "combo": "5ffb813e475380b30977b3b407b98ac70c0ab1fc",
+    "frontend": "b45ed0f652b82a6fa36882eac4e3ef4d04cd52df"
+  },
+  "publicChecks": [
+    {
+      "issue": 1869,
+      "pr": 1910,
+      "base": "dev",
+      "head": "3ec0dd65cd056f05cb55affed784e21bd387ab81",
+      "draft": true,
+      "checks": "SUCCESS",
+      "url": "https://github.com/MikeMoore1337/your-fitness-coach/actions/runs/52561948174/job/162636266941",
+      "success": 20,
+      "skipped": 9
+    },
+    {
+      "issue": 1870,
+      "pr": 1908,
+      "base": "dev",
+      "head": "45457b258dabab090e7344e1877310c4e4f628da",
+      "draft": true,
+      "checks": "SUCCESS",
+      "url": "https://github.com/MikeMoore1337/your-fitness-coach/actions/runs/52569232331/job/162662788493",
+      "success": 20,
+      "skipped": 9
+    },
+    {
+      "issue": 1871,
+      "pr": 1909,
+      "base": "dev",
+      "head": "b9c1675219cd43267b0cb309ada37546dc36ed56",
+      "draft": true,
+      "checks": "SUCCESS",
+      "url": "https://github.com/MikeMoore1337/your-fitness-coach/actions/runs/52569306443/job/162663540012",
+      "success": 20,
+      "skipped": 9
+    }
+  ],
+  "browser": "Playwright, Windows",
+  "captureCount": 516,
+  "summary": {
+    "first": 12,
+    "discover": 12,
+    "media": 12,
+    "builder": 12,
+    "program": 12,
+    "part": 8,
+    "coach": 8,
+    "personal": 8,
+    "negative": 8,
+    "miss": 8,
+    "equipment": 8,
+    "fault": 8,
+    "examples": 8
+  },
+  "controlled": [
+    "examples",
+    "fault"
+  ],
+  "resourceExceptions": {
+    "/api/v1/workouts/today 404": 12,
+    "/api/v1/ai-coach/status 429": 8
+  },
+  "stepColumns": [
+    "screen",
+    "scrollY",
+    "actionY",
+    "actionHeight",
+    "api",
+    "image",
+    "media"
+  ],
+  "steps": [
+    {
+      "scenario": "first",
+      "tag": "chromium-393-dark",
+      "engine": "151.0.7922.34",
+      "pass": true,
+      "checks": [
+        [
+          "new",
+          0,
+          304,
+          44,
+          11,
+          1,
+          0
+        ],
+        [
+          "goals",
+          0,
+          238,
+          72,
+          3,
+          0,
+          0
+        ],
+        [
+          "levels",
+          0,
+          294,
+          72,
+          0,
+          0,
+          0
+        ],
+        [
+          "frequency",
+          0,
+          346,
+          49,
+          0,
+          0,
+          0
+        ],
+        [
+          "save",
+          0,
+          398,
+          44,
+          0,
+          0,
+          0
+        ]
+      ],
+      "consoleResourceErrors": 1,
+      "restored": true
+    },
+    {
+      "scenario": "discover",
+      "tag": "chromium-393-dark",
+      "engine": "151.0.7922.34",
+      "pass": true,
+      "checks": [
+        [
+          "catalog",
+          0,
+          null,
+          null,
+          5,
+          18,
+          0
+        ],
+        [
+          "natural",
+          0,
+          null,
+          null,
+          0,
+          6,
+          0
+        ],
+        [
+          "filters",
+          0,
+          null,
+          null,
+          0,
+          0,
+          0
+        ],
+        [
+          "empty",
+          0,
+          526,
+          48,
+          0,
+          0,
+          0
+        ],
+        [
+          "recovered",
+          0,
+          null,
+          null,
+          0,
+          0,
+          0
+        ],
+        [
+          "technique",
+          0,
+          null,
+          null,
+          1,
+          0,
+          0
+        ],
+        [
+          "progress",
+          0,
+          null,
+          null,
+          1,
+          0,
+          0
+        ],
+        [
+          "variants",
+          0,
+          null,
+          null,
+          0,
+          1,
+          0
+        ],
+        [
+          "return",
+          283,
+          null,
+          null,
+          0,
+          0,
+          0
+        ]
+      ],
+      "consoleResourceErrors": 0,
+      "focus": true,
+      "scrollBefore": 283,
+      "scrollAfter": 283
+    },
+    {
+      "scenario": "media",
+      "tag": "chromium-393-dark",
+      "engine": "151.0.7922.34",
+      "pass": true,
+      "checks": [
+        [
+          "bench",
+          0,
+          null,
+          null,
+          6,
+          23,
+          0
+        ],
+        [
+          "video",
+          0,
+          null,
+          null,
+          0,
+          1,
+          1
+        ],
+        [
+          "history",
+          0,
+          null,
+          null,
+          1,
+          0,
+          0
+        ],
+        [
+          "alternatives",
+          0,
+          null,
+          null,
+          0,
+          1,
+          0
+        ],
+        [
+          "missing",
+          0,
+          null,
+          null,
+          1,
+          1,
+          0
+        ],
+        [
+          "without",
+          0,
+          null,
+          null,
+          1,
+          0,
+          0
+        ],
+        [
+          "nohistory",
+          0,
+          null,
+          null,
+          1,
+          0,
+          0
+        ]
+      ],
+      "consoleResourceErrors": 0,
+      "historyLength": 8,
+      "videoSize": [
+        854,
+        480
+      ]
+    },
+    {
+      "scenario": "builder",
+      "tag": "chromium-393-dark",
+      "engine": "151.0.7922.34",
+      "pass": true,
+      "checks": [
+        [
+          "builder",
+          103,
+          null,
+          null,
+          10,
+          1,
+          0
+        ],
+        [
+          "picker",
+          0,
+          null,
+          null,
+          0,
+          30,
+          0
+        ],
+        [
+          "pickGuide",
+          0,
+          null,
+          null,
+          1,
+          0,
+          0
+        ],
+        [
+          "pickHistory",
+          0,
+          null,
+          null,
+          1,
+          0,
+          0
+        ],
+        [
+          "draft",
+          893,
+          null,
+          null,
+          0,
+          0,
+          0
+        ]
+      ],
+      "consoleResourceErrors": 0
+    },
+    {
+      "scenario": "program",
+      "tag": "chromium-393-dark",
+      "engine": "151.0.7922.34",
+      "pass": true,
+      "checks": [
+        [
+          "complete",
+          0,
+          572,
+          50,
+          9,
+          1,
+          0
+        ],
+        [
+          "preview",
+          0,
+          510,
+          50,
+          0,
+          7,
+          0
+        ],
+        [
+          "confirm",
+          0,
+          640,
+          44,
+          1,
+          0,
+          0
+        ]
+      ],
+      "consoleResourceErrors": 0
+    },
+    {
+      "scenario": "part",
+      "tag": "chromium-393-dark",
+      "engine": "151.0.7922.34",
+      "pass": true,
+      "checks": [
+        [
+          "partial",
+          0,
+          null,
+          null,
+          6,
+          1,
+          0
+        ]
+      ],
+      "consoleResourceErrors": 0
+    },
+    {
+      "scenario": "coach",
+      "tag": "chromium-393-dark",
+      "engine": "151.0.7922.34",
+      "pass": true,
+      "checks": [
+        [
+          "coach",
+          0,
+          null,
+          null,
+          7,
+          1,
+          0
+        ],
+        [
+          "coachMatch",
+          0,
+          null,
+          null,
+          6,
+          0,
+          0
+        ],
+        [
+          "coachPreview",
+          0,
+          null,
+          null,
+          0,
+          7,
+          0
+        ]
+      ],
+      "consoleResourceErrors": 0
+    },
+    {
+      "scenario": "personal",
+      "tag": "chromium-393-dark",
+      "engine": "151.0.7922.34",
+      "pass": true,
+      "checks": [
+        [
+          "personal",
+          0,
+          null,
+          null,
+          7,
+          1,
+          0
+        ],
+        [
+          "personalMatch",
+          0,
+          null,
+          null,
+          5,
+          0,
+          0
+        ],
+        [
+          "personalPreview",
+          0,
+          null,
+          null,
+          0,
+          7,
+          0
+        ]
+      ],
+      "consoleResourceErrors": 0
+    },
+    {
+      "scenario": "negative",
+      "tag": "chromium-393-dark",
+      "engine": "151.0.7922.34",
+      "pass": true,
+      "checks": [
+        [
+          "noguide",
+          0,
+          null,
+          null,
+          6,
+          19,
+          0
+        ],
+        [
+          "zero",
+          0,
+          null,
+          null,
+          0,
+          0,
+          0
+        ]
+      ],
+      "consoleResourceErrors": 0
+    },
+    {
+      "scenario": "miss",
+      "tag": "chromium-393-dark",
+      "engine": "151.0.7922.34",
+      "pass": true,
+      "checks": [
+        [
+          "miss",
+          0,
+          null,
+          null,
+          10,
+          1,
+          0
+        ],
+        [
+          "all",
+          0,
+          null,
+          null,
+          0,
+          0,
+          0
+        ]
+      ],
+      "consoleResourceErrors": 1
+    },
+    {
+      "scenario": "equipment",
+      "tag": "chromium-393-dark",
+      "engine": "151.0.7922.34",
+      "pass": true,
+      "checks": [
+        [
+          "unknown",
+          0,
+          null,
+          null,
+          5,
+          19,
+          0
+        ]
+      ],
+      "consoleResourceErrors": 0
+    },
+    {
+      "scenario": "fault",
+      "tag": "chromium-393-dark",
+      "engine": "151.0.7922.34",
+      "pass": true,
+      "checks": [
+        [
+          "loading",
+          0,
+          null,
+          null,
+          4,
+          1,
+          0
+        ],
+        [
+          "error",
+          0,
+          null,
+          null,
+          0,
+          0,
+          0
+        ],
+        [
+          "broken",
+          0,
+          null,
+          null,
+          1,
+          21,
+          0
+        ],
+        [
+          "historyLoading",
+          0,
+          null,
+          null,
+          1,
+          1,
+          0
+        ],
+        [
+          "historyError",
+          0,
+          null,
+          null,
+          0,
+          0,
+          0
+        ]
+      ],
+      "consoleResourceErrors": 5,
+      "retry": true
+    },
+    {
+      "scenario": "examples",
+      "tag": "chromium-393-dark",
+      "engine": "151.0.7922.34",
+      "pass": true,
+      "checks": [
+        [
+          "single",
+          0,
+          null,
+          null,
+          6,
+          23,
+          0
+        ],
+        [
+          "sets",
+          0,
+          null,
+          null,
+          0,
+          0,
+          0
+        ],
+        [
+          "noWeight",
+          0,
+          null,
+          null,
+          6,
+          23,
+          0
+        ]
+      ],
+      "consoleResourceErrors": 0
+    },
+    {
+      "scenario": "first",
+      "tag": "chromium-393-light",
+      "engine": "151.0.7922.34",
+      "pass": true,
+      "checks": [
+        [
+          "new",
+          0,
+          304,
+          44,
+          11,
+          1,
+          0
+        ],
+        [
+          "goals",
+          0,
+          238,
+          72,
+          3,
+          0,
+          0
+        ],
+        [
+          "levels",
+          0,
+          294,
+          72,
+          0,
+          0,
+          0
+        ],
+        [
+          "frequency",
+          0,
+          346,
+          49,
+          0,
+          0,
+          0
+        ],
+        [
+          "save",
+          0,
+          398,
+          44,
+          0,
+          0,
+          0
+        ]
+      ],
+      "consoleResourceErrors": 1
+    },
+    {
+      "scenario": "discover",
+      "tag": "chromium-393-light",
+      "engine": "151.0.7922.34",
+      "pass": true,
+      "checks": [
+        [
+          "catalog",
+          0,
+          null,
+          null,
+          5,
+          18,
+          0
+        ],
+        [
+          "natural",
+          0,
+          null,
+          null,
+          0,
+          6,
+          0
+        ],
+        [
+          "filters",
+          0,
+          null,
+          null,
+          0,
+          0,
+          0
+        ],
+        [
+          "empty",
+          0,
+          526,
+          48,
+          0,
+          0,
+          0
+        ],
+        [
+          "recovered",
+          0,
+          null,
+          null,
+          0,
+          0,
+          0
+        ],
+        [
+          "technique",
+          0,
+          null,
+          null,
+          1,
+          0,
+          0
+        ],
+        [
+          "progress",
+          0,
+          null,
+          null,
+          1,
+          0,
+          0
+        ],
+        [
+          "variants",
+          0,
+          null,
+          null,
+          0,
+          1,
+          0
+        ],
+        [
+          "return",
+          283,
+          null,
+          null,
+          0,
+          0,
+          0
+        ]
+      ],
+      "consoleResourceErrors": 0,
+      "focus": true,
+      "scrollBefore": 283,
+      "scrollAfter": 283
+    },
+    {
+      "scenario": "media",
+      "tag": "chromium-393-light",
+      "engine": "151.0.7922.34",
+      "pass": true,
+      "checks": [
+        [
+          "bench",
+          0,
+          null,
+          null,
+          6,
+          23,
+          0
+        ],
+        [
+          "history",
+          0,
+          null,
+          null,
+          1,
+          0,
+          0
+        ],
+        [
+          "alternatives",
+          0,
+          null,
+          null,
+          0,
+          1,
+          0
+        ],
+        [
+          "missing",
+          0,
+          null,
+          null,
+          1,
+          1,
+          0
+        ],
+        [
+          "without",
+          0,
+          null,
+          null,
+          1,
+          0,
+          0
+        ],
+        [
+          "nohistory",
+          0,
+          null,
+          null,
+          1,
+          0,
+          0
+        ]
+      ],
+      "consoleResourceErrors": 0,
+      "historyLength": 8
+    },
+    {
+      "scenario": "builder",
+      "tag": "chromium-393-light",
+      "engine": "151.0.7922.34",
+      "pass": true,
+      "checks": [
+        [
+          "builder",
+          103,
+          null,
+          null,
+          10,
+          1,
+          0
+        ],
+        [
+          "picker",
+          0,
+          null,
+          null,
+          0,
+          30,
+          0
+        ],
+        [
+          "pickGuide",
+          0,
+          null,
+          null,
+          1,
+          0,
+          0
+        ],
+        [
+          "pickHistory",
+          0,
+          null,
+          null,
+          1,
+          0,
+          0
+        ],
+        [
+          "draft",
+          753,
+          null,
+          null,
+          0,
+          0,
+          0
+        ]
+      ],
+      "consoleResourceErrors": 0
+    },
+    {
+      "scenario": "program",
+      "tag": "chromium-393-light",
+      "engine": "151.0.7922.34",
+      "pass": true,
+      "checks": [
+        [
+          "complete",
+          0,
+          572,
+          50,
+          9,
+          1,
+          0
+        ],
+        [
+          "preview",
+          0,
+          510,
+          50,
+          0,
+          7,
+          0
+        ],
+        [
+          "confirm",
+          0,
+          641,
+          44,
+          1,
+          0,
+          0
+        ]
+      ],
+      "consoleResourceErrors": 0
+    },
+    {
+      "scenario": "part",
+      "tag": "chromium-393-light",
+      "engine": "151.0.7922.34",
+      "pass": true,
+      "checks": [
+        [
+          "partial",
+          0,
+          null,
+          null,
+          6,
+          1,
+          0
+        ]
+      ],
+      "consoleResourceErrors": 0
+    },
+    {
+      "scenario": "coach",
+      "tag": "chromium-393-light",
+      "engine": "151.0.7922.34",
+      "pass": true,
+      "checks": [
+        [
+          "coach",
+          0,
+          null,
+          null,
+          7,
+          1,
+          0
+        ],
+        [
+          "coachMatch",
+          0,
+          null,
+          null,
+          6,
+          0,
+          0
+        ],
+        [
+          "coachPreview",
+          0,
+          null,
+          null,
+          0,
+          7,
+          0
+        ]
+      ],
+      "consoleResourceErrors": 0
+    },
+    {
+      "scenario": "personal",
+      "tag": "chromium-393-light",
+      "engine": "151.0.7922.34",
+      "pass": true,
+      "checks": [
+        [
+          "personal",
+          0,
+          null,
+          null,
+          7,
+          1,
+          0
+        ],
+        [
+          "personalMatch",
+          0,
+          null,
+          null,
+          5,
+          0,
+          0
+        ],
+        [
+          "personalPreview",
+          0,
+          null,
+          null,
+          0,
+          7,
+          0
+        ]
+      ],
+      "consoleResourceErrors": 0
+    },
+    {
+      "scenario": "negative",
+      "tag": "chromium-393-light",
+      "engine": "151.0.7922.34",
+      "pass": true,
+      "checks": [
+        [
+          "noguide",
+          0,
+          null,
+          null,
+          6,
+          19,
+          0
+        ],
+        [
+          "zero",
+          0,
+          null,
+          null,
+          0,
+          0,
+          0
+        ]
+      ],
+      "consoleResourceErrors": 0
+    },
+    {
+      "scenario": "miss",
+      "tag": "chromium-393-light",
+      "engine": "151.0.7922.34",
+      "pass": true,
+      "checks": [
+        [
+          "miss",
+          0,
+          null,
+          null,
+          10,
+          1,
+          0
+        ],
+        [
+          "all",
+          0,
+          null,
+          null,
+          0,
+          0,
+          0
+        ]
+      ],
+      "consoleResourceErrors": 1
+    },
+    {
+      "scenario": "equipment",
+      "tag": "chromium-393-light",
+      "engine": "151.0.7922.34",
+      "pass": true,
+      "checks": [
+        [
+          "unknown",
+          0,
+          null,
+          null,
+          5,
+          19,
+          0
+        ]
+      ],
+      "consoleResourceErrors": 0
+    },
+    {
+      "scenario": "fault",
+      "tag": "chromium-393-light",
+      "engine": "151.0.7922.34",
+      "pass": true,
+      "checks": [
+        [
+          "loading",
+          0,
+          null,
+          null,
+          4,
+          1,
+          0
+        ],
+        [
+          "error",
+          0,
+          null,
+          null,
+          0,
+          0,
+          0
+        ],
+        [
+          "broken",
+          0,
+          null,
+          null,
+          1,
+          21,
+          0
+        ],
+        [
+          "historyLoading",
+          0,
+          null,
+          null,
+          1,
+          1,
+          0
+        ],
+        [
+          "historyError",
+          0,
+          null,
+          null,
+          0,
+          0,
+          0
+        ]
+      ],
+      "consoleResourceErrors": 5,
+      "retry": true
+    },
+    {
+      "scenario": "examples",
+      "tag": "chromium-393-light",
+      "engine": "151.0.7922.34",
+      "pass": true,
+      "checks": [
+        [
+          "single",
+          0,
+          null,
+          null,
+          6,
+          23,
+          0
+        ],
+        [
+          "sets",
+          0,
+          null,
+          null,
+          0,
+          0,
+          0
+        ],
+        [
+          "noWeight",
+          0,
+          null,
+          null,
+          6,
+          23,
+          0
+        ]
+      ],
+      "consoleResourceErrors": 0
+    },
+    {
+      "scenario": "first",
+      "tag": "chromium-1440-dark",
+      "engine": "151.0.7922.34",
+      "pass": true,
+      "checks": [
+        [
+          "new",
+          0,
+          340,
+          44,
+          11,
+          1,
+          0
+        ],
+        [
+          "goals",
+          0,
+          257,
+          72,
+          3,
+          0,
+          0
+        ],
+        [
+          "levels",
+          0,
+          313,
+          72,
+          0,
+          0,
+          0
+        ],
+        [
+          "frequency",
+          0,
+          313,
+          49,
+          0,
+          0,
+          0
+        ],
+        [
+          "save",
+          0,
+          345,
+          44,
+          0,
+          0,
+          0
+        ]
+      ],
+      "consoleResourceErrors": 1
+    },
+    {
+      "scenario": "discover",
+      "tag": "chromium-1440-dark",
+      "engine": "151.0.7922.34",
+      "pass": true,
+      "checks": [
+        [
+          "catalog",
+          0,
+          null,
+          null,
+          5,
+          18,
+          0
+        ],
+        [
+          "natural",
+          0,
+          null,
+          null,
+          0,
+          6,
+          0
+        ],
+        [
+          "filters",
+          0,
+          null,
+          null,
+          0,
+          0,
+          0
+        ],
+        [
+          "empty",
+          0,
+          459,
+          48,
+          0,
+          0,
+          0
+        ],
+        [
+          "recovered",
+          0,
+          null,
+          null,
+          0,
+          0,
+          0
+        ],
+        [
+          "technique",
+          4,
+          null,
+          null,
+          1,
+          0,
+          0
+        ],
+        [
+          "progress",
+          4,
+          null,
+          null,
+          1,
+          0,
+          0
+        ],
+        [
+          "variants",
+          4,
+          null,
+          null,
+          0,
+          1,
+          0
+        ],
+        [
+          "return",
+          4,
+          null,
+          null,
+          0,
+          0,
+          0
+        ]
+      ],
+      "consoleResourceErrors": 0,
+      "focus": true,
+      "scrollBefore": 4,
+      "scrollAfter": 4
+    },
+    {
+      "scenario": "media",
+      "tag": "chromium-1440-dark",
+      "engine": "151.0.7922.34",
+      "pass": true,
+      "checks": [
+        [
+          "bench",
+          0,
+          null,
+          null,
+          6,
+          23,
+          0
+        ],
+        [
+          "history",
+          0,
+          null,
+          null,
+          1,
+          0,
+          0
+        ],
+        [
+          "alternatives",
+          0,
+          null,
+          null,
+          0,
+          1,
+          0
+        ],
+        [
+          "missing",
+          0,
+          null,
+          null,
+          1,
+          0,
+          0
+        ],
+        [
+          "without",
+          0,
+          null,
+          null,
+          1,
+          0,
+          0
+        ],
+        [
+          "nohistory",
+          0,
+          null,
+          null,
+          1,
+          0,
+          0
+        ]
+      ],
+      "consoleResourceErrors": 0,
+      "historyLength": 8
+    },
+    {
+      "scenario": "builder",
+      "tag": "chromium-1440-dark",
+      "engine": "151.0.7922.34",
+      "pass": true,
+      "checks": [
+        [
+          "builder",
+          0,
+          null,
+          null,
+          10,
+          1,
+          0
+        ],
+        [
+          "picker",
+          144,
+          null,
+          null,
+          0,
+          4,
+          0
+        ],
+        [
+          "pickGuide",
+          0,
+          null,
+          null,
+          1,
+          0,
+          0
+        ],
+        [
+          "pickHistory",
+          0,
+          null,
+          null,
+          1,
+          0,
+          0
+        ],
+        [
+          "draft",
+          440,
+          null,
+          null,
+          0,
+          0,
+          0
+        ]
+      ],
+      "consoleResourceErrors": 0
+    },
+    {
+      "scenario": "program",
+      "tag": "chromium-1440-dark",
+      "engine": "151.0.7922.34",
+      "pass": true,
+      "checks": [
+        [
+          "complete",
+          0,
+          468,
+          50,
+          9,
+          1,
+          0
+        ],
+        [
+          "preview",
+          0,
+          378,
+          50,
+          0,
+          7,
+          0
+        ],
+        [
+          "confirm",
+          0,
+          617,
+          44,
+          1,
+          0,
+          0
+        ]
+      ],
+      "consoleResourceErrors": 0
+    },
+    {
+      "scenario": "part",
+      "tag": "chromium-1440-dark",
+      "engine": "151.0.7922.34",
+      "pass": true,
+      "checks": [
+        [
+          "partial",
+          0,
+          null,
+          null,
+          6,
+          1,
+          0
+        ]
+      ],
+      "consoleResourceErrors": 0
+    },
+    {
+      "scenario": "coach",
+      "tag": "chromium-1440-dark",
+      "engine": "151.0.7922.34",
+      "pass": true,
+      "checks": [
+        [
+          "coach",
+          0,
+          null,
+          null,
+          7,
+          1,
+          0
+        ],
+        [
+          "coachMatch",
+          0,
+          null,
+          null,
+          6,
+          0,
+          0
+        ],
+        [
+          "coachPreview",
+          0,
+          null,
+          null,
+          0,
+          7,
+          0
+        ]
+      ],
+      "consoleResourceErrors": 0
+    },
+    {
+      "scenario": "personal",
+      "tag": "chromium-1440-dark",
+      "engine": "151.0.7922.34",
+      "pass": true,
+      "checks": [
+        [
+          "personal",
+          0,
+          null,
+          null,
+          7,
+          1,
+          0
+        ],
+        [
+          "personalMatch",
+          0,
+          null,
+          null,
+          5,
+          0,
+          0
+        ],
+        [
+          "personalPreview",
+          0,
+          null,
+          null,
+          0,
+          7,
+          0
+        ]
+      ],
+      "consoleResourceErrors": 0
+    },
+    {
+      "scenario": "negative",
+      "tag": "chromium-1440-dark",
+      "engine": "151.0.7922.34",
+      "pass": true,
+      "checks": [
+        [
+          "noguide",
+          0,
+          null,
+          null,
+          6,
+          19,
+          0
+        ],
+        [
+          "zero",
+          0,
+          null,
+          null,
+          0,
+          0,
+          0
+        ]
+      ],
+      "consoleResourceErrors": 0
+    },
+    {
+      "scenario": "miss",
+      "tag": "chromium-1440-dark",
+      "engine": "151.0.7922.34",
+      "pass": true,
+      "checks": [
+        [
+          "miss",
+          0,
+          null,
+          null,
+          10,
+          1,
+          0
+        ],
+        [
+          "all",
+          0,
+          null,
+          null,
+          0,
+          0,
+          0
+        ]
+      ],
+      "consoleResourceErrors": 1
+    },
+    {
+      "scenario": "equipment",
+      "tag": "chromium-1440-dark",
+      "engine": "151.0.7922.34",
+      "pass": true,
+      "checks": [
+        [
+          "unknown",
+          0,
+          null,
+          null,
+          5,
+          19,
+          0
+        ]
+      ],
+      "consoleResourceErrors": 0
+    },
+    {
+      "scenario": "fault",
+      "tag": "chromium-1440-dark",
+      "engine": "151.0.7922.34",
+      "pass": true,
+      "checks": [
+        [
+          "loading",
+          0,
+          null,
+          null,
+          4,
+          1,
+          0
+        ],
+        [
+          "error",
+          0,
+          null,
+          null,
+          0,
+          0,
+          0
+        ],
+        [
+          "broken",
+          0,
+          null,
+          null,
+          1,
+          21,
+          0
+        ],
+        [
+          "historyLoading",
+          0,
+          null,
+          null,
+          1,
+          1,
+          0
+        ],
+        [
+          "historyError",
+          0,
+          null,
+          null,
+          0,
+          0,
+          0
+        ]
+      ],
+      "consoleResourceErrors": 5,
+      "retry": true
+    },
+    {
+      "scenario": "examples",
+      "tag": "chromium-1440-dark",
+      "engine": "151.0.7922.34",
+      "pass": true,
+      "checks": [
+        [
+          "single",
+          0,
+          null,
+          null,
+          6,
+          23,
+          0
+        ],
+        [
+          "sets",
+          0,
+          null,
+          null,
+          0,
+          0,
+          0
+        ],
+        [
+          "noWeight",
+          0,
+          null,
+          null,
+          6,
+          23,
+          0
+        ]
+      ],
+      "consoleResourceErrors": 0
+    },
+    {
+      "scenario": "first",
+      "tag": "chromium-1440-light",
+      "engine": "151.0.7922.34",
+      "pass": true,
+      "checks": [
+        [
+          "new",
+          0,
+          340,
+          44,
+          11,
+          1,
+          0
+        ],
+        [
+          "goals",
+          0,
+          257,
+          72,
+          3,
+          0,
+          0
+        ],
+        [
+          "levels",
+          0,
+          313,
+          72,
+          0,
+          0,
+          0
+        ],
+        [
+          "frequency",
+          0,
+          313,
+          49,
+          0,
+          0,
+          0
+        ],
+        [
+          "save",
+          0,
+          345,
+          44,
+          0,
+          0,
+          0
+        ]
+      ],
+      "consoleResourceErrors": 1
+    },
+    {
+      "scenario": "discover",
+      "tag": "chromium-1440-light",
+      "engine": "151.0.7922.34",
+      "pass": true,
+      "checks": [
+        [
+          "catalog",
+          0,
+          null,
+          null,
+          5,
+          18,
+          0
+        ],
+        [
+          "natural",
+          0,
+          null,
+          null,
+          0,
+          6,
+          0
+        ],
+        [
+          "filters",
+          0,
+          null,
+          null,
+          0,
+          0,
+          0
+        ],
+        [
+          "empty",
+          0,
+          459,
+          48,
+          0,
+          0,
+          0
+        ],
+        [
+          "recovered",
+          0,
+          null,
+          null,
+          0,
+          0,
+          0
+        ],
+        [
+          "technique",
+          4,
+          null,
+          null,
+          1,
+          0,
+          0
+        ],
+        [
+          "progress",
+          4,
+          null,
+          null,
+          1,
+          0,
+          0
+        ],
+        [
+          "variants",
+          4,
+          null,
+          null,
+          0,
+          1,
+          0
+        ],
+        [
+          "return",
+          4,
+          null,
+          null,
+          0,
+          0,
+          0
+        ]
+      ],
+      "consoleResourceErrors": 0,
+      "focus": true,
+      "scrollBefore": 4,
+      "scrollAfter": 4
+    },
+    {
+      "scenario": "media",
+      "tag": "chromium-1440-light",
+      "engine": "151.0.7922.34",
+      "pass": true,
+      "checks": [
+        [
+          "bench",
+          0,
+          null,
+          null,
+          6,
+          23,
+          0
+        ],
+        [
+          "video",
+          0,
+          null,
+          null,
+          0,
+          1,
+          1
+        ],
+        [
+          "history",
+          0,
+          null,
+          null,
+          1,
+          0,
+          0
+        ],
+        [
+          "alternatives",
+          0,
+          null,
+          null,
+          0,
+          1,
+          0
+        ],
+        [
+          "missing",
+          0,
+          null,
+          null,
+          1,
+          0,
+          0
+        ],
+        [
+          "without",
+          0,
+          null,
+          null,
+          1,
+          0,
+          0
+        ],
+        [
+          "nohistory",
+          0,
+          null,
+          null,
+          1,
+          0,
+          0
+        ]
+      ],
+      "consoleResourceErrors": 0,
+      "historyLength": 8,
+      "videoSize": [
+        854,
+        480
+      ]
+    },
+    {
+      "scenario": "builder",
+      "tag": "chromium-1440-light",
+      "engine": "151.0.7922.34",
+      "pass": true,
+      "checks": [
+        [
+          "builder",
+          0,
+          null,
+          null,
+          10,
+          1,
+          0
+        ],
+        [
+          "picker",
+          392,
+          null,
+          null,
+          0,
+          4,
+          0
+        ],
+        [
+          "pickGuide",
+          0,
+          null,
+          null,
+          1,
+          0,
+          0
+        ],
+        [
+          "pickHistory",
+          0,
+          null,
+          null,
+          1,
+          0,
+          0
+        ],
+        [
+          "draft",
+          483,
+          null,
+          null,
+          0,
+          0,
+          0
+        ]
+      ],
+      "consoleResourceErrors": 0
+    },
+    {
+      "scenario": "program",
+      "tag": "chromium-1440-light",
+      "engine": "151.0.7922.34",
+      "pass": true,
+      "checks": [
+        [
+          "complete",
+          0,
+          468,
+          50,
+          9,
+          1,
+          0
+        ],
+        [
+          "preview",
+          0,
+          378,
+          50,
+          0,
+          7,
+          0
+        ],
+        [
+          "confirm",
+          0,
+          617,
+          44,
+          1,
+          0,
+          0
+        ]
+      ],
+      "consoleResourceErrors": 0
+    },
+    {
+      "scenario": "part",
+      "tag": "chromium-1440-light",
+      "engine": "151.0.7922.34",
+      "pass": true,
+      "checks": [
+        [
+          "partial",
+          0,
+          null,
+          null,
+          6,
+          1,
+          0
+        ]
+      ],
+      "consoleResourceErrors": 0
+    },
+    {
+      "scenario": "coach",
+      "tag": "chromium-1440-light",
+      "engine": "151.0.7922.34",
+      "pass": true,
+      "checks": [
+        [
+          "coach",
+          0,
+          null,
+          null,
+          7,
+          1,
+          0
+        ],
+        [
+          "coachMatch",
+          0,
+          null,
+          null,
+          6,
+          0,
+          0
+        ],
+        [
+          "coachPreview",
+          0,
+          null,
+          null,
+          0,
+          7,
+          0
+        ]
+      ],
+      "consoleResourceErrors": 0
+    },
+    {
+      "scenario": "personal",
+      "tag": "chromium-1440-light",
+      "engine": "151.0.7922.34",
+      "pass": true,
+      "checks": [
+        [
+          "personal",
+          0,
+          null,
+          null,
+          7,
+          1,
+          0
+        ],
+        [
+          "personalMatch",
+          0,
+          null,
+          null,
+          5,
+          0,
+          0
+        ],
+        [
+          "personalPreview",
+          0,
+          null,
+          null,
+          0,
+          7,
+          0
+        ]
+      ],
+      "consoleResourceErrors": 0
+    },
+    {
+      "scenario": "negative",
+      "tag": "chromium-1440-light",
+      "engine": "151.0.7922.34",
+      "pass": true,
+      "checks": [
+        [
+          "noguide",
+          0,
+          null,
+          null,
+          6,
+          19,
+          0
+        ],
+        [
+          "zero",
+          0,
+          null,
+          null,
+          0,
+          0,
+          0
+        ]
+      ],
+      "consoleResourceErrors": 0
+    },
+    {
+      "scenario": "miss",
+      "tag": "chromium-1440-light",
+      "engine": "151.0.7922.34",
+      "pass": true,
+      "checks": [
+        [
+          "miss",
+          0,
+          null,
+          null,
+          10,
+          1,
+          0
+        ],
+        [
+          "all",
+          0,
+          null,
+          null,
+          0,
+          0,
+          0
+        ]
+      ],
+      "consoleResourceErrors": 1
+    },
+    {
+      "scenario": "equipment",
+      "tag": "chromium-1440-light",
+      "engine": "151.0.7922.34",
+      "pass": true,
+      "checks": [
+        [
+          "unknown",
+          0,
+          null,
+          null,
+          5,
+          19,
+          0
+        ]
+      ],
+      "consoleResourceErrors": 0
+    },
+    {
+      "scenario": "fault",
+      "tag": "chromium-1440-light",
+      "engine": "151.0.7922.34",
+      "pass": true,
+      "checks": [
+        [
+          "loading",
+          0,
+          null,
+          null,
+          4,
+          1,
+          0
+        ],
+        [
+          "error",
+          0,
+          null,
+          null,
+          0,
+          0,
+          0
+        ],
+        [
+          "broken",
+          0,
+          null,
+          null,
+          1,
+          21,
+          0
+        ],
+        [
+          "historyLoading",
+          0,
+          null,
+          null,
+          1,
+          1,
+          0
+        ],
+        [
+          "historyError",
+          0,
+          null,
+          null,
+          0,
+          0,
+          0
+        ]
+      ],
+      "consoleResourceErrors": 5,
+      "retry": true
+    },
+    {
+      "scenario": "examples",
+      "tag": "chromium-1440-light",
+      "engine": "151.0.7922.34",
+      "pass": true,
+      "checks": [
+        [
+          "single",
+          0,
+          null,
+          null,
+          6,
+          23,
+          0
+        ],
+        [
+          "sets",
+          0,
+          null,
+          null,
+          0,
+          0,
+          0
+        ],
+        [
+          "noWeight",
+          0,
+          null,
+          null,
+          6,
+          23,
+          0
+        ]
+      ],
+      "consoleResourceErrors": 0
+    },
+    {
+      "scenario": "first",
+      "tag": "webkit-393-dark",
+      "engine": "26.5",
+      "pass": true,
+      "checks": [
+        [
+          "new",
+          0,
+          304,
+          44,
+          11,
+          1,
+          0
+        ],
+        [
+          "goals",
+          0,
+          238,
+          72,
+          3,
+          0,
+          0
+        ],
+        [
+          "levels",
+          0,
+          294,
+          72,
+          0,
+          0,
+          0
+        ],
+        [
+          "frequency",
+          0,
+          346,
+          49,
+          0,
+          0,
+          0
+        ],
+        [
+          "save",
+          0,
+          398,
+          44,
+          0,
+          0,
+          0
+        ]
+      ],
+      "consoleResourceErrors": 1
+    },
+    {
+      "scenario": "discover",
+      "tag": "webkit-393-dark",
+      "engine": "26.5",
+      "pass": true,
+      "checks": [
+        [
+          "catalog",
+          0,
+          null,
+          null,
+          5,
+          10,
+          0
+        ],
+        [
+          "natural",
+          0,
+          null,
+          null,
+          0,
+          6,
+          0
+        ],
+        [
+          "filters",
+          0,
+          null,
+          null,
+          0,
+          0,
+          0
+        ],
+        [
+          "empty",
+          0,
+          526,
+          48,
+          0,
+          0,
+          0
+        ],
+        [
+          "recovered",
+          0,
+          null,
+          null,
+          0,
+          4,
+          0
+        ],
+        [
+          "technique",
+          0,
+          null,
+          null,
+          1,
+          1,
+          0
+        ],
+        [
+          "progress",
+          0,
+          null,
+          null,
+          1,
+          0,
+          0
+        ],
+        [
+          "variants",
+          0,
+          null,
+          null,
+          0,
+          1,
+          0
+        ],
+        [
+          "return",
+          283,
+          null,
+          null,
+          0,
+          0,
+          0
+        ]
+      ],
+      "consoleResourceErrors": 0,
+      "focus": true,
+      "scrollBefore": 283,
+      "scrollAfter": 283
+    },
+    {
+      "scenario": "media",
+      "tag": "webkit-393-dark",
+      "engine": "26.5",
+      "pass": true,
+      "checks": [
+        [
+          "bench",
+          0,
+          null,
+          null,
+          6,
+          16,
+          0
+        ],
+        [
+          "history",
+          0,
+          null,
+          null,
+          1,
+          0,
+          0
+        ],
+        [
+          "alternatives",
+          0,
+          null,
+          null,
+          0,
+          1,
+          0
+        ],
+        [
+          "missing",
+          0,
+          null,
+          null,
+          1,
+          1,
+          0
+        ],
+        [
+          "without",
+          0,
+          null,
+          null,
+          1,
+          0,
+          0
+        ],
+        [
+          "nohistory",
+          0,
+          null,
+          null,
+          1,
+          0,
+          0
+        ]
+      ],
+      "consoleResourceErrors": 0,
+      "historyLength": 8
+    },
+    {
+      "scenario": "builder",
+      "tag": "webkit-393-dark",
+      "engine": "26.5",
+      "pass": true,
+      "checks": [
+        [
+          "builder",
+          0,
+          null,
+          null,
+          10,
+          1,
+          0
+        ],
+        [
+          "picker",
+          0,
+          null,
+          null,
+          0,
+          12,
+          0
+        ],
+        [
+          "pickGuide",
+          0,
+          null,
+          null,
+          1,
+          1,
+          0
+        ],
+        [
+          "pickHistory",
+          0,
+          null,
+          null,
+          1,
+          0,
+          0
+        ],
+        [
+          "draft",
+          592,
+          null,
+          null,
+          0,
+          0,
+          0
+        ]
+      ],
+      "consoleResourceErrors": 0
+    },
+    {
+      "scenario": "program",
+      "tag": "webkit-393-dark",
+      "engine": "26.5",
+      "pass": true,
+      "checks": [
+        [
+          "complete",
+          0,
+          572,
+          50,
+          9,
+          1,
+          0
+        ],
+        [
+          "preview",
+          0,
+          510,
+          50,
+          0,
+          7,
+          0
+        ],
+        [
+          "confirm",
+          0,
+          638,
+          44,
+          1,
+          0,
+          0
+        ]
+      ],
+      "consoleResourceErrors": 0
+    },
+    {
+      "scenario": "part",
+      "tag": "webkit-393-dark",
+      "engine": "26.5",
+      "pass": true,
+      "checks": [
+        [
+          "partial",
+          0,
+          null,
+          null,
+          6,
+          1,
+          0
+        ]
+      ],
+      "consoleResourceErrors": 0
+    },
+    {
+      "scenario": "coach",
+      "tag": "webkit-393-dark",
+      "engine": "26.5",
+      "pass": true,
+      "checks": [
+        [
+          "coach",
+          0,
+          null,
+          null,
+          7,
+          1,
+          0
+        ],
+        [
+          "coachMatch",
+          0,
+          null,
+          null,
+          6,
+          0,
+          0
+        ],
+        [
+          "coachPreview",
+          0,
+          null,
+          null,
+          0,
+          7,
+          0
+        ]
+      ],
+      "consoleResourceErrors": 0
+    },
+    {
+      "scenario": "personal",
+      "tag": "webkit-393-dark",
+      "engine": "26.5",
+      "pass": true,
+      "checks": [
+        [
+          "personal",
+          0,
+          null,
+          null,
+          7,
+          1,
+          0
+        ],
+        [
+          "personalMatch",
+          0,
+          null,
+          null,
+          5,
+          0,
+          0
+        ],
+        [
+          "personalPreview",
+          0,
+          null,
+          null,
+          0,
+          7,
+          0
+        ]
+      ],
+      "consoleResourceErrors": 0
+    },
+    {
+      "scenario": "negative",
+      "tag": "webkit-393-dark",
+      "engine": "26.5",
+      "pass": true,
+      "checks": [
+        [
+          "noguide",
+          0,
+          null,
+          null,
+          6,
+          9,
+          0
+        ],
+        [
+          "zero",
+          0,
+          null,
+          null,
+          0,
+          0,
+          0
+        ]
+      ],
+      "consoleResourceErrors": 0
+    },
+    {
+      "scenario": "miss",
+      "tag": "webkit-393-dark",
+      "engine": "26.5",
+      "pass": true,
+      "checks": [
+        [
+          "miss",
+          0,
+          null,
+          null,
+          10,
+          1,
+          0
+        ],
+        [
+          "all",
+          0,
+          null,
+          null,
+          0,
+          0,
+          0
+        ]
+      ],
+      "consoleResourceErrors": 1
+    },
+    {
+      "scenario": "equipment",
+      "tag": "webkit-393-dark",
+      "engine": "26.5",
+      "pass": true,
+      "checks": [
+        [
+          "unknown",
+          0,
+          null,
+          null,
+          5,
+          9,
+          0
+        ]
+      ],
+      "consoleResourceErrors": 0
+    },
+    {
+      "scenario": "fault",
+      "tag": "webkit-393-dark",
+      "engine": "26.5",
+      "pass": true,
+      "checks": [
+        [
+          "loading",
+          0,
+          null,
+          null,
+          4,
+          1,
+          0
+        ],
+        [
+          "error",
+          0,
+          null,
+          null,
+          0,
+          0,
+          0
+        ],
+        [
+          "broken",
+          0,
+          null,
+          null,
+          1,
+          13,
+          0
+        ],
+        [
+          "historyLoading",
+          0,
+          null,
+          null,
+          1,
+          1,
+          0
+        ],
+        [
+          "historyError",
+          0,
+          null,
+          null,
+          0,
+          0,
+          0
+        ]
+      ],
+      "consoleResourceErrors": 5,
+      "retry": true
+    },
+    {
+      "scenario": "examples",
+      "tag": "webkit-393-dark",
+      "engine": "26.5",
+      "pass": true,
+      "checks": [
+        [
+          "single",
+          0,
+          null,
+          null,
+          6,
+          16,
+          0
+        ],
+        [
+          "sets",
+          0,
+          null,
+          null,
+          0,
+          0,
+          0
+        ],
+        [
+          "noWeight",
+          0,
+          null,
+          null,
+          6,
+          16,
+          0
+        ]
+      ],
+      "consoleResourceErrors": 0
+    },
+    {
+      "scenario": "first",
+      "tag": "webkit-393-light",
+      "engine": "26.5",
+      "pass": true,
+      "checks": [
+        [
+          "new",
+          0,
+          304,
+          44,
+          11,
+          1,
+          0
+        ],
+        [
+          "goals",
+          0,
+          238,
+          72,
+          3,
+          0,
+          0
+        ],
+        [
+          "levels",
+          0,
+          294,
+          72,
+          0,
+          0,
+          0
+        ],
+        [
+          "frequency",
+          0,
+          346,
+          49,
+          0,
+          0,
+          0
+        ],
+        [
+          "save",
+          0,
+          398,
+          44,
+          0,
+          0,
+          0
+        ],
+        [
+          "complete",
+          0,
+          572,
+          50,
+          6,
+          0,
+          0
+        ],
+        [
+          "preview",
+          0,
+          510,
+          50,
+          0,
+          7,
+          0
+        ],
+        [
+          "confirm",
+          0,
+          637,
+          44,
+          1,
+          0,
+          0
+        ],
+        [
+          "start",
+          0,
+          424,
+          44,
+          13,
+          1,
+          0
+        ],
+        [
+          "workout",
+          0,
+          null,
+          null,
+          21,
+          3,
+          0
+        ]
+      ],
+      "consoleResourceErrors": 1,
+      "restoredWorkout": "in_progress"
+    },
+    {
+      "scenario": "discover",
+      "tag": "webkit-393-light",
+      "engine": "26.5",
+      "pass": true,
+      "checks": [
+        [
+          "catalog",
+          0,
+          null,
+          null,
+          5,
+          10,
+          0
+        ],
+        [
+          "natural",
+          0,
+          null,
+          null,
+          0,
+          6,
+          0
+        ],
+        [
+          "filters",
+          0,
+          null,
+          null,
+          0,
+          0,
+          0
+        ],
+        [
+          "empty",
+          0,
+          526,
+          48,
+          0,
+          0,
+          0
+        ],
+        [
+          "recovered",
+          0,
+          null,
+          null,
+          0,
+          4,
+          0
+        ],
+        [
+          "technique",
+          0,
+          null,
+          null,
+          1,
+          1,
+          0
+        ],
+        [
+          "progress",
+          0,
+          null,
+          null,
+          1,
+          0,
+          0
+        ],
+        [
+          "variants",
+          0,
+          null,
+          null,
+          0,
+          1,
+          0
+        ],
+        [
+          "return",
+          283,
+          null,
+          null,
+          0,
+          0,
+          0
+        ]
+      ],
+      "consoleResourceErrors": 0,
+      "focus": true,
+      "scrollBefore": 283,
+      "scrollAfter": 283
+    },
+    {
+      "scenario": "media",
+      "tag": "webkit-393-light",
+      "engine": "26.5",
+      "pass": true,
+      "checks": [
+        [
+          "bench",
+          0,
+          null,
+          null,
+          6,
+          16,
+          0
+        ],
+        [
+          "video",
+          0,
+          null,
+          null,
+          0,
+          1,
+          0
+        ],
+        [
+          "history",
+          0,
+          null,
+          null,
+          1,
+          1,
+          0
+        ],
+        [
+          "alternatives",
+          0,
+          null,
+          null,
+          0,
+          1,
+          0
+        ],
+        [
+          "missing",
+          0,
+          null,
+          null,
+          1,
+          1,
+          0
+        ],
+        [
+          "without",
+          0,
+          null,
+          null,
+          1,
+          0,
+          0
+        ],
+        [
+          "nohistory",
+          0,
+          null,
+          null,
+          1,
+          0,
+          0
+        ]
+      ],
+      "consoleResourceErrors": 0,
+      "historyLength": 8,
+      "videoSize": [
+        639,
+        359
+      ]
+    },
+    {
+      "scenario": "builder",
+      "tag": "webkit-393-light",
+      "engine": "26.5",
+      "pass": true,
+      "checks": [
+        [
+          "builder",
+          0,
+          null,
+          null,
+          10,
+          1,
+          0
+        ],
+        [
+          "picker",
+          0,
+          null,
+          null,
+          0,
+          12,
+          0
+        ],
+        [
+          "pickGuide",
+          0,
+          null,
+          null,
+          1,
+          1,
+          0
+        ],
+        [
+          "pickHistory",
+          0,
+          null,
+          null,
+          1,
+          0,
+          0
+        ],
+        [
+          "draft",
+          462,
+          null,
+          null,
+          0,
+          0,
+          0
+        ]
+      ],
+      "consoleResourceErrors": 0
+    },
+    {
+      "scenario": "program",
+      "tag": "webkit-393-light",
+      "engine": "26.5",
+      "pass": true,
+      "checks": [
+        [
+          "complete",
+          0,
+          572,
+          50,
+          9,
+          1,
+          0
+        ],
+        [
+          "preview",
+          0,
+          510,
+          50,
+          0,
+          7,
+          0
+        ],
+        [
+          "confirm",
+          0,
+          638,
+          44,
+          1,
+          0,
+          0
+        ]
+      ],
+      "consoleResourceErrors": 0
+    },
+    {
+      "scenario": "part",
+      "tag": "webkit-393-light",
+      "engine": "26.5",
+      "pass": true,
+      "checks": [
+        [
+          "partial",
+          0,
+          null,
+          null,
+          6,
+          1,
+          0
+        ]
+      ],
+      "consoleResourceErrors": 0
+    },
+    {
+      "scenario": "coach",
+      "tag": "webkit-393-light",
+      "engine": "26.5",
+      "pass": true,
+      "checks": [
+        [
+          "coach",
+          0,
+          null,
+          null,
+          7,
+          1,
+          0
+        ],
+        [
+          "coachMatch",
+          0,
+          null,
+          null,
+          6,
+          0,
+          0
+        ],
+        [
+          "coachPreview",
+          0,
+          null,
+          null,
+          0,
+          7,
+          0
+        ]
+      ],
+      "consoleResourceErrors": 0
+    },
+    {
+      "scenario": "personal",
+      "tag": "webkit-393-light",
+      "engine": "26.5",
+      "pass": true,
+      "checks": [
+        [
+          "personal",
+          0,
+          null,
+          null,
+          7,
+          1,
+          0
+        ],
+        [
+          "personalMatch",
+          0,
+          null,
+          null,
+          5,
+          0,
+          0
+        ],
+        [
+          "personalPreview",
+          0,
+          null,
+          null,
+          0,
+          7,
+          0
+        ]
+      ],
+      "consoleResourceErrors": 0
+    },
+    {
+      "scenario": "negative",
+      "tag": "webkit-393-light",
+      "engine": "26.5",
+      "pass": true,
+      "checks": [
+        [
+          "noguide",
+          0,
+          null,
+          null,
+          6,
+          9,
+          0
+        ],
+        [
+          "zero",
+          0,
+          null,
+          null,
+          0,
+          0,
+          0
+        ]
+      ],
+      "consoleResourceErrors": 0
+    },
+    {
+      "scenario": "miss",
+      "tag": "webkit-393-light",
+      "engine": "26.5",
+      "pass": true,
+      "checks": [
+        [
+          "miss",
+          0,
+          null,
+          null,
+          10,
+          1,
+          0
+        ],
+        [
+          "all",
+          0,
+          null,
+          null,
+          0,
+          0,
+          0
+        ]
+      ],
+      "consoleResourceErrors": 1
+    },
+    {
+      "scenario": "equipment",
+      "tag": "webkit-393-light",
+      "engine": "26.5",
+      "pass": true,
+      "checks": [
+        [
+          "unknown",
+          0,
+          null,
+          null,
+          5,
+          9,
+          0
+        ]
+      ],
+      "consoleResourceErrors": 0
+    },
+    {
+      "scenario": "fault",
+      "tag": "webkit-393-light",
+      "engine": "26.5",
+      "pass": true,
+      "checks": [
+        [
+          "loading",
+          0,
+          null,
+          null,
+          4,
+          1,
+          0
+        ],
+        [
+          "error",
+          0,
+          null,
+          null,
+          0,
+          0,
+          0
+        ],
+        [
+          "broken",
+          0,
+          null,
+          null,
+          1,
+          13,
+          0
+        ],
+        [
+          "historyLoading",
+          0,
+          null,
+          null,
+          1,
+          1,
+          0
+        ],
+        [
+          "historyError",
+          0,
+          null,
+          null,
+          0,
+          0,
+          0
+        ]
+      ],
+      "consoleResourceErrors": 5,
+      "retry": true
+    },
+    {
+      "scenario": "examples",
+      "tag": "webkit-393-light",
+      "engine": "26.5",
+      "pass": true,
+      "checks": [
+        [
+          "single",
+          0,
+          null,
+          null,
+          6,
+          16,
+          0
+        ],
+        [
+          "sets",
+          0,
+          null,
+          null,
+          0,
+          0,
+          0
+        ],
+        [
+          "noWeight",
+          0,
+          null,
+          null,
+          6,
+          16,
+          0
+        ]
+      ],
+      "consoleResourceErrors": 0
+    },
+    {
+      "scenario": "first",
+      "tag": "webkit-1440-dark",
+      "engine": "26.5",
+      "pass": true,
+      "checks": [
+        [
+          "new",
+          0,
+          340,
+          44,
+          11,
+          1,
+          0
+        ],
+        [
+          "goals",
+          0,
+          257,
+          72,
+          3,
+          0,
+          0
+        ],
+        [
+          "levels",
+          0,
+          313,
+          72,
+          0,
+          0,
+          0
+        ],
+        [
+          "frequency",
+          0,
+          313,
+          49,
+          0,
+          0,
+          0
+        ],
+        [
+          "save",
+          0,
+          345,
+          44,
+          0,
+          0,
+          0
+        ]
+      ],
+      "consoleResourceErrors": 1
+    },
+    {
+      "scenario": "discover",
+      "tag": "webkit-1440-dark",
+      "engine": "26.5",
+      "pass": true,
+      "checks": [
+        [
+          "catalog",
+          0,
+          null,
+          null,
+          5,
+          18,
+          0
+        ],
+        [
+          "natural",
+          0,
+          null,
+          null,
+          0,
+          6,
+          0
+        ],
+        [
+          "filters",
+          0,
+          null,
+          null,
+          0,
+          0,
+          0
+        ],
+        [
+          "empty",
+          0,
+          459,
+          48,
+          0,
+          0,
+          0
+        ],
+        [
+          "recovered",
+          0,
+          null,
+          null,
+          0,
+          4,
+          0
+        ],
+        [
+          "technique",
+          4,
+          null,
+          null,
+          1,
+          1,
+          0
+        ],
+        [
+          "progress",
+          4,
+          null,
+          null,
+          1,
+          0,
+          0
+        ],
+        [
+          "variants",
+          4,
+          null,
+          null,
+          0,
+          1,
+          0
+        ],
+        [
+          "return",
+          4,
+          null,
+          null,
+          0,
+          0,
+          0
+        ]
+      ],
+      "consoleResourceErrors": 0,
+      "focus": true,
+      "scrollBefore": 4,
+      "scrollAfter": 4
+    },
+    {
+      "scenario": "media",
+      "tag": "webkit-1440-dark",
+      "engine": "26.5",
+      "pass": true,
+      "checks": [
+        [
+          "bench",
+          0,
+          null,
+          null,
+          6,
+          24,
+          0
+        ],
+        [
+          "video",
+          0,
+          null,
+          null,
+          0,
+          1,
+          0
+        ],
+        [
+          "history",
+          0,
+          null,
+          null,
+          1,
+          1,
+          0
+        ],
+        [
+          "alternatives",
+          0,
+          null,
+          null,
+          0,
+          1,
+          0
+        ],
+        [
+          "missing",
+          0,
+          null,
+          null,
+          1,
+          0,
+          0
+        ],
+        [
+          "without",
+          0,
+          null,
+          null,
+          1,
+          0,
+          0
+        ],
+        [
+          "nohistory",
+          0,
+          null,
+          null,
+          1,
+          0,
+          0
+        ]
+      ],
+      "consoleResourceErrors": 0,
+      "historyLength": 8,
+      "videoSize": [
+        416,
+        234
+      ]
+    },
+    {
+      "scenario": "builder",
+      "tag": "webkit-1440-dark",
+      "engine": "26.5",
+      "pass": true,
+      "checks": [
+        [
+          "builder",
+          0,
+          null,
+          null,
+          10,
+          1,
+          0
+        ],
+        [
+          "picker",
+          150,
+          null,
+          null,
+          0,
+          4,
+          0
+        ],
+        [
+          "pickGuide",
+          0,
+          null,
+          null,
+          1,
+          1,
+          0
+        ],
+        [
+          "pickHistory",
+          0,
+          null,
+          null,
+          1,
+          0,
+          0
+        ],
+        [
+          "draft",
+          150,
+          null,
+          null,
+          0,
+          0,
+          0
+        ]
+      ],
+      "consoleResourceErrors": 0
+    },
+    {
+      "scenario": "program",
+      "tag": "webkit-1440-dark",
+      "engine": "26.5",
+      "pass": true,
+      "checks": [
+        [
+          "complete",
+          0,
+          468,
+          50,
+          9,
+          1,
+          0
+        ],
+        [
+          "preview",
+          0,
+          378,
+          50,
+          0,
+          7,
+          0
+        ],
+        [
+          "confirm",
+          0,
+          616,
+          44,
+          1,
+          0,
+          0
+        ]
+      ],
+      "consoleResourceErrors": 0
+    },
+    {
+      "scenario": "part",
+      "tag": "webkit-1440-dark",
+      "engine": "26.5",
+      "pass": true,
+      "checks": [
+        [
+          "partial",
+          0,
+          null,
+          null,
+          6,
+          1,
+          0
+        ]
+      ],
+      "consoleResourceErrors": 0
+    },
+    {
+      "scenario": "coach",
+      "tag": "webkit-1440-dark",
+      "engine": "26.5",
+      "pass": true,
+      "checks": [
+        [
+          "coach",
+          0,
+          null,
+          null,
+          7,
+          1,
+          0
+        ],
+        [
+          "coachMatch",
+          0,
+          null,
+          null,
+          6,
+          0,
+          0
+        ],
+        [
+          "coachPreview",
+          0,
+          null,
+          null,
+          0,
+          7,
+          0
+        ]
+      ],
+      "consoleResourceErrors": 0
+    },
+    {
+      "scenario": "personal",
+      "tag": "webkit-1440-dark",
+      "engine": "26.5",
+      "pass": true,
+      "checks": [
+        [
+          "personal",
+          0,
+          null,
+          null,
+          7,
+          1,
+          0
+        ],
+        [
+          "personalMatch",
+          0,
+          null,
+          null,
+          5,
+          0,
+          0
+        ],
+        [
+          "personalPreview",
+          0,
+          null,
+          null,
+          0,
+          7,
+          0
+        ]
+      ],
+      "consoleResourceErrors": 0
+    },
+    {
+      "scenario": "negative",
+      "tag": "webkit-1440-dark",
+      "engine": "26.5",
+      "pass": true,
+      "checks": [
+        [
+          "noguide",
+          0,
+          null,
+          null,
+          6,
+          19,
+          0
+        ],
+        [
+          "zero",
+          0,
+          null,
+          null,
+          0,
+          0,
+          0
+        ]
+      ],
+      "consoleResourceErrors": 0
+    },
+    {
+      "scenario": "miss",
+      "tag": "webkit-1440-dark",
+      "engine": "26.5",
+      "pass": true,
+      "checks": [
+        [
+          "miss",
+          0,
+          null,
+          null,
+          10,
+          1,
+          0
+        ],
+        [
+          "all",
+          0,
+          null,
+          null,
+          0,
+          0,
+          0
+        ]
+      ],
+      "consoleResourceErrors": 1
+    },
+    {
+      "scenario": "equipment",
+      "tag": "webkit-1440-dark",
+      "engine": "26.5",
+      "pass": true,
+      "checks": [
+        [
+          "unknown",
+          0,
+          null,
+          null,
+          5,
+          19,
+          0
+        ]
+      ],
+      "consoleResourceErrors": 0
+    },
+    {
+      "scenario": "fault",
+      "tag": "webkit-1440-dark",
+      "engine": "26.5",
+      "pass": true,
+      "checks": [
+        [
+          "loading",
+          0,
+          null,
+          null,
+          4,
+          1,
+          0
+        ],
+        [
+          "error",
+          0,
+          null,
+          null,
+          0,
+          0,
+          0
+        ],
+        [
+          "broken",
+          0,
+          null,
+          null,
+          1,
+          21,
+          0
+        ],
+        [
+          "historyLoading",
+          0,
+          null,
+          null,
+          1,
+          1,
+          0
+        ],
+        [
+          "historyError",
+          0,
+          null,
+          null,
+          0,
+          0,
+          0
+        ]
+      ],
+      "consoleResourceErrors": 5,
+      "retry": true
+    },
+    {
+      "scenario": "examples",
+      "tag": "webkit-1440-dark",
+      "engine": "26.5",
+      "pass": true,
+      "checks": [
+        [
+          "single",
+          0,
+          null,
+          null,
+          6,
+          24,
+          0
+        ],
+        [
+          "sets",
+          0,
+          null,
+          null,
+          0,
+          0,
+          0
+        ],
+        [
+          "noWeight",
+          0,
+          null,
+          null,
+          6,
+          24,
+          0
+        ]
+      ],
+      "consoleResourceErrors": 0
+    },
+    {
+      "scenario": "first",
+      "tag": "webkit-1440-light",
+      "engine": "26.5",
+      "pass": true,
+      "checks": [
+        [
+          "new",
+          0,
+          340,
+          44,
+          11,
+          1,
+          0
+        ],
+        [
+          "goals",
+          0,
+          257,
+          72,
+          3,
+          0,
+          0
+        ],
+        [
+          "levels",
+          0,
+          313,
+          72,
+          0,
+          0,
+          0
+        ],
+        [
+          "frequency",
+          0,
+          313,
+          49,
+          0,
+          0,
+          0
+        ],
+        [
+          "save",
+          0,
+          345,
+          44,
+          0,
+          0,
+          0
+        ]
+      ],
+      "consoleResourceErrors": 1
+    },
+    {
+      "scenario": "discover",
+      "tag": "webkit-1440-light",
+      "engine": "26.5",
+      "pass": true,
+      "checks": [
+        [
+          "catalog",
+          0,
+          null,
+          null,
+          5,
+          18,
+          0
+        ],
+        [
+          "natural",
+          0,
+          null,
+          null,
+          0,
+          6,
+          0
+        ],
+        [
+          "filters",
+          0,
+          null,
+          null,
+          0,
+          0,
+          0
+        ],
+        [
+          "empty",
+          0,
+          459,
+          48,
+          0,
+          0,
+          0
+        ],
+        [
+          "recovered",
+          0,
+          null,
+          null,
+          0,
+          4,
+          0
+        ],
+        [
+          "technique",
+          4,
+          null,
+          null,
+          1,
+          1,
+          0
+        ],
+        [
+          "progress",
+          4,
+          null,
+          null,
+          1,
+          0,
+          0
+        ],
+        [
+          "variants",
+          4,
+          null,
+          null,
+          0,
+          1,
+          0
+        ],
+        [
+          "return",
+          4,
+          null,
+          null,
+          0,
+          0,
+          0
+        ]
+      ],
+      "consoleResourceErrors": 0,
+      "focus": true,
+      "scrollBefore": 4,
+      "scrollAfter": 4
+    },
+    {
+      "scenario": "media",
+      "tag": "webkit-1440-light",
+      "engine": "26.5",
+      "pass": true,
+      "checks": [
+        [
+          "bench",
+          0,
+          null,
+          null,
+          6,
+          24,
+          0
+        ],
+        [
+          "history",
+          0,
+          null,
+          null,
+          1,
+          0,
+          0
+        ],
+        [
+          "alternatives",
+          0,
+          null,
+          null,
+          0,
+          1,
+          0
+        ],
+        [
+          "missing",
+          0,
+          null,
+          null,
+          1,
+          0,
+          0
+        ],
+        [
+          "without",
+          0,
+          null,
+          null,
+          1,
+          0,
+          0
+        ],
+        [
+          "nohistory",
+          0,
+          null,
+          null,
+          1,
+          0,
+          0
+        ]
+      ],
+      "consoleResourceErrors": 0,
+      "historyLength": 8
+    },
+    {
+      "scenario": "builder",
+      "tag": "webkit-1440-light",
+      "engine": "26.5",
+      "pass": true,
+      "checks": [
+        [
+          "builder",
+          0,
+          null,
+          null,
+          10,
+          1,
+          0
+        ],
+        [
+          "picker",
+          150,
+          null,
+          null,
+          0,
+          4,
+          0
+        ],
+        [
+          "pickGuide",
+          0,
+          null,
+          null,
+          1,
+          1,
+          0
+        ],
+        [
+          "pickHistory",
+          0,
+          null,
+          null,
+          1,
+          0,
+          0
+        ],
+        [
+          "draft",
+          150,
+          null,
+          null,
+          0,
+          0,
+          0
+        ]
+      ],
+      "consoleResourceErrors": 0
+    },
+    {
+      "scenario": "program",
+      "tag": "webkit-1440-light",
+      "engine": "26.5",
+      "pass": true,
+      "checks": [
+        [
+          "complete",
+          0,
+          468,
+          50,
+          9,
+          1,
+          0
+        ],
+        [
+          "preview",
+          0,
+          378,
+          50,
+          0,
+          7,
+          0
+        ],
+        [
+          "confirm",
+          0,
+          616,
+          44,
+          1,
+          0,
+          0
+        ]
+      ],
+      "consoleResourceErrors": 0
+    },
+    {
+      "scenario": "part",
+      "tag": "webkit-1440-light",
+      "engine": "26.5",
+      "pass": true,
+      "checks": [
+        [
+          "partial",
+          0,
+          null,
+          null,
+          6,
+          1,
+          0
+        ]
+      ],
+      "consoleResourceErrors": 0
+    },
+    {
+      "scenario": "coach",
+      "tag": "webkit-1440-light",
+      "engine": "26.5",
+      "pass": true,
+      "checks": [
+        [
+          "coach",
+          0,
+          null,
+          null,
+          7,
+          1,
+          0
+        ],
+        [
+          "coachMatch",
+          0,
+          null,
+          null,
+          6,
+          0,
+          0
+        ],
+        [
+          "coachPreview",
+          0,
+          null,
+          null,
+          0,
+          7,
+          0
+        ]
+      ],
+      "consoleResourceErrors": 0
+    },
+    {
+      "scenario": "personal",
+      "tag": "webkit-1440-light",
+      "engine": "26.5",
+      "pass": true,
+      "checks": [
+        [
+          "personal",
+          0,
+          null,
+          null,
+          7,
+          1,
+          0
+        ],
+        [
+          "personalMatch",
+          0,
+          null,
+          null,
+          5,
+          0,
+          0
+        ],
+        [
+          "personalPreview",
+          0,
+          null,
+          null,
+          0,
+          7,
+          0
+        ]
+      ],
+      "consoleResourceErrors": 0
+    },
+    {
+      "scenario": "negative",
+      "tag": "webkit-1440-light",
+      "engine": "26.5",
+      "pass": true,
+      "checks": [
+        [
+          "noguide",
+          0,
+          null,
+          null,
+          6,
+          19,
+          0
+        ],
+        [
+          "zero",
+          0,
+          null,
+          null,
+          0,
+          0,
+          0
+        ]
+      ],
+      "consoleResourceErrors": 0
+    },
+    {
+      "scenario": "miss",
+      "tag": "webkit-1440-light",
+      "engine": "26.5",
+      "pass": true,
+      "checks": [
+        [
+          "miss",
+          0,
+          null,
+          null,
+          10,
+          1,
+          0
+        ],
+        [
+          "all",
+          0,
+          null,
+          null,
+          0,
+          0,
+          0
+        ]
+      ],
+      "consoleResourceErrors": 1
+    },
+    {
+      "scenario": "equipment",
+      "tag": "webkit-1440-light",
+      "engine": "26.5",
+      "pass": true,
+      "checks": [
+        [
+          "unknown",
+          0,
+          null,
+          null,
+          5,
+          19,
+          0
+        ]
+      ],
+      "consoleResourceErrors": 0
+    },
+    {
+      "scenario": "fault",
+      "tag": "webkit-1440-light",
+      "engine": "26.5",
+      "pass": true,
+      "checks": [
+        [
+          "loading",
+          0,
+          null,
+          null,
+          4,
+          1,
+          0
+        ],
+        [
+          "error",
+          0,
+          null,
+          null,
+          0,
+          0,
+          0
+        ],
+        [
+          "broken",
+          0,
+          null,
+          null,
+          1,
+          21,
+          0
+        ],
+        [
+          "historyLoading",
+          0,
+          null,
+          null,
+          1,
+          1,
+          0
+        ],
+        [
+          "historyError",
+          0,
+          null,
+          null,
+          0,
+          0,
+          0
+        ]
+      ],
+      "consoleResourceErrors": 5,
+      "retry": true
+    },
+    {
+      "scenario": "examples",
+      "tag": "webkit-1440-light",
+      "engine": "26.5",
+      "pass": true,
+      "checks": [
+        [
+          "single",
+          0,
+          null,
+          null,
+          6,
+          24,
+          0
+        ],
+        [
+          "sets",
+          0,
+          null,
+          null,
+          0,
+          0,
+          0
+        ],
+        [
+          "noWeight",
+          0,
+          null,
+          null,
+          6,
+          24,
+          0
+        ]
+      ],
+      "consoleResourceErrors": 0
+    },
+    {
+      "scenario": "first",
+      "tag": "chromium-360-light",
+      "engine": "151.0.7922.34",
+      "pass": true,
+      "checks": [
+        [
+          "new",
+          0,
+          328,
+          44,
+          11,
+          1,
+          0
+        ],
+        [
+          "goals",
+          0,
+          238,
+          72,
+          3,
+          0,
+          0
+        ],
+        [
+          "levels",
+          0,
+          294,
+          72,
+          0,
+          0,
+          0
+        ],
+        [
+          "frequency",
+          0,
+          346,
+          49,
+          0,
+          0,
+          0
+        ],
+        [
+          "save",
+          0,
+          398,
+          44,
+          0,
+          0,
+          0
+        ]
+      ],
+      "consoleResourceErrors": 1
+    },
+    {
+      "scenario": "discover",
+      "tag": "chromium-360-light",
+      "engine": "151.0.7922.34",
+      "pass": true,
+      "checks": [
+        [
+          "catalog",
+          0,
+          null,
+          null,
+          5,
+          18,
+          0
+        ],
+        [
+          "natural",
+          0,
+          null,
+          null,
+          0,
+          6,
+          0
+        ],
+        [
+          "filters",
+          0,
+          null,
+          null,
+          0,
+          0,
+          0
+        ],
+        [
+          "empty",
+          0,
+          578,
+          48,
+          0,
+          0,
+          0
+        ],
+        [
+          "recovered",
+          0,
+          null,
+          null,
+          0,
+          0,
+          0
+        ],
+        [
+          "technique",
+          0,
+          null,
+          null,
+          1,
+          0,
+          0
+        ],
+        [
+          "progress",
+          0,
+          null,
+          null,
+          1,
+          0,
+          0
+        ],
+        [
+          "variants",
+          0,
+          null,
+          null,
+          0,
+          1,
+          0
+        ],
+        [
+          "return",
+          192,
+          null,
+          null,
+          0,
+          0,
+          0
+        ]
+      ],
+      "consoleResourceErrors": 0,
+      "focus": true,
+      "scrollBefore": 192,
+      "scrollAfter": 192
+    },
+    {
+      "scenario": "media",
+      "tag": "chromium-360-light",
+      "engine": "151.0.7922.34",
+      "pass": true,
+      "checks": [
+        [
+          "bench",
+          0,
+          null,
+          null,
+          6,
+          23,
+          0
+        ],
+        [
+          "history",
+          0,
+          null,
+          null,
+          1,
+          0,
+          0
+        ],
+        [
+          "alternatives",
+          0,
+          null,
+          null,
+          0,
+          1,
+          0
+        ],
+        [
+          "missing",
+          0,
+          null,
+          null,
+          1,
+          1,
+          0
+        ],
+        [
+          "without",
+          0,
+          null,
+          null,
+          1,
+          0,
+          0
+        ],
+        [
+          "nohistory",
+          0,
+          null,
+          null,
+          1,
+          0,
+          0
+        ]
+      ],
+      "consoleResourceErrors": 0,
+      "historyLength": 8
+    },
+    {
+      "scenario": "builder",
+      "tag": "chromium-360-light",
+      "engine": "151.0.7922.34",
+      "pass": true,
+      "checks": [
+        [
+          "builder",
+          144,
+          null,
+          null,
+          10,
+          1,
+          0
+        ],
+        [
+          "picker",
+          0,
+          null,
+          null,
+          0,
+          29,
+          0
+        ],
+        [
+          "pickGuide",
+          0,
+          null,
+          null,
+          1,
+          0,
+          0
+        ],
+        [
+          "pickHistory",
+          0,
+          null,
+          null,
+          1,
+          0,
+          0
+        ],
+        [
+          "draft",
+          709,
+          null,
+          null,
+          0,
+          0,
+          0
+        ]
+      ],
+      "consoleResourceErrors": 0
+    },
+    {
+      "scenario": "program",
+      "tag": "chromium-360-light",
+      "engine": "151.0.7922.34",
+      "pass": true,
+      "checks": [
+        [
+          "complete",
+          0,
+          592,
+          50,
+          9,
+          1,
+          0
+        ],
+        [
+          "preview",
+          0,
+          510,
+          50,
+          0,
+          7,
+          0
+        ],
+        [
+          "confirm",
+          0,
+          700,
+          44,
+          1,
+          0,
+          0
+        ]
+      ],
+      "consoleResourceErrors": 0
+    },
+    {
+      "scenario": "first",
+      "tag": "webkit-360-light",
+      "engine": "26.5",
+      "pass": true,
+      "checks": [
+        [
+          "new",
+          0,
+          328,
+          44,
+          11,
+          1,
+          0
+        ],
+        [
+          "goals",
+          0,
+          238,
+          72,
+          3,
+          0,
+          0
+        ],
+        [
+          "levels",
+          0,
+          294,
+          72,
+          0,
+          0,
+          0
+        ],
+        [
+          "frequency",
+          0,
+          346,
+          49,
+          0,
+          0,
+          0
+        ],
+        [
+          "save",
+          0,
+          398,
+          44,
+          0,
+          0,
+          0
+        ]
+      ],
+      "consoleResourceErrors": 1
+    },
+    {
+      "scenario": "discover",
+      "tag": "webkit-360-light",
+      "engine": "26.5",
+      "pass": true,
+      "checks": [
+        [
+          "catalog",
+          0,
+          null,
+          null,
+          5,
+          14,
+          0
+        ],
+        [
+          "natural",
+          0,
+          null,
+          null,
+          0,
+          6,
+          0
+        ],
+        [
+          "filters",
+          0,
+          null,
+          null,
+          0,
+          0,
+          0
+        ],
+        [
+          "empty",
+          0,
+          578,
+          48,
+          0,
+          0,
+          0
+        ],
+        [
+          "recovered",
+          0,
+          null,
+          null,
+          0,
+          4,
+          0
+        ],
+        [
+          "technique",
+          0,
+          null,
+          null,
+          1,
+          1,
+          0
+        ],
+        [
+          "progress",
+          0,
+          null,
+          null,
+          1,
+          0,
+          0
+        ],
+        [
+          "variants",
+          0,
+          null,
+          null,
+          0,
+          1,
+          0
+        ],
+        [
+          "return",
+          192,
+          null,
+          null,
+          0,
+          0,
+          0
+        ]
+      ],
+      "consoleResourceErrors": 0,
+      "focus": true,
+      "scrollBefore": 192,
+      "scrollAfter": 192
+    },
+    {
+      "scenario": "media",
+      "tag": "webkit-360-light",
+      "engine": "26.5",
+      "pass": true,
+      "checks": [
+        [
+          "bench",
+          0,
+          null,
+          null,
+          6,
+          20,
+          0
+        ],
+        [
+          "history",
+          0,
+          null,
+          null,
+          1,
+          0,
+          0
+        ],
+        [
+          "alternatives",
+          0,
+          null,
+          null,
+          0,
+          1,
+          0
+        ],
+        [
+          "missing",
+          0,
+          null,
+          null,
+          1,
+          1,
+          0
+        ],
+        [
+          "without",
+          0,
+          null,
+          null,
+          1,
+          0,
+          0
+        ],
+        [
+          "nohistory",
+          0,
+          null,
+          null,
+          1,
+          0,
+          0
+        ]
+      ],
+      "consoleResourceErrors": 0,
+      "historyLength": 8
+    },
+    {
+      "scenario": "builder",
+      "tag": "webkit-360-light",
+      "engine": "26.5",
+      "pass": true,
+      "checks": [
+        [
+          "builder",
+          0,
+          null,
+          null,
+          10,
+          1,
+          0
+        ],
+        [
+          "picker",
+          0,
+          null,
+          null,
+          0,
+          12,
+          0
+        ],
+        [
+          "pickGuide",
+          0,
+          null,
+          null,
+          1,
+          1,
+          0
+        ],
+        [
+          "pickHistory",
+          0,
+          null,
+          null,
+          1,
+          0,
+          0
+        ],
+        [
+          "draft",
+          562,
+          null,
+          null,
+          0,
+          0,
+          0
+        ]
+      ],
+      "consoleResourceErrors": 0
+    },
+    {
+      "scenario": "program",
+      "tag": "webkit-360-light",
+      "engine": "26.5",
+      "pass": true,
+      "checks": [
+        [
+          "complete",
+          0,
+          592,
+          50,
+          9,
+          1,
+          0
+        ],
+        [
+          "preview",
+          0,
+          510,
+          50,
+          0,
+          7,
+          0
+        ],
+        [
+          "confirm",
+          0,
+          698,
+          44,
+          1,
+          0,
+          0
+        ]
+      ],
+      "consoleResourceErrors": 0
+    },
+    {
+      "scenario": "first",
+      "tag": "chromium-430-dark",
+      "engine": "151.0.7922.34",
+      "pass": true,
+      "checks": [
+        [
+          "new",
+          0,
+          304,
+          44,
+          11,
+          1,
+          0
+        ],
+        [
+          "goals",
+          0,
+          209,
+          72,
+          3,
+          0,
+          0
+        ],
+        [
+          "levels",
+          0,
+          265,
+          72,
+          0,
+          0,
+          0
+        ],
+        [
+          "frequency",
+          0,
+          317,
+          49,
+          0,
+          0,
+          0
+        ],
+        [
+          "save",
+          0,
+          369,
+          44,
+          0,
+          0,
+          0
+        ]
+      ],
+      "consoleResourceErrors": 1
+    },
+    {
+      "scenario": "discover",
+      "tag": "chromium-430-dark",
+      "engine": "151.0.7922.34",
+      "pass": true,
+      "checks": [
+        [
+          "catalog",
+          0,
+          null,
+          null,
+          5,
+          18,
+          0
+        ],
+        [
+          "natural",
+          0,
+          null,
+          null,
+          0,
+          6,
+          0
+        ],
+        [
+          "filters",
+          0,
+          null,
+          null,
+          0,
+          0,
+          0
+        ],
+        [
+          "empty",
+          0,
+          476,
+          48,
+          0,
+          0,
+          0
+        ],
+        [
+          "recovered",
+          0,
+          null,
+          null,
+          0,
+          0,
+          0
+        ],
+        [
+          "technique",
+          0,
+          null,
+          null,
+          1,
+          0,
+          0
+        ],
+        [
+          "progress",
+          0,
+          null,
+          null,
+          1,
+          0,
+          0
+        ],
+        [
+          "variants",
+          0,
+          null,
+          null,
+          0,
+          1,
+          0
+        ],
+        [
+          "return",
+          262,
+          null,
+          null,
+          0,
+          0,
+          0
+        ]
+      ],
+      "consoleResourceErrors": 0,
+      "focus": true,
+      "scrollBefore": 262,
+      "scrollAfter": 262
+    },
+    {
+      "scenario": "media",
+      "tag": "chromium-430-dark",
+      "engine": "151.0.7922.34",
+      "pass": true,
+      "checks": [
+        [
+          "bench",
+          0,
+          null,
+          null,
+          6,
+          23,
+          0
+        ],
+        [
+          "history",
+          0,
+          null,
+          null,
+          1,
+          0,
+          0
+        ],
+        [
+          "alternatives",
+          0,
+          null,
+          null,
+          0,
+          1,
+          0
+        ],
+        [
+          "missing",
+          0,
+          null,
+          null,
+          1,
+          1,
+          0
+        ],
+        [
+          "without",
+          0,
+          null,
+          null,
+          1,
+          0,
+          0
+        ],
+        [
+          "nohistory",
+          0,
+          null,
+          null,
+          1,
+          0,
+          0
+        ]
+      ],
+      "consoleResourceErrors": 0,
+      "historyLength": 8
+    },
+    {
+      "scenario": "builder",
+      "tag": "chromium-430-dark",
+      "engine": "151.0.7922.34",
+      "pass": true,
+      "checks": [
+        [
+          "builder",
+          146,
+          null,
+          null,
+          10,
+          1,
+          0
+        ],
+        [
+          "picker",
+          0,
+          null,
+          null,
+          0,
+          30,
+          0
+        ],
+        [
+          "pickGuide",
+          0,
+          null,
+          null,
+          1,
+          0,
+          0
+        ],
+        [
+          "pickHistory",
+          0,
+          null,
+          null,
+          1,
+          0,
+          0
+        ],
+        [
+          "draft",
+          717,
+          null,
+          null,
+          0,
+          0,
+          0
+        ]
+      ],
+      "consoleResourceErrors": 0
+    },
+    {
+      "scenario": "program",
+      "tag": "chromium-430-dark",
+      "engine": "151.0.7922.34",
+      "pass": true,
+      "checks": [
+        [
+          "complete",
+          0,
+          542,
+          50,
+          9,
+          1,
+          0
+        ],
+        [
+          "preview",
+          0,
+          490,
+          50,
+          0,
+          7,
+          0
+        ],
+        [
+          "confirm",
+          0,
+          656,
+          44,
+          1,
+          0,
+          0
+        ]
+      ],
+      "consoleResourceErrors": 0
+    },
+    {
+      "scenario": "first",
+      "tag": "webkit-430-dark",
+      "engine": "26.5",
+      "pass": true,
+      "checks": [
+        [
+          "new",
+          0,
+          304,
+          44,
+          11,
+          1,
+          0
+        ],
+        [
+          "goals",
+          0,
+          209,
+          72,
+          3,
+          0,
+          0
+        ],
+        [
+          "levels",
+          0,
+          265,
+          72,
+          0,
+          0,
+          0
+        ],
+        [
+          "frequency",
+          0,
+          317,
+          49,
+          0,
+          0,
+          0
+        ],
+        [
+          "save",
+          0,
+          369,
+          44,
+          0,
+          0,
+          0
+        ]
+      ],
+      "consoleResourceErrors": 1
+    },
+    {
+      "scenario": "discover",
+      "tag": "webkit-430-dark",
+      "engine": "26.5",
+      "pass": true,
+      "checks": [
+        [
+          "catalog",
+          0,
+          null,
+          null,
+          5,
+          12,
+          0
+        ],
+        [
+          "natural",
+          0,
+          null,
+          null,
+          0,
+          6,
+          0
+        ],
+        [
+          "filters",
+          0,
+          null,
+          null,
+          0,
+          0,
+          0
+        ],
+        [
+          "empty",
+          0,
+          476,
+          48,
+          0,
+          0,
+          0
+        ],
+        [
+          "recovered",
+          0,
+          null,
+          null,
+          0,
+          4,
+          0
+        ],
+        [
+          "technique",
+          0,
+          null,
+          null,
+          1,
+          1,
+          0
+        ],
+        [
+          "progress",
+          0,
+          null,
+          null,
+          1,
+          0,
+          0
+        ],
+        [
+          "variants",
+          0,
+          null,
+          null,
+          0,
+          1,
+          0
+        ],
+        [
+          "return",
+          262,
+          null,
+          null,
+          0,
+          0,
+          0
+        ]
+      ],
+      "consoleResourceErrors": 0,
+      "focus": true,
+      "scrollBefore": 262,
+      "scrollAfter": 262
+    },
+    {
+      "scenario": "media",
+      "tag": "webkit-430-dark",
+      "engine": "26.5",
+      "pass": true,
+      "checks": [
+        [
+          "bench",
+          0,
+          null,
+          null,
+          6,
+          18,
+          0
+        ],
+        [
+          "history",
+          0,
+          null,
+          null,
+          1,
+          0,
+          0
+        ],
+        [
+          "alternatives",
+          0,
+          null,
+          null,
+          0,
+          1,
+          0
+        ],
+        [
+          "missing",
+          0,
+          null,
+          null,
+          1,
+          1,
+          0
+        ],
+        [
+          "without",
+          0,
+          null,
+          null,
+          1,
+          0,
+          0
+        ],
+        [
+          "nohistory",
+          0,
+          null,
+          null,
+          1,
+          0,
+          0
+        ]
+      ],
+      "consoleResourceErrors": 0,
+      "historyLength": 8
+    },
+    {
+      "scenario": "builder",
+      "tag": "webkit-430-dark",
+      "engine": "26.5",
+      "pass": true,
+      "checks": [
+        [
+          "builder",
+          0,
+          null,
+          null,
+          10,
+          1,
+          0
+        ],
+        [
+          "picker",
+          0,
+          null,
+          null,
+          0,
+          12,
+          0
+        ],
+        [
+          "pickGuide",
+          0,
+          null,
+          null,
+          1,
+          1,
+          0
+        ],
+        [
+          "pickHistory",
+          0,
+          null,
+          null,
+          1,
+          0,
+          0
+        ],
+        [
+          "draft",
+          472,
+          null,
+          null,
+          0,
+          0,
+          0
+        ]
+      ],
+      "consoleResourceErrors": 0
+    },
+    {
+      "scenario": "program",
+      "tag": "webkit-430-dark",
+      "engine": "26.5",
+      "pass": true,
+      "checks": [
+        [
+          "complete",
+          0,
+          542,
+          50,
+          9,
+          1,
+          0
+        ],
+        [
+          "preview",
+          0,
+          490,
+          50,
+          0,
+          7,
+          0
+        ],
+        [
+          "confirm",
+          0,
+          654,
+          44,
+          1,
+          0,
+          0
+        ]
+      ],
+      "consoleResourceErrors": 0
+    }
+  ],
+  "actionColumns": [
+    "today",
+    "goal",
+    "save",
+    "pick",
+    "preview",
+    "confirm"
+  ],
+  "view": {
+    "chromium-393-dark": [
+      304,
+      238,
+      398,
+      572,
+      510,
+      640
+    ],
+    "chromium-393-light": [
+      304,
+      238,
+      398,
+      572,
+      510,
+      641
+    ],
+    "chromium-1440-dark": [
+      340,
+      257,
+      345,
+      468,
+      378,
+      617
+    ],
+    "chromium-1440-light": [
+      340,
+      257,
+      345,
+      468,
+      378,
+      617
+    ],
+    "webkit-393-dark": [
+      304,
+      238,
+      398,
+      572,
+      510,
+      638
+    ],
+    "webkit-393-light": [
+      304,
+      238,
+      398,
+      572,
+      510,
+      638
+    ],
+    "webkit-1440-dark": [
+      340,
+      257,
+      345,
+      468,
+      378,
+      616
+    ],
+    "webkit-1440-light": [
+      340,
+      257,
+      345,
+      468,
+      378,
+      616
+    ],
+    "chromium-360-light": [
+      328,
+      238,
+      398,
+      592,
+      510,
+      700
+    ],
+    "webkit-360-light": [
+      328,
+      238,
+      398,
+      592,
+      510,
+      698
+    ],
+    "chromium-430-dark": [
+      304,
+      209,
+      369,
+      542,
+      490,
+      656
+    ],
+    "webkit-430-dark": [
+      304,
+      209,
+      369,
+      542,
+      490,
+      654
+    ]
+  },
+  "activation": {
+    "weeks": 4,
+    "workouts": 12,
+    "status": "active",
+    "afterReload": "in_progress"
+  },
+  "partialPatch": [
+    {
+      "level": "beginner"
+    }
+  ],
+  "stalePrevented": true,
+  "isolation": [
+    {
+      "role": "client",
+      "sessions": 8
+    },
+    {
+      "role": "coach",
+      "sessions": 0
+    },
+    {
+      "role": "client",
+      "sessions": 8
+    }
+  ],
+  "search": [
+    {
+      "query": "грудь",
+      "dev": 28,
+      "proposal": 21,
+      "actual": 21,
+      "unique": 21,
+      "titles": [
+        "Жим гантелей вниз головой",
+        "Жим гантелей лежа",
+        "Жим гантелей на наклонной скамье",
+        "Жим лежа",
+        "Жим лежа в Смите",
+        "Жим от груди в независимом рычажном тренажёре",
+        "Жим от груди в тренажере",
+        "Жим от груди вверх в тренажёре",
+        "Жим от груди вниз в тренажёре",
+        "Жим с пола",
+        "Жим штанги вниз головой",
+        "Жим штанги на наклонной скамье",
+        "Отжимания",
+        "Отжимания на брусьях с весом",
+        "Отжимания на брусьях с наклоном",
+        "Пуловер с гантелью",
+        "Разведение гантелей лежа",
+        "Разведение гантелей на наклонной скамье",
+        "Сведение рук в кроссовере",
+        "Сведение рук в тренажере",
+        "Сведение снизу вверх в кроссовере"
+      ]
+    },
+    {
+      "query": "грудные мышцы",
+      "dev": 0,
+      "proposal": 21,
+      "actual": 21,
+      "unique": 21,
+      "titles": [
+        "Жим гантелей вниз головой",
+        "Жим гантелей лежа",
+        "Жим гантелей на наклонной скамье",
+        "Жим лежа",
+        "Жим лежа в Смите",
+        "Жим от груди в независимом рычажном тренажёре",
+        "Жим от груди в тренажере",
+        "Жим от груди вверх в тренажёре",
+        "Жим от груди вниз в тренажёре",
+        "Жим с пола",
+        "Жим штанги вниз головой",
+        "Жим штанги на наклонной скамье",
+        "Отжимания",
+        "Отжимания на брусьях с весом",
+        "Отжимания на брусьях с наклоном",
+        "Пуловер с гантелью",
+        "Разведение гантелей лежа",
+        "Разведение гантелей на наклонной скамье",
+        "Сведение рук в кроссовере",
+        "Сведение рук в тренажере",
+        "Сведение снизу вверх в кроссовере"
+      ]
+    },
+    {
+      "query": "на грудь",
+      "dev": 18,
+      "proposal": 21,
+      "actual": 21,
+      "unique": 21,
+      "titles": [
+        "Жим гантелей вниз головой",
+        "Жим гантелей лежа",
+        "Жим гантелей на наклонной скамье",
+        "Жим лежа",
+        "Жим лежа в Смите",
+        "Жим от груди в независимом рычажном тренажёре",
+        "Жим от груди в тренажере",
+        "Жим от груди вверх в тренажёре",
+        "Жим от груди вниз в тренажёре",
+        "Жим с пола",
+        "Жим штанги вниз головой",
+        "Жим штанги на наклонной скамье",
+        "Отжимания",
+        "Отжимания на брусьях с весом",
+        "Отжимания на брусьях с наклоном",
+        "Пуловер с гантелью",
+        "Разведение гантелей лежа",
+        "Разведение гантелей на наклонной скамье",
+        "Сведение рук в кроссовере",
+        "Сведение рук в тренажере",
+        "Сведение снизу вверх в кроссовере"
+      ]
+    },
+    {
+      "query": "гантели",
+      "dev": 31,
+      "proposal": 32,
+      "actual": 32,
+      "unique": 32,
+      "titles": [
+        "Болгарские сплит-приседания",
+        "Выпады",
+        "Выпады в ходьбе",
+        "Жим Арнольда",
+        "Жим гантелей вниз головой",
+        "Жим гантелей лежа",
+        "Жим гантелей на наклонной скамье",
+        "Жим гантелей сидя",
+        "Зашагивания на тумбу",
+        "Концентрированные сгибания",
+        "Молотковые сгибания",
+        "Обратные выпады",
+        "Подъем гантелей на бицепс",
+        "Подъем гантелей перед собой",
+        "Подъем гантелей через стороны",
+        "Приседания с гантелями",
+        "Прогулка фермера",
+        "Пуловер с гантелью",
+        "Разведение гантелей в наклоне",
+        "Разведение гантелей лежа",
+        "Разведение гантелей на наклонной скамье",
+        "Разгибание гантелей лежа",
+        "Разгибание руки назад с гантелью",
+        "Ренегатская тяга",
+        "Румынская тяга на одной ноге",
+        "Сгибания гантелей на наклонной скамье",
+        "Сплит-присед",
+        "Тяга гантелей с упором грудью",
+        "Тяга гантели одной рукой",
+        "Французский жим гантели сидя",
+        "Шраги с гантелями",
+        "Y-подъемы"
+      ]
+    },
+    {
+      "query": "с гантелями",
+      "dev": 2,
+      "proposal": 32,
+      "actual": 32,
+      "unique": 32,
+      "titles": [
+        "Болгарские сплит-приседания",
+        "Выпады",
+        "Выпады в ходьбе",
+        "Жим Арнольда",
+        "Жим гантелей вниз головой",
+        "Жим гантелей лежа",
+        "Жим гантелей на наклонной скамье",
+        "Жим гантелей сидя",
+        "Зашагивания на тумбу",
+        "Концентрированные сгибания",
+        "Молотковые сгибания",
+        "Обратные выпады",
+        "Подъем гантелей на бицепс",
+        "Подъем гантелей перед собой",
+        "Подъем гантелей через стороны",
+        "Приседания с гантелями",
+        "Прогулка фермера",
+        "Пуловер с гантелью",
+        "Разведение гантелей в наклоне",
+        "Разведение гантелей лежа",
+        "Разведение гантелей на наклонной скамье",
+        "Разгибание гантелей лежа",
+        "Разгибание руки назад с гантелью",
+        "Ренегатская тяга",
+        "Румынская тяга на одной ноге",
+        "Сгибания гантелей на наклонной скамье",
+        "Сплит-присед",
+        "Тяга гантелей с упором грудью",
+        "Тяга гантели одной рукой",
+        "Французский жим гантели сидя",
+        "Шраги с гантелями",
+        "Y-подъемы"
+      ]
+    },
+    {
+      "query": "грудь гантели",
+      "dev": 7,
+      "proposal": 6,
+      "actual": 6,
+      "unique": 6,
+      "titles": [
+        "Жим гантелей вниз головой",
+        "Жим гантелей лежа",
+        "Жим гантелей на наклонной скамье",
+        "Пуловер с гантелью",
+        "Разведение гантелей лежа",
+        "Разведение гантелей на наклонной скамье"
+      ]
+    },
+    {
+      "query": "на грудь с гантелями",
+      "dev": 0,
+      "proposal": 6,
+      "actual": 6,
+      "unique": 6,
+      "titles": [
+        "Жим гантелей вниз головой",
+        "Жим гантелей лежа",
+        "Жим гантелей на наклонной скамье",
+        "Пуловер с гантелью",
+        "Разведение гантелей лежа",
+        "Разведение гантелей на наклонной скамье"
+      ]
+    },
+    {
+      "query": "спина с гантелями",
+      "dev": 0,
+      "proposal": 3,
+      "actual": 3,
+      "unique": 3,
+      "titles": [
+        "Ренегатская тяга",
+        "Тяга гантелей с упором грудью",
+        "Тяга гантели одной рукой"
+      ]
+    },
+    {
+      "query": "упражнения на плечи",
+      "dev": 0,
+      "proposal": 10,
+      "actual": 10,
+      "unique": 10,
+      "titles": [
+        "Внешняя ротация плеча в кроссовере",
+        "Жим Арнольда",
+        "Жим гантелей сидя",
+        "Жим над головой в независимом рычажном тренажёре",
+        "Жим плечами в тренажере",
+        "Жим сидя в Смите",
+        "Жим стоя",
+        "Жим штанги в упоре",
+        "Пуш-пресс",
+        "Тяга к подбородку"
+      ]
+    },
+    {
+      "query": "бицепс со штангой",
+      "dev": 0,
+      "proposal": 2,
+      "actual": 2,
+      "unique": 2,
+      "titles": [
+        "Подъем штанги на бицепс",
+        "Подъем EZ-штанги на бицепс"
+      ]
+    },
+    {
+      "query": "трицепс на блоке",
+      "dev": 2,
+      "proposal": 4,
+      "actual": 4,
+      "unique": 4,
+      "titles": [
+        "Разгибание одной руки на блоке",
+        "Разгибание рук из-за головы в кроссовере",
+        "Разгибание рук на блоке",
+        "Разгибание рук с канатом"
+      ]
+    },
+    {
+      "query": "жим лёжа",
+      "dev": 5,
+      "proposal": 5,
+      "actual": 5,
+      "unique": 5,
+      "titles": [
+        "Жим лежа",
+        "Жим лежа в Смите",
+        "Жим лежа узким хватом",
+        "Жим гантелей лежа",
+        "Французский жим лежа"
+      ]
+    },
+    {
+      "query": "жим лежа",
+      "dev": 5,
+      "proposal": 5,
+      "actual": 5,
+      "unique": 5,
+      "titles": [
+        "Жим лежа",
+        "Жим лежа в Смите",
+        "Жим лежа узким хватом",
+        "Жим гантелей лежа",
+        "Французский жим лежа"
+      ]
+    },
+    {
+      "query": "без оборудования",
+      "dev": 2,
+      "proposal": 17,
+      "actual": 17,
+      "unique": 17,
+      "titles": [
+        "Альпинист",
+        "Бег на улице",
+        "Берд-дог",
+        "Берпи",
+        "Боковая планка",
+        "Медвежья проходка",
+        "Мертвый жук",
+        "Обратные скручивания",
+        "Отжимания",
+        "Планка",
+        "Подъем на носок одной ногой",
+        "Приседания на одной ноге",
+        "Приседания с собственным весом",
+        "Скручивания",
+        "Ходьба",
+        "Холлоу-холд",
+        "Ягодичный мост с собственным весом"
+      ]
+    }
+  ],
+  "access": [
+    {
+      "mode": "zoom",
+      "name": "match",
+      "w": 712,
+      "h": 402,
+      "dpr": 2,
+      "font": "16px",
+      "overflow": 0,
+      "cut": []
+    },
+    {
+      "mode": "zoom",
+      "name": "preview",
+      "w": 712,
+      "h": 402,
+      "dpr": 2,
+      "font": "16px",
+      "overflow": 0,
+      "cut": []
+    },
+    {
+      "mode": "zoom",
+      "name": "catalog",
+      "w": 712,
+      "h": 402,
+      "dpr": 2,
+      "font": "16px",
+      "overflow": 0,
+      "cut": []
+    },
+    {
+      "mode": "zoom",
+      "name": "natural",
+      "w": 712,
+      "h": 402,
+      "dpr": 2,
+      "font": "16px",
+      "overflow": 0,
+      "cut": []
+    },
+    {
+      "mode": "zoom",
+      "name": "bench",
+      "w": 712,
+      "h": 402,
+      "dpr": 2,
+      "font": "16px",
+      "overflow": 0,
+      "cut": []
+    },
+    {
+      "mode": "zoom",
+      "name": "history",
+      "w": 712,
+      "h": 402,
+      "dpr": 2,
+      "font": "16px",
+      "overflow": 0,
+      "cut": []
+    },
+    {
+      "mode": "chromium-large",
+      "name": "match",
+      "w": 393,
+      "h": 852,
+      "dpr": 1,
+      "font": "24px",
+      "overflow": 0,
+      "cut": []
+    },
+    {
+      "mode": "chromium-large",
+      "name": "preview",
+      "w": 393,
+      "h": 852,
+      "dpr": 1,
+      "font": "24px",
+      "overflow": 0,
+      "cut": []
+    },
+    {
+      "mode": "chromium-large",
+      "name": "catalog",
+      "w": 393,
+      "h": 852,
+      "dpr": 1,
+      "font": "24px",
+      "overflow": 0,
+      "cut": []
+    },
+    {
+      "mode": "chromium-large",
+      "name": "natural",
+      "w": 393,
+      "h": 852,
+      "dpr": 1,
+      "font": "24px",
+      "overflow": 0,
+      "cut": []
+    },
+    {
+      "mode": "chromium-large",
+      "name": "bench",
+      "w": 393,
+      "h": 852,
+      "dpr": 1,
+      "font": "24px",
+      "overflow": 0,
+      "cut": []
+    },
+    {
+      "mode": "chromium-large",
+      "name": "history",
+      "w": 393,
+      "h": 852,
+      "dpr": 1,
+      "font": "24px",
+      "overflow": 0,
+      "cut": []
+    },
+    {
+      "mode": "webkit-large",
+      "name": "match",
+      "w": 393,
+      "h": 852,
+      "dpr": 1,
+      "font": "24px",
+      "overflow": 0,
+      "cut": []
+    },
+    {
+      "mode": "webkit-large",
+      "name": "preview",
+      "w": 393,
+      "h": 852,
+      "dpr": 1,
+      "font": "24px",
+      "overflow": 0,
+      "cut": []
+    },
+    {
+      "mode": "webkit-large",
+      "name": "catalog",
+      "w": 393,
+      "h": 852,
+      "dpr": 1,
+      "font": "24px",
+      "overflow": 0,
+      "cut": []
+    },
+    {
+      "mode": "webkit-large",
+      "name": "natural",
+      "w": 393,
+      "h": 852,
+      "dpr": 1,
+      "font": "24px",
+      "overflow": 0,
+      "cut": []
+    },
+    {
+      "mode": "webkit-large",
+      "name": "bench",
+      "w": 393,
+      "h": 852,
+      "dpr": 1,
+      "font": "24px",
+      "overflow": 0,
+      "cut": []
+    },
+    {
+      "mode": "webkit-large",
+      "name": "history",
+      "w": 393,
+      "h": 852,
+      "dpr": 1,
+      "font": "24px",
+      "overflow": 0,
+      "cut": []
+    }
+  ],
+  "contrast": [
+    {
+      "theme": "light",
+      "action": {
+        "name": "text-button",
+        "text": "На грудь с гантел",
+        "color": "rgb(72, 100, 20)",
+        "bg": "rgb(255, 255, 255)",
+        "ratio": "6.76",
+        "accent": "#486414",
+        "border": "0px none rgb(72, 100, 20)",
+        "shadow": "none"
+      },
+      "reset": {
+        "name": "text-button",
+        "text": "Сбросить всё",
+        "color": "rgb(72, 100, 20)",
+        "bg": "rgb(255, 255, 255)",
+        "ratio": "6.76",
+        "accent": "#486414",
+        "border": "0px none rgb(72, 100, 20)",
+        "shadow": "none"
+      },
+      "note": {
+        "name": "exercise-guide-note exercise-guide-note--technique",
+        "text": "Техника выполнени",
+        "color": "rgb(21, 21, 21)",
+        "bg": "rgb(255, 255, 255)",
+        "ratio": "18.26",
+        "accent": "#486414",
+        "border": "0px none rgb(21, 21, 21)",
+        "shadow": "none"
+      },
+      "bar": {
+        "name": "exercise-guide-notes",
+        "text": "Техника выполнени",
+        "color": "rgb(21, 21, 21)",
+        "bg": "rgb(255, 255, 255)",
+        "ratio": "18.26",
+        "accent": "#486414",
+        "border": "0px none rgb(21, 21, 21)",
+        "shadow": "none"
+      }
+    },
+    {
+      "theme": "dark",
+      "action": {
+        "name": "text-button",
+        "text": "На грудь с гантел",
+        "color": "rgb(185, 234, 114)",
+        "bg": "rgb(9, 11, 11)",
+        "ratio": "14.16",
+        "accent": "#b9ea72",
+        "border": "0px none rgb(185, 234, 114)",
+        "shadow": "none"
+      },
+      "reset": {
+        "name": "text-button",
+        "text": "Сбросить всё",
+        "color": "rgb(185, 234, 114)",
+        "bg": "rgb(9, 11, 11)",
+        "ratio": "14.16",
+        "accent": "#b9ea72",
+        "border": "0px none rgb(185, 234, 114)",
+        "shadow": "none"
+      },
+      "note": {
+        "name": "exercise-guide-note exercise-guide-note--technique",
+        "text": "Техника выполнени",
+        "color": "rgb(245, 245, 245)",
+        "bg": "rgb(20, 23, 23)",
+        "ratio": "16.54",
+        "accent": "#b9ea72",
+        "border": "0px none rgb(245, 245, 245)",
+        "shadow": "none"
+      },
+      "bar": {
+        "name": "exercise-guide-notes",
+        "text": "Техника выполнени",
+        "color": "rgb(245, 245, 245)",
+        "bg": "rgb(20, 23, 23)",
+        "ratio": "16.54",
+        "accent": "#b9ea72",
+        "border": "0px none rgb(245, 245, 245)",
+        "shadow": "none"
+      }
+    }
+  ],
+  "desktopGeometry": [
+    [
+      [
+        ".exercise-guide-reader",
+        120,
+        984,
+        613,
+        864,
+        "100%"
+      ],
+      [
+        ".exercise-guide-images",
+        344,
+        578,
+        234,
+        234,
+        "234px"
+      ],
+      [
+        ".exercise-guide-image__frame",
+        344,
+        578,
+        234,
+        234,
+        "none"
+      ],
+      [
+        ".exercise-guide-images + button",
+        590,
+        634,
+        579,
+        44,
+        "none"
+      ],
+      [
+        ".exercise-guide-notes",
+        646,
+        1024,
+        579,
+        378,
+        "none"
+      ],
+      [
+        ".exercise-guide-note--technique",
+        647,
+        862,
+        579,
+        215,
+        "none"
+      ],
+      [
+        ".exercise-guide-note--technique h3",
+        647,
+        673,
+        579,
+        26,
+        "none"
+      ],
+      [
+        ".exercise-guide-note--technique ol",
+        682,
+        843,
+        579,
+        161,
+        "none"
+      ],
+      [
+        ".exercise-guide-note--technique li",
+        682,
+        732,
+        558,
+        50,
+        "none"
+      ]
+    ],
+    [
+      [
+        ".exercise-guide-reader",
+        120,
+        984,
+        613,
+        864,
+        "100%"
+      ],
+      [
+        ".exercise-guide-images",
+        344,
+        578,
+        234,
+        234,
+        "234px"
+      ],
+      [
+        ".exercise-guide-image__frame",
+        344,
+        578,
+        234,
+        234,
+        "none"
+      ],
+      [
+        ".exercise-guide-images + button",
+        590,
+        634,
+        579,
+        44,
+        "none"
+      ],
+      [
+        ".exercise-guide-notes",
+        646,
+        1024,
+        579,
+        378,
+        "none"
+      ],
+      [
+        ".exercise-guide-note--technique",
+        647,
+        862,
+        579,
+        215,
+        "none"
+      ],
+      [
+        ".exercise-guide-note--technique h3",
+        647,
+        673,
+        579,
+        26,
+        "none"
+      ],
+      [
+        ".exercise-guide-note--technique ol",
+        682,
+        843,
+        579,
+        161,
+        "none"
+      ],
+      [
+        ".exercise-guide-note--technique li",
+        682,
+        732,
+        558,
+        50,
+        "none"
+      ]
+    ]
+  ],
+  "perfBefore": [
+    {
+      "tag": "chromium-393-dark",
+      "img": 25,
+      "imgTransfer": 201290,
+      "imgEncoded": 193790,
+      "dup": 0,
+      "search": {
+        "n": 42,
+        "median": 33.3,
+        "p95": 34.3
+      },
+      "opens": [
+        {
+          "api": 2,
+          "img": 1,
+          "video": 1
+        },
+        {
+          "api": 0,
+          "img": 0,
+          "video": 1
+        },
+        {
+          "api": 0,
+          "img": 1,
+          "video": 1
+        }
+      ]
+    },
+    {
+      "tag": "webkit-393-dark",
+      "img": 9,
+      "imgTransfer": 61637,
+      "imgEncoded": 58937,
+      "dup": 0,
+      "search": {
+        "n": 42,
+        "median": 39,
+        "p95": 48
+      },
+      "opens": [
+        {
+          "api": 2,
+          "img": 3,
+          "video": 0
+        },
+        {
+          "api": 0,
+          "img": 0,
+          "video": 0
+        },
+        {
+          "api": 0,
+          "img": 0,
+          "video": 0
+        }
+      ]
+    }
+  ],
+  "perfAfter": [
+    {
+      "browser": "chromium",
+      "log": [],
+      "errors": [],
+      "initial": {
+        "api": 5,
+        "img": 18,
+        "video": 0,
+        "history": 0
+      },
+      "img": 18,
+      "imgTransfer": 139280,
+      "imgEncoded": 133880,
+      "dup": 0,
+      "search": {
+        "n": 42,
+        "median": 33.4,
+        "p95": 34.2
+      },
+      "extra": {
+        "api": 0,
+        "img": 154,
+        "video": 0,
+        "history": 0
+      },
+      "opens": [
+        {
+          "api": 1,
+          "img": 0,
+          "video": 0,
+          "history": 0
+        },
+        {
+          "api": 0,
+          "img": 0,
+          "video": 0,
+          "history": 0
+        },
+        {
+          "api": 0,
+          "img": 0,
+          "video": 0,
+          "history": 0
+        }
+      ],
+      "clicks": 8,
+      "visible": 206,
+      "unique": 206,
+      "missing32": 9,
+      "collapsed": 0,
+      "long": {
+        "api": 6,
+        "img": 329,
+        "video": 0,
+        "history": 0
+      },
+      "position": 4218,
+      "return": 4218,
+      "focus": true,
+      "http": []
+    },
+    {
+      "browser": "webkit",
+      "log": [],
+      "errors": [],
+      "initial": {
+        "api": 5,
+        "img": 10,
+        "video": 0,
+        "history": 0
+      },
+      "img": 10,
+      "imgTransfer": 835,
+      "imgEncoded": 535,
+      "dup": 0,
+      "search": {
+        "n": 42,
+        "median": 31,
+        "p95": 46
+      },
+      "extra": {
+        "api": 0,
+        "img": 143,
+        "video": 0,
+        "history": 0
+      },
+      "opens": [
+        {
+          "api": 1,
+          "img": 3,
+          "video": 0,
+          "history": 0
+        },
+        {
+          "api": 0,
+          "img": 1,
+          "video": 0,
+          "history": 0
+        },
+        {
+          "api": 0,
+          "img": 1,
+          "video": 0,
+          "history": 0
+        }
+      ],
+      "clicks": 8,
+      "visible": 206,
+      "unique": 206,
+      "missing32": 9,
+      "collapsed": 0,
+      "long": {
+        "api": 6,
+        "img": 288,
+        "video": 0,
+        "history": 0
+      },
+      "position": 4219,
+      "return": 4219,
+      "focus": true,
+      "http": []
+    }
+  ],
+  "resources": [
+    {
+      "browser": "chromium",
+      "initial": {
+        "items": 24,
+        "loaded": 17,
+        "transfer": 133345,
+        "heap": {
+          "Nodes": 870,
+          "LayoutCount": 12,
+          "JSHeapUsedSize": 4322236
+        }
+      },
+      "long": {
+        "n": 206,
+        "lazy": 164,
+        "all": 164,
+        "collapsed": 0,
+        "missing": 9,
+        "overflow": 0,
+        "heap": {
+          "Nodes": 4432,
+          "LayoutCount": 42,
+          "JSHeapUsedSize": 7422532
+        }
+      },
+      "repeat": [
+        {
+          "Nodes": 4431,
+          "LayoutCount": 49,
+          "JSHeapUsedSize": 7524856
+        },
+        {
+          "Nodes": 4431,
+          "LayoutCount": 54,
+          "JSHeapUsedSize": 7542132
+        },
+        {
+          "Nodes": 4431,
+          "LayoutCount": 59,
+          "JSHeapUsedSize": 7552568
+        }
+      ]
+    },
+    {
+      "browser": "webkit",
+      "initial": {
+        "items": 24,
+        "loaded": 9,
+        "transfer": 66717,
+        "heap": null
+      },
+      "long": {
+        "n": 206,
+        "lazy": 164,
+        "all": 164,
+        "collapsed": 0,
+        "missing": 9,
+        "overflow": 0,
+        "heap": null
+      },
+      "repeat": [
+        null,
+        null,
+        null
+      ]
+    }
+  ]
+}
