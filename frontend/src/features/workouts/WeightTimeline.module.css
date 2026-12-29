@@ -85,6 +85,8 @@
   display: block;
   width: 100%;
   height: 230px;
+  /* Keep touch hit testing on the slider. Snapping to an SVG line can shift a tap by a day. */
+  pointer-events: none;
 }
 .chart[role='img'] svg {
   height: 147px;
@@ -93,7 +95,6 @@
   fill: var(--sub);
   font-size: 13px;
   font-weight: 500;
-  pointer-events: none;
 }
 .chart .tick {
   fill: var(--ink);

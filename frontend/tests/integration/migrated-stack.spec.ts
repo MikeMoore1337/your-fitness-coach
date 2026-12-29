@@ -2268,6 +2268,8 @@ test('#1872 places weight readings by calendar date and keeps exact measurements
   await chart.scrollIntoViewIfNeeded();
   const point = await marks.nth(1).boundingBox();
   if (!point) throw new Error('Second measurement missing');
+  // Chromium can adjust a touch to an adjacent SVG segment on dense charts.
+  await expect(chart.locator('svg')).toHaveCSS('pointer-events', 'none');
   await page.mouse.click(point.x + point.width / 2, point.y + point.height / 2);
   await expect(chart).toHaveAttribute('aria-valuenow', '12');
   const details = article.locator('details').filter({ hasText: 'Все замеры' });
