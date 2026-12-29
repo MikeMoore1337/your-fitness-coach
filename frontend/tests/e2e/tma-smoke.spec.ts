@@ -1732,7 +1732,10 @@ test('direct Trainer activation keeps client context focused in mocked TMA', asy
 
   await tmaPage.getByRole('button', { name: /Анна Петрова/ }).click();
   await expect(tmaPage.getByRole('heading', { name: 'Анна Петрова', exact: true })).toBeVisible();
-  await expect(tmaPage.getByText('Сейчас открыт клиент')).toBeVisible();
+  await expect(
+    tmaPage.getByRole('button', { name: 'К списку клиентов', exact: true }),
+  ).toBeVisible();
+  await expect(tmaPage.locator('#coach-client-detail-title')).toBeFocused();
   await tma.setTheme('dark');
   await tma.setActive(false);
   await tma.setActive(true);

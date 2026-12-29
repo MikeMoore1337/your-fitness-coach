@@ -1302,7 +1302,10 @@ function CoachClientDetail({
         </a>
       </nav>
       <details className="client-extras">
-        <summary>Сводка и группы клиента</summary>
+        <summary className="yfc-disclosure-summary">
+          Сводка и группы клиента
+          <DisclosureIcon />
+        </summary>
         <p>
           Цель: {coachGoalLabel(client.goal)} · Операционный статус:{' '}
           {operationalStatusLabel(client.operational_status)}

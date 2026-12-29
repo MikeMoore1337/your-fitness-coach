@@ -6,7 +6,15 @@ import { api, ApiError } from '../../shared/api/client';
 import type { CoachReviewWorkspace, CoachTask } from '../../shared/api/types';
 import { queryKeys } from '../../shared/queryKeys';
 import { useFeedback } from '../../shared/ui/FeedbackProvider';
-import { Badge, Button, Card, EmptyState, ErrorState, LoadingState } from '../../shared/ui/common';
+import {
+  Badge,
+  Button,
+  Card,
+  DisclosureIcon,
+  EmptyState,
+  ErrorState,
+  LoadingState,
+} from '../../shared/ui/common';
 
 function randomKey(prefix: string): string {
   const id =
@@ -400,7 +408,10 @@ function ReviewContent({
         {current ? (
           <div className="coach-review-workspace__action-form">
             <details open={!checkInId || undefined}>
-              <summary>Заметка тренера и следующая проверка</summary>
+              <summary className="yfc-disclosure-summary">
+                Заметка тренера и следующая проверка
+                <DisclosureIcon />
+              </summary>
               {!response && (
                 <Button
                   variant="secondary"
@@ -498,7 +509,10 @@ function ReviewContent({
           />
         )}
         <details open={!checkInId || undefined} className="client-review-more">
-          <summary>Факты, изменения и задачи</summary>
+          <summary className="yfc-disclosure-summary">
+            Факты, изменения и задачи
+            <DisclosureIcon />
+          </summary>
           <div className="coach-review-workspace__groups">
             <FactGroup title="Тренировочные факты">
               <Fact
