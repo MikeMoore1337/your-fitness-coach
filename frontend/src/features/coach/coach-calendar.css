@@ -69,9 +69,6 @@
   scroll-margin-top: 16px;
 }
 @media (max-width: 640px) {
-  .coach-os .coach-operations[data-surface='schedule'] .coach-operations__toolbar .ui-tabs {
-    width: 100%;
-  }
   .coach-os .coach-operations[data-surface='schedule'] .coach-operations__quick-actions button {
     padding-inline: 8px;
     font-size: 13px;
@@ -79,4 +76,84 @@
   .meeting-saved {
     padding: 14px;
   }
+}
+
+.coach-os .coach-operations[data-surface='schedule'] .eyebrow {
+  display: none;
+}
+.coach-os .coach-operations[data-surface='schedule'] .coach-operations__header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+}
+.coach-os .coach-operations[data-surface='schedule'] .coach-operations__header-actions {
+  width: auto;
+}
+.coach-os .coach-operations[data-surface='schedule'] .coach-operations__header-actions button {
+  padding-inline: 12px;
+  font-size: 14px;
+}
+.coach-os .coach-operations[data-surface='schedule'] .coach-operations__header p {
+  font-size: 13px;
+}
+.coach-os .coach-operations[data-surface='schedule'] .coach-operations__agenda {
+  background: none;
+  padding: 14px 0 0;
+  border: 0;
+  border-top: 1px solid var(--coach-line);
+  border-radius: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.coach-os .coach-operations[data-surface='schedule'] .week-strip__days {
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 2px;
+}
+.calendar-key {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+  color: var(--v2-text-secondary);
+}
+.calendar-key button {
+  min-height: 44px;
+  font-size: 14px;
+  color: var(--v2-accent-text);
+}
+.meeting-details summary {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 14px;
+  align-items: center;
+  min-height: 48px;
+  cursor: pointer;
+  font-size: 15px;
+}
+.meeting-details summary > span:not(.disclosure-icon) {
+  display: grid;
+  min-width: 0;
+  gap: 5px;
+  overflow-wrap: anywhere;
+}
+.meeting-details summary > span:first-child {
+  font-variant-numeric: tabular-nums;
+}
+.meeting-details summary small {
+  font-size: 13px;
+  color: var(--v2-text-secondary);
+}
+.meeting-current {
+  font-size: 14px;
+  color: var(--v2-accent-text);
+}
+.meeting-details[open] {
+  display: grid;
+  gap: 12px;
+}
+.meeting-details .coach-operations__client-link {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  text-align: left;
 }

@@ -78,6 +78,9 @@ test('lost response, retry and direct navigation preserve a single appointment n
   const row = page.getByTestId('coach-session-' + records[0]!.id);
   await expect(row).toBeFocused();
   await expect(row).toContainText('16:30');
+  await expect(row.getByText('Выбранная встреча')).toBeVisible();
+  await row.locator('summary').press('Enter');
+  await expect(row.getByRole('button', { name: 'Изменить' })).toBeVisible();
   await page.reload();
   for (let i = 0; i < offset; i++) await button('Следующая неделя').click();
   await days.first().click();
@@ -85,4 +88,9 @@ test('lost response, retry and direct navigation preserve a single appointment n
   const items = await agenda(monday);
   expect(items.filter((s) => s.starts_at_utc === records[0]!.starts_at_utc)).toHaveLength(1);
   expect(items.find((s) => s.id === records[0]!.id)?.duration_minutes).toBe(60);
+  await button('Сегодня').click();
+  await expect(days.and(page.locator('[aria-current="date"]'))).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
 });
