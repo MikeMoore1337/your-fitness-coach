@@ -272,3 +272,90 @@ describe('Issue 1202 typo suggestions', () => {
     expect(rankExercisesForSearch(candidates, 'жим штангй').map((item) => item.id)).toEqual([2]);
   });
 });
+describe('Russian exercise intent, identity and ranking', () => {
+  const exercises = [
+    {
+      id: 52,
+      slug: 'flat',
+      title: 'Жим лёжа',
+      primary_muscle_ids: ['chest'],
+      equipment_ids: ['dumbbell'],
+      aliases: ['Жим гантелей', 'Жим на скамье'],
+      required_equipment_ids: ['bench', 'dumbbell'],
+    },
+    {
+      id: 53,
+      slug: 'legacy',
+      canonical_slug: 'flat',
+      title: 'Жим в горизонтали',
+      primary_muscle_ids: ['chest'],
+      equipment_ids: ['dumbbell'],
+      aliases: ['Старый жим'],
+    },
+    {
+      id: 54,
+      slug: 'supported',
+      title: 'Тяга гантелей с упором грудью',
+      primary_muscle_ids: ['back'],
+      equipment_ids: ['dumbbell'],
+      aliases: ['Жим лёжа'],
+      required_equipment_ids: null,
+    },
+    {
+      id: 55,
+      slug: 'incline',
+      title: 'Жим лёжа под углом',
+      primary_muscle_ids: ['chest'],
+      equipment_ids: ['dumbbell'],
+      required_equipment_ids: ['bench'],
+    },
+    {
+      id: 56,
+      slug: 'floor',
+      title: 'Отжимания',
+      primary_muscle_ids: ['chest'],
+      equipment_ids: ['bodyweight'],
+      required_equipment_ids: [],
+    },
+    {
+      id: 57,
+      slug: 'bars',
+      title: 'Отжимания на брусьях',
+      primary_muscle_ids: ['chest'],
+      equipment_ids: ['bodyweight'],
+      required_equipment_ids: null,
+    },
+    {
+      id: 58,
+      slug: 'other',
+      title: 'Подъём штанги',
+      primary_muscle_ids: ['biceps'],
+      equipment_ids: ['barbell'],
+      aliases: ['Жим лёжа с весом'],
+    },
+  ];
+  it.each([
+    { query: 'грудь гантели', expected: [52, 55] },
+    { query: 'на грудь с гантелями', expected: [52, 55] },
+    { query: 'гантели,  НА ГРУДЬ!', expected: [52, 55] },
+    { query: 'на грудь с гантелями без штанги', expected: [] },
+    { query: 'без оборудования', expected: [56] },
+    { query: 'без гантелей', expected: [] },
+    { query: 'без оборудования с гантелями', expected: [] },
+    { query: 'ТЯГА   гантелей с упором грудью', expected: [54] },
+    { query: 'жим лежа', expected: [52, 54, 55, 58] },
+    { query: 'жим лёжа', expected: [52, 54, 55, 58] },
+    { query: 'старый жим', expected: [52] },
+    { query: 'жим в горизон', expected: [52] },
+    { query: 'бицепс со штангой', expected: [58] },
+    { query: 'упражнения на плечи', expected: [] },
+    { query: 'отжиманя', expected: [56, 57] },
+    { query: 'штанги аквариум', expected: [] },
+    { query: 'с', expected: [] },
+    { query: 'спина с гантелями', expected: [54] },
+    { query: 'ГРУДНЫЕ мышцы', expected: [52, 55, 56, 57] },
+    { query: 'на грудь с трактором', expected: [] },
+  ])('ranks: $query', ({ query, expected }) => {
+    expect(rankExercisesForSearch(exercises, query).map((item) => item.id)).toEqual(expected);
+  });
+});

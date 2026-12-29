@@ -3919,6 +3919,15 @@ details:not([open]) > :not(summary) {
 .program-builder-success__actions > * {
   min-height: 44px;
 }
+.hero-card .plan-exercises {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--v2-space-2);
+  min-height: 44px;
+  flex-shrink: 0;
+}
+
 .exercise-catalog__search {
   position: relative;
   max-width: 720px;

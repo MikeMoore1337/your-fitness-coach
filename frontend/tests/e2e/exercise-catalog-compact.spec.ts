@@ -144,13 +144,8 @@ test('client exercise rows stay compact-first across supported mobile widths', a
     await expect(search).toBeFocused();
     await expect(page.locator('.exercise-catalog-item')).toHaveCount(1);
     await expect(page.locator('.exercise-catalog-item')).toContainText('Гоблет-присед с гирей');
-    const [resultBox, filtersBox] = await Promise.all([
-      page.locator('.exercise-catalog-item').first().boundingBox(),
-      page.locator('.exercise-catalog__filters').boundingBox(),
-    ]);
+    const resultBox = await rows.first().boundingBox();
     expect(resultBox).not.toBeNull();
-    expect(filtersBox).not.toBeNull();
-    expect(resultBox!.y).toBeLessThan(filtersBox!.y);
     expect(resultBox!.y).toBeLessThan(viewport.height);
     await expectNoHorizontalOverflow(page);
     await page.screenshot({
@@ -158,70 +153,47 @@ test('client exercise rows stay compact-first across supported mobile widths', a
       fullPage: true,
     });
 
-    const structure = await page.evaluate(() => {
-      const search = document.querySelector('.exercise-catalog__search input');
-      const filters = document.querySelector('.exercise-catalog__filters');
-      const count = document.querySelector('.exercise-catalog__count');
-      const list = document.querySelector('.exercise-catalog-list');
-      const create = document.querySelector('.exercise-create > summary');
-      if (!search || !filters || !count || !list || !create) {
-        throw new Error('Exercise catalog search structure is incomplete');
-      }
-      const follows = (before: Element, after: Element) =>
-        Boolean(before.compareDocumentPosition(after) & Node.DOCUMENT_POSITION_FOLLOWING);
-      return {
-        searchBeforeCount: follows(search, count),
-        countBeforeResults: follows(count, list),
-        resultsBeforeFilters: follows(list, filters),
-        resultsBeforeCreate: follows(list, create),
-        createBeforeFilters: follows(create, filters),
-        filtersOrder: getComputedStyle(filters).order,
-        resultsOrder: getComputedStyle(list).order,
-      };
-    });
-    expect(structure).toEqual({
-      searchBeforeCount: true,
-      countBeforeResults: true,
-      resultsBeforeFilters: true,
-      resultsBeforeCreate: true,
-      createBeforeFilters: true,
-      filtersOrder: '0',
-      resultsOrder: '0',
-    });
-
-    const filterControls = page.locator('.exercise-catalog__filters select');
-    await expect(filterControls).toHaveCount(3);
-    const resultButton = page
-      .locator('.exercise-catalog-item')
-      .first()
-      .getByRole('button', { name: /Техника и детали|Подробнее/ });
+    const filterButton = page.getByRole('button', { name: 'Фильтры', exact: true });
+    const resultButton = rows.first().getByRole('button', { name: /Техника и детали|Подробнее/ });
     const createToggle = page.locator('.exercise-create > summary');
-    await expect(createToggle).toBeVisible();
     const clearSearch = page.getByRole('button', { name: 'Очистить поиск', exact: true });
+    const reset = page.getByRole('button', { name: 'Сбросить фильтры' });
+    await expect(page.locator('.exercise-catalog__filters')).toHaveCount(0);
     await search.press('Tab');
     await expect(clearSearch).toBeFocused();
     await page.keyboard.press('Tab');
+    await expect(filterButton).toBeFocused();
+    await filterButton.press('Enter');
+    const sheet = page.getByRole('dialog', { name: 'Фильтры упражнений' });
+    const controls = sheet.getByRole('combobox');
+    await expect(controls).toHaveCount(3);
+    await expect(controls.first()).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(controls.nth(1)).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(controls.nth(2)).toBeFocused();
+    await controls.nth(2).selectOption({ index: 1 });
+    await page.keyboard.press('Shift+Tab');
+    await expect(controls.nth(1)).toBeFocused();
+    await page.keyboard.press('Shift+Tab');
+    await expect(controls.first()).toBeFocused();
+    await expectNoHorizontalOverflow(page);
+    await page.keyboard.press('Escape');
+    await expect(filterButton).toBeFocused();
+    await filterButton.click();
+    await expect(controls.nth(2)).toHaveValue('');
+    await sheet.getByRole('button', { name: 'Показать результаты' }).click();
+    await expect(filterButton).toBeFocused();
+    for (const button of [reset, resultButton, createToggle]) {
+      await page.keyboard.press('Tab');
+      await expect(button).toBeFocused();
+    }
+    for (const button of [resultButton, reset, filterButton, clearSearch, search]) {
+      await page.keyboard.press('Shift+Tab');
+      await expect(button).toBeFocused();
+    }
+    await search.press('ArrowDown');
     await expect(resultButton).toBeFocused();
-    await page.keyboard.press('Tab');
-    await expect(createToggle).toBeFocused();
-    await page.keyboard.press('Tab');
-    await expect(filterControls.nth(0)).toBeFocused();
-    await page.keyboard.press('Tab');
-    await expect(filterControls.nth(1)).toBeFocused();
-    await page.keyboard.press('Tab');
-    await expect(filterControls.nth(2)).toBeFocused();
-    await page.keyboard.press('Shift+Tab');
-    await expect(filterControls.nth(1)).toBeFocused();
-    await page.keyboard.press('Shift+Tab');
-    await expect(filterControls.nth(0)).toBeFocused();
-    await page.keyboard.press('Shift+Tab');
-    await expect(createToggle).toBeFocused();
-    await page.keyboard.press('Shift+Tab');
-    await expect(resultButton).toBeFocused();
-    await page.keyboard.press('Shift+Tab');
-    await expect(clearSearch).toBeFocused();
-    await page.keyboard.press('Shift+Tab');
-    await expect(search).toBeFocused();
   }
 
   await page.setViewportSize({ width: 1280, height: 900 });

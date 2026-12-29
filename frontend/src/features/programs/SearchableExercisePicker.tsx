@@ -10,6 +10,7 @@ import {
 import { createPortal } from 'react-dom';
 import { ExerciseMediaAsset } from '../exercises/ExerciseMediaAsset';
 import {
+  canonicalExercises,
   normalizeExerciseSearchText,
   rankExercisesForSearch,
   type ExerciseSearchItem,
@@ -120,7 +121,7 @@ function ExercisePicker({
   const [resultsStyle, setResultsStyle] = useState<CSSProperties>();
   const results = useMemo(() => {
     const ordered = !normalizeExerciseSearchText(query)
-      ? exercises
+      ? canonicalExercises(exercises)
       : rankExercisesForSearch(exercises, query);
     return activeProfile && availability === 'available'
       ? ordered.filter((item) => equipmentAvailability(item, activeProfile) !== 'unavailable')
@@ -266,7 +267,7 @@ function ExercisePicker({
       autoComplete="off"
       enterKeyHint="search"
       value={query}
-      placeholder="Начните вводить название"
+      placeholder="Например, на грудь с гантелями"
       onFocus={() => {
         setActiveIndex(-1);
         setOpen(true);

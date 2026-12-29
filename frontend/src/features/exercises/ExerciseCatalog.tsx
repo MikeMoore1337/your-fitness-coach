@@ -1,3 +1,5 @@
+import './catalogSearch.css';
+import { Icon } from '../../shared/ui/Icon';
 import { DateInput } from '../../shared/ui/PickerInput';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -41,7 +43,25 @@ const difficultyLabels: Record<Exercise['difficulty_level'], string> = {
 };
 
 const weekdayLabels = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
-const PAGE_SIZE = 32;
+const PAGE_SIZE = 24;
+const emptyFilters = { muscle: '', equipment: '', difficulty: '' };
+type Filters = typeof emptyFilters;
+type FilterKey = keyof Filters;
+const relaxOrder: FilterKey[] = ['difficulty', 'equipment', 'muscle'];
+
+function matchesFilters(item: Exercise, { muscle, equipment, difficulty }: Filters) {
+  return (
+    (!muscle ||
+      (muscle.startsWith('legacy:')
+        ? item.primary_muscle === muscle.slice(7)
+        : item.primary_muscle_ids?.includes(muscle))) &&
+    (!equipment ||
+      (equipment.startsWith('legacy:')
+        ? item.equipment === equipment.slice(7)
+        : item.equipment_ids?.includes(equipment))) &&
+    (!difficulty || item.difficulty_level === difficulty)
+  );
+}
 type AssignmentScope = 'next_workout' | 'current_block' | 'future_program';
 
 const isCardioMetric = (metricType: Exercise['metric_type']) => metricType === 'cardio';
@@ -67,11 +87,12 @@ export function ExerciseCatalog({
   const searchInputRef = useRef<HTMLInputElement>(null);
   const [isCompactViewport, setIsCompactViewport] = useState(
     () =>
-      typeof window !== 'undefined' && (window.matchMedia?.('(max-width: 760px)').matches ?? false),
+      typeof window !== 'undefined' && (window.matchMedia?.('(max-width: 899px)').matches ?? false),
   );
-  const [muscle, setMuscle] = useState('');
-  const [equipment, setEquipment] = useState('');
-  const [difficulty, setDifficulty] = useState<Exercise['difficulty_level'] | ''>('');
+  const [filters, setFilters] = useState(emptyFilters);
+  const [draft, setDraft] = useState<Filters | null>(null);
+  const filterPanel = useModalA11y<HTMLDivElement>(draft !== null, () => setDraft(null), 'select');
+  const resultsRef = useRef<HTMLParagraphElement>(null);
   const [visibleLimit, setVisibleLimit] = useState(PAGE_SIZE);
   const [guide, setGuide] = useState<Exercise | null>(null);
   const [dismissedInitialGuide, setDismissedInitialGuide] = useState<string | null>(null);
@@ -112,9 +133,12 @@ export function ExerciseCatalog({
   }, [dismissedInitialGuide, initialExerciseSlug, rows.data]);
   const visibleGuide = guide ?? initialGuide;
   useEffect(() => {
-    const media = window.matchMedia?.('(max-width: 760px)');
+    const media = window.matchMedia?.('(max-width: 899px)');
     if (!media) return;
-    const update = () => setIsCompactViewport(media.matches);
+    const update = () => {
+      setIsCompactViewport(media.matches);
+      if (!media.matches) setDraft(null);
+    };
     update();
     media.addEventListener('change', update);
     return () => media.removeEventListener('change', update);
@@ -173,29 +197,29 @@ export function ExerciseCatalog({
     return [...values].sort((left, right) => left[1].localeCompare(right[1], 'ru'));
   }, [rows.data]);
 
-  const { filtered, hiddenCount } = useMemo(() => {
-    const canonicalRows = rankExercisesForSearch(rows.data ?? [], search);
-    const matching = canonicalRows.filter((item) => {
-      const matchesMuscle =
-        !muscle ||
-        (muscle.startsWith('legacy:')
-          ? item.primary_muscle === muscle.slice(7)
-          : (item.primary_muscle_ids ?? []).includes(muscle));
-      const matchesEquipment =
-        !equipment ||
-        (equipment.startsWith('legacy:')
-          ? item.equipment === equipment.slice(7)
-          : (item.equipment_ids ?? []).includes(equipment));
-      return (
-        matchesMuscle && matchesEquipment && (!difficulty || item.difficulty_level === difficulty)
-      );
-    });
-    const filtered =
-      activeProfile && availability === 'available'
-        ? matching.filter((item) => equipmentAvailability(item, activeProfile) !== 'unavailable')
-        : matching;
-    return { filtered, hiddenCount: matching.length - filtered.length };
-  }, [activeProfile, availability, difficulty, equipment, muscle, rows.data, search]);
+  const candidates = useMemo(
+    () => rankExercisesForSearch(rows.data ?? [], search),
+    [rows.data, search],
+  );
+  const { filtered, hiddenCount, relax } = useMemo(() => {
+    const visible = (item: Exercise) =>
+      !activeProfile ||
+      availability === 'all' ||
+      equipmentAvailability(item, activeProfile) !== 'unavailable';
+    const matching = candidates.filter((item) => matchesFilters(item, filters));
+    const filtered = matching.filter(visible);
+    // Suggest a single change only if the resulting set is accessible with the same profile.
+    const relax = filtered.length
+      ? undefined
+      : relaxOrder.find(
+          (key) =>
+            filters[key] &&
+            candidates.some(
+              (item) => visible(item) && matchesFilters(item, { ...filters, [key]: '' }),
+            ),
+        );
+    return { filtered, hiddenCount: matching.length - filtered.length, relax };
+  }, [activeProfile, availability, candidates, filters]);
 
   const assignablePrograms = useMemo(
     () => (coachPrograms.data ?? []).filter((item) => item.is_active && item.workouts_planned > 0),
@@ -320,13 +344,24 @@ export function ExerciseCatalog({
     },
   });
 
-  const resetFilters = () => {
-    setSearch('');
-    setMuscle('');
-    setEquipment('');
-    setDifficulty('');
-    setVisibleLimit(PAGE_SIZE);
+  const filterLabels: Record<FilterKey, string> = {
+    muscle: muscleOptions.find(([value]) => value === filters.muscle)?.[1] ?? 'Мышцы',
+    equipment:
+      equipmentOptions.find(([value]) => value === filters.equipment)?.[1] ?? 'Оборудование',
+    difficulty: difficultyLabels[filters.difficulty as Exercise['difficulty_level']] ?? 'Уровень',
   };
+  const applied = relaxOrder.filter((key) => filters[key]).reverse();
+  function commitFilters(next: Filters, focus = false) {
+    setFilters(next);
+    setVisibleLimit(PAGE_SIZE);
+    if (focus) resultsRef.current?.focus();
+  }
+  function changeFilter(key: FilterKey, value: string) {
+    if (draft) setDraft({ ...draft, [key]: value });
+    else commitFilters({ ...filters, [key]: value });
+  }
+  const removeFilter = (key: FilterKey) => commitFilters({ ...filters, [key]: '' }, true);
+  const { muscle, equipment, difficulty } = draft ?? filters;
 
   const filterControls = (
     <div className="exercise-catalog__filters" aria-label="Фильтры упражнений">
@@ -338,8 +373,7 @@ export function ExerciseCatalog({
           data-glass-interactive=""
           value={muscle}
           onChange={(event) => {
-            setMuscle(event.target.value);
-            setVisibleLimit(PAGE_SIZE);
+            changeFilter('muscle', event.target.value);
           }}
         >
           <option value="">Все группы</option>
@@ -358,8 +392,7 @@ export function ExerciseCatalog({
           data-glass-interactive=""
           value={equipment}
           onChange={(event) => {
-            setEquipment(event.target.value);
-            setVisibleLimit(PAGE_SIZE);
+            changeFilter('equipment', event.target.value);
           }}
         >
           <option value="">Любое</option>
@@ -371,15 +404,14 @@ export function ExerciseCatalog({
         </select>
       </label>
       <label className="field">
-        <span>Опыт</span>
+        <span>Уровень</span>
         <select
           data-glass=""
           data-glass-variant="tinted"
           data-glass-interactive=""
           value={difficulty}
           onChange={(event) => {
-            setDifficulty(event.target.value as Exercise['difficulty_level'] | '');
-            setVisibleLimit(PAGE_SIZE);
+            changeFilter('difficulty', event.target.value);
           }}
         >
           <option value="">Любой</option>
@@ -390,11 +422,6 @@ export function ExerciseCatalog({
           ))}
         </select>
       </label>
-      {(search || muscle || equipment || difficulty) && (
-        <button type="button" className="text-button" onClick={resetFilters}>
-          Сбросить фильтры
-        </button>
-      )}
     </div>
   );
 
@@ -488,7 +515,7 @@ export function ExerciseCatalog({
 
   const resultCount =
     !rows.isLoading && !rows.error ? (
-      <p className="exercise-catalog__count" aria-live="polite">
+      <p className="exercise-catalog__count" aria-live="polite" tabIndex={-1} ref={resultsRef}>
         Найдено: <strong>{filtered.length}</strong>
         {hiddenCount > 0 && (
           <>
@@ -504,13 +531,29 @@ export function ExerciseCatalog({
     <LoadingState />
   ) : rows.error ? (
     <ErrorState message={(rows.error as Error).message} retry={() => void rows.refetch()} />
+  ) : !rows.data?.length ? (
+    <EmptyState
+      title="В каталоге пока нет упражнений"
+      text="Здесь появятся доступные упражнения."
+    />
   ) : filtered.length === 0 ? (
     <>
       <EmptyState
-        title="Ничего не найдено"
-        text="Попробуйте убрать один из фильтров или изменить запрос."
+        title={relax ? 'Упражнений с такими фильтрами нет' : 'Ничего не найдено'}
+        text={
+          relax
+            ? 'Запрос и остальные условия сохранятся.'
+            : hiddenCount
+              ? 'Совпадения скрыты профилем оборудования.'
+              : 'Попробуйте название мышцы или инвентаря. Например, «грудь гантели».'
+        }
       />
-      {canShowAll && (
+      {relax && (
+        <button type="button" className="primary" onClick={() => removeFilter(relax)}>
+          Убрать фильтр «{filterLabels[relax]}»
+        </button>
+      )}
+      {canShowAll && hiddenCount > 0 && (
         <button type="button" className="secondary" onClick={() => setAvailability('all')}>
           Показать все упражнения
         </button>
@@ -628,68 +671,164 @@ export function ExerciseCatalog({
       «Проверить оборудование».
     </p>
   );
-  const mobileSearchOrder = isCompactViewport && search.trim().length > 0;
-  const catalogFlow = mobileSearchOrder ? (
-    <>
-      {availabilityControls}
-      {resultCount}
-      {catalogResults}
-      {availabilityNotice}
-      {createExercisePanel}
-      {filterControls}
-    </>
-  ) : (
-    <>
-      {filterControls}
-      {availabilityControls}
-      {createExercisePanel}
-      {resultCount}
-      {catalogResults}
-      {availabilityNotice}
-    </>
+  const searchControls = (
+    <div className="catalog-search__main">
+      <div
+        className={`exercise-catalog__search top-gap${search ? ' exercise-catalog__search--has-clear' : ''}`}
+      >
+        <label className="field">
+          <span>Поиск по названию, мышцам и инвентарю</span>
+          <Icon name="search" className="catalog-search__icon" size={20} />
+          <input
+            ref={searchInputRef}
+            type="search"
+            value={search}
+            onChange={(event) => {
+              setSearch(event.target.value);
+              setVisibleLimit(PAGE_SIZE);
+            }}
+            aria-label="Поиск"
+            onKeyDown={(event) => {
+              if (event.key === 'ArrowDown' || event.key === 'Enter') {
+                event.preventDefault();
+                event.currentTarget
+                  .closest('.exercise-catalog')
+                  ?.querySelector<HTMLButtonElement>('.exercise-catalog-item__main')
+                  ?.focus();
+              }
+            }}
+            placeholder="Например, на грудь с гантелями"
+          />
+        </label>
+        {search && (
+          <button
+            type="button"
+            className="ui-icon-button exercise-catalog__search-clear"
+            aria-label="Очистить поиск"
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={() => {
+              setSearch('');
+              setVisibleLimit(PAGE_SIZE);
+              searchInputRef.current?.focus({ preventScroll: true });
+            }}
+          >
+            <CloseIcon />
+          </button>
+        )}
+      </div>
+      <div className="catalog-search__controls">
+        {isCompactViewport && (
+          <button
+            type="button"
+            className="secondary"
+            aria-haspopup="dialog"
+            onClick={() => setDraft(filters)}
+          >
+            <Icon name="settings" size={20} />
+            Фильтры{applied.length ? ` · ${applied.length}` : ''}
+          </button>
+        )}
+        {!search && (
+          <button
+            className="text-button"
+            type="button"
+            onClick={() => {
+              setSearch('на грудь с гантелями');
+              setVisibleLimit(PAGE_SIZE);
+              searchInputRef.current?.focus();
+            }}
+          >
+            На грудь с гантелями
+          </button>
+        )}
+      </div>
+    </div>
   );
-
   return (
     <>
-      <Card
-        className="exercise-catalog"
-        collapsible={false}
-        title="Упражнения"
-        description="Найдите движение по названию, мышцам или доступному оборудованию."
-      >
-        <div
-          className={`exercise-catalog__search top-gap${search ? ' exercise-catalog__search--has-clear' : ''}`}
-        >
-          <label className="field">
-            <span>Поиск</span>
-            <input
-              ref={searchInputRef}
-              type="search"
-              value={search}
-              onChange={(event) => {
-                setSearch(event.target.value);
-                setVisibleLimit(PAGE_SIZE);
-              }}
-              placeholder="Например, приседание или гантели"
-            />
-          </label>
-          {search && (
-            <button
-              type="button"
-              className="ui-icon-button exercise-catalog__search-clear"
-              aria-label="Очистить поиск"
-              onMouseDown={(event) => event.preventDefault()}
-              onClick={() => {
-                setSearch('');
-                setVisibleLimit(PAGE_SIZE);
-                searchInputRef.current?.focus({ preventScroll: true });
-              }}
-            >
-              <CloseIcon />
-            </button>
+      <Card className="exercise-catalog" collapsible={false}>
+        <h1 className="catalog-search__title">Упражнения</h1>
+        <div className="catalog-search">
+          {searchControls}
+          {!isCompactViewport && (
+            <aside className="catalog-search__sidebar">
+              <h2>Фильтры</h2>
+              {filterControls}
+              {availabilityControls}
+              {availabilityNotice}
+            </aside>
           )}
+          <div className="catalog-search__results">
+            {isCompactViewport && availabilityControls}
+            {applied.length > 0 && (
+              <div className="catalog-search__chips">
+                {applied.map((key) => (
+                  <button
+                    type="button"
+                    key={key}
+                    className="secondary"
+                    onClick={() => removeFilter(key)}
+                    aria-label={`Снять ограничение «${filterLabels[key]}»`}
+                  >
+                    {filterLabels[key]}
+                    <CloseIcon />
+                  </button>
+                ))}
+              </div>
+            )}
+            <div className="catalog-search__summary">
+              {resultCount}
+              {(search || applied.length > 0) && (
+                <button
+                  type="button"
+                  className="text-button"
+                  aria-label="Сбросить фильтры"
+                  onClick={() => {
+                    setSearch('');
+                    commitFilters(emptyFilters);
+                    searchInputRef.current?.focus();
+                  }}
+                >
+                  Сбросить всё
+                </button>
+              )}
+            </div>
+            {catalogResults}
+            {isCompactViewport && availabilityNotice}
+            {createExercisePanel}
+          </div>
         </div>
-        {catalogFlow}
+        {draft && (
+          <div className="modal" role="dialog" aria-modal="true" aria-label="Фильтры упражнений">
+            <button
+              className="modal__backdrop"
+              type="button"
+              aria-label="Закрыть фильтры"
+              onClick={() => setDraft(null)}
+            />
+            <div
+              ref={filterPanel}
+              tabIndex={-1}
+              className="modal__panel card stack catalog-filter-panel"
+            >
+              <h2>Фильтры</h2>
+              {filterControls}
+              <button
+                type="button"
+                className="primary"
+                onClick={() => {
+                  commitFilters(draft);
+                  setDraft(null);
+                }}
+              >
+                Показать результаты
+              </button>
+              <button type="button" className="secondary" onClick={() => setDraft(null)}>
+                Отмена
+              </button>
+            </div>
+          </div>
+        )}
       </Card>
       {visibleGuide && (
         <ExerciseGuideDialog
