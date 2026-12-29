@@ -290,7 +290,12 @@ function ClientDataSection({
       className="coach-data-disclosure"
       id={id}
       open={expanded}
-      onToggle={(event) => setExpanded(event.currentTarget.open)}
+      onToggle={(event) => {
+        const panel = event.currentTarget;
+        setExpanded(panel.open);
+        if (id && panel.open && panel.querySelector('summary') === document.activeElement)
+          panel.scrollIntoView({ block: 'start', behavior: 'instant' });
+      }}
     >
       <summary className="yfc-disclosure-summary">
         {icon && <Icon name={icon} size={20} />}
@@ -991,7 +996,7 @@ function CoachClientDetail({
       <ClientDataSection
         id="coach-client-review-workspace"
         icon="checklist"
-        title="Недельные отчёты"
+        title={destination?.checkInId ? 'Недельный отчёт' : 'Недельные отчёты'}
         description="Итоги, факты, изменения и ручные действия тренера"
         open={focusedReviewWorkspace}
       >
@@ -1535,6 +1540,17 @@ export default function CoachPage({
   );
 
   const hiddenSelection = selected && !filteredClients.some((c) => c.id === selected.id);
+  // A deep link can select a client below the visible portion of the desktop list.
+  useEffect(() => {
+    if (tab !== 'clients' || !selected?.id || hiddenSelection) return;
+    const row = document.querySelector<HTMLElement>('[data-roster-id="' + selected.id + '"]');
+    const list = row?.closest<HTMLElement>('.coach-client-list');
+    if (!row || !list || list.scrollHeight <= list.clientHeight) return;
+    const rect = row.getBoundingClientRect();
+    const bounds = list.getBoundingClientRect();
+    if (rect.top < bounds.top || rect.bottom > bounds.bottom)
+      list.scrollTop += rect.top - bounds.top;
+  }, [tab, selected?.id, hiddenSelection]);
   const lastRow = useRef<{ id: number; top: number } | null>(null);
   const searchField = useRef<HTMLInputElement>(null);
   useEffect(() => {
@@ -1962,7 +1978,9 @@ export default function CoachPage({
                                 >
                                   {activityLabel(summary?.training.last_completed_workout_on)}
                                 </span>
-                                <small>{adherenceText(summary)}</small>
+                                {summary?.adherence.workouts?.status === 'available' && (
+                                  <small>{adherenceText(summary)}</small>
+                                )}
                               </span>
                             ) : (
                               <Badge tone="warning">Ожидает</Badge>

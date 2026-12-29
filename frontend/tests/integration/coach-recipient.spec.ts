@@ -148,6 +148,15 @@ for (const width of [393, 1440])
         const workspace = page.getByTestId('coach-review-workspace');
         const draft = workspace.getByPlaceholder('Зафиксируйте следующий шаг…');
         await expect(workspace).toContainText(a.note!);
+        const openDraft = async () => {
+          await activate(
+            workspace
+              .locator('summary')
+              .filter({ hasText: 'Заметка тренера и следующая проверка' }),
+          );
+          await expect(draft).toBeVisible();
+        };
+        await openDraft();
         await draft.fill('Только для Альфы');
         let release!: () => void;
         const wait = new Promise<void>((resolve) => {
@@ -180,6 +189,7 @@ for (const width of [393, 1440])
           );
           await activate(page.getByTestId('coach-inbox').locator(`a[href="${link(b)}"]`));
           await expect(workspace).toContainText(b.note!);
+          await openDraft();
           await expect(draft).toHaveValue('');
         } finally {
           release();
@@ -239,6 +249,7 @@ for (const width of [393, 1440])
           data: { relationship_id: b.relationship_id, nutrition_access: false },
         });
         expect(revoke.status()).toBe(200);
+        await openDraft();
         await draft.fill('После отзыва не сохранять');
         await activate(workspace.getByRole('button', { name: 'Отметить итог проверенным' }));
         await expect(page.getByText('Анкета недоступна.', { exact: false })).toBeVisible();

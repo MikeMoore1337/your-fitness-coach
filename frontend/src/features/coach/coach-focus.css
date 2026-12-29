@@ -403,3 +403,35 @@
   > button {
   width: 100%;
 }
+
+.coach-os .coach-client-detail > details[name][open] > summary > span strong {
+  font: 600 1.375rem/1.2 var(--font-display);
+}
+.coach-os .coach-client-detail .client-note {
+  padding: 12px;
+  background: var(--v2-surface-secondary);
+  border-radius: var(--v2-control-radius, 14px);
+}
+.coach-os .coach-client-detail .client-note strong {
+  font-size: 14px;
+}
+.coach-os
+  .coach-client-detail
+  .coach-review-workspace[data-focused='true']
+  .client-note
+  .coach-weekly-check-in__note {
+  padding: 4px 0 0;
+  background: none;
+  border: 0;
+}
+.coach-os .coach-client-row__main .coach-client-row__identity strong {
+  font-weight: 600;
+}
+@media (min-width: 1024px) and (min-height: 640px) {
+  .coach-os .coach-client-roster .coach-client-list {
+    max-height: calc(100dvh - 265px);
+    overflow-y: auto;
+    scrollbar-width: thin;
+    padding: 4px;
+  }
+}

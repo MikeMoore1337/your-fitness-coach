@@ -386,7 +386,10 @@ function ReviewContent({
         </div>
 
         {checkInId && data.selected_check_in_note && (
-          <p className="coach-weekly-check-in__note">{data.selected_check_in_note}</p>
+          <div className="client-note">
+            <strong>Комментарий клиента</strong>
+            <p className="coach-weekly-check-in__note">{data.selected_check_in_note}</p>
+          </div>
         )}
         {checkInId && (
           <div className="client-review-facts">
