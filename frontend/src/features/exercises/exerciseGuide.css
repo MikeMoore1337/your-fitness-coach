@@ -18,8 +18,9 @@
 }
 .exercise-guide-reader .exercise-guide-modal__head {
   position: static;
-  margin: 0;
-  padding: 0;
+  margin: 0 calc(-1 * var(--reader-inset, 0px));
+  padding: 0 var(--reader-inset, 0px);
+  max-width: none;
   overflow-wrap: anywhere;
   border: none;
 }
@@ -105,7 +106,7 @@
   margin-inline: auto;
 }
 .exercise-guide-reader .exercise-guide-images:has(> figure:only-child) {
-  max-width: 360px;
+  max-width: 100%;
   grid-template-columns: minmax(0, 1fr);
 }
 .exercise-recent {
@@ -181,7 +182,8 @@
   .exercise-guide-dock .card.exercise-guide-reader {
     width: 100%;
     max-height: calc(100dvh - 36px);
-    padding: 16px;
+    --reader-inset: 16px;
+    padding: var(--reader-inset);
   }
   .exercise-catalog:has(+ .exercise-guide-dock) {
     min-width: 0;
@@ -209,13 +211,15 @@
     height: 100%;
     max-height: 100%;
     border-radius: 0;
-    padding: calc(14px + var(--yfc-layout-safe-top, env(safe-area-inset-top, 0px))) 16px
+    --reader-inset: 16px;
+    padding: calc(14px + var(--yfc-layout-safe-top, env(safe-area-inset-top, 0px)))
+      var(--reader-inset)
       calc(24px + var(--yfc-layout-safe-bottom, env(safe-area-inset-bottom, 0px)));
   }
 }
 @media (max-width: 360px) {
   .exercise-guide-modal .card.exercise-guide-reader {
-    padding-inline: 10px;
+    --reader-inset: 10px;
   }
   .exercise-guide-reader .ui-tab {
     font-size: 0.875rem;

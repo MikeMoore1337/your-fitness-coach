@@ -85,7 +85,7 @@ export function ExerciseMediaAsset({
         aria-label={alt ? `${alt}. Изображение пока недоступно` : undefined}
         aria-hidden={alt ? undefined : true}
       >
-        <span aria-hidden="true">{failed ? 'Фото недоступно' : 'Нет фото'}</span>
+        <span aria-hidden="true">Нет фото</span>
       </span>
     );
   }

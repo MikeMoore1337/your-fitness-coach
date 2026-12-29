@@ -2430,7 +2430,7 @@ test('notification empty and error states keep compact profile rhythm', async ({
   }
 });
 
-test('описание упражнения использует широкую панель в веб-версии', async ({ page }) => {
+test('описание упражнения и результаты поиска видны рядом в веб-версии', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await mockApi(page);
   await page.goto('/app');
@@ -2442,12 +2442,20 @@ test('описание упражнения использует широкую 
   const guidePanel = page.locator('.exercise-guide-modal__panel');
   const guidePanelBox = await guidePanel.boundingBox();
   expect(guidePanelBox).not.toBeNull();
-  expect(guidePanelBox!.width).toBeGreaterThan(800);
+  const results = await page.locator('.exercise-catalog').boundingBox();
+  expect(results).not.toBeNull();
+  expect(results!.x).toBeGreaterThanOrEqual(0);
+  expect(results!.x + results!.width).toBeLessThan(guidePanelBox!.x);
+  expect(guidePanelBox!.x + guidePanelBox!.width).toBeLessThanOrEqual(1440);
+  expect(results!.width + guidePanelBox!.width).toBeGreaterThan(800);
+  expect(guidePanelBox!.width / results!.width).toBeCloseTo(1.18, 1);
+  await expect(page.locator('.exercise-catalog-list')).toBeInViewport();
+  await expect(guidePanel).toBeInViewport();
   await expect(guidePanel).toHaveCSS('overflow-x', 'hidden');
   const noteColumns = await guidePanel
     .locator('.exercise-guide-notes')
     .evaluate((notes) => getComputedStyle(notes).gridTemplateColumns.split(' '));
-  expect(noteColumns).toHaveLength(2);
+  expect(noteColumns).toHaveLength(1);
 });
 
 test('профиль сохраняет иерархию Design V2 в light/dark и на целевых ширинах', async ({ page }) => {
