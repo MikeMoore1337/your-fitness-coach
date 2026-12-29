@@ -450,3 +450,16 @@
   padding: 12px;
   background: var(--v2-surface-secondary);
 }
+
+.coach-client-detail .workout-feedback__composer {
+  container: coach-reply / inline-size;
+  min-width: 0;
+}
+@container coach-reply (max-width: 480px) {
+  .coach-client-detail .workout-feedback__composer > form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .coach-client-detail .workout-feedback__composer form > button {
+    grid-column: 1;
+  }
+}
