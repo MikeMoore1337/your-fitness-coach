@@ -53,6 +53,28 @@ afterEach(() => {
 });
 
 describe('CoachInbox', () => {
+  it('distinguishes identical names by the current handle or client number and localizes the deadline', async () => {
+    const second = { ...response.items![0], key: 'task:2', client: { id: 8, name: 'Анна' } };
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(JSON.stringify({ ...response, total: 2, items: [response.items![0], second] })),
+    );
+    const clients = [
+      { id: 7, status: 'active', full_name: 'Анна', username: 'anna_test' },
+      { id: 8, status: 'active', full_name: 'Анна' },
+    ] as Client[];
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <NavigationProvider>
+          <CoachInbox clients={clients} />
+        </NavigationProvider>
+      </QueryClientProvider>,
+    );
+    expect(await screen.findByText('Анна · @anna_test')).toBeVisible();
+    expect(screen.getByText('Анна · Клиент №8')).toBeVisible();
+    const deadlines = screen.getAllByText('Сегодня, 13:00');
+    expect(deadlines).toHaveLength(2);
+    expect(deadlines[0]).toHaveAttribute('datetime', '2026-10-07T10:00:00Z');
+  });
   it('hides a stale assignment signal on activation or disconnection', async () => {
     const queryClient = new QueryClient();
     const item = { ...response.items![0], action: 'assign_program', title: 'Плана нет' };

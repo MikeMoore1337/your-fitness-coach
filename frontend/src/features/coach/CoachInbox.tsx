@@ -12,7 +12,7 @@ import type {
   CoachInboxItem,
   CoachCheckInReviewListResponse,
 } from '../../shared/api/types';
-import { canAssignProgram } from './coachWorkspace';
+import { canAssignProgram, clientDisplayName } from './coachWorkspace';
 import { queryKeys } from '../../shared/queryKeys';
 import { AppLink } from '../../shared/navigation/router';
 import {
@@ -152,6 +152,21 @@ export function CoachInbox({
   });
   const roster =
     clients && new Map(clients.filter((c) => c.status === 'active').map((c) => [c.id, c]));
+  const nameCounts = new Map<string, number>();
+  for (const client of roster?.values() ?? []) {
+    const name = clientDisplayName(client).trim().toLocaleLowerCase('ru');
+    nameCounts.set(name, (nameCounts.get(name) ?? 0) + 1);
+  }
+  function identity(item: CoachInboxItem) {
+    const client = roster?.get(item.client.id);
+    const name = item.client.name;
+    if (
+      !client ||
+      (nameCounts.get(clientDisplayName(client).trim().toLocaleLowerCase('ru')) ?? 0) < 2
+    )
+      return name;
+    return name + ' · ' + (client.username ? '@' + client.username : 'Клиент №' + item.client.id);
+  }
   const source = inbox.data?.items ?? [];
   const visible = source.filter((item) => {
     if (roster) {
@@ -297,7 +312,7 @@ export function CoachInbox({
         <AppLink className="coach-day-next" to={meeting.destination}>
           <Icon name="clock" size={16} />
           <span>
-            {meeting.reason} · {meeting.client.name}
+            {meeting.reason} · {identity(meeting)}
           </span>
           <Icon name="chevron-right" size={16} />
         </AppLink>
@@ -403,7 +418,7 @@ export function CoachInbox({
                 </span>
                 <div className="coach-inbox__copy">
                   <div className="coach-inbox__meta">
-                    <strong>{item.client.name}</strong>
+                    <strong>{identity(item)}</strong>
                     <span className="coach-day-priority" data-priority={item.priority}>
                       {item.action === 'review_check_in'
                         ? 'К проверке'

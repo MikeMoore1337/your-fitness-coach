@@ -400,3 +400,21 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
+
+.coach-os[data-coach-tab] .coach-os-header .coach-os-header__invite:not(:focus-visible) {
+  box-shadow: none;
+  outline: none;
+}
+.coach-os[data-coach-tab='tools'] .coach-os-header > button {
+  display: inline-flex;
+  gap: 6px;
+  justify-content: center;
+  width: auto;
+  padding-inline: 8px;
+  min-height: 44px;
+  font-size: 14px;
+}
+.coach-day-next span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

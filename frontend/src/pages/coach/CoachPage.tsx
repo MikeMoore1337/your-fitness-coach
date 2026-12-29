@@ -1529,7 +1529,13 @@ export default function CoachPage({
                 ? 'Клиенты'
                 : tab === 'programs'
                   ? 'Программы'
-                  : 'Ещё'}
+                  : activeTool === 'finance'
+                    ? 'Оплаты'
+                    : activeTool === 'schedule'
+                      ? 'Календарь'
+                      : activeTool === 'tasks'
+                        ? 'Задачи'
+                        : 'Ещё'}
           </h1>
           {tab === 'today' && (
             <p>
@@ -1542,19 +1548,25 @@ export default function CoachPage({
             </p>
           )}
         </div>
-        {!firstClient && (
-          <div className="coach-os-header__actions app-action-group">
-            <Button
-              aria-label="Пригласить клиента"
-              variant="secondary"
-              className="coach-os-header__invite"
-              disabled={inviteCreating || !capabilities.canManageCoach}
-              onClick={() => void createInvite()}
-              type="button"
-            >
-              <Icon name="plus" size={16} /> {inviteCreating ? 'Создаём…' : 'Пригласить'}
-            </Button>
-          </div>
+        {tab === 'tools' && activeTool && !demo ? (
+          <Button variant="ghost" onClick={() => navigateCoach('tools')}>
+            <Icon name="arrow-left" size={16} />К инструментам
+          </Button>
+        ) : (
+          !firstClient && (
+            <div className="coach-os-header__actions app-action-group">
+              <Button
+                aria-label="Пригласить клиента"
+                variant="secondary"
+                className="coach-os-header__invite"
+                disabled={inviteCreating || !capabilities.canManageCoach}
+                onClick={() => void createInvite()}
+                type="button"
+              >
+                <Icon name="plus" size={16} /> {inviteCreating ? 'Создаём…' : 'Пригласить'}
+              </Button>
+            </div>
+          )
         )}
       </header>
       {inviteLink && activeTool !== 'invitations' && (
