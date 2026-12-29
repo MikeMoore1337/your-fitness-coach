@@ -3997,3 +3997,30 @@ test('фильтр не подменяет получателя и возвра�
   await page.goForward();
   await expect(identity).toHaveText('Анна Петрова');
 });
+
+test('быстрый переход к программе сохраняет фокус после открытия карточки', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await openCoach(page);
+  const row = page.locator('.coach-client-row__main').filter({ hasText: 'Анна Петрова' });
+  await expect(row).toBeVisible();
+  // Place focus as soon as the new card mounts, before its first animation frame.
+  const stayed = await row.evaluate(
+    (button: HTMLElement) =>
+      new Promise<boolean>((resolve) => {
+        const observer = new MutationObserver(() => {
+          const summary = document.querySelector<HTMLElement>('#coach-client-program > summary');
+          if (!summary) return;
+          observer.disconnect();
+          summary.focus();
+          requestAnimationFrame(() =>
+            requestAnimationFrame(() => resolve(document.activeElement === summary)),
+          );
+        });
+        observer.observe(document.body, { childList: true, subtree: true });
+        button.click();
+      }),
+  );
+  expect(stayed).toBe(true);
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#coach-client-program')).toHaveJSProperty('open', true);
+});

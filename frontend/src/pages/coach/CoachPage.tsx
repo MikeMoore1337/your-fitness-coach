@@ -5,6 +5,7 @@ import {
   Suspense,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -849,15 +850,13 @@ function CoachClientDetail({
     const frame = requestAnimationFrame(() => revealClientSection('coach-client-' + id));
     return () => cancelAnimationFrame(frame);
   }, [section, isDemo]);
-  useEffect(() => {
+  // Focus the new card before the next keyboard action can target one of its sections.
+  useLayoutEffect(() => {
     if (section !== 'client') return;
-    const frame = requestAnimationFrame(() => {
-      const heading = document.getElementById('coach-client-detail-title');
-      heading?.focus({ preventScroll: true });
-      if (!window.matchMedia('(min-width: 1024px)').matches)
-        heading?.closest('article')?.scrollIntoView({ block: 'start', behavior: 'instant' });
-    });
-    return () => cancelAnimationFrame(frame);
+    const heading = document.getElementById('coach-client-detail-title');
+    heading?.focus({ preventScroll: true });
+    if (!window.matchMedia('(min-width: 1024px)').matches)
+      heading?.closest('article')?.scrollIntoView({ block: 'start', behavior: 'instant' });
   }, [section]);
   const [nutritionFocused, setNutritionFocused] = useState(false);
   const [nutritionEditing, setNutritionEditing] = useState(false);
