@@ -133,6 +133,7 @@ describe('ExerciseCatalog', () => {
       target: { value: 'intermediate' },
     });
     expect(screen.getByText('Упражнений с такими фильтрами нет')).toBeVisible();
+    expect(screen.getByText(/Без фильтра «Средний» найдётся 1 упражнение\./)).toBeVisible();
     fireEvent.click(screen.getByRole('button', { name: 'Убрать фильтр «Средний»' }));
     expect(input).toHaveValue('спина на блоке');
     expect(screen.getByLabelText('Мышцы')).toHaveValue('back');

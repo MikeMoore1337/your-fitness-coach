@@ -19,6 +19,7 @@ import { useModalA11y } from '../../shared/ui/useModalA11y';
 import { useRuntimeCapabilities } from '../../shared/runtime/runtime';
 import { ExerciseGuideDialog } from './ExerciseGuideDialog';
 import { ExerciseMediaAsset } from './ExerciseMediaAsset';
+import { exerciseCountLabel } from '../programs/programDefaults';
 import { rankExercisesForSearch } from './exerciseSearch';
 import {
   AvailabilityControl,
@@ -209,16 +210,18 @@ export function ExerciseCatalog({
     const matching = candidates.filter((item) => matchesFilters(item, filters));
     const filtered = matching.filter(visible);
     // Suggest a single change only if the resulting set is accessible with the same profile.
-    const relax = filtered.length
-      ? undefined
-      : relaxOrder.find(
-          (key) =>
-            filters[key] &&
-            candidates.some(
-              (item) => visible(item) && matchesFilters(item, { ...filters, [key]: '' }),
-            ),
-        );
-    return { filtered, hiddenCount: matching.length - filtered.length, relax };
+    const counts = { filtered, hiddenCount: matching.length - filtered.length };
+    if (!filtered.length) {
+      for (const key of relaxOrder) {
+        if (!filters[key]) continue;
+        const remaining = { ...filters, [key]: '' };
+        const count = candidates.filter(
+          (item) => visible(item) && matchesFilters(item, remaining),
+        ).length;
+        if (count) return { ...counts, relax: { key, count } };
+      }
+    }
+    return { ...counts, relax: undefined };
   }, [activeProfile, availability, candidates, filters]);
 
   const assignablePrograms = useMemo(
@@ -543,15 +546,15 @@ export function ExerciseCatalog({
         title={relax ? 'Упражнений с такими фильтрами нет' : 'Ничего не найдено'}
         text={
           relax
-            ? 'Запрос и остальные условия сохранятся.'
+            ? `Без фильтра «${filterLabels[relax.key]}» найдётся ${exerciseCountLabel(relax.count)}. Запрос и остальные условия сохранятся.`
             : hiddenCount
               ? 'Совпадения скрыты профилем оборудования.'
               : 'Попробуйте название мышцы или инвентаря. Например, «грудь гантели».'
         }
       />
       {relax && (
-        <button type="button" className="primary" onClick={() => removeFilter(relax)}>
-          Убрать фильтр «{filterLabels[relax]}»
+        <button type="button" className="primary" onClick={() => removeFilter(relax.key)}>
+          Убрать фильтр «{filterLabels[relax.key]}»
         </button>
       )}
       {canShowAll && hiddenCount > 0 && (
