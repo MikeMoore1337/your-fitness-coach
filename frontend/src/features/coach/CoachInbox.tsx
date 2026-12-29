@@ -159,12 +159,9 @@ export function CoachInbox({
   }
   function identity(item: CoachInboxItem) {
     const client = roster?.get(item.client.id);
-    const name = item.client.name;
-    if (
-      !client ||
-      (nameCounts.get(clientDisplayName(client).trim().toLocaleLowerCase('ru')) ?? 0) < 2
-    )
-      return name;
+    if (!client) return item.client.name;
+    const name = clientDisplayName(client);
+    if ((nameCounts.get(name.trim().toLocaleLowerCase('ru')) ?? 0) < 2) return name;
     return name + ' · ' + (client.username ? '@' + client.username : 'Клиент №' + item.client.id);
   }
   const source = inbox.data?.items ?? [];
