@@ -206,6 +206,11 @@ export function CoachGroups({
     <section className="practice" aria-label="Группы клиентов">
       <div className="practice-actions">
         <h2>{heading}</h2>
+        {mode === 'list' && query.isError && (
+          <Button disabled={query.isFetching} onClick={() => void query.refetch()}>
+            Повторить загрузку
+          </Button>
+        )}
         {mode !== 'list' && (
           <Button disabled={busy} variant="secondary" onClick={reset}>
             К группам
@@ -231,7 +236,7 @@ export function CoachGroups({
           {query.isPending ? (
             <p role="status">Загружаем группы…</p>
           ) : query.isError ? (
-            <Button onClick={() => void query.refetch()}>Повторить загрузку</Button>
+            <p role="alert">Не удалось загрузить группы клиентов.</p>
           ) : available.length === 0 ? (
             <p>Создайте группу, чтобы выбирать клиентов вместе.</p>
           ) : (
