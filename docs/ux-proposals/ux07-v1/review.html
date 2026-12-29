@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Прогресс за период · Сравнение · Your Fitness Coach</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;padding:24px;max-width:1600px;font:16px/1.5 system-ui,sans-serif;background:#101313;color:#f5f6f5}header,form,.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header{justify-content:space-between}h1{font-size:clamp(22px,3vw,34px);line-height:1.15;margin:0}p{max-width:78ch;color:#c1cac6}a{color:#cbf08d;font-weight:650}label{display:grid;gap:5px;font-size:14px;color:#c1cac6;max-width:100%}select{max-width:100%;background:#1d2121;border:1px solid #49504e;border-radius:12px;padding:8px;font:inherit;color:#fff;min-height:44px}figure{margin:0;width:100%;min-width:0}figcaption{margin-bottom:10px;font-weight:650}img{display:block;max-width:100%;height:auto;margin:auto}section{display:grid;gap:20px;align-items:start;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))}section.single{grid-template-columns:1fr}section.single figcaption{text-align:center}a:focus-visible,select:focus-visible{outline:3px solid #bef447;outline-offset:3px}[hidden]{display:none}footer{margin-top:24px;color:#c1cac6} @media(max-width:600px){body{padding:14px}}
+</style>
+<body>
+<header><h1>Прогресс за период</h1><a href="index.html">Открыть интерактивный макет</a></header>
+<p>Слева или сверху показан исходный экран Windows DEV. Откройте снимок, чтобы увидеть его в исходном размере.</p>
+<form>
+<label>Сценарий<select id="scene">
+<optgroup label="07.1 · Макет">
+<option value="dev">Те же пять замеров на DEV и в макете</option>
+<option value="sparse">Пять редких замеров</option><option value="week">Неделя</option><option value="month">30 дней</option>
+<option value="dense">90 замеров</option><option value="focus">Выбор с клавиатуры</option>
+<option value="list">Выбор в списке</option><option value="equal">Одинаковый вес</option>
+<option value="one">Один замер</option><option value="empty">Нет замеров</option>
+<option value="year">Новый год</option><option value="leap">29 февраля</option>
+<option value="custom">Свои даты</option><option value="loading">Загрузка</option><option value="error">Ошибка</option>
+<option value="food">Пример подписей питания</option>
+</optgroup>
+<optgroup label="07.2 · Реальная локальная сборка">
+<option value="local-food">Сравнение питания</option><option value="local-summary">Обзор</option>
+<option value="local-week">Итог недели</option><option value="local-report">Подробный отчёт</option>
+<option value="local-insights">Выводы</option><option value="local-nutrition">Сводка питания</option>
+<option value="local-nutrients">Показатели питания</option><option value="local-print">Страница отчёта</option>
+</optgroup></select></label>
+<label>Браузер<select id="browser"><option value="chromium">Chromium</option><option value="webkit">WebKit</option></select></label>
+<label>Размер окна<select id="width"><option value="393">393 × 852</option><option value="1440">1440 × 900</option><option value="360">360 × 852</option><option value="430">430 × 852</option><option value="zoom">1440 × 900 · 200%</option></select></label>
+<label>Тема<select id="theme"><option value="dark">Тёмная</option><option value="light">Светлая</option></select></label>
+</form>
+<p id="note" role="status"></p><section>
+<figure><figcaption></figcaption><a><img></a></figure>
+<figure><figcaption></figcaption><a><img></a></figure>
+</section>
+<footer>Все примеры синтетические. Мобильные окна имитируют касания. Измерения и границы проверки приведены в QA.md.</footer>
+<script>
+const q=s=>document.querySelector(s),figs=document.querySelectorAll('figure');
+function refresh(){
+ const name=q('#scene').value,b=q('#browser').value,w=q('#width'),local=name.startsWith('local-');
+ const extra=['sparse','dev','week','dense'].includes(name);
+ for(const o of w.options)o.disabled=o.value==='zoom'?b!=='chromium':(!extra&&['360','430'].includes(o.value));
+ if(w.selectedOptions[0].disabled)w.value='393';
+ const id=b+'-'+w.value+'-'+q('#theme').value,prior=extra&&name==='dev'?'90':local?name.slice(6):'';
+ const before=['90','food','summary','report'].includes(prior)&&['393','1440'].includes(w.value);
+ q('section').classList.toggle('single',!before);figs[0].hidden=!before;
+ q('#note').textContent=local?'Сборка a61c9622 работает с отдельной тестовой базой. Наборы данных и даты на DEV и в локальной сборке различаются.':name==='dev'?'Период Б с 1 октября по 29 декабря 2026 года. После 27 октября записей нет. Во всех пяти точках сохранены исходные значения.':'Автономный макет 07.1. Верхняя панель переключает примеры и тему.';
+ const show=(el,path,label)=>{el.querySelector('figcaption').textContent=label;el.querySelector('a').href=path;el.querySelector('img').alt=label+' · '+q('#scene').selectedOptions[0].textContent;el.querySelector('img').src=path};
+ if(before)show(figs[0],'before/'+prior+'-'+id+'.png','До · Windows DEV');
+ show(figs[1],(local?'samples/'+name.slice(6):'proposed/'+name)+'-'+id+'.png',local?'Результат 07.2 · локальная сборка':'Предложение 07.1 · макет');
+}
+q('form').onchange=refresh;refresh()
+</script>
+</body></html>
