@@ -24,7 +24,7 @@ import {
   LoadingState,
 } from '../../shared/ui/common';
 import { coachCheckInPath } from './coachDestination';
-import { addCalendarDays, formatCalendarDate } from '../../shared/dateTime';
+import { addCalendarDays, dateInputValue, formatCalendarDate } from '../../shared/dateTime';
 import { Icon } from '../../shared/ui/Icon';
 
 const actionLabels: Record<CoachInboxItem['action'], string> = {
@@ -71,15 +71,26 @@ function eventDetail(item: CoachInboxItem, day: string, zone: string) {
   if (item.kind === 'task' || item.kind === 'session') {
     if (!item.due_at || !Number.isFinite(Date.parse(item.due_at)))
       return item.kind === 'task' ? 'Без срока' : item.reason;
+    const date = new Date(item.due_at);
+    const localDay = dateInputValue(date, zone);
+    const clock = new Intl.DateTimeFormat('ru-RU', {
+      timeZone: zone,
+      hour: '2-digit',
+      minute: '2-digit',
+    }).format(date);
+    const when =
+      localDay === day
+        ? 'Сегодня'
+        : day && localDay === addCalendarDays(day, 1)
+          ? 'Завтра'
+          : formatCalendarDate(localDay, {
+              day: 'numeric',
+              month: 'short',
+              year: localDay.slice(0, 4) !== day?.slice(0, 4) ? 'numeric' : undefined,
+            });
     return (
       <time dateTime={item.due_at}>
-        {new Intl.DateTimeFormat('ru-RU', {
-          timeZone: zone,
-          day: 'numeric',
-          month: 'short',
-          hour: '2-digit',
-          minute: '2-digit',
-        }).format(new Date(item.due_at))}
+        {when}, {clock}
       </time>
     );
   }
@@ -88,7 +99,7 @@ function eventDetail(item: CoachInboxItem, day: string, zone: string) {
     return (
       dated.label + ' · ' + formatCalendarDate(dated.value, { day: 'numeric', month: 'short' })
     );
-  return item.reason;
+  return item.action === 'review_check_in' ? item.title : item.reason;
 }
 export type InboxPosition = {
   filter: string;
@@ -398,7 +409,9 @@ export function CoachInbox({
                         ? 'К проверке'
                         : item.key.startsWith('attention:workout_feedback:')
                           ? 'Ждёт ответа'
-                          : priorityLabels[item.priority]}
+                          : item.kind === 'task' && item.priority === 'urgent' && item.due_at
+                            ? 'Просрочено'
+                            : priorityLabels[item.priority]}
                     </span>
                   </div>
                   {item.action !== 'review_check_in' && <span>{item.title}</span>}

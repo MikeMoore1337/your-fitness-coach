@@ -2133,6 +2133,8 @@ test('desktop sidebar keeps trainer workspaces reachable at a short viewport', a
   await expect(
     page.getByRole('button', { name: 'Открыть профиль и настройки', exact: true }),
   ).not.toBeVisible();
+  await expect(navigation.getByRole('tab', { name: 'Сегодня', exact: true })).toBeVisible();
+  await navigation.getByRole('button', { name: 'Личные разделы' }).click();
   await expect(page.getByRole('link', { name: 'Сегодня', exact: true })).toBeVisible();
   expect(await navigation.evaluate((element) => element.scrollHeight > element.clientHeight)).toBe(
     true,
@@ -2887,12 +2889,25 @@ test('активные клиенты блокируют отключение р
     .getByRole('link', { name: 'Клиенты', exact: true })
     .click();
   await page.getByText(longClientName, { exact: true }).first().click();
-  const clientContext = page.locator('.trainer-mode-context__copy small');
-  await expect(clientContext).toContainText(longClientName);
-  await expect(clientContext).toHaveCSS('text-overflow', 'ellipsis');
-  expect(await clientContext.evaluate((element) => element.scrollWidth > element.clientWidth)).toBe(
-    true,
-  );
+  const clientContext = page.locator('#coach-client-detail-title');
+  await expect(clientContext).toBeVisible();
+  await expect(clientContext).toHaveText(longClientName);
+  const bounds = await clientContext.evaluate((el) => {
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    const rect = range.getBoundingClientRect();
+    return {
+      left: rect.left,
+      right: rect.right,
+      viewport: innerWidth,
+      lines: range.getClientRects().length,
+      overflow: getComputedStyle(el).overflow,
+    };
+  });
+  expect(bounds.left).toBeGreaterThanOrEqual(0);
+  expect(bounds.right).toBeLessThanOrEqual(bounds.viewport);
+  expect(bounds.lines).toBeGreaterThan(1);
+  expect(bounds.overflow).toBe('visible');
   await clientContext.scrollIntoViewIfNeeded();
   await page.screenshot({
     path: '../.artifacts/screenshots/task-70/04-long-client-context-dark-360.png',
@@ -4137,7 +4152,7 @@ test('тренер открывает кабинет', async ({ page }) => {
   await mockApi(page);
   await page.goto('/coach');
   await page.getByRole('button', { name: 'Тренер' }).click();
-  await expect(page.getByRole('heading', { name: 'Очередь' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Добавьте первого клиента' })).toBeVisible();
   const clientsTab = page
     .getByRole('tablist', { name: 'Разделы тренера' })
     .getByRole('tab', { name: 'Клиенты', exact: true });

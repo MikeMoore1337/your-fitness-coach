@@ -208,7 +208,7 @@ testWithoutServiceWorker('real trainer demo follows the connected route', async 
   await page.goto('/demo?cabinet=1&scenario=trainer&section=trainer');
   await expect(page.getByRole('heading', { name: 'Очередь' })).toBeVisible();
   await page.getByRole('button', { name: 'Продолжить', exact: true }).click();
-  await page.getByRole('link', { name: 'Назначить программу', exact: true }).click();
+  await page.getByRole('link', { name: 'Назначить', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Иван', level: 2 })).toBeVisible();
   await page.getByRole('button', { name: 'Продолжить', exact: true }).click();
   await page.getByRole('link', { name: 'Последние события', exact: true }).click();
@@ -221,7 +221,7 @@ testWithoutServiceWorker('real trainer demo follows the connected route', async 
   await page
     .getByRole('listitem')
     .filter({ hasText: 'Алексей' })
-    .getByRole('link', { name: 'Открыть задачи', exact: true })
+    .getByRole('link', { name: 'К задаче', exact: true })
     .click();
   await expect(page.locator('#coach-tasks-title')).toBeVisible();
   await page.getByRole('button', { name: 'Продолжить', exact: true }).click();

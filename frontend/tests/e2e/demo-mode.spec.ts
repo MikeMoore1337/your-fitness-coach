@@ -2198,7 +2198,7 @@ test('trainer demo follows the connected Today-to-Today route', async ({ page })
   await captureTask293Evidence(page, `${TASK_293_VARIANT}-trainer-demo-start.png`);
 
   await page.getByRole('button', { name: 'Продолжить', exact: true }).click();
-  const attentionAction = page.getByRole('link', { name: 'Назначить программу', exact: true });
+  const attentionAction = page.getByRole('link', { name: 'Назначить', exact: true });
   await attentionAction.click();
   await expect(page).toHaveURL(/client_id=51003/);
   await expect(page.getByRole('heading', { name: 'Иван', level: 2 })).toBeVisible();
@@ -2217,7 +2217,7 @@ test('trainer demo follows the connected Today-to-Today route', async ({ page })
   await captureTask293Evidence(page, `${TASK_293_VARIANT}-trainer-demo-operations.png`);
 
   await page.getByRole('button', { name: 'Продолжить', exact: true }).click();
-  const taskLink = page.getByRole('link', { name: 'Открыть задачи', exact: true });
+  const taskLink = page.getByRole('link', { name: 'К задаче', exact: true });
   await taskLink.click();
   await expect(page.locator('#coach-tasks-title')).toBeVisible();
   await page.getByRole('button', { name: 'Продолжить', exact: true }).click();

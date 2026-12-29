@@ -315,7 +315,7 @@ test('Task 284 attention center renders a compact deterministic trainer surface'
   const filter = center.getByLabel('События клиентов');
   await filter.selectOption('feedback');
   await expect(center).not.toContainText('Новый недельный итог');
-  await expect(center.getByRole('link', { name: /Открыть тренировку/ })).toHaveAttribute(
+  await expect(center.getByRole('link', { name: 'Ответить', exact: true })).toHaveAttribute(
     'href',
     /client_id=11.*workout_id=43/,
   );
