@@ -146,10 +146,12 @@ export function SegmentedControl({
   value,
   tabListRef,
   tabListHandlers,
+  orientation,
 }: {
   ariaLabel: string;
   onChange: (value: string) => void;
-  options: readonly { label: string; value: string; disabled?: boolean }[];
+  orientation?: 'vertical' | 'horizontal';
+  options: readonly { label: ReactNode; value: string; disabled?: boolean }[];
   value: string;
   tabListRef?: Ref<HTMLDivElement>;
   tabListHandlers?: Pick<
@@ -170,6 +172,7 @@ export function SegmentedControl({
       aria-label={ariaLabel}
       className="ui-tabs"
       role="tablist"
+      aria-orientation={orientation}
     >
       {options.map((option) => (
         <button

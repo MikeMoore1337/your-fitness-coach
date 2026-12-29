@@ -10,7 +10,7 @@ const routes = [
   { name: 'nutrition', url: '/app?section=nutrition', heading: 'Питание' },
   { name: 'progress', url: '/app?section=progress', heading: 'Прогресс' },
   { name: 'profile', url: '/app?section=profile', heading: 'Профиль и настройки' },
-  { name: 'coach', url: '/coach', text: 'Следующий шаг по клиентам' },
+  { name: 'coach', url: '/coach', text: 'Очередь' },
 ];
 
 if (evidenceDir) {
