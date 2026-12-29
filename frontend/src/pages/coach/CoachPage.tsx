@@ -5,16 +5,19 @@ import {
   Suspense,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
   type ReactNode,
 } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { AppShell, type DemoAppShellConfig } from '../../app/AppShell';
+import { AppNavigationIcon } from '../../app/AppNavigationIcon';
+import { AppShell, TRAINER_DESTINATIONS, type DemoAppShellConfig } from '../../app/AppShell';
 import '../../styles/react.css';
 import '../../styles/design-v2.css';
 import '../../features/coach/coach-os.css';
+import '../../features/coach/coach-day.css';
 import { useAuth } from '../../app/AuthProvider';
 import { ClientAnalytics } from '../../features/coach/ClientAnalytics';
 import type { InboxPosition } from '../../features/coach/CoachInbox';
@@ -26,6 +29,7 @@ import {
 import { CoachToolsHub, type CoachTool } from '../../features/coach/CoachToolsHub';
 import { CoachRosterAnalytics } from '../../features/coach/CoachRosterAnalytics';
 import { CoachClientTimeline } from '../../features/coach/CoachClientTimeline';
+import '../../features/coach/coach-focus.css';
 import { CoachReportHandoffEntry } from '../../features/coach/CoachReportHandoffEntry';
 import { TrainerModeSwitch } from '../../features/trainer/TrainerModeSwitch';
 import { api } from '../../shared/api/client';
@@ -34,6 +38,8 @@ import type {
   Client,
   CoachAssignedProgram,
   InviteLink,
+  WeeklyCheckInHistory,
+  CoachInbox,
   TrainerClientProgressList,
   TrainerClientProgressSummary,
 } from '../../shared/api/types';
@@ -238,6 +244,9 @@ function revealClientSection(id: string) {
   if (!(section instanceof HTMLDetailsElement)) return;
   const reveal = () => {
     if (!section.isConnected || !section.open) return;
+    // A keyboard user may already be inside the destination before this frame.
+    if (section.contains(document.activeElement) && !document.activeElement?.matches('summary'))
+      return;
     section.querySelector('summary')?.focus({ preventScroll: true });
     section.scrollIntoView({ block: 'start', behavior: 'instant' });
   };
@@ -248,14 +257,30 @@ function revealClientSection(id: string) {
   section.open = true;
 }
 
+function ClientInitials({ client }: { client: Client }) {
+  return (
+    <span aria-hidden="true" className="client-initials">
+      {clientDisplayName(client)
+        .trim()
+        .replace(/^@/, '')
+        .split(/\s+/)
+        .slice(0, 2)
+        .map((p) => p[0])
+        .join('')
+        .toUpperCase()}
+    </span>
+  );
+}
 function ClientDataSection({
   id,
   title,
+  icon,
   description,
   children,
   open = false,
 }: {
   id?: string;
+  icon?: import('../../shared/ui/Icon').IconName;
   title: string;
   description: string;
   children: ReactNode;
@@ -264,12 +289,19 @@ function ClientDataSection({
   const [expanded, setExpanded] = useState(open);
   return (
     <details
+      name={id ? 'client-section' : undefined}
       className="coach-data-disclosure"
       id={id}
       open={expanded}
-      onToggle={(event) => setExpanded(event.currentTarget.open)}
+      onToggle={(event) => {
+        const panel = event.currentTarget;
+        setExpanded(panel.open);
+        if (id && panel.open && panel.querySelector('summary') === document.activeElement)
+          panel.scrollIntoView({ block: 'start', behavior: 'instant' });
+      }}
     >
       <summary className="yfc-disclosure-summary">
+        {icon && <Icon name={icon} size={20} />}
         <span>
           <strong>{title}</strong>
           <small>{description}</small>
@@ -756,6 +788,7 @@ function CoachClientDetail({
   fromInbox,
   onBack,
   onOpenCatalog,
+  onOverview,
   onFocusWorkout,
   onFocusCheckIn,
   onQuickAction,
@@ -767,6 +800,7 @@ function CoachClientDetail({
   fromInbox: boolean;
   onBack: () => void;
   onOpenCatalog: () => void;
+  onOverview: () => void;
   onFocusWorkout: (workoutId: number) => void;
   onFocusCheckIn: (checkInId: number) => void;
   onQuickAction: (kind: CoachQuickActionKind) => void;
@@ -777,6 +811,39 @@ function CoachClientDetail({
   const isDemo = useRuntime().kind === 'demo';
   const focusedWorkoutId = destination?.workoutId ?? null;
   const focusedProgramId = destination?.programId ?? null;
+  const queue = useQuery({
+    queryKey: queryKeys.trainer.inbox,
+    queryFn: ({ signal }) => api<CoachInbox>('/api/v1/coach/inbox?limit=50', { signal }),
+    enabled: !isDemo && destination?.section === 'client',
+    retry: false,
+    staleTime: 15000,
+  });
+  const pending =
+    !queue.isError &&
+    queue.data?.items?.find(
+      (i) =>
+        i.kind === 'check_in' &&
+        i.action === 'review_check_in' &&
+        i.client.id === client.id &&
+        i.source_id,
+    );
+  const week = pending && pending.evidence?.find((e) => e.label === 'Неделя')?.value;
+  const feedback =
+    !queue.isError &&
+    queue.data?.items?.find(
+      (i) =>
+        i.client.id === client.id && i.key.startsWith('attention:workout_feedback:') && i.source_id,
+    );
+  const history = useQuery({
+    queryKey: queryKeys.trainer.clientCheckIns(client.id!),
+    queryFn: ({ signal }) =>
+      api<WeeklyCheckInHistory>(
+        '/api/v1/coach/clients/' + client.id + '/weekly-check-ins?limit=12',
+        { signal },
+      ),
+    enabled: !!destination?.checkInId && !isDemo,
+    retry: false,
+  });
   const focusedReviewWorkspace = destination?.section === 'review';
   const section = destination?.section;
   useEffect(() => {
@@ -785,16 +852,24 @@ function CoachClientDetail({
     const frame = requestAnimationFrame(() => revealClientSection('coach-client-' + id));
     return () => cancelAnimationFrame(frame);
   }, [section, isDemo]);
+  // Focus the new card before the next keyboard action can target one of its sections.
+  useLayoutEffect(() => {
+    if (section !== 'client') return;
+    const heading = document.getElementById('coach-client-detail-title');
+    heading?.focus({ preventScroll: true });
+    if (!window.matchMedia('(min-width: 1024px)').matches)
+      heading?.closest('article')?.scrollIntoView({ block: 'start', behavior: 'instant' });
+  }, [section]);
   const [nutritionFocused, setNutritionFocused] = useState(false);
   const [nutritionEditing, setNutritionEditing] = useState(false);
   const [nutritionDenied, setNutritionDenied] = useState(false);
   const nutritionTitle = useRef<HTMLHeadingElement>(null);
   const nutritionTrigger = useRef<HTMLAnchorElement>(null);
-  const denyNutrition = useCallback(() => setNutritionDenied(true), []);
+  const denyNutrition = useCallback(() => setNutritionDenied(true), [setNutritionDenied]);
   const closeNutrition = useCallback(() => {
     setNutritionFocused(false);
     requestAnimationFrame(() => nutritionTrigger.current?.focus());
-  }, []);
+  }, [setNutritionFocused]);
   useTelegramOverlayBackButton(nutritionFocused, closeNutrition);
   useEffect(() => {
     if (nutritionFocused) nutritionTitle.current?.focus();
@@ -853,137 +928,102 @@ function CoachClientDetail({
   return (
     <article className="coach-client-detail" aria-labelledby="coach-client-detail-title">
       <header className="coach-client-detail__header">
-        <button className="coach-client-detail__back secondary" onClick={onBack} type="button">
-          {fromInbox ? 'К событиям' : 'К списку клиентов'}
-        </button>
+        <div className="client-route">
+          <button className="coach-client-detail__back secondary" onClick={onBack} type="button">
+            <Icon name="arrow-left" size={16} />
+            {fromInbox ? 'К событиям' : 'К списку клиентов'}
+          </button>
+          {section !== 'client' && (
+            <button className="text-button" type="button" onClick={onOverview}>
+              К обзору
+            </button>
+          )}
+        </div>
         <div className="coach-client-detail__identity">
-          <span className="eyebrow">Профиль клиента 360</span>
-          <span className="eyebrow">Сейчас открыт клиент</span>
-          <h2 id="coach-client-detail-title">{clientDisplayName(client)}</h2>
-          <p>
-            {client.username ? `@${client.username} · ` : ''}
-            Цель: {coachGoalLabel(client.goal)} · Операционный статус:{' '}
-            <strong>{operationalStatusLabel(client.operational_status)}</strong>
-          </p>
+          <ClientInitials client={client} />
+          <div>
+            <h2 tabIndex={-1} id="coach-client-detail-title">
+              {clientDisplayName(client)}
+            </h2>
+            <p>
+              {client.username ? '@' + client.username : 'Клиент №' + client.id} ·{' '}
+              {client.labels?.join(', ') || operationalStatusLabel(client.operational_status)}
+            </p>
+          </div>
         </div>
-        <nav className="coach-client-quick-actions" aria-label="Данные клиента">
-          <a
-            href="#coach-client-review-workspace"
-            onClick={(event) => {
-              event.preventDefault();
-              onQuickAction('review_check_in');
-              revealClientSection('coach-client-review-workspace');
-            }}
-          >
-            Проверка
-          </a>
-          <a
-            href="#coach-client-timeline"
-            onClick={(event) => {
-              event.preventDefault();
-              onQuickAction('review_workout');
-              revealClientSection('coach-client-timeline');
-            }}
-          >
-            Последние события
-          </a>
-          <a
-            href="#coach-client-program"
-            onClick={(event) => {
-              event.preventDefault();
-              onQuickAction('assign_program');
-              revealClientSection('coach-client-program');
-            }}
-          >
-            Программа
-          </a>
-          <a
-            href="#coach-client-progress"
-            onClick={(event) => {
-              event.preventDefault();
-              onQuickAction('progress');
-              revealClientSection('coach-client-progress');
-            }}
-          >
-            Прогресс
-          </a>
-          <a
-            href="#coach-client-nutrition"
-            ref={nutritionTrigger}
-            onClick={(event) => {
-              event.preventDefault();
-              onQuickAction('nutrition');
-              setNutritionDenied(false);
-              setNutritionFocused(true);
-            }}
-          >
-            Питание
-          </a>
-          <a
-            href="#coach-client-profile"
-            onClick={(event) => {
-              event.preventDefault();
-              onQuickAction('profile');
-              revealClientSection('coach-client-profile');
-            }}
-          >
-            Профиль
-          </a>
-          <a
-            href="#coach-client-report"
-            onClick={(event) => {
-              event.preventDefault();
-              onQuickAction('report');
-              revealClientSection('coach-client-report');
-            }}
-          >
-            Отчёт
-          </a>
-        </nav>
       </header>
-
-      <ClientSummaryFacts summary={summary} />
-
-      <ClientLabelsEditor client={client} key={client.id} />
-
       <section className="coach-client-overview" aria-label="Контекст клиента">
+        {pending && pending.source_id && (
+          <div>
+            <span>
+              Анкета к проверке
+              <br />
+              <strong>{week ? 'Неделя с ' + formatCoachDate(week) : 'Отчёт за неделю'}</strong>
+            </span>
+            <Button onClick={() => onFocusCheckIn(pending.source_id!)}>Проверить</Button>
+          </div>
+        )}
+        {feedback && feedback.source_id && (
+          <div>
+            <strong>Отклик о тренировке</strong>
+            <Button variant="secondary" onClick={() => onFocusWorkout(feedback.source_id!)}>
+              Ответить
+            </Button>
+          </div>
+        )}
         <div>
-          <span className="eyebrow">Текущий контекст</span>
+          <span>Программа</span>
           <strong>{clientProgramLabel(client)}</strong>
-          <small>
-            {!summary
-              ? 'Нет данных о ближайшей тренировке'
-              : client.program_status !== 'none' && summary.training.next_workout
-                ? `Следующая тренировка · ${formatCoachDate(summary.training.next_workout.scheduled_date)} · ${summary.training.next_workout.title}`
-                : 'Следующая тренировка не запланирована'}
-          </small>
         </div>
         <div>
-          <span className="eyebrow">Состояние</span>
+          <span>Последняя тренировка</span>
           <strong>
-            {needsCoachAttention(summary) ? 'Нужна проверка' : 'Недавняя активность есть'}
+            {summary?.training.last_completed_workout_on
+              ? formatCoachDate(summary.training.last_completed_workout_on)
+              : 'Нет данных'}
           </strong>
-          <small>{activityLabel(summary?.training.last_completed_workout_on)}</small>
         </div>
+        {summary?.training.next_workout && client.program_status !== 'none' && (
+          <div>
+            <span>Следующая тренировка</span>
+            <strong>
+              {formatCoachDate(summary.training.next_workout.scheduled_date)} ·{' '}
+              {summary.training.next_workout.title}
+            </strong>
+          </div>
+        )}
       </section>
 
       <ClientDataSection
         id="coach-client-review-workspace"
-        title="Рабочее место проверки"
+        icon="checklist"
+        title={destination?.checkInId ? 'Недельный отчёт' : 'Недельные отчёты'}
         description="Итоги, факты, изменения и ручные действия тренера"
         open={focusedReviewWorkspace}
       >
+        {destination?.checkInId &&
+          !history.error &&
+          history.data?.items?.some((x) => x.id === destination.checkInId) && (
+            <select
+              className="ui-select"
+              aria-label="Неделя отчёта"
+              value={destination.checkInId}
+              onChange={(e) => onFocusCheckIn(Number(e.target.value))}
+            >
+              {history.data.items.map((x) => (
+                <option key={x.id} value={x.id}>
+                  {formatCoachDate(x.week_start)} — {formatCoachDate(x.week_end)}
+                </option>
+              ))}
+            </select>
+          )}
         <CoachReviewWorkspace clientId={client.id} checkInId={destination?.checkInId} />
       </ClientDataSection>
 
-      <CoachClientOperationsCard
-        clientId={client.id}
-        operationalStatus={client.operational_status}
-      />
-
       <ClientDataSection
         id="coach-client-timeline"
-        title="Лента активности"
+        icon="calendar"
+        title="Тренировки и события"
         description="Тренировки, недельные итоги и замеры в одной хронологии"
         open={destination?.section === 'timeline'}
       >
@@ -1001,6 +1041,7 @@ function CoachClientDetail({
 
       <ClientDataSection
         id="coach-client-program"
+        icon="nav-plan"
         title="Программа тренировок"
         description="Текущий план, ближайшая тренировка и новое назначение"
         open={destination?.section === 'program'}
@@ -1083,18 +1124,34 @@ function CoachClientDetail({
         )}
       </ClientDataSection>
 
+      {focusedWorkoutId && (
+        <ClientDataSection
+          id="coach-client-workout"
+          icon="nav-progress"
+          title={'Тренировка №' + focusedWorkoutId}
+          description="Отклик клиента"
+          open
+        >
+          <ClientAnalytics
+            clientId={client.id}
+            clientName={clientDisplayName(client)}
+            canComment={client.status === 'active'}
+            canSchedule={capabilities.canManageCoach}
+            focusedWorkoutId={focusedWorkoutId}
+          />
+        </ClientDataSection>
+      )}
       <ClientDataSection
         id="coach-client-progress"
+        icon="nav-progress"
         title="Тренировки, прогресс и замеры"
         description={adherenceText(summary)}
-        open={Boolean(focusedWorkoutId)}
       >
         <ClientAnalytics
           clientId={client.id}
           clientName={clientDisplayName(client)}
           canComment={client.status === 'active'}
           canSchedule={capabilities.canManageCoach}
-          focusedWorkoutId={focusedWorkoutId}
         />
         <Suspense fallback={<LoadingState />}>
           <Diary
@@ -1108,14 +1165,16 @@ function CoachClientDetail({
 
       <ClientDataSection
         id="coach-client-report"
+        icon="checklist"
         title="Расширенный отчёт"
-        description="Канонический report и комментарий клиента"
+        description="Отчёт и комментарий клиента"
       >
         <CoachReportHandoffEntry clientId={client.id} enabled />
       </ClientDataSection>
 
       <ClientDataSection
         id="coach-client-nutrition"
+        icon="nav-nutrition"
         title="Питание"
         description={
           summary?.nutrition.visible
@@ -1168,6 +1227,7 @@ function CoachClientDetail({
 
       <ClientDataSection
         id="coach-client-profile"
+        icon="nav-profile"
         title="Профиль клиента"
         description="Анкета, цель и параметры"
       >
@@ -1177,6 +1237,103 @@ function CoachClientDetail({
           readOnly={!capabilities.canMutateProfile}
         />
       </ClientDataSection>
+      <ClientDataSection
+        id="coach-client-notes"
+        icon="edit"
+        title="Заметки и задачи"
+        description="Статус, встречи и задачи клиента"
+      >
+        <CoachClientOperationsCard
+          clientId={client.id}
+          operationalStatus={client.operational_status}
+        />
+      </ClientDataSection>
+      <nav className="coach-client-quick-actions" aria-label="Данные клиента">
+        <a
+          href="#coach-client-review-workspace"
+          onClick={(event) => {
+            event.preventDefault();
+            onQuickAction('review_check_in');
+            revealClientSection('coach-client-review-workspace');
+          }}
+        >
+          Проверка
+        </a>
+        <a
+          href="#coach-client-timeline"
+          onClick={(event) => {
+            event.preventDefault();
+            onQuickAction('review_workout');
+            revealClientSection('coach-client-timeline');
+          }}
+        >
+          Последние события
+        </a>
+        <a
+          href="#coach-client-program"
+          onClick={(event) => {
+            event.preventDefault();
+            onQuickAction('assign_program');
+            revealClientSection('coach-client-program');
+          }}
+        >
+          Программа
+        </a>
+        <a
+          href="#coach-client-progress"
+          onClick={(event) => {
+            event.preventDefault();
+            onQuickAction('progress');
+            revealClientSection('coach-client-progress');
+          }}
+        >
+          Прогресс
+        </a>
+        <a
+          href="#coach-client-nutrition"
+          ref={nutritionTrigger}
+          onClick={(event) => {
+            event.preventDefault();
+            onQuickAction('nutrition');
+            setNutritionDenied(false);
+            setNutritionFocused(true);
+          }}
+        >
+          Питание
+        </a>
+        <a
+          href="#coach-client-profile"
+          onClick={(event) => {
+            event.preventDefault();
+            onQuickAction('profile');
+            revealClientSection('coach-client-profile');
+          }}
+        >
+          Профиль
+        </a>
+        <a
+          href="#coach-client-report"
+          onClick={(event) => {
+            event.preventDefault();
+            onQuickAction('report');
+            revealClientSection('coach-client-report');
+          }}
+        >
+          Отчёт
+        </a>
+      </nav>
+      <details className="client-extras">
+        <summary className="yfc-disclosure-summary">
+          Сводка и группы клиента
+          <DisclosureIcon />
+        </summary>
+        <p>
+          Цель: {coachGoalLabel(client.goal)} · Операционный статус:{' '}
+          {operationalStatusLabel(client.operational_status)}
+        </p>
+        <ClientSummaryFacts summary={summary} />
+        <ClientLabelsEditor client={client} key={client.id} />
+      </details>
     </article>
   );
 }
@@ -1328,7 +1485,7 @@ export default function CoachPage({
       ? null
       : selectedId != null
         ? roster?.find((client) => client.id === selectedId && client.status === 'active')
-        : roster?.find((client) => client.status === 'active');
+        : null;
   const mutation = useMutation({
     mutationFn: ({ path, method, body }: { path: string; method: string; body?: unknown }) =>
       api(path, { method, body }),
@@ -1378,6 +1535,12 @@ export default function CoachPage({
   const [previousTab, setPreviousTab] = useState(tab);
   if (previousTab !== tab) {
     setPreviousTab(tab);
+    if (tab === 'today') {
+      setClientSearch('');
+      setClientFilter('all');
+      setClientLabelFilter('');
+      setMemberFilter(null);
+    }
     if (previousTab === 'programs') setProgramTargets(undefined);
   }
   const filteredClients = useMemo(
@@ -1391,6 +1554,48 @@ export default function CoachPage({
       }),
     [memberFilter, clientLabelFilter, clientFilter, clientSearch, roster, summaryMap],
   );
+
+  const hiddenSelection = selected && !filteredClients.some((c) => c.id === selected.id);
+  // A deep link can select a client below the visible portion of the desktop list.
+  useEffect(() => {
+    if (tab !== 'clients' || !selected?.id || hiddenSelection) return;
+    const row = document.querySelector<HTMLElement>('[data-roster-id="' + selected.id + '"]');
+    const list = row?.closest<HTMLElement>('.coach-client-list');
+    if (!row || !list || list.scrollHeight <= list.clientHeight) return;
+    const rect = row.getBoundingClientRect();
+    const bounds = list.getBoundingClientRect();
+    if (rect.top < bounds.top || rect.bottom > bounds.bottom)
+      list.scrollTop += rect.top - bounds.top;
+  }, [tab, selected?.id, hiddenSelection]);
+  const lastRow = useRef<{ id: number; top: number } | null>(null);
+  const searchField = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (tab !== 'clients' || clientDetailOpen || !roster || !lastRow.current) return;
+    const frame = requestAnimationFrame(() => {
+      const pos = lastRow.current;
+      if (!pos) return;
+      lastRow.current = null;
+      const control =
+        document.querySelector<HTMLElement>('[data-roster-id="' + pos.id + '"]') ??
+        searchField.current;
+      if (!control) return;
+      control.focus({ preventScroll: true });
+      if (!window.matchMedia('(min-width:1024px)').matches)
+        window.scrollBy({
+          top: control.getBoundingClientRect().top - pos.top,
+          behavior: 'instant',
+        });
+      else control.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [tab, clientDetailOpen, roster]);
+  function clearFilters() {
+    setClientSearch('');
+    setClientFilter('all');
+    setClientLabelFilter('');
+    setMemberFilter(null);
+    searchField.current?.focus();
+  }
   const selectedSummary =
     selected?.id && !clientSummaries.isError ? summaryMap.get(selected.id) : undefined;
   if (!user?.is_coach) return <Redirect to="/app" />;
@@ -1445,6 +1650,7 @@ export default function CoachPage({
       });
     }
     if (destination === 'today') markDemoStep('return');
+
     if (filter) setClientFilter(filter);
     setLocalTab(destination);
     setLocalTool(null);
@@ -1485,81 +1691,101 @@ export default function CoachPage({
     }
   };
 
+  const firstClient = roster && activeClients.length === 0;
+  const trainerTabs = ((!demo && !isMiniApp) || demo?.trainerNavigation) && (
+    <div className="coach-os-desktop-nav">
+      <SegmentedControl
+        ariaLabel="Разделы тренера"
+        orientation={renderShell ? 'vertical' : 'horizontal'}
+        options={TRAINER_DESTINATIONS.map(({ key, label, icon }) => ({
+          value: key,
+          label: (
+            <>
+              {renderShell && <AppNavigationIcon name={icon} />}
+              {label}
+            </>
+          ),
+        }))}
+        value={tab}
+        onChange={(value) => {
+          const target = TRAINER_DESTINATIONS.find((entry) => entry.key === value);
+          if (target) navigateCoach(target.key);
+        }}
+      />
+    </div>
+  );
   const content = (
     <div
+      data-coach-tab={tab}
       className={`page-stack app-section app-section--programs app-section--design-v2 coach-workspace--design-v2 coach-os${clientDetailOpen ? ' is-client-detail-open' : ''}`}
     >
       <TrainerModeSwitch
         mode="clients"
-        clientName={clientDetailOpen && selected ? clientDisplayName(selected) : undefined}
+        clientName={
+          clientDetailOpen && !hiddenSelection && selected ? clientDisplayName(selected) : undefined
+        }
         returnTo={demo ? undefined : coachPathForTab(tab)}
       />
       <header className="coach-os-header">
         <div>
-          <span className="eyebrow">Тренер · рабочее пространство</span>
           <h1>
-            {demo || isMiniApp ? (
-              tab === 'today' ? (
-                'Сегодня'
-              ) : (
-                'Кабинет тренера'
-              )
-            ) : (
-              <>
-                <span className="coach-os-desktop-copy">Кабинет тренера</span>
-                <span className="coach-os-mobile-copy">
-                  {tab === 'today' ? 'Сегодня' : 'Кабинет тренера'}
-                </span>
-              </>
-            )}
+            {tab === 'today'
+              ? 'Сегодня'
+              : tab === 'clients'
+                ? 'Клиенты'
+                : tab === 'programs'
+                  ? 'Программы'
+                  : activeTool === 'finance'
+                    ? 'Оплаты'
+                    : activeTool === 'schedule'
+                      ? 'Календарь'
+                      : activeTool === 'tasks'
+                        ? 'Задачи'
+                        : 'Ещё'}
           </h1>
-          <p>
-            {demo || isMiniApp ? (
-              'Сначала действие, затем детали клиента — без потери глубины YFC.'
-            ) : (
-              <>
-                <span className="coach-os-desktop-copy">Клиенты, программы и рабочие действия</span>
-                <span className="coach-os-mobile-copy">
-                  Сначала действие, затем детали клиента — без потери глубины YFC.
-                </span>
-              </>
-            )}
-          </p>
+          {tab === 'today' && (
+            <p>
+              {new Intl.DateTimeFormat('ru-RU', {
+                weekday: 'long',
+                day: 'numeric',
+                month: 'long',
+                timeZone: user.profile?.timezone || 'Europe/Moscow',
+              }).format(new Date())}
+            </p>
+          )}
         </div>
-        <div className="coach-os-header__actions app-action-group">
-          <Button
-            className="coach-os-header__invite"
-            disabled={inviteCreating || !capabilities.canManageCoach}
-            onClick={() => void createInvite()}
-            type="button"
-          >
-            {inviteCreating ? 'Создаём…' : 'Пригласить клиента'}
+        {tab === 'tools' && activeTool && !demo ? (
+          <Button variant="ghost" onClick={() => navigateCoach('tools')}>
+            <Icon name="arrow-left" size={16} />К инструментам
           </Button>
-        </div>
+        ) : (
+          !firstClient && (
+            <div className="coach-os-header__actions app-action-group">
+              <Button
+                aria-label="Пригласить клиента"
+                variant="secondary"
+                className="coach-os-header__invite"
+                disabled={inviteCreating || !capabilities.canManageCoach}
+                onClick={() => void createInvite()}
+                type="button"
+              >
+                <Icon name="plus" size={16} /> {inviteCreating ? 'Создаём…' : 'Пригласить'}
+              </Button>
+            </div>
+          )
+        )}
       </header>
-      {((!demo && !isMiniApp) || demo?.trainerNavigation) && (
-        <nav className="coach-os-desktop-nav" aria-label="Разделы тренера">
-          <SegmentedControl
-            ariaLabel="Разделы тренера"
-            options={[
-              { value: 'today', label: 'Сегодня' },
-              { value: 'clients', label: 'Клиенты' },
-              { value: 'programs', label: 'Программы' },
-              { value: 'tools', label: 'Ещё' },
-            ]}
-            value={tab}
-            onChange={(value) => {
-              if (
-                value === 'today' ||
-                value === 'clients' ||
-                value === 'programs' ||
-                value === 'tools'
-              )
-                navigateCoach(value);
-            }}
-          />
-        </nav>
+      {inviteLink && activeTool !== 'invitations' && (
+        <CoachInviteCard
+          inviteLink={inviteLink}
+          inviteCreating={inviteCreating}
+          inviteDisabled={!capabilities.canManageCoach}
+          onCreate={() => void createInvite()}
+          onCopy={copyInvite}
+        />
       )}
+
+      {!renderShell && trainerTabs}
       {demo && !demo.trainerNavigation && (
         <nav className="coach-os-nav" aria-label="Разделы тренера">
           {(
@@ -1609,19 +1835,30 @@ export default function CoachPage({
               message="Не удалось проверить список клиентов."
               retry={() => void clients.refetch()}
             />
+          ) : !roster ? (
+            <LoadingState label="Загружаем клиентов…" />
+          ) : firstClient ? (
+            <CoachZeroState
+              inviteCreating={inviteCreating}
+              inviteDisabled={!capabilities.canManageCoach}
+              pendingCount={pendingCount}
+              onInvite={() => void createInvite()}
+            />
           ) : (
             <>
-              {runtime.kind !== 'demo' && capabilities.canManageCoach && (
-                <CoachPractice
-                  key={user.id}
-                  owner={user.id}
-                  clients={activeClients}
-                  onTool={openCoachTool}
-                  onClient={openClient}
-                />
-              )}
               <CoachToday
-                clients={roster ?? []}
+                practice={
+                  runtime.kind !== 'demo' && capabilities.canManageCoach ? (
+                    <CoachPractice
+                      key={user.id}
+                      owner={user.id}
+                      clients={activeClients}
+                      onTool={openCoachTool}
+                      onClient={openClient}
+                    />
+                  ) : null
+                }
+                clients={roster}
                 programs={visiblePrograms}
                 clientsLoading={clients.isLoading || !clients.isFetchedAfterMount}
                 programsLoading={programs.isPending}
@@ -1637,18 +1874,6 @@ export default function CoachPage({
           ))}
         {tab === 'clients' && (
           <>
-            {runtime.kind !== 'demo' && capabilities.canManageCoach && !clientDetailOpen && (
-              <CoachGroups
-                key={user.id}
-                owner={user.id}
-                clients={activeClients}
-                onFilter={setMemberFilter}
-                onPrograms={(targets) => {
-                  setProgramTargets(targets);
-                  navigateCoach('programs');
-                }}
-              />
-            )}
             {clientSummaries.error && activeClients.length > 0 && (
               <div className="coach-summary-warning" role="status">
                 Краткие показатели временно недоступны. Список клиентов и подробные разделы
@@ -1669,9 +1894,11 @@ export default function CoachPage({
             <div className={`coach-client-workspace${clientDetailOpen ? ' is-client-open' : ''}`}>
               <Card className="coach-client-roster" title="Клиенты" collapsible={false}>
                 <div className="coach-client-tools">
-                  <label className="field">
+                  <label className="field client-search">
                     <span>Найти клиента</span>
+                    <Icon name="search" size={20} />
                     <input
+                      ref={searchField}
                       type="search"
                       placeholder="Имя или имя пользователя"
                       value={clientSearch}
@@ -1707,6 +1934,17 @@ export default function CoachPage({
                     </select>
                   </label>
                 </div>
+                <div className="client-roster-count" role="status">
+                  <span>Найдено · {filteredClients.length}</span>
+                  {(clientSearch ||
+                    memberFilter ||
+                    clientFilter !== 'all' ||
+                    clientLabelFilter) && (
+                    <button type="button" className="text-button" onClick={clearFilters}>
+                      Сбросить фильтры
+                    </button>
+                  )}
+                </div>
                 {clients.isLoading || !clients.isFetchedAfterMount ? (
                   <LoadingState />
                 ) : clients.error ? (
@@ -1732,14 +1970,29 @@ export default function CoachPage({
                         >
                           <button
                             className="coach-client-row__main text-button"
-                            disabled={!client.id}
-                            onClick={() => {
+                            data-yfc-choice="compact"
+                            aria-pressed={!!client.id && client.id === selected?.id}
+                            data-roster-id={client.id}
+                            disabled={!client.id || client.status !== 'active'}
+                            onClick={(event) => {
                               if (!client.id) return;
+                              lastRow.current = {
+                                id: client.id,
+                                top: event.currentTarget.getBoundingClientRect().top,
+                              };
                               openClient(client.id);
                             }}
                           >
+                            <ClientInitials client={client} />
                             <span className="coach-client-row__identity">
                               <strong>{clientDisplayName(client)}</strong>
+                              <small>
+                                {client.username
+                                  ? '@' + client.username
+                                  : client.id
+                                    ? 'Клиент №' + client.id
+                                    : ''}
+                              </small>
                               <small>{clientProgramLabel(client)}</small>
                               {(client.labels ?? []).length > 0 && (
                                 <span className="coach-client-row__labels">
@@ -1758,7 +2011,9 @@ export default function CoachPage({
                                 >
                                   {activityLabel(summary?.training.last_completed_workout_on)}
                                 </span>
-                                <small>{adherenceText(summary)}</small>
+                                {summary?.adherence.workouts?.status === 'available' && (
+                                  <small>{adherenceText(summary)}</small>
+                                )}
                               </span>
                             ) : (
                               <Badge tone="warning">Ожидает</Badge>
@@ -1822,8 +2077,27 @@ export default function CoachPage({
                   />
                   <Button onClick={() => navigateCoach('today')}>К событиям</Button>
                 </div>
+              ) : hiddenSelection || !selected?.id ? (
+                <div className="coach-client-detail client-placeholder">
+                  <EmptyState
+                    title={
+                      hiddenSelection || !filteredClients.length
+                        ? 'Карточка закрыта'
+                        : 'Выберите клиента'
+                    }
+                    text={
+                      hiddenSelection
+                        ? 'Выбранного клиента нет в списке. Действия недоступны.'
+                        : 'Здесь откроются отчёты, программа и задачи выбранного клиента.'
+                    }
+                  />
+                  {hiddenSelection && (
+                    <Button variant="secondary" onClick={leaveDetail}>
+                      К списку клиентов
+                    </Button>
+                  )}
+                </div>
               ) : (
-                selected?.id &&
                 selected.status === 'active' && (
                   <CoachClientDetail
                     key={
@@ -1835,6 +2109,7 @@ export default function CoachPage({
                     destination={destination}
                     fromInbox={fromInbox}
                     onBack={leaveDetail}
+                    onOverview={() => selected.id && openClient(selected.id)}
                     onOpenCatalog={() => {
                       if (!selected.id) return;
                       setCatalogClientId(selected.id);
@@ -1865,6 +2140,18 @@ export default function CoachPage({
                 )
               )}
             </div>
+            {runtime.kind !== 'demo' && capabilities.canManageCoach && !clientDetailOpen && (
+              <CoachGroups
+                key={user.id}
+                owner={user.id}
+                clients={activeClients}
+                onFilter={setMemberFilter}
+                onPrograms={(targets) => {
+                  setProgramTargets(targets);
+                  navigateCoach('programs');
+                }}
+              />
+            )}
           </>
         )}
         {tab === 'programs' && (
@@ -2055,5 +2342,11 @@ export default function CoachPage({
     </div>
   );
   const workspace = <Suspense fallback={<LoadingState />}>{content}</Suspense>;
-  return renderShell ? <AppShell demo={demo}>{workspace}</AppShell> : workspace;
+  return renderShell ? (
+    <AppShell demo={demo} trainerTabs={trainerTabs}>
+      {workspace}
+    </AppShell>
+  ) : (
+    workspace
+  );
 }

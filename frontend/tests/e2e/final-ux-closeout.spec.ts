@@ -121,15 +121,15 @@ const SURFACES: Surface[] = [
     name: 'coach-today',
     path: '/coach',
     root: '#appContent',
-    heading: 'Что требует действия?',
-    proof: '#coach-today-title',
+    heading: 'Очередь',
+    proof: '[data-coach-tab="today"] .coach-os-header h1',
     state: 'One synthetic client; no attention/inbox items or assigned coach programs',
   },
   {
     name: 'coach-clients',
     path: '/coach?tab=clients',
     root: '#appContent',
-    heading: 'Кабинет тренера',
+    heading: 'Клиенты',
     proof: '.coach-client-roster',
     state: 'One synthetic client; no client summary/history data',
     prepare: async (page) => {
@@ -140,7 +140,7 @@ const SURFACES: Surface[] = [
     name: 'coach-programs',
     path: '/coach?tab=programs',
     root: '#appContent',
-    heading: 'Кабинет тренера',
+    heading: 'Программы',
     proof: '.coach-programs-card',
     state: 'Program operations shell and explicit empty assigned-program state',
   },
@@ -148,7 +148,7 @@ const SURFACES: Surface[] = [
     name: 'coach-tools',
     path: '/coach?tab=tools',
     root: '#appContent',
-    heading: 'Кабинет тренера',
+    heading: 'Ещё',
     proof: '.coach-tools-hub',
     state: 'Focused tools navigation; tool workflows are outside this bounded pass',
   },
@@ -483,6 +483,22 @@ async function exerciseDisclosures(page: Page, root: Locator, label: string) {
       .click();
   }
   const expanded = await computed(root);
+  if (label.startsWith('coach-clients-')) {
+    const action = expanded.typography.find((item) => item.text === 'Завершить работу');
+    expect(action, label + ': client action visible').toBeDefined();
+    const luminance = (rgb: string) => {
+      const channels = rgb.match(/[\d.]+/g)!.map(Number);
+      expect(channels).toHaveLength(3);
+      return channels.reduce((sum, value, index) => {
+        const c = value / 255;
+        const linear = c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+        return sum + linear * [0.2126, 0.7152, 0.0722][index]!;
+      }, 0);
+    };
+    const ink = luminance(action!.color);
+    const fill = luminance(action!.backgroundColor);
+    expect((Math.max(ink, fill) + 0.05) / (Math.min(ink, fill) + 0.05)).toBeGreaterThanOrEqual(4.5);
+  }
   const expandedAudit = await collectUiAudit(page, {
     checkTouchTargets: true,
     intentionalOverlaySelectors: INTENTIONAL_OVERLAYS,
@@ -539,6 +555,37 @@ test('audit visibility preserves real collisions while excluding zero-area nativ
       selector: '#static-zero-clip',
     }),
   );
+});
+
+test('group retry stays above mobile navigation with client actions expanded', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await installPlatformApi(page, { browserSession: true, trainerActive: true });
+  let requests = 0;
+  await page.route(/\/api\/v1\/coach\/groups(?:\?|$)/, (route) => {
+    requests++;
+    return requests === 1
+      ? route.fulfill({ status: 503, json: { detail: 'Группы временно недоступны' } })
+      : route.fulfill({ json: [] });
+  });
+  await page.goto('/coach?tab=clients');
+  const groups = page.getByRole('region', { name: 'Группы клиентов' });
+  await expect(groups.getByRole('alert')).toHaveText('Не удалось загрузить группы клиентов.');
+  await page.locator('.coach-client-row__menu > summary').first().press('Enter');
+  await expect(page.getByRole('button', { name: 'Завершить работу' })).toBeVisible();
+  await settle(page);
+  const retry = groups.getByRole('button', { name: 'Повторить загрузку' });
+  await expect(retry).toBeInViewport({ ratio: 1 });
+  const nav = page.locator('#appBottomNav');
+  await expect(nav).toBeVisible();
+  const box = await retry.boundingBox();
+  expect(box!.y + box!.height).toBeLessThanOrEqual((await nav.boundingBox())!.y);
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Tab');
+  await expect(retry).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(groups).toContainText('Создайте группу, чтобы выбирать клиентов вместе.');
+  await expect(groups.getByRole('alert')).toHaveCount(0);
+  expect(requests).toBe(2);
 });
 
 for (const theme of ['dark', 'light'] as const) {

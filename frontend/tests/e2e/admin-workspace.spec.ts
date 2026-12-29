@@ -556,6 +556,11 @@ test('Root and Trainer remain separate explicit workspaces for a dual-capability
   await trainerWorkspace.click();
   await expect(page).toHaveURL('/coach');
 
+  const personal = page.getByRole('button', { name: 'Личные разделы', exact: true });
+  await expect(personal).toHaveAttribute('aria-expanded', 'false');
+  await personal.click();
+  await expect(personal).toHaveAttribute('aria-expanded', 'true');
+  await expect(trainerWorkspace).toHaveAttribute('aria-current', 'page');
   const adminWorkspace = page.getByRole('link', { name: 'Админ-панель' });
   await expect(adminWorkspace).toBeVisible();
   await adminWorkspace.click();
