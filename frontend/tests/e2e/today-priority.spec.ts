@@ -126,7 +126,18 @@ for (const theme of ['dark', 'light'] as const)
           feedback: 'Новый комментарий',
         }[state];
         await expect(hero.getByRole('heading', { name: heading })).toBeVisible();
-        await expect(hero.locator('.today-workout-actions > :first-child')).toBeVisible();
+        if (state === 'empty') {
+          const primary = hero.getByRole('link', { name: 'Посмотреть программы', exact: true });
+          await expect(primary).toBeInViewport();
+          await expect(primary).toHaveAttribute('href', '/app?section=programs&start=match');
+          await expect(hero.locator('.button-link:not(.secondary-link)')).toHaveCount(1);
+          await expect(hero.getByRole('link', { name: /Создать вручную/ })).toHaveAttribute(
+            'href',
+            '/app?section=programs&start=create',
+          );
+        } else {
+          await expect(hero.locator('.today-workout-actions > :first-child')).toBeVisible();
+        }
         await page.evaluate(() => document.fonts.ready.then(() => true));
         await page.screenshot({ path: info.outputPath(state + '.png') });
       }

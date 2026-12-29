@@ -69,11 +69,14 @@ const templateBase = {
 function renderList(
   mode: 'full' | 'summary' = 'full',
   panel?: 'library' | 'operations' | 'replace' | 'create',
+  matching = false,
 ) {
   window.history.replaceState(
     null,
     '',
-    '/app?section=programs&view=manage' + (panel ? '&panel=' + panel : ''),
+    matching
+      ? '/app?section=programs&start=match'
+      : '/app?section=programs&view=manage' + (panel ? '&panel=' + panel : ''),
   );
   window.scrollTo = vi.fn();
   const queryClient = new QueryClient({
@@ -83,7 +86,7 @@ function renderList(
     <QueryClientProvider client={queryClient}>
       <FeedbackProvider>
         <NavigationProvider>
-          <TemplatesList mode={mode} />
+          <TemplatesList mode={mode} matching={matching} />
         </NavigationProvider>
       </FeedbackProvider>
     </QueryClientProvider>,
@@ -222,6 +225,66 @@ describe('TemplatesList editing', () => {
     cleanup();
     vi.restoreAllMocks();
   });
+
+  it.each([
+    ['active', 'today'],
+    ['scheduled', 'programs'],
+  ])(
+    'routes a confirmed %s assignment explicitly after opening a selection deep link',
+    async (status, section) => {
+      const plan = {
+        ...templateBase,
+        id: 10,
+        title: 'Базовая программа',
+        is_example: true,
+        level: 'beginner',
+        default_duration_weeks: 4,
+        program_metadata: { days_per_week: 3 },
+        days: [1, 2, 3].map((id) => ({
+          ...templateBase.days[0],
+          id,
+          day_number: id,
+          title: 'День ' + id,
+        })),
+      };
+      const assignments: unknown[] = [];
+      vi.mocked(globalThis.fetch).mockImplementation(async (input, init) => {
+        switch (String(input)) {
+          case '/api/v1/programs/templates/mine':
+            return Response.json([plan]);
+          case '/api/v1/programs/templates/hidden':
+          case '/api/v1/programs/exercises':
+            return Response.json([]);
+          case '/api/v1/me/equipment-profiles':
+            return Response.json({ profiles: [] });
+          case '/api/v1/programs/templates/recommendation':
+            return Response.json({ status: 'no_match' });
+          case '/api/v1/programs/templates/10':
+            return Response.json(plan);
+          case '/api/v1/programs/templates/10/assign-to-me':
+            assignments.push(JSON.parse(String(init?.body)));
+            return Response.json({
+              status,
+              workouts_created: 12,
+              user_program_id: 5,
+              duration_weeks: 4,
+            });
+          default:
+            throw new Error(String(input));
+        }
+      });
+      renderList('full', undefined, true);
+      fireEvent.click(await screen.findByRole('button', { name: 'Посмотреть программу' }));
+      fireEvent.click(await screen.findByRole('button', { name: 'Настроить запуск' }));
+      const submit = await screen.findByRole('button', { name: 'Подтвердить запуск' });
+      expect(assignments).toHaveLength(0);
+      fireEvent.click(submit);
+      await waitFor(() => expect(window.location.search).toBe('?section=' + section));
+      expect(assignments).toEqual([
+        expect.objectContaining({ replace_active: false, duration_weeks: 4 }),
+      ]);
+    },
+  );
 
   it('opens a personal copy editor for a ready-made template', async () => {
     renderList('full', 'library');

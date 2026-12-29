@@ -31,7 +31,7 @@ const todayStates = [
   {
     name: 'no-program',
     options: { workoutStatus: 'none' as const, activeProgram: false },
-    action: 'Создать свою программу',
+    action: 'Посмотреть программы',
   },
 ] as const;
 
@@ -2190,6 +2190,13 @@ for (const scenario of todayStates) {
       .or(mobilePage.getByRole('link', { name: scenario.action }));
     await expect(tmaAction).toBeVisible();
     await expect(mobileAction).toBeVisible();
+    if (scenario.name === 'no-program') {
+      for (const primary of [tmaAction, mobileAction]) {
+        await expect(primary).toHaveAttribute('href', '/app?section=programs&start=match');
+        await expect(primary).toHaveClass(/button-link/);
+        await expect(primary).not.toHaveClass(/secondary-link/);
+      }
+    }
     if (scenario.name === 'completed') {
       await expect(tmaPage.getByRole('navigation', { name: 'Эта неделя' })).not.toBeAttached();
       await expect(mobilePage.getByRole('navigation', { name: 'Эта неделя' })).not.toBeAttached();

@@ -374,7 +374,9 @@ export function TemplatesList({
       setAssignmentTemplate(null);
       await refreshProgramState();
       toast('Программа назначена');
-      if (matching) navigate(result.status === 'active' ? '/app' : '/app?section=programs', true);
+      // The root route restores the section from the initial URL after a reload.
+      if (matching)
+        navigate(result.status === 'active' ? '/app?section=today' : '/app?section=programs', true);
     },
     onError: async (reason, variables) => {
       if (
