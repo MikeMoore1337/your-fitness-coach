@@ -1,0 +1,130 @@
+{
+  "review": {
+    "id": 90,
+    "client": 42,
+    "week": "2026-11-23",
+    "received": 42,
+    "first": "АО\nАлексей Орлов · @orlov_s\nК проверке\nНедельный отчёт · 5–11 окт.\nПроверить",
+    "before": 24,
+    "y": 471.390625,
+    "after": 23,
+    "focused": true,
+    "y2": 471.390625
+  },
+  "feedback": {
+    "id": 19,
+    "client": 41,
+    "handle": "orlov_a",
+    "sections": 3
+  },
+  "meeting": {
+    "id": 11,
+    "starts_at": "2027-01-04T13:30:00Z",
+    "client": 41,
+    "duration": 60,
+    "posts": 1,
+    "reloaded": 1,
+    "isolated": true,
+    "stayed": true
+  },
+  "pkg": 2,
+  "pay": {
+    "id": 8,
+    "client": 53,
+    "amount": 40000,
+    "reloaded": true,
+    "isolated": true
+  },
+  "tasks": {
+    "id": 5,
+    "client": 53,
+    "copy": "Сверить замеры\nАлексей Орлов · Другая задача · Просрочено · 28 дек., 12:00\nЗакрыть\nПроверить дневник\nАлексей Орлов · Другая задача · Сегодня, 12:00\nЗакрыть\nОбновить план\nАлексей Орлов · Другая задача · Завтра, 12:00\nЗакрыть\nОбсудить технику\nМария Волкова · Другая задача · Завтра, 12:00\nЗакрыть\nУточнить расписание\nАлексей Орлов · Другая задача · 4 янв. 2027 г., 12:00\nЗакрыть",
+    "queue": [
+      "АО\nАлексей Орлов · @orlov_a\nПросрочено\nСверить замеры\n28 дек., 12:00\nК задаче",
+      "АО\nАлексей Орлов · @orlov_a\nСкоро\nПроверить дневник\nСегодня, 12:00\nК задаче"
+    ]
+  },
+  "parallel": {
+    "contexts": 2,
+    "before": 4,
+    "after": 3,
+    "focused": true,
+    "posts": 1,
+    "missingNoAction": true
+  },
+  "timezones": {
+    "dates": [
+      {
+        "date": "2026-12-29T16:30",
+        "zone": "Europe/Moscow",
+        "fold": 0,
+        "saved": "2026-12-29T16:30:00+03:00",
+        "utc": "2026-12-29T13:30:00Z",
+        "agenda": "2026-12-29T16:30:00+03:00",
+        "retrySameId": true
+      },
+      {
+        "date": "2026-12-30T16:30",
+        "zone": "Europe/Moscow",
+        "fold": 0,
+        "saved": "2026-12-30T16:30:00+03:00",
+        "utc": "2026-12-30T13:30:00Z",
+        "agenda": "2026-12-30T16:30:00+03:00",
+        "retrySameId": true
+      },
+      {
+        "date": "2026-12-31T23:30",
+        "zone": "Europe/London",
+        "fold": 0,
+        "saved": "2026-12-31T23:30:00Z",
+        "utc": "2026-12-31T23:30:00Z",
+        "agenda": "2027-01-01T02:30:00+03:00",
+        "retrySameId": true
+      },
+      {
+        "date": "2027-01-07T16:30",
+        "zone": "Asia/Tokyo",
+        "fold": 0,
+        "saved": "2027-01-07T16:30:00+09:00",
+        "utc": "2027-01-07T07:30:00Z",
+        "agenda": "2027-01-07T10:30:00+03:00",
+        "retrySameId": true
+      },
+      {
+        "date": "2027-10-31T02:30",
+        "zone": "Europe/Berlin",
+        "fold": 0,
+        "saved": "2027-10-31T02:30:00+02:00",
+        "utc": "2027-10-31T00:30:00Z",
+        "agenda": "2027-10-31T03:30:00+03:00",
+        "retrySameId": true
+      },
+      {
+        "date": "2027-10-31T02:30",
+        "zone": "Europe/Berlin",
+        "fold": 1,
+        "saved": "2027-10-31T02:30:00+01:00",
+        "utc": "2027-10-31T01:30:00Z",
+        "agenda": "2027-10-31T04:30:00+03:00",
+        "retrySameId": true
+      }
+    ],
+    "gap": 422,
+    "noDue": 422,
+    "pending": {
+      "attention": 9,
+      "pending_reviews": 24,
+      "tasks": 2,
+      "sessions": 1,
+      "packages": 0,
+      "payments": 0
+    },
+    "isolated": true
+  },
+  "savedAfterDoubleClick": {
+    "chromium-dark": 1,
+    "chromium-light": 1,
+    "webkit-dark": 1,
+    "webkit-light": 1
+  }
+}

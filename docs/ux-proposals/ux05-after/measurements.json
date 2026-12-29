@@ -1,0 +1,3925 @@
+{
+  "revisions": {
+    "65": "6de269820fbdbbf51c45e5fbb6087a1ae3d60fd9",
+    "66": "c7283d534456a3e424b5921d9296d7d73ad048c3",
+    "67": "9b3ec97445a8fda7896f860a2b7c4fb2ab485259",
+    "68": "5fe559c44e9ee7529be8c03f210b1265230a3ec1",
+    "tree": "b9a533e2cc3c0469205bea5e799ee2189cbde9a3",
+    "head": "0bcd6ac62e2035ff3349b7c51cb87dda3de9d264",
+    "base": "0c3bc21f6951c9b75e7aafcfc8959b4c4d017136"
+  },
+  "compare13": {
+    "chromium-1440-dark": {
+      "windows": {
+        "firstReadyMs": 895,
+        "todayRequests": 10,
+        "firstAction": 1456,
+        "totalRows": 27,
+        "queueHeight": 6832,
+        "scroll": 2981,
+        "reportAt": 1113,
+        "reportFocused": true,
+        "route": true,
+        "deltaY": 0,
+        "search": 687
+      },
+      "dev": {
+        "firstReadyMs": 1362,
+        "todayRequests": 10,
+        "firstAction": 1898,
+        "totalRows": 35,
+        "queueHeight": 7275,
+        "scroll": 3423,
+        "reportAt": 1135,
+        "reportFocused": true,
+        "route": true,
+        "deltaY": 0,
+        "search": 709
+      },
+      "after": {
+        "firstReadyMs": 1093,
+        "todayRequests": 10,
+        "firstAction": 350,
+        "total": 37,
+        "queueHeight": 2137,
+        "scroll": 0,
+        "reportAt": 326,
+        "reportFocused": true,
+        "route": true,
+        "deltaY": 0,
+        "search": 206
+      }
+    },
+    "chromium-1440-light": {
+      "windows": {
+        "firstReadyMs": 885,
+        "todayRequests": 10,
+        "firstAction": 1456,
+        "totalRows": 27,
+        "queueHeight": 6832,
+        "scroll": 2981,
+        "reportAt": 1113,
+        "reportFocused": true,
+        "route": true,
+        "deltaY": 0,
+        "search": 687
+      },
+      "dev": {
+        "firstReadyMs": 1392,
+        "todayRequests": 10,
+        "firstAction": 1898,
+        "totalRows": 35,
+        "queueHeight": 7275,
+        "scroll": 3423,
+        "reportAt": 1135,
+        "reportFocused": true,
+        "route": true,
+        "deltaY": 0,
+        "search": 709
+      },
+      "after": {
+        "firstReadyMs": 925,
+        "todayRequests": 10,
+        "firstAction": 350,
+        "total": 37,
+        "queueHeight": 2137,
+        "scroll": 0,
+        "reportAt": 326,
+        "reportFocused": true,
+        "route": true,
+        "deltaY": 0,
+        "search": 206
+      }
+    },
+    "chromium-393-dark": {
+      "windows": {
+        "firstReadyMs": 1402,
+        "todayRequests": 10,
+        "firstAction": 1717,
+        "totalRows": 27,
+        "queueHeight": 7953,
+        "scroll": 3681,
+        "reportAt": 1510,
+        "reportFocused": true,
+        "route": true,
+        "deltaY": 0,
+        "search": 709
+      },
+      "dev": {
+        "firstReadyMs": 993,
+        "todayRequests": 10,
+        "firstAction": 2330,
+        "totalRows": 35,
+        "queueHeight": 8605,
+        "scroll": 4333,
+        "reportAt": 1510,
+        "reportFocused": true,
+        "route": true,
+        "deltaY": 0,
+        "search": 709
+      },
+      "after": {
+        "firstReadyMs": 958,
+        "todayRequests": 10,
+        "firstAction": 494,
+        "total": 37,
+        "queueHeight": 3608,
+        "scroll": 131,
+        "reportAt": 302,
+        "reportFocused": true,
+        "route": true,
+        "deltaY": 0,
+        "search": 248
+      }
+    },
+    "chromium-393-light": {
+      "windows": {
+        "firstReadyMs": 1389,
+        "todayRequests": 10,
+        "firstAction": 1717,
+        "totalRows": 27,
+        "queueHeight": 7953,
+        "scroll": 3681,
+        "reportAt": 1510,
+        "reportFocused": true,
+        "route": true,
+        "deltaY": 0,
+        "search": 709
+      },
+      "dev": {
+        "firstReadyMs": 1377,
+        "todayRequests": 10,
+        "firstAction": 2330,
+        "totalRows": 35,
+        "queueHeight": 8605,
+        "scroll": 4333,
+        "reportAt": 1510,
+        "reportFocused": true,
+        "route": true,
+        "deltaY": 0,
+        "search": 709
+      },
+      "after": {
+        "firstReadyMs": 883,
+        "todayRequests": 10,
+        "firstAction": 494,
+        "total": 37,
+        "queueHeight": 3608,
+        "scroll": 131,
+        "reportAt": 302,
+        "reportFocused": true,
+        "route": true,
+        "deltaY": 0,
+        "search": 248
+      }
+    },
+    "webkit-1440-dark": {
+      "windows": {
+        "firstReadyMs": 1552,
+        "todayRequests": 10,
+        "firstAction": 1456,
+        "totalRows": 27,
+        "queueHeight": 6832,
+        "scroll": 2981,
+        "reportAt": 1113,
+        "reportFocused": true,
+        "route": true,
+        "deltaY": 0,
+        "search": 687
+      },
+      "dev": {
+        "firstReadyMs": 1445,
+        "todayRequests": 10,
+        "firstAction": 1898,
+        "totalRows": 35,
+        "queueHeight": 7275,
+        "scroll": 3423,
+        "reportAt": 1135,
+        "reportFocused": true,
+        "route": true,
+        "deltaY": 1,
+        "search": 709
+      },
+      "after": {
+        "firstReadyMs": 1034,
+        "todayRequests": 10,
+        "firstAction": 350,
+        "total": 37,
+        "queueHeight": 2137,
+        "scroll": 0,
+        "reportAt": 326,
+        "reportFocused": true,
+        "route": true,
+        "deltaY": 0,
+        "search": 206
+      }
+    },
+    "webkit-1440-light": {
+      "windows": {
+        "firstReadyMs": 1451,
+        "todayRequests": 10,
+        "firstAction": 1456,
+        "totalRows": 27,
+        "queueHeight": 6832,
+        "scroll": 2981,
+        "reportAt": 1113,
+        "reportFocused": true,
+        "route": true,
+        "deltaY": 0,
+        "search": 687
+      },
+      "dev": {
+        "firstReadyMs": 1392,
+        "todayRequests": 10,
+        "firstAction": 1898,
+        "totalRows": 35,
+        "queueHeight": 7275,
+        "scroll": 3423,
+        "reportAt": 1135,
+        "reportFocused": true,
+        "route": true,
+        "deltaY": 1,
+        "search": 709
+      },
+      "after": {
+        "firstReadyMs": 1094,
+        "todayRequests": 10,
+        "firstAction": 350,
+        "total": 37,
+        "queueHeight": 2137,
+        "scroll": 0,
+        "reportAt": 326,
+        "reportFocused": true,
+        "route": true,
+        "deltaY": 0,
+        "search": 206
+      }
+    },
+    "webkit-393-dark": {
+      "windows": {
+        "firstReadyMs": 1465,
+        "todayRequests": 10,
+        "firstAction": 1717,
+        "totalRows": 27,
+        "queueHeight": 7953,
+        "scroll": 3682,
+        "reportAt": 1510,
+        "reportFocused": true,
+        "route": true,
+        "deltaY": 1,
+        "search": 709
+      },
+      "dev": {
+        "firstReadyMs": 1446,
+        "todayRequests": 10,
+        "firstAction": 2330,
+        "totalRows": 35,
+        "queueHeight": 8605,
+        "scroll": 4334,
+        "reportAt": 1510,
+        "reportFocused": true,
+        "route": true,
+        "deltaY": 1,
+        "search": 709
+      },
+      "after": {
+        "firstReadyMs": 1024,
+        "todayRequests": 10,
+        "firstAction": 494,
+        "total": 37,
+        "queueHeight": 3683,
+        "scroll": 132,
+        "reportAt": 302,
+        "reportFocused": true,
+        "route": true,
+        "deltaY": 1,
+        "search": 248
+      }
+    },
+    "webkit-393-light": {
+      "windows": {
+        "firstReadyMs": 1445,
+        "todayRequests": 10,
+        "firstAction": 1717,
+        "totalRows": 27,
+        "queueHeight": 7953,
+        "scroll": 3682,
+        "reportAt": 1510,
+        "reportFocused": true,
+        "route": true,
+        "deltaY": 1,
+        "search": 709
+      },
+      "dev": {
+        "firstReadyMs": 1398,
+        "todayRequests": 10,
+        "firstAction": 2330,
+        "totalRows": 35,
+        "queueHeight": 8605,
+        "scroll": 4334,
+        "reportAt": 1510,
+        "reportFocused": true,
+        "route": true,
+        "deltaY": 1,
+        "search": 709
+      },
+      "after": {
+        "firstReadyMs": 1098,
+        "todayRequests": 10,
+        "firstAction": 494,
+        "total": 37,
+        "queueHeight": 3683,
+        "scroll": 132,
+        "reportAt": 302,
+        "reportFocused": true,
+        "route": true,
+        "deltaY": 0,
+        "search": 248
+      }
+    }
+  },
+  "zoom": {
+    "level": 2,
+    "zoo": {
+      "innerWidth": 712,
+      "innerHeight": 402,
+      "outerWidth": 1440,
+      "outerHeight": 900,
+      "ratio": 2
+    },
+    "mode": true
+  },
+  "viewports": {
+    "chromium-1024-dark": {
+      "day": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "middle": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 103
+      },
+      "report": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 85
+      },
+      "return": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 103
+      },
+      "clients": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "search": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "none": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "overview": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "feedback": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 79
+      },
+      "restricted": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 85
+      },
+      "tasks": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "finance": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "package": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 1137
+      },
+      "schedule": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      }
+    },
+    "chromium-1024-light": {
+      "day": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "middle": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 103
+      },
+      "report": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 85
+      },
+      "return": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 103
+      },
+      "clients": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "search": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "none": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "overview": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "feedback": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 79
+      },
+      "restricted": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 85
+      },
+      "tasks": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "finance": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "package": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 1137
+      },
+      "schedule": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      }
+    },
+    "chromium-1440-dark": {
+      "day": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "middle": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "report": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 85
+      },
+      "return": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "clients": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "search": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "none": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "overview": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "feedback": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 79
+      },
+      "restricted": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 85
+      },
+      "tasks": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "finance": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "package": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 48
+      },
+      "history": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 559
+      },
+      "period": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 402
+      },
+      "payment": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 597
+      },
+      "schedule": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "large": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "reviews": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 113
+      },
+      "empty": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "solo": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "quiet": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "loading": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "error": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "period-cost": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 462
+      },
+      "currencies": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "previous": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "money-error": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "money-empty": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "sunday": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 72
+      },
+      "composer": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 182
+      },
+      "confirmation": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 166
+      },
+      "saved": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 72
+      }
+    },
+    "chromium-1440-light": {
+      "day": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "middle": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "report": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 85
+      },
+      "return": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "clients": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "search": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "none": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "overview": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "feedback": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 79
+      },
+      "restricted": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 85
+      },
+      "tasks": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "finance": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "package": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 48
+      },
+      "history": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 559
+      },
+      "period": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 402
+      },
+      "payment": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 585
+      },
+      "schedule": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "large": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "reviews": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 113
+      },
+      "empty": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "solo": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "quiet": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "loading": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "error": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "period-cost": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 462
+      },
+      "currencies": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "previous": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "money-error": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "money-empty": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "sunday": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 72
+      },
+      "composer": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 182
+      },
+      "confirmation": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 166
+      },
+      "saved": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 72
+      }
+    },
+    "chromium-320-dark": {
+      "day": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "middle": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 308
+      },
+      "report": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 147
+      },
+      "return": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 308
+      },
+      "clients": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "search": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "none": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "overview": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 149
+      },
+      "feedback": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 149
+      },
+      "restricted": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 147
+      },
+      "tasks": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "finance": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "package": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 1564
+      },
+      "schedule": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      }
+    },
+    "chromium-320-light": {
+      "day": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "middle": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 308
+      },
+      "report": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 147
+      },
+      "return": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 308
+      },
+      "clients": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "search": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "none": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "overview": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 149
+      },
+      "feedback": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 149
+      },
+      "restricted": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 147
+      },
+      "tasks": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "finance": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "package": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 1564
+      },
+      "schedule": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      }
+    },
+    "chromium-360-dark": {
+      "day": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "middle": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 268
+      },
+      "report": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 147
+      },
+      "return": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 268
+      },
+      "clients": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "search": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "none": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "overview": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 149
+      },
+      "feedback": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 149
+      },
+      "restricted": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 147
+      },
+      "tasks": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "finance": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "package": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 1448
+      },
+      "schedule": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "large": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "reviews": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 240
+      },
+      "empty": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "solo": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "sunday": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 184
+      },
+      "composer": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 256
+      },
+      "confirmation": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 240
+      },
+      "saved": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 248
+      }
+    },
+    "chromium-360-light": {
+      "day": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "middle": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 268
+      },
+      "report": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 147
+      },
+      "return": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 268
+      },
+      "clients": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "search": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "none": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "overview": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 149
+      },
+      "feedback": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 149
+      },
+      "restricted": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 147
+      },
+      "tasks": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "finance": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "package": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 1448
+      },
+      "schedule": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "large": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "reviews": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 240
+      },
+      "empty": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "solo": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "sunday": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 184
+      },
+      "composer": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 256
+      },
+      "confirmation": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 240
+      },
+      "saved": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 248
+      }
+    },
+    "chromium-393-dark": {
+      "day": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "middle": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 228
+      },
+      "report": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 147
+      },
+      "return": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 228
+      },
+      "clients": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "search": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "none": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "overview": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 149
+      },
+      "feedback": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 149
+      },
+      "restricted": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 147
+      },
+      "tasks": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "finance": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "package": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 1321
+      },
+      "history": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 703
+      },
+      "period": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 606
+      },
+      "payment": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 1823
+      },
+      "schedule": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "large": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "reviews": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 240
+      },
+      "empty": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "solo": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "quiet": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "loading": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "error": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "period-cost": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 785
+      },
+      "currencies": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "previous": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "money-error": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "money-empty": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "sunday": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 195
+      },
+      "composer": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 240
+      },
+      "confirmation": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 224
+      },
+      "saved": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 181
+      }
+    },
+    "chromium-393-light": {
+      "day": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "middle": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 228
+      },
+      "report": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 147
+      },
+      "return": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 228
+      },
+      "clients": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "search": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "none": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "overview": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 149
+      },
+      "feedback": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 149
+      },
+      "restricted": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 147
+      },
+      "tasks": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "finance": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "package": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 1321
+      },
+      "history": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 703
+      },
+      "period": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 606
+      },
+      "payment": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 1843
+      },
+      "schedule": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "large": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "reviews": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 240
+      },
+      "empty": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "solo": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "quiet": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "loading": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "error": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "period-cost": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 785
+      },
+      "currencies": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "previous": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "money-error": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "money-empty": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "sunday": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 195
+      },
+      "composer": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 240
+      },
+      "confirmation": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 224
+      },
+      "saved": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 181
+      }
+    },
+    "chromium-430-dark": {
+      "day": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "middle": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 170
+      },
+      "report": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 147
+      },
+      "return": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 170
+      },
+      "clients": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "search": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "none": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "overview": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 149
+      },
+      "feedback": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 149
+      },
+      "restricted": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 147
+      },
+      "tasks": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "finance": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "package": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 1281
+      },
+      "schedule": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "large": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "reviews": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 240
+      },
+      "empty": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "solo": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "sunday": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 109
+      },
+      "composer": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 240
+      },
+      "confirmation": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 224
+      },
+      "saved": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 109
+      }
+    },
+    "chromium-430-light": {
+      "day": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "middle": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 170
+      },
+      "report": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 147
+      },
+      "return": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 170
+      },
+      "clients": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "search": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "none": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "overview": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 149
+      },
+      "feedback": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 149
+      },
+      "restricted": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 147
+      },
+      "tasks": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "finance": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "package": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 1281
+      },
+      "schedule": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "large": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "reviews": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 240
+      },
+      "empty": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "solo": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "sunday": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 109
+      },
+      "composer": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 240
+      },
+      "confirmation": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 224
+      },
+      "saved": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 109
+      }
+    },
+    "chromium-720-dark": {
+      "day": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "middle": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 368
+      },
+      "report": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 155
+      },
+      "return": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 368
+      },
+      "clients": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "search": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "none": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "overview": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 157
+      },
+      "feedback": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 157
+      },
+      "restricted": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 155
+      },
+      "tasks": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "finance": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "package": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 1412
+      },
+      "schedule": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      }
+    },
+    "chromium-720-light": {
+      "day": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "middle": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 368
+      },
+      "report": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 155
+      },
+      "return": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 368
+      },
+      "clients": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "search": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "none": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "overview": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 157
+      },
+      "feedback": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 157
+      },
+      "restricted": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 155
+      },
+      "tasks": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "finance": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "package": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 1412
+      },
+      "schedule": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      }
+    },
+    "chromium-820-dark": {
+      "day": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "middle": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 4
+      },
+      "report": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 117
+      },
+      "return": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 4
+      },
+      "clients": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "search": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "none": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "overview": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 117
+      },
+      "feedback": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 157
+      },
+      "restricted": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 117
+      },
+      "tasks": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "finance": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "package": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 1068
+      },
+      "schedule": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "large": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "reviews": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 250
+      },
+      "empty": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "solo": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "sunday": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 117
+      },
+      "composer": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 261
+      },
+      "confirmation": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 117
+      },
+      "saved": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 117
+      }
+    },
+    "chromium-820-light": {
+      "day": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "middle": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 4
+      },
+      "report": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 117
+      },
+      "return": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 4
+      },
+      "clients": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "search": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "none": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "overview": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 117
+      },
+      "feedback": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 157
+      },
+      "restricted": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 117
+      },
+      "tasks": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "finance": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "package": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 1068
+      },
+      "schedule": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "large": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "reviews": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 250
+      },
+      "empty": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "solo": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "sunday": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 117
+      },
+      "composer": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 261
+      },
+      "confirmation": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 117
+      },
+      "saved": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 117
+      }
+    },
+    "webkit-393-light": {
+      "period-cost": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 786
+      },
+      "currencies": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "previous": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "money-error": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "money-empty": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "sunday": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 195
+      },
+      "composer": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 240
+      },
+      "confirmation": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 224
+      },
+      "saved": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 181
+      },
+      "day": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "middle": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 229
+      },
+      "report": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 147
+      },
+      "return": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 229
+      },
+      "clients": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "search": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "none": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "overview": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 149
+      },
+      "feedback": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 149
+      },
+      "restricted": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 147
+      },
+      "tasks": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "finance": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "package": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 1320
+      },
+      "history": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 703
+      },
+      "period": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 607
+      },
+      "payment": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 1113
+      },
+      "schedule": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "large": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "reviews": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 240
+      },
+      "empty": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "solo": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "quiet": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "loading": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "error": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      }
+    },
+    "webkit-1440-light": {
+      "period-cost": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 462
+      },
+      "currencies": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "previous": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "money-error": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "money-empty": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "sunday": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 72
+      },
+      "composer": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 182
+      },
+      "confirmation": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 166
+      },
+      "saved": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 72
+      },
+      "day": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "middle": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "report": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 85
+      },
+      "return": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "clients": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "search": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "none": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "overview": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "feedback": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 79
+      },
+      "restricted": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 85
+      },
+      "tasks": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "finance": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "package": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 47
+      },
+      "history": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 559
+      },
+      "period": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 402
+      },
+      "payment": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "schedule": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "large": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "reviews": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 113
+      },
+      "empty": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "solo": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "quiet": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "loading": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "error": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      }
+    },
+    "webkit-393-dark": {
+      "period-cost": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 786
+      },
+      "currencies": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "previous": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "money-error": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "money-empty": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "sunday": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 195
+      },
+      "composer": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 240
+      },
+      "confirmation": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 224
+      },
+      "saved": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 181
+      },
+      "day": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "middle": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 229
+      },
+      "report": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 147
+      },
+      "return": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 229
+      },
+      "clients": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "search": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "none": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "overview": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 149
+      },
+      "feedback": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 149
+      },
+      "restricted": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 147
+      },
+      "tasks": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "finance": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "package": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 1320
+      },
+      "history": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 703
+      },
+      "period": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 607
+      },
+      "payment": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 1113
+      },
+      "schedule": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "large": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "reviews": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 240
+      },
+      "empty": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "solo": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "quiet": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "loading": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "error": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      }
+    },
+    "webkit-1440-dark": {
+      "period-cost": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 462
+      },
+      "currencies": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "previous": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "money-error": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "money-empty": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "sunday": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 72
+      },
+      "composer": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 182
+      },
+      "confirmation": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 166
+      },
+      "saved": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 72
+      },
+      "day": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "middle": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "report": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 85
+      },
+      "return": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "clients": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "search": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "none": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "overview": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "feedback": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 79
+      },
+      "restricted": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 85
+      },
+      "tasks": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "finance": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "package": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 47
+      },
+      "history": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 559
+      },
+      "period": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 402
+      },
+      "payment": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "schedule": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "large": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "reviews": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 113
+      },
+      "empty": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "solo": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "quiet": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "loading": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "error": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      }
+    },
+    "webkit-360-dark": {
+      "sunday": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 184
+      },
+      "composer": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 256
+      },
+      "confirmation": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 240
+      },
+      "saved": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 248
+      },
+      "day": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "middle": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 268
+      },
+      "report": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 147
+      },
+      "return": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 268
+      },
+      "clients": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "search": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "none": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "overview": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 149
+      },
+      "feedback": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 149
+      },
+      "restricted": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 147
+      },
+      "tasks": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "finance": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "package": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 1447
+      },
+      "schedule": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "large": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "reviews": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 240
+      },
+      "empty": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "solo": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      }
+    },
+    "webkit-430-dark": {
+      "sunday": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 109
+      },
+      "composer": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 240
+      },
+      "confirmation": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 224
+      },
+      "saved": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 109
+      },
+      "day": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "middle": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 171
+      },
+      "report": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 147
+      },
+      "return": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 171
+      },
+      "clients": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "search": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "none": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "overview": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 149
+      },
+      "feedback": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 149
+      },
+      "restricted": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 147
+      },
+      "tasks": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "finance": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "package": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 1281
+      },
+      "schedule": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "large": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "reviews": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 240
+      },
+      "empty": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "solo": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      }
+    },
+    "webkit-820-dark": {
+      "sunday": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 117
+      },
+      "composer": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 261
+      },
+      "confirmation": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 117
+      },
+      "saved": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 117
+      },
+      "day": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "middle": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 5
+      },
+      "report": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 117
+      },
+      "return": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 5
+      },
+      "clients": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "search": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "none": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "overview": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 117
+      },
+      "feedback": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 157
+      },
+      "restricted": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 117
+      },
+      "tasks": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "finance": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "package": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 1068
+      },
+      "schedule": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "large": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "reviews": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 250
+      },
+      "empty": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "solo": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      }
+    },
+    "webkit-360-light": {
+      "sunday": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 184
+      },
+      "composer": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 256
+      },
+      "confirmation": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 240
+      },
+      "saved": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 248
+      },
+      "day": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "middle": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 268
+      },
+      "report": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 147
+      },
+      "return": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 268
+      },
+      "clients": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "search": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "none": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "overview": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 149
+      },
+      "feedback": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 149
+      },
+      "restricted": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 147
+      },
+      "tasks": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "finance": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "package": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 1447
+      },
+      "schedule": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "large": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "reviews": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 240
+      },
+      "empty": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "solo": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      }
+    },
+    "webkit-430-light": {
+      "sunday": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 109
+      },
+      "composer": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 240
+      },
+      "confirmation": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 224
+      },
+      "saved": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 109
+      },
+      "day": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "middle": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 171
+      },
+      "report": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 147
+      },
+      "return": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 171
+      },
+      "clients": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "search": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "none": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "overview": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 149
+      },
+      "feedback": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 149
+      },
+      "restricted": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 147
+      },
+      "tasks": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "finance": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "package": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 1281
+      },
+      "schedule": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "large": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "reviews": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 240
+      },
+      "empty": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "solo": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      }
+    },
+    "webkit-820-light": {
+      "sunday": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 117
+      },
+      "composer": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 261
+      },
+      "confirmation": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 117
+      },
+      "saved": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 117
+      },
+      "day": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "middle": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 5
+      },
+      "report": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 117
+      },
+      "return": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 4
+      },
+      "clients": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "search": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "none": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "overview": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 117
+      },
+      "feedback": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 157
+      },
+      "restricted": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 117
+      },
+      "tasks": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "finance": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "package": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 1068
+      },
+      "schedule": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "large": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "reviews": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 250
+      },
+      "empty": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "solo": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      }
+    },
+    "webkit-1024-dark": {
+      "day": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "middle": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 103
+      },
+      "report": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 85
+      },
+      "return": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 103
+      },
+      "clients": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "search": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "none": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "overview": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "feedback": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 79
+      },
+      "restricted": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 85
+      },
+      "tasks": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "finance": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "package": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 1136
+      },
+      "schedule": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      }
+    },
+    "webkit-1024-light": {
+      "day": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "middle": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 103
+      },
+      "report": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 85
+      },
+      "return": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 103
+      },
+      "clients": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "search": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "none": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "overview": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "feedback": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 79
+      },
+      "restricted": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 85
+      },
+      "tasks": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "finance": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "package": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 1136
+      },
+      "schedule": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      }
+    },
+    "webkit-320-dark": {
+      "day": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "middle": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 308
+      },
+      "report": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 147
+      },
+      "return": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 308
+      },
+      "clients": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "search": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "none": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "overview": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 149
+      },
+      "feedback": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 149
+      },
+      "restricted": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 147
+      },
+      "tasks": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "finance": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "package": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 1548
+      },
+      "schedule": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      }
+    },
+    "webkit-320-light": {
+      "day": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "middle": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 308
+      },
+      "report": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 147
+      },
+      "return": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 308
+      },
+      "clients": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "search": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "none": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "overview": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 149
+      },
+      "feedback": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 149
+      },
+      "restricted": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 147
+      },
+      "tasks": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "finance": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "package": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 1548
+      },
+      "schedule": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      }
+    },
+    "webkit-720-dark": {
+      "day": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "middle": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 369
+      },
+      "report": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 155
+      },
+      "return": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 369
+      },
+      "clients": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "search": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "none": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "overview": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 157
+      },
+      "feedback": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 157
+      },
+      "restricted": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 155
+      },
+      "tasks": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "finance": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "package": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 1412
+      },
+      "schedule": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      }
+    },
+    "webkit-720-light": {
+      "day": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "middle": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 369
+      },
+      "report": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 155
+      },
+      "return": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 369
+      },
+      "clients": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "search": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "none": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "overview": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 157
+      },
+      "feedback": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 157
+      },
+      "restricted": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 155
+      },
+      "tasks": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "finance": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "package": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 1412
+      },
+      "schedule": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      }
+    },
+    "chromium-zoom-light": {
+      "day": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "report": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 155
+      },
+      "clients": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "schedule": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      },
+      "finance": {
+        "overflow": 0,
+        "clipped": [],
+        "scroll": 0
+      }
+    }
+  }
+}
