@@ -483,6 +483,22 @@ async function exerciseDisclosures(page: Page, root: Locator, label: string) {
       .click();
   }
   const expanded = await computed(root);
+  if (label.startsWith('coach-clients-')) {
+    const action = expanded.typography.find((item) => item.text === 'Завершить работу');
+    expect(action, label + ': client action visible').toBeDefined();
+    const luminance = (rgb: string) => {
+      const channels = rgb.match(/[\d.]+/g)!.map(Number);
+      expect(channels).toHaveLength(3);
+      return channels.reduce((sum, value, index) => {
+        const c = value / 255;
+        const linear = c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+        return sum + linear * [0.2126, 0.7152, 0.0722][index]!;
+      }, 0);
+    };
+    const ink = luminance(action!.color);
+    const fill = luminance(action!.backgroundColor);
+    expect((Math.max(ink, fill) + 0.05) / (Math.min(ink, fill) + 0.05)).toBeGreaterThanOrEqual(4.5);
+  }
   const expandedAudit = await collectUiAudit(page, {
     checkTouchTargets: true,
     intentionalOverlaySelectors: INTENTIONAL_OVERLAYS,

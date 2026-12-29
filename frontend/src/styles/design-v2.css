@@ -10499,14 +10499,15 @@ body.public-shell-mode:has(.public-shell.public-shell--design-v2) {
   color: inherit;
 }
 
-.coach-client-row__menu > button {
+.coach-client-row__menu > button.btn-danger {
   position: absolute;
   z-index: 20;
   top: 42px;
   right: 0;
   width: max-content;
   max-width: 240px;
-  border-color: var(--v2-danger-border);
+  color: var(--v2-danger);
+  border-color: currentColor;
   background: var(--v2-surface);
   box-shadow: 0 12px 28px rgb(0 0 0 / 18%);
 }
