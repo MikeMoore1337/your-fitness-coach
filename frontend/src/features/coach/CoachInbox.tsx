@@ -426,7 +426,7 @@ export function CoachInbox({
                         'Ждёт ответа'
                       ) : item.kind === 'task' && item.priority === 'urgent' && item.due_at ? (
                         <>
-                          <Icon name="clock" size={14} /> Просрочено
+                          <Icon name="clock" size={16} /> Просрочено
                         </>
                       ) : (
                         priorityLabels[item.priority]
