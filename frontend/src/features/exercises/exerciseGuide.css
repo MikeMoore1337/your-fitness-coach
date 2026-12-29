@@ -226,9 +226,12 @@
   height: 20px;
   background: transparent;
 }
-.exercise-catalog .exercise-catalog-item__main .exercise-media-picture {
+.exercise-catalog
+  .exercise-catalog-item
+  button.exercise-catalog-item__main
+  > .exercise-media-picture {
+  display: block;
   overflow: hidden;
-  grid-template-rows: 100%;
 }
 .exercise-catalog
   .exercise-catalog-item__main
