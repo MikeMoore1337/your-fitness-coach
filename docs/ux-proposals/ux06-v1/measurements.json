@@ -1,0 +1,4012 @@
+{
+  "version": "06.1",
+  "date": "2026-12-29",
+  "scope": "Windows DEV frontend + isolated test API/PostgreSQL 16 vs offline design proposal. No implemented AFTER.",
+  "baseline": {
+    "sha": "03576a43025e956f9066f9d056ca14a81f7821bc",
+    "installed": "03576a43025e956f9066f9d056ca14a81f7821bc",
+    "image": "sha256:038cab8cf3a6bedca59295416824249097fa23b3a51b5931774af204570b2740",
+    "health": "live/ready HTTP 200",
+    "api": {
+      "fitminiapp_api/services/program_recommendation.py": "905891c609992b129c0225fc274878222941421d207239e2c912e7a3ab01265c",
+      "fitminiapp_api/services/exercise_catalog.py": "5b3cfa4eb33fdc8859f42f6864889e2a8984a4885c6ec66fe81a22765ccd0567",
+      "fitminiapp_api/services/training_preferences.py": "54709d7aaab57cb44c9d17f7c0bf4c5183d3fe19ac27b5883bac8e62e775d3a9"
+    },
+    "assets": {
+      "index-CgGm7USO.js": "1526a4739fd87c09e73508b1444486e6d12f2b521af80ed708d78cbbf4ffbcca",
+      "ExerciseCatalog-B5uTILZa.js": "a852d023fc63d413a158e4c76c777b36d564c851d5e54d8df55ce8e0d5c3da44",
+      "ExerciseGuideDialog-Dj_HDU_y.js": "963a345702ca7e8f59bc62c7c5b50f55fc0d4779e39865ed4d0bbea3eed7cb12",
+      "MiniAppPage-DFX1rbQn.js": "15ccc9dac31ed5de24363a30afcdaefb5ed5b90e78b34443b2b5ee4697a32250",
+      "ProfileForm-BLxzIw0d.js": "5a867288c54e3b7d1c058daccc96838a493be7896d5c9194f2a8d5ab0aac4250",
+      "ProgramBuilder-9xlUUzW-.js": "ed9ebecb389c1f07d8b312c111a17891dfdc55c27098e70805a36456e1d768ff",
+      "TemplatesList-C1PYMEFX.js": "4f8b8e28f54616730a373dd832088ecec7ecb459d83682c508baa5be0b88b4cd"
+    }
+  },
+  "measurements": "CSS px. goalY/saveY/firstY are document coordinates. guide.history/alternatives use body origin. fullHistory uses scroll panel origin. Time from dispatch to second animation frame, milliseconds. Network bytes = PerformanceResourceTiming for img, including app shell.",
+  "dev": [
+    {
+      "tag": "chromium-393-dark",
+      "browser": "151.0.7922.34",
+      "todayCta": 368,
+      "goalY": 1578,
+      "jumpY": 0,
+      "saveY": 2439,
+      "freq": "",
+      "firstTwo": [
+        "Посмотреть шаблон «Гантельная программа «толкай/тяни/ноги» (PPL)»",
+        "Посмотреть шаблон «BWF (тренировки с собственным весом) - рекомендуемая программа»"
+      ],
+      "count": 206,
+      "firstY": 744,
+      "initial": 32,
+      "api": 5,
+      "img": 25,
+      "noImage": 8,
+      "queries": {
+        "грудь": 28,
+        "грудные мышцы": 0,
+        "на грудь": 18,
+        "гантели": 31,
+        "с гантелями": 2,
+        "грудь гантели": 7,
+        "на грудь с гантелями": 0,
+        "спина с гантелями": 0,
+        "упражнения на плечи": 0,
+        "бицепс со штангой": 0,
+        "трицепс на блоке": 2,
+        "жим лёжа": 5,
+        "жим лежа": 5,
+        "без оборудования": 2
+      },
+      "filter": 0,
+      "oneLess": 6,
+      "listVideo": 0,
+      "guide": {
+        "height": 2195,
+        "visible": 2195,
+        "top": 95,
+        "history": 1800,
+        "alternatives": 1859,
+        "technique": 446,
+        "video": true,
+        "ancestors": [
+          2293,
+          852
+        ]
+      },
+      "guideRequests": 2,
+      "restore": {
+        "closed": true,
+        "query": "жим лежа",
+        "scrollDelta": 0,
+        "focus": true
+      },
+      "errors": [],
+      "badApi": [
+        [
+          "/api/v1/workouts/today",
+          404
+        ]
+      ]
+    },
+    {
+      "tag": "chromium-393-light",
+      "browser": "151.0.7922.34",
+      "todayCta": 368,
+      "goalY": 1578,
+      "jumpY": 0,
+      "saveY": 2439,
+      "freq": "",
+      "firstTwo": [
+        "Посмотреть шаблон «Гантельная программа «толкай/тяни/ноги» (PPL)»",
+        "Посмотреть шаблон «BWF (тренировки с собственным весом) - рекомендуемая программа»"
+      ],
+      "count": 206,
+      "firstY": 744,
+      "initial": 32,
+      "api": 5,
+      "img": 25,
+      "noImage": 8,
+      "queries": {
+        "грудь": 28,
+        "грудные мышцы": 0,
+        "на грудь": 18,
+        "гантели": 31,
+        "с гантелями": 2,
+        "грудь гантели": 7,
+        "на грудь с гантелями": 0,
+        "спина с гантелями": 0,
+        "упражнения на плечи": 0,
+        "бицепс со штангой": 0,
+        "трицепс на блоке": 2,
+        "жим лёжа": 5,
+        "жим лежа": 5,
+        "без оборудования": 2
+      },
+      "filter": 0,
+      "oneLess": 6,
+      "listVideo": 0,
+      "guide": {
+        "height": 2195,
+        "visible": 2195,
+        "top": 95,
+        "history": 1800,
+        "alternatives": 1859,
+        "technique": 446,
+        "video": true,
+        "ancestors": [
+          2293,
+          852
+        ]
+      },
+      "guideRequests": 2,
+      "restore": {
+        "closed": true,
+        "query": "жим лежа",
+        "scrollDelta": 0,
+        "focus": true
+      },
+      "errors": [],
+      "badApi": [
+        [
+          "/api/v1/workouts/today",
+          404
+        ]
+      ]
+    },
+    {
+      "tag": "chromium-1440-dark",
+      "browser": "151.0.7922.34",
+      "todayCta": 678,
+      "goalY": 1272,
+      "jumpY": 1060,
+      "saveY": 1730,
+      "freq": "",
+      "firstTwo": [
+        "Посмотреть шаблон «Гантельная программа «толкай/тяни/ноги» (PPL)»",
+        "Посмотреть шаблон «BWF (тренировки с собственным весом) - рекомендуемая программа»"
+      ],
+      "count": 206,
+      "firstY": 627,
+      "initial": 32,
+      "api": 5,
+      "img": 25,
+      "noImage": 8,
+      "queries": {
+        "грудь": 28,
+        "грудные мышцы": 0,
+        "на грудь": 18,
+        "гантели": 31,
+        "с гантелями": 2,
+        "грудь гантели": 7,
+        "на грудь с гантелями": 0,
+        "спина с гантелями": 0,
+        "упражнения на плечи": 0,
+        "бицепс со штангой": 0,
+        "трицепс на блоке": 2,
+        "жим лёжа": 5,
+        "жим лежа": 5,
+        "без оборудования": 2
+      },
+      "filter": 0,
+      "oneLess": 6,
+      "listVideo": 0,
+      "guide": {
+        "height": 1656,
+        "visible": 1656,
+        "top": 104.59375,
+        "history": 1390,
+        "alternatives": 1453,
+        "technique": 638,
+        "video": true,
+        "ancestors": [
+          1763,
+          900
+        ]
+      },
+      "guideRequests": 2,
+      "restore": {
+        "closed": true,
+        "query": "жим лежа",
+        "scrollDelta": 0,
+        "focus": true
+      },
+      "errors": [],
+      "badApi": [
+        [
+          "/api/v1/workouts/today",
+          404
+        ]
+      ]
+    },
+    {
+      "tag": "chromium-1440-light",
+      "browser": "151.0.7922.34",
+      "todayCta": 678,
+      "goalY": 1272,
+      "jumpY": 1060,
+      "saveY": 1730,
+      "freq": "",
+      "firstTwo": [
+        "Посмотреть шаблон «Гантельная программа «толкай/тяни/ноги» (PPL)»",
+        "Посмотреть шаблон «BWF (тренировки с собственным весом) - рекомендуемая программа»"
+      ],
+      "count": 206,
+      "firstY": 627,
+      "initial": 32,
+      "api": 5,
+      "img": 25,
+      "noImage": 8,
+      "queries": {
+        "грудь": 28,
+        "грудные мышцы": 0,
+        "на грудь": 18,
+        "гантели": 31,
+        "с гантелями": 2,
+        "грудь гантели": 7,
+        "на грудь с гантелями": 0,
+        "спина с гантелями": 0,
+        "упражнения на плечи": 0,
+        "бицепс со штангой": 0,
+        "трицепс на блоке": 2,
+        "жим лёжа": 5,
+        "жим лежа": 5,
+        "без оборудования": 2
+      },
+      "filter": 0,
+      "oneLess": 6,
+      "listVideo": 0,
+      "guide": {
+        "height": 1656,
+        "visible": 1656,
+        "top": 104.59375,
+        "history": 1390,
+        "alternatives": 1453,
+        "technique": 638,
+        "video": true,
+        "ancestors": [
+          1763,
+          900
+        ]
+      },
+      "guideRequests": 2,
+      "restore": {
+        "closed": true,
+        "query": "жим лежа",
+        "scrollDelta": 0,
+        "focus": true
+      },
+      "errors": [],
+      "badApi": [
+        [
+          "/api/v1/workouts/today",
+          404
+        ]
+      ]
+    },
+    {
+      "tag": "webkit-393-dark",
+      "browser": "26.5",
+      "todayCta": 368,
+      "goalY": 1576,
+      "jumpY": 0,
+      "saveY": 2437,
+      "freq": "",
+      "firstTwo": [
+        "Посмотреть шаблон «Гантельная программа «толкай/тяни/ноги» (PPL)»",
+        "Посмотреть шаблон «BWF (тренировки с собственным весом) - рекомендуемая программа»"
+      ],
+      "count": 206,
+      "firstY": 744,
+      "initial": 32,
+      "api": 5,
+      "img": 9,
+      "noImage": 8,
+      "queries": {
+        "грудь": 28,
+        "грудные мышцы": 0,
+        "на грудь": 18,
+        "гантели": 31,
+        "с гантелями": 2,
+        "грудь гантели": 7,
+        "на грудь с гантелями": 0,
+        "спина с гантелями": 0,
+        "упражнения на плечи": 0,
+        "бицепс со штангой": 0,
+        "трицепс на блоке": 2,
+        "жим лёжа": 5,
+        "жим лежа": 5,
+        "без оборудования": 2
+      },
+      "filter": 0,
+      "oneLess": 6,
+      "listVideo": 0,
+      "guide": {
+        "height": 2195,
+        "visible": 2195,
+        "top": 95,
+        "history": 1800,
+        "alternatives": 1859,
+        "technique": 446,
+        "video": true,
+        "ancestors": [
+          2293,
+          852
+        ]
+      },
+      "guideRequests": 2,
+      "restore": {
+        "closed": true,
+        "query": "жим лежа",
+        "scrollDelta": 0,
+        "focus": true
+      },
+      "errors": [],
+      "badApi": [
+        [
+          "/api/v1/workouts/today",
+          404
+        ]
+      ]
+    },
+    {
+      "tag": "webkit-393-light",
+      "browser": "26.5",
+      "todayCta": 368,
+      "goalY": 1576,
+      "jumpY": 0,
+      "saveY": 2437,
+      "freq": "",
+      "firstTwo": [
+        "Посмотреть шаблон «Гантельная программа «толкай/тяни/ноги» (PPL)»",
+        "Посмотреть шаблон «BWF (тренировки с собственным весом) - рекомендуемая программа»"
+      ],
+      "count": 206,
+      "firstY": 744,
+      "initial": 32,
+      "api": 5,
+      "img": 9,
+      "noImage": 8,
+      "queries": {
+        "грудь": 28,
+        "грудные мышцы": 0,
+        "на грудь": 18,
+        "гантели": 31,
+        "с гантелями": 2,
+        "грудь гантели": 7,
+        "на грудь с гантелями": 0,
+        "спина с гантелями": 0,
+        "упражнения на плечи": 0,
+        "бицепс со штангой": 0,
+        "трицепс на блоке": 2,
+        "жим лёжа": 5,
+        "жим лежа": 5,
+        "без оборудования": 2
+      },
+      "filter": 0,
+      "oneLess": 6,
+      "listVideo": 0,
+      "guide": {
+        "height": 2195,
+        "visible": 2195,
+        "top": 95,
+        "history": 1800,
+        "alternatives": 1859,
+        "technique": 446,
+        "video": true,
+        "ancestors": [
+          2293,
+          852
+        ]
+      },
+      "guideRequests": 2,
+      "restore": {
+        "closed": true,
+        "query": "жим лежа",
+        "scrollDelta": 0,
+        "focus": true
+      },
+      "errors": [],
+      "badApi": [
+        [
+          "/api/v1/workouts/today",
+          404
+        ]
+      ]
+    },
+    {
+      "tag": "webkit-1440-dark",
+      "browser": "26.5",
+      "todayCta": 678,
+      "goalY": 1270,
+      "jumpY": 1058,
+      "saveY": 1728,
+      "freq": "",
+      "firstTwo": [
+        "Посмотреть шаблон «Гантельная программа «толкай/тяни/ноги» (PPL)»",
+        "Посмотреть шаблон «BWF (тренировки с собственным весом) - рекомендуемая программа»"
+      ],
+      "count": 206,
+      "firstY": 627,
+      "initial": 32,
+      "api": 5,
+      "img": 9,
+      "noImage": 8,
+      "queries": {
+        "грудь": 28,
+        "грудные мышцы": 0,
+        "на грудь": 18,
+        "гантели": 31,
+        "с гантелями": 2,
+        "грудь гантели": 7,
+        "на грудь с гантелями": 0,
+        "спина с гантелями": 0,
+        "упражнения на плечи": 0,
+        "бицепс со штангой": 0,
+        "трицепс на блоке": 2,
+        "жим лёжа": 5,
+        "жим лежа": 5,
+        "без оборудования": 2
+      },
+      "filter": 0,
+      "oneLess": 6,
+      "listVideo": 0,
+      "guide": {
+        "height": 1656,
+        "visible": 1656,
+        "top": 104.59375,
+        "history": 1390,
+        "alternatives": 1453,
+        "technique": 638,
+        "video": true,
+        "ancestors": [
+          1763,
+          900
+        ]
+      },
+      "guideRequests": 2,
+      "restore": {
+        "closed": true,
+        "query": "жим лежа",
+        "scrollDelta": 0,
+        "focus": true
+      },
+      "errors": [],
+      "badApi": [
+        [
+          "/api/v1/workouts/today",
+          404
+        ]
+      ]
+    },
+    {
+      "tag": "webkit-1440-light",
+      "browser": "26.5",
+      "todayCta": 678,
+      "goalY": 1270,
+      "jumpY": 1058,
+      "saveY": 1728,
+      "freq": "",
+      "firstTwo": [
+        "Посмотреть шаблон «Гантельная программа «толкай/тяни/ноги» (PPL)»",
+        "Посмотреть шаблон «BWF (тренировки с собственным весом) - рекомендуемая программа»"
+      ],
+      "count": 206,
+      "firstY": 627,
+      "initial": 32,
+      "api": 5,
+      "img": 9,
+      "noImage": 8,
+      "queries": {
+        "грудь": 28,
+        "грудные мышцы": 0,
+        "на грудь": 18,
+        "гантели": 31,
+        "с гантелями": 2,
+        "грудь гантели": 7,
+        "на грудь с гантелями": 0,
+        "спина с гантелями": 0,
+        "упражнения на плечи": 0,
+        "бицепс со штангой": 0,
+        "трицепс на блоке": 2,
+        "жим лёжа": 5,
+        "жим лежа": 5,
+        "без оборудования": 2
+      },
+      "filter": 0,
+      "oneLess": 6,
+      "listVideo": 0,
+      "guide": {
+        "height": 1656,
+        "visible": 1656,
+        "top": 104.59375,
+        "history": 1390,
+        "alternatives": 1453,
+        "technique": 638,
+        "video": true,
+        "ancestors": [
+          1763,
+          900
+        ]
+      },
+      "guideRequests": 2,
+      "restore": {
+        "closed": true,
+        "query": "жим лежа",
+        "scrollDelta": 0,
+        "focus": true
+      },
+      "errors": [],
+      "badApi": [
+        [
+          "/api/v1/workouts/today",
+          404
+        ]
+      ]
+    }
+  ],
+  "fullHistory": {
+    "393": {
+      "h": 6074,
+      "visible": 819,
+      "history": 1879,
+      "alternatives": 5719,
+      "historyOpen": true
+    },
+    "1440": {
+      "h": 4786,
+      "visible": 866,
+      "history": 1479,
+      "alternatives": 4565,
+      "historyOpen": true
+    }
+  },
+  "devJourney": {
+    "profileThroughPreview": [
+      [
+        "Заполнить профиль",
+        0
+      ],
+      [
+        "goal",
+        1271
+      ],
+      [
+        "level",
+        1271
+      ],
+      [
+        "workouts_per_week",
+        1271
+      ],
+      [
+        "Сохранить изменения",
+        20
+      ],
+      [
+        "План",
+        0
+      ],
+      [
+        "Программы и шаблоны",
+        0
+      ],
+      [
+        "Состав BWF",
+        0
+      ]
+    ],
+    "previewThroughActivation": {
+      "log": [
+        [
+          "Программы и шаблоны",
+          0
+        ],
+        [
+          "Состав BWF",
+          0
+        ],
+        [
+          "Назначить по расписанию",
+          0
+        ],
+        [
+          "Назначить по расписанию",
+          689
+        ]
+      ],
+      "active": true,
+      "previous": false,
+      "status": [
+        200
+      ]
+    },
+    "start": {
+      "active": true,
+      "afterReload": "in_progress",
+      "calls": [
+        204,
+        200,
+        204
+      ]
+    }
+  },
+  "api": {
+    "anonymous": 401,
+    "freshHistoryEmpty": true,
+    "populatedHistory": true,
+    "onlyMissing": [
+      "workouts_per_week"
+    ],
+    "patch": 200,
+    "unchanged": [
+      "goal",
+      "level",
+      "full_name",
+      "height_cm",
+      "weight_kg",
+      "sex",
+      "birth_date",
+      "timezone"
+    ],
+    "after": "recommended",
+    "activeUnchanged": true,
+    "isolation": {
+      "client": 2,
+      "otherOwnerEmpty": true
+    }
+  },
+  "program": {
+    "empty": [
+      "goal",
+      "experience",
+      "workouts_per_week"
+    ],
+    "three": {
+      "title": "Всё тело · 3 дня",
+      "goal": "recomposition",
+      "limitations": [
+        "Вместо точного совпадения по цели используется совместимый шаблон для «улучшение композиции тела».",
+        "Доступное оборудование не указано и не участвовало в проверке."
+      ]
+    },
+    "eight": "no_match"
+  },
+  "search": {
+    "tests": 20,
+    "fixtures": [
+      {
+        "id": 52,
+        "slug": "flat",
+        "title": "Жим лёжа",
+        "primary_muscle_ids": [
+          "chest"
+        ],
+        "equipment_ids": [
+          "dumbbell"
+        ],
+        "aliases": [
+          "Жим гантелей",
+          "Жим на скамье"
+        ],
+        "required_equipment_ids": [
+          "bench",
+          "dumbbell"
+        ]
+      },
+      {
+        "id": 53,
+        "slug": "legacy",
+        "canonical_slug": "flat",
+        "title": "Жим в горизонтали",
+        "primary_muscle_ids": [
+          "chest"
+        ],
+        "equipment_ids": [
+          "dumbbell"
+        ],
+        "aliases": [
+          "Старый жим"
+        ]
+      },
+      {
+        "id": 54,
+        "slug": "supported",
+        "title": "Тяга гантелей с упором грудью",
+        "primary_muscle_ids": [
+          "back"
+        ],
+        "equipment_ids": [
+          "dumbbell"
+        ],
+        "aliases": [
+          "Жим лёжа"
+        ],
+        "required_equipment_ids": null
+      },
+      {
+        "id": 55,
+        "slug": "incline",
+        "title": "Жим лёжа под углом",
+        "primary_muscle_ids": [
+          "chest"
+        ],
+        "equipment_ids": [
+          "dumbbell"
+        ],
+        "required_equipment_ids": [
+          "bench"
+        ]
+      },
+      {
+        "id": 56,
+        "slug": "floor",
+        "title": "Отжимания",
+        "primary_muscle_ids": [
+          "chest"
+        ],
+        "equipment_ids": [
+          "bodyweight"
+        ],
+        "required_equipment_ids": []
+      },
+      {
+        "id": 57,
+        "slug": "bars",
+        "title": "Отжимания на брусьях",
+        "primary_muscle_ids": [
+          "chest"
+        ],
+        "equipment_ids": [
+          "bodyweight"
+        ],
+        "required_equipment_ids": null
+      },
+      {
+        "id": 58,
+        "slug": "other",
+        "title": "Подъём штанги",
+        "primary_muscle_ids": [
+          "biceps"
+        ],
+        "equipment_ids": [
+          "barbell"
+        ],
+        "aliases": [
+          "Жим лёжа с весом"
+        ]
+      }
+    ],
+    "cases": [
+      {
+        "query": "грудь гантели",
+        "expected": [
+          52,
+          55
+        ]
+      },
+      {
+        "query": "на грудь с гантелями",
+        "expected": [
+          52,
+          55
+        ]
+      },
+      {
+        "query": "гантели,  НА ГРУДЬ!",
+        "expected": [
+          52,
+          55
+        ]
+      },
+      {
+        "query": "на грудь с гантелями без штанги",
+        "expected": []
+      },
+      {
+        "query": "без оборудования",
+        "expected": [
+          56
+        ]
+      },
+      {
+        "query": "без гантелей",
+        "expected": []
+      },
+      {
+        "query": "без оборудования с гантелями",
+        "expected": []
+      },
+      {
+        "query": "ТЯГА   гантелей с упором грудью",
+        "expected": [
+          54
+        ]
+      },
+      {
+        "query": "жим лежа",
+        "expected": [
+          52,
+          54,
+          55,
+          58
+        ]
+      },
+      {
+        "query": "жим лёжа",
+        "expected": [
+          52,
+          54,
+          55,
+          58
+        ]
+      },
+      {
+        "query": "старый жим",
+        "expected": [
+          52
+        ]
+      },
+      {
+        "query": "жим в горизон",
+        "expected": [
+          52
+        ]
+      },
+      {
+        "query": "бицепс со штангой",
+        "expected": [
+          58
+        ]
+      },
+      {
+        "query": "упражнения на плечи",
+        "expected": []
+      },
+      {
+        "query": "отжиманя",
+        "expected": [
+          56,
+          57
+        ]
+      },
+      {
+        "query": "штанги аквариум",
+        "expected": []
+      },
+      {
+        "query": "с",
+        "expected": []
+      },
+      {
+        "query": "спина с гантелями",
+        "expected": [
+          54
+        ]
+      },
+      {
+        "query": "ГРУДНЫЕ мышцы",
+        "expected": [
+          52,
+          55,
+          56,
+          57
+        ]
+      },
+      {
+        "query": "на грудь с трактором",
+        "expected": []
+      }
+    ],
+    "result": [
+      {
+        "query": "грудь",
+        "dev": 28,
+        "proposal": 21,
+        "examples": [
+          "Жим гантелей вниз головой",
+          "Жим гантелей лежа",
+          "Жим гантелей на наклонной скамье",
+          "Жим лежа",
+          "Жим лежа в Смите",
+          "Жим от груди в независимом рычажном тренажёре",
+          "Жим от груди в тренажере",
+          "Жим от груди вверх в тренажёре",
+          "Жим от груди вниз в тренажёре",
+          "Жим с пола",
+          "Жим штанги вниз головой",
+          "Жим штанги на наклонной скамье",
+          "Отжимания",
+          "Отжимания на брусьях с весом",
+          "Отжимания на брусьях с наклоном",
+          "Пуловер с гантелью",
+          "Разведение гантелей лежа",
+          "Разведение гантелей на наклонной скамье",
+          "Сведение рук в кроссовере",
+          "Сведение рук в тренажере",
+          "Сведение снизу вверх в кроссовере"
+        ]
+      },
+      {
+        "query": "грудные мышцы",
+        "dev": 0,
+        "proposal": 21,
+        "examples": [
+          "Жим гантелей вниз головой",
+          "Жим гантелей лежа",
+          "Жим гантелей на наклонной скамье",
+          "Жим лежа",
+          "Жим лежа в Смите",
+          "Жим от груди в независимом рычажном тренажёре",
+          "Жим от груди в тренажере",
+          "Жим от груди вверх в тренажёре",
+          "Жим от груди вниз в тренажёре",
+          "Жим с пола",
+          "Жим штанги вниз головой",
+          "Жим штанги на наклонной скамье",
+          "Отжимания",
+          "Отжимания на брусьях с весом",
+          "Отжимания на брусьях с наклоном",
+          "Пуловер с гантелью",
+          "Разведение гантелей лежа",
+          "Разведение гантелей на наклонной скамье",
+          "Сведение рук в кроссовере",
+          "Сведение рук в тренажере",
+          "Сведение снизу вверх в кроссовере"
+        ]
+      },
+      {
+        "query": "на грудь",
+        "dev": 18,
+        "proposal": 21,
+        "examples": [
+          "Жим гантелей вниз головой",
+          "Жим гантелей лежа",
+          "Жим гантелей на наклонной скамье",
+          "Жим лежа",
+          "Жим лежа в Смите",
+          "Жим от груди в независимом рычажном тренажёре",
+          "Жим от груди в тренажере",
+          "Жим от груди вверх в тренажёре",
+          "Жим от груди вниз в тренажёре",
+          "Жим с пола",
+          "Жим штанги вниз головой",
+          "Жим штанги на наклонной скамье",
+          "Отжимания",
+          "Отжимания на брусьях с весом",
+          "Отжимания на брусьях с наклоном",
+          "Пуловер с гантелью",
+          "Разведение гантелей лежа",
+          "Разведение гантелей на наклонной скамье",
+          "Сведение рук в кроссовере",
+          "Сведение рук в тренажере",
+          "Сведение снизу вверх в кроссовере"
+        ]
+      },
+      {
+        "query": "гантели",
+        "dev": 31,
+        "proposal": 32,
+        "examples": [
+          "Болгарские сплит-приседания",
+          "Выпады",
+          "Выпады в ходьбе",
+          "Жим Арнольда",
+          "Жим гантелей вниз головой",
+          "Жим гантелей лежа",
+          "Жим гантелей на наклонной скамье",
+          "Жим гантелей сидя",
+          "Зашагивания на тумбу",
+          "Концентрированные сгибания",
+          "Молотковые сгибания",
+          "Обратные выпады",
+          "Подъем гантелей на бицепс",
+          "Подъем гантелей перед собой",
+          "Подъем гантелей через стороны",
+          "Приседания с гантелями",
+          "Прогулка фермера",
+          "Пуловер с гантелью",
+          "Разведение гантелей в наклоне",
+          "Разведение гантелей лежа",
+          "Разведение гантелей на наклонной скамье",
+          "Разгибание гантелей лежа",
+          "Разгибание руки назад с гантелью",
+          "Ренегатская тяга",
+          "Румынская тяга на одной ноге",
+          "Сгибания гантелей на наклонной скамье",
+          "Сплит-присед",
+          "Тяга гантелей с упором грудью",
+          "Тяга гантели одной рукой",
+          "Французский жим гантели сидя",
+          "Шраги с гантелями",
+          "Y-подъемы"
+        ]
+      },
+      {
+        "query": "с гантелями",
+        "dev": 2,
+        "proposal": 32,
+        "examples": [
+          "Болгарские сплит-приседания",
+          "Выпады",
+          "Выпады в ходьбе",
+          "Жим Арнольда",
+          "Жим гантелей вниз головой",
+          "Жим гантелей лежа",
+          "Жим гантелей на наклонной скамье",
+          "Жим гантелей сидя",
+          "Зашагивания на тумбу",
+          "Концентрированные сгибания",
+          "Молотковые сгибания",
+          "Обратные выпады",
+          "Подъем гантелей на бицепс",
+          "Подъем гантелей перед собой",
+          "Подъем гантелей через стороны",
+          "Приседания с гантелями",
+          "Прогулка фермера",
+          "Пуловер с гантелью",
+          "Разведение гантелей в наклоне",
+          "Разведение гантелей лежа",
+          "Разведение гантелей на наклонной скамье",
+          "Разгибание гантелей лежа",
+          "Разгибание руки назад с гантелью",
+          "Ренегатская тяга",
+          "Румынская тяга на одной ноге",
+          "Сгибания гантелей на наклонной скамье",
+          "Сплит-присед",
+          "Тяга гантелей с упором грудью",
+          "Тяга гантели одной рукой",
+          "Французский жим гантели сидя",
+          "Шраги с гантелями",
+          "Y-подъемы"
+        ]
+      },
+      {
+        "query": "грудь гантели",
+        "dev": 7,
+        "proposal": 6,
+        "examples": [
+          "Жим гантелей вниз головой",
+          "Жим гантелей лежа",
+          "Жим гантелей на наклонной скамье",
+          "Пуловер с гантелью",
+          "Разведение гантелей лежа",
+          "Разведение гантелей на наклонной скамье"
+        ]
+      },
+      {
+        "query": "на грудь с гантелями",
+        "dev": 0,
+        "proposal": 6,
+        "examples": [
+          "Жим гантелей вниз головой",
+          "Жим гантелей лежа",
+          "Жим гантелей на наклонной скамье",
+          "Пуловер с гантелью",
+          "Разведение гантелей лежа",
+          "Разведение гантелей на наклонной скамье"
+        ]
+      },
+      {
+        "query": "спина с гантелями",
+        "dev": 0,
+        "proposal": 3,
+        "examples": [
+          "Ренегатская тяга",
+          "Тяга гантелей с упором грудью",
+          "Тяга гантели одной рукой"
+        ]
+      },
+      {
+        "query": "упражнения на плечи",
+        "dev": 0,
+        "proposal": 10,
+        "examples": [
+          "Внешняя ротация плеча в кроссовере",
+          "Жим Арнольда",
+          "Жим гантелей сидя",
+          "Жим над головой в независимом рычажном тренажёре",
+          "Жим плечами в тренажере",
+          "Жим сидя в Смите",
+          "Жим стоя",
+          "Жим штанги в упоре",
+          "Пуш-пресс",
+          "Тяга к подбородку"
+        ]
+      },
+      {
+        "query": "бицепс со штангой",
+        "dev": 0,
+        "proposal": 2,
+        "examples": [
+          "Подъем штанги на бицепс",
+          "Подъем EZ-штанги на бицепс"
+        ]
+      },
+      {
+        "query": "трицепс на блоке",
+        "dev": 2,
+        "proposal": 4,
+        "examples": [
+          "Разгибание одной руки на блоке",
+          "Разгибание рук из-за головы в кроссовере",
+          "Разгибание рук на блоке",
+          "Разгибание рук с канатом"
+        ]
+      },
+      {
+        "query": "жим лёжа",
+        "dev": 5,
+        "proposal": 5,
+        "examples": [
+          "Жим лежа",
+          "Жим лежа в Смите",
+          "Жим лежа узким хватом",
+          "Жим гантелей лежа",
+          "Французский жим лежа"
+        ]
+      },
+      {
+        "query": "жим лежа",
+        "dev": 5,
+        "proposal": 5,
+        "examples": [
+          "Жим лежа",
+          "Жим лежа в Смите",
+          "Жим лежа узким хватом",
+          "Жим гантелей лежа",
+          "Французский жим лежа"
+        ]
+      },
+      {
+        "query": "без оборудования",
+        "dev": 2,
+        "proposal": 17,
+        "examples": [
+          "Альпинист",
+          "Бег на улице",
+          "Берд-дог",
+          "Берпи",
+          "Боковая планка",
+          "Медвежья проходка",
+          "Мертвый жук",
+          "Обратные скручивания",
+          "Отжимания",
+          "Планка",
+          "Подъем на носок одной ногой",
+          "Приседания на одной ноге",
+          "Приседания с собственным весом",
+          "Скручивания",
+          "Ходьба",
+          "Холлоу-холд",
+          "Ягодичный мост с собственным весом"
+        ]
+      }
+    ]
+  },
+  "networkAndRender": [
+    {
+      "before": {
+        "tag": "chromium-393-dark",
+        "img": 25,
+        "imgTransfer": 201290,
+        "imgEncoded": 193790,
+        "dup": 0,
+        "search": {
+          "n": 42,
+          "median": 33.3,
+          "p95": 34.3
+        },
+        "opens": [
+          {
+            "api": 2,
+            "img": 1,
+            "video": 1
+          },
+          {
+            "api": 0,
+            "img": 0,
+            "video": 1
+          },
+          {
+            "api": 0,
+            "img": 1,
+            "video": 1
+          }
+        ]
+      },
+      "after": {
+        "initial": {
+          "items": 24,
+          "images": 7,
+          "videos": 0,
+          "nodes": 488
+        },
+        "search": {
+          "n": 42,
+          "median": 33.2,
+          "p95": 34.5
+        },
+        "full": {
+          "items": 206,
+          "images": 70,
+          "videos": 0,
+          "nodes": 2488
+        },
+        "repeated": {
+          "items": 206,
+          "images": 70,
+          "videos": 0,
+          "nodes": 2488
+        },
+        "delta": 0,
+        "external": 0
+      }
+    },
+    {
+      "before": {
+        "tag": "chromium-393-light",
+        "img": 25,
+        "imgTransfer": 201294,
+        "imgEncoded": 193794,
+        "dup": 0
+      }
+    },
+    {
+      "before": {
+        "tag": "chromium-1440-dark",
+        "img": 25,
+        "imgTransfer": 201290,
+        "imgEncoded": 193790,
+        "dup": 0
+      }
+    },
+    {
+      "before": {
+        "tag": "chromium-1440-light",
+        "img": 25,
+        "imgTransfer": 201294,
+        "imgEncoded": 193794,
+        "dup": 0
+      }
+    },
+    {
+      "before": {
+        "tag": "webkit-393-dark",
+        "img": 9,
+        "imgTransfer": 61637,
+        "imgEncoded": 58937,
+        "dup": 0,
+        "search": {
+          "n": 42,
+          "median": 39,
+          "p95": 48
+        },
+        "opens": [
+          {
+            "api": 2,
+            "img": 3,
+            "video": 0
+          },
+          {
+            "api": 0,
+            "img": 0,
+            "video": 0
+          },
+          {
+            "api": 0,
+            "img": 0,
+            "video": 0
+          }
+        ]
+      },
+      "after": {
+        "initial": {
+          "items": 24,
+          "images": 7,
+          "videos": 0,
+          "nodes": 488
+        },
+        "search": {
+          "n": 42,
+          "median": 32,
+          "p95": 48
+        },
+        "full": {
+          "items": 206,
+          "images": 70,
+          "videos": 0,
+          "nodes": 2488
+        },
+        "repeated": {
+          "items": 206,
+          "images": 70,
+          "videos": 0,
+          "nodes": 2488
+        },
+        "delta": 0,
+        "external": 0
+      }
+    },
+    {
+      "before": {
+        "tag": "webkit-393-light",
+        "img": 9,
+        "imgTransfer": 61641,
+        "imgEncoded": 58941,
+        "dup": 0
+      }
+    },
+    {
+      "before": {
+        "tag": "webkit-1440-dark",
+        "img": 9,
+        "imgTransfer": 61637,
+        "imgEncoded": 58937,
+        "dup": 0
+      }
+    },
+    {
+      "before": {
+        "tag": "webkit-1440-light",
+        "img": 9,
+        "imgTransfer": 61641,
+        "imgEncoded": 58941,
+        "dup": 0
+      }
+    }
+  ],
+  "rawMp4": {
+    "chromium": [
+      {
+        "slug": "decline-dumbbell-press",
+        "status": "played"
+      },
+      {
+        "slug": "incline-dumbbell-press",
+        "status": "played"
+      },
+      {
+        "slug": "bench-press",
+        "status": "played"
+      },
+      {
+        "slug": "push-up",
+        "status": "played"
+      },
+      {
+        "slug": "barbell-curl",
+        "status": "played"
+      },
+      {
+        "slug": "dumbbell-fly",
+        "status": "played"
+      }
+    ],
+    "webkit": [
+      {
+        "slug": "decline-dumbbell-press",
+        "status": 4
+      },
+      {
+        "slug": "incline-dumbbell-press",
+        "status": 4
+      },
+      {
+        "slug": "bench-press",
+        "status": 4
+      },
+      {
+        "slug": "push-up",
+        "status": 4
+      },
+      {
+        "slug": "barbell-curl",
+        "status": "timeout"
+      },
+      {
+        "slug": "dumbbell-fly",
+        "status": "timeout"
+      }
+    ]
+  },
+  "repeatSlowClips": {
+    "webkit": [
+      {
+        "slug": "dumbbell-fly",
+        "status": "timeout"
+      },
+      {
+        "slug": "barbell-curl",
+        "status": "timeout"
+      }
+    ]
+  },
+  "mediaUi": {
+    "chromium": [
+      {
+        "slug": "decline-dumbbell-press",
+        "status": "played"
+      },
+      {
+        "slug": "incline-dumbbell-press",
+        "status": "played"
+      },
+      {
+        "slug": "bench-press",
+        "status": "played"
+      },
+      {
+        "slug": "push-up",
+        "status": "played"
+      },
+      {
+        "slug": "barbell-curl",
+        "status": "played"
+      },
+      {
+        "slug": "dumbbell-fly",
+        "status": "played"
+      }
+    ],
+    "webkit": [
+      {
+        "slug": "decline-dumbbell-press",
+        "status": "fallback"
+      },
+      {
+        "slug": "incline-dumbbell-press",
+        "status": "fallback"
+      },
+      {
+        "slug": "bench-press",
+        "status": "fallback"
+      },
+      {
+        "slug": "push-up",
+        "status": "fallback"
+      },
+      {
+        "slug": "barbell-curl",
+        "status": "fallback"
+      },
+      {
+        "slug": "dumbbell-fly",
+        "status": "fallback"
+      }
+    ]
+  },
+  "flows": [
+    {
+      "version": "151.0.7922.34",
+      "engine": "chromium",
+      "width": 393,
+      "errors": [],
+      "external": [],
+      "passed": [
+        "new, reload, BWF, cancel, confirm, start",
+        "partial, cancel, no overwrite",
+        "complete and no match",
+        "personal plan unchanged",
+        "coach plan unchanged",
+        "builder picker and draft",
+        "filter removal",
+        "long list, back, forward, nested Escape, focus",
+        "keyboard, alias, tabs, zoom and Escape",
+        "media fallback and retry",
+        "equipment unknown",
+        "no errors or external contacts"
+      ],
+      "first": 306,
+      "goal": 229,
+      "save": 419,
+      "preview": 579,
+      "return": {
+        "before": 4102,
+        "after": 4102,
+        "focus": "open:bench-press"
+      },
+      "video": {
+        "time": 0.661055,
+        "ready": 4,
+        "error": 0
+      }
+    },
+    {
+      "version": "151.0.7922.34",
+      "engine": "chromium",
+      "width": 1440,
+      "errors": [],
+      "external": [],
+      "passed": [
+        "new, reload, BWF, cancel, confirm, start",
+        "partial, cancel, no overwrite",
+        "complete and no match",
+        "personal plan unchanged",
+        "coach plan unchanged",
+        "builder picker and draft",
+        "filter removal",
+        "long list, back, forward, nested Escape, focus",
+        "keyboard, alias, tabs, zoom and Escape",
+        "media fallback and retry",
+        "equipment unknown",
+        "no errors or external contacts"
+      ],
+      "first": 341,
+      "goal": 240,
+      "save": 406,
+      "preview": 469,
+      "return": {
+        "before": 2290,
+        "after": 2290,
+        "focus": "open:bench-press"
+      },
+      "video": {
+        "time": 0.6798,
+        "ready": 4,
+        "error": 0
+      }
+    },
+    {
+      "version": "26.5",
+      "engine": "webkit",
+      "width": 393,
+      "errors": [],
+      "external": [],
+      "passed": [
+        "new, reload, BWF, cancel, confirm, start",
+        "partial, cancel, no overwrite",
+        "complete and no match",
+        "personal plan unchanged",
+        "coach plan unchanged",
+        "builder picker and draft",
+        "filter removal",
+        "long list, back, forward, nested Escape, focus",
+        "keyboard, alias, tabs, zoom and Escape",
+        "media fallback and retry",
+        "equipment unknown",
+        "no errors or external contacts"
+      ],
+      "first": 306,
+      "goal": 229,
+      "save": 419,
+      "preview": 579,
+      "return": {
+        "before": 4102,
+        "after": 4102,
+        "focus": "open:bench-press"
+      },
+      "video": {
+        "fallback": true
+      }
+    },
+    {
+      "version": "26.5",
+      "engine": "webkit",
+      "width": 1440,
+      "errors": [],
+      "external": [],
+      "passed": [
+        "new, reload, BWF, cancel, confirm, start",
+        "partial, cancel, no overwrite",
+        "complete and no match",
+        "personal plan unchanged",
+        "coach plan unchanged",
+        "builder picker and draft",
+        "filter removal",
+        "long list, back, forward, nested Escape, focus",
+        "keyboard, alias, tabs, zoom and Escape",
+        "media fallback and retry",
+        "equipment unknown",
+        "no errors or external contacts"
+      ],
+      "first": 341,
+      "goal": 240,
+      "save": 406,
+      "preview": 469,
+      "return": {
+        "before": 2290,
+        "after": 2290,
+        "focus": "open:bench-press"
+      },
+      "video": {
+        "fallback": true
+      }
+    }
+  ],
+  "keyboard": [
+    {
+      "tag": "chromium-393-dark",
+      "path": [
+        [
+          "pick",
+          0
+        ],
+        [
+          "answer:muscle_gain",
+          0
+        ],
+        [
+          "answer:beginner",
+          0
+        ],
+        [
+          "answer:3",
+          0
+        ],
+        [
+          "save",
+          0
+        ],
+        [
+          "preview:bwf-recommended-routine",
+          0
+        ],
+        [
+          "confirm",
+          0
+        ],
+        [
+          "activate",
+          0
+        ],
+        [
+          "start",
+          0
+        ]
+      ]
+    },
+    {
+      "tag": "chromium-393-light",
+      "path": [
+        [
+          "pick",
+          0
+        ],
+        [
+          "answer:muscle_gain",
+          0
+        ],
+        [
+          "answer:beginner",
+          0
+        ],
+        [
+          "answer:3",
+          0
+        ],
+        [
+          "save",
+          0
+        ],
+        [
+          "preview:bwf-recommended-routine",
+          0
+        ],
+        [
+          "confirm",
+          0
+        ],
+        [
+          "activate",
+          0
+        ],
+        [
+          "start",
+          0
+        ]
+      ]
+    },
+    {
+      "tag": "chromium-1440-dark",
+      "path": [
+        [
+          "pick",
+          0
+        ],
+        [
+          "answer:muscle_gain",
+          0
+        ],
+        [
+          "answer:beginner",
+          0
+        ],
+        [
+          "answer:3",
+          0
+        ],
+        [
+          "save",
+          0
+        ],
+        [
+          "preview:bwf-recommended-routine",
+          0
+        ],
+        [
+          "confirm",
+          0
+        ],
+        [
+          "activate",
+          0
+        ],
+        [
+          "start",
+          0
+        ]
+      ]
+    },
+    {
+      "tag": "chromium-1440-light",
+      "path": [
+        [
+          "pick",
+          0
+        ],
+        [
+          "answer:muscle_gain",
+          0
+        ],
+        [
+          "answer:beginner",
+          0
+        ],
+        [
+          "answer:3",
+          0
+        ],
+        [
+          "save",
+          0
+        ],
+        [
+          "preview:bwf-recommended-routine",
+          0
+        ],
+        [
+          "confirm",
+          0
+        ],
+        [
+          "activate",
+          0
+        ],
+        [
+          "start",
+          0
+        ]
+      ]
+    },
+    {
+      "tag": "webkit-393-dark",
+      "path": [
+        [
+          "pick",
+          0
+        ],
+        [
+          "answer:muscle_gain",
+          0
+        ],
+        [
+          "answer:beginner",
+          0
+        ],
+        [
+          "answer:3",
+          0
+        ],
+        [
+          "save",
+          0
+        ],
+        [
+          "preview:bwf-recommended-routine",
+          0
+        ],
+        [
+          "confirm",
+          0
+        ],
+        [
+          "activate",
+          0
+        ],
+        [
+          "start",
+          0
+        ]
+      ]
+    },
+    {
+      "tag": "webkit-393-light",
+      "path": [
+        [
+          "pick",
+          0
+        ],
+        [
+          "answer:muscle_gain",
+          0
+        ],
+        [
+          "answer:beginner",
+          0
+        ],
+        [
+          "answer:3",
+          0
+        ],
+        [
+          "save",
+          0
+        ],
+        [
+          "preview:bwf-recommended-routine",
+          0
+        ],
+        [
+          "confirm",
+          0
+        ],
+        [
+          "activate",
+          0
+        ],
+        [
+          "start",
+          0
+        ]
+      ]
+    },
+    {
+      "tag": "webkit-1440-dark",
+      "path": [
+        [
+          "pick",
+          0
+        ],
+        [
+          "answer:muscle_gain",
+          0
+        ],
+        [
+          "answer:beginner",
+          0
+        ],
+        [
+          "answer:3",
+          0
+        ],
+        [
+          "save",
+          0
+        ],
+        [
+          "preview:bwf-recommended-routine",
+          0
+        ],
+        [
+          "confirm",
+          0
+        ],
+        [
+          "activate",
+          0
+        ],
+        [
+          "start",
+          0
+        ]
+      ]
+    },
+    {
+      "tag": "webkit-1440-light",
+      "path": [
+        [
+          "pick",
+          0
+        ],
+        [
+          "answer:muscle_gain",
+          0
+        ],
+        [
+          "answer:beginner",
+          0
+        ],
+        [
+          "answer:3",
+          0
+        ],
+        [
+          "save",
+          0
+        ],
+        [
+          "preview:bwf-recommended-routine",
+          0
+        ],
+        [
+          "confirm",
+          0
+        ],
+        [
+          "activate",
+          0
+        ],
+        [
+          "start",
+          0
+        ]
+      ]
+    }
+  ],
+  "resizing": [
+    {
+      "mode": "zoom",
+      "k": "new",
+      "w": 712,
+      "h": 402,
+      "dpr": 2,
+      "overflow": 0,
+      "cut": []
+    },
+    {
+      "mode": "zoom",
+      "k": "partial",
+      "w": 712,
+      "h": 402,
+      "dpr": 2,
+      "overflow": 0,
+      "cut": []
+    },
+    {
+      "mode": "zoom",
+      "k": "complete",
+      "w": 712,
+      "h": 402,
+      "dpr": 2,
+      "overflow": 0,
+      "cut": []
+    },
+    {
+      "mode": "zoom",
+      "k": "natural",
+      "w": 712,
+      "h": 402,
+      "dpr": 2,
+      "overflow": 0,
+      "cut": []
+    },
+    {
+      "mode": "zoom",
+      "k": "empty",
+      "w": 712,
+      "h": 402,
+      "dpr": 2,
+      "overflow": 0,
+      "cut": []
+    },
+    {
+      "mode": "zoom",
+      "k": "bench",
+      "w": 712,
+      "h": 402,
+      "dpr": 2,
+      "overflow": 0,
+      "cut": []
+    },
+    {
+      "mode": "zoom",
+      "k": "alternatives",
+      "w": 712,
+      "h": 402,
+      "dpr": 2,
+      "overflow": 0,
+      "cut": []
+    },
+    {
+      "mode": "zoom",
+      "k": "history",
+      "w": 712,
+      "h": 402,
+      "dpr": 2,
+      "overflow": 0,
+      "cut": []
+    },
+    {
+      "mode": "zoom",
+      "k": "builder",
+      "w": 712,
+      "h": 402,
+      "dpr": 2,
+      "overflow": 0,
+      "cut": []
+    },
+    {
+      "mode": "zoom",
+      "k": "coach",
+      "w": 712,
+      "h": 402,
+      "dpr": 2,
+      "overflow": 0,
+      "cut": []
+    },
+    {
+      "mode": "zoom",
+      "k": "error",
+      "w": 712,
+      "h": 402,
+      "dpr": 2,
+      "overflow": 0,
+      "cut": []
+    },
+    {
+      "mode": "zoom",
+      "k": "missing",
+      "w": 712,
+      "h": 402,
+      "dpr": 2,
+      "overflow": 0,
+      "cut": []
+    },
+    {
+      "mode": "zoom",
+      "k": "unknown",
+      "w": 712,
+      "h": 402,
+      "dpr": 2,
+      "overflow": 0,
+      "cut": []
+    },
+    {
+      "mode": "chromium-large",
+      "k": "new",
+      "w": 393,
+      "h": 852,
+      "dpr": 1,
+      "overflow": 0,
+      "cut": []
+    },
+    {
+      "mode": "chromium-large",
+      "k": "partial",
+      "w": 393,
+      "h": 852,
+      "dpr": 1,
+      "overflow": 0,
+      "cut": []
+    },
+    {
+      "mode": "chromium-large",
+      "k": "complete",
+      "w": 393,
+      "h": 852,
+      "dpr": 1,
+      "overflow": 0,
+      "cut": []
+    },
+    {
+      "mode": "chromium-large",
+      "k": "natural",
+      "w": 393,
+      "h": 852,
+      "dpr": 1,
+      "overflow": 0,
+      "cut": []
+    },
+    {
+      "mode": "chromium-large",
+      "k": "empty",
+      "w": 393,
+      "h": 852,
+      "dpr": 1,
+      "overflow": 0,
+      "cut": []
+    },
+    {
+      "mode": "chromium-large",
+      "k": "bench",
+      "w": 393,
+      "h": 852,
+      "dpr": 1,
+      "overflow": 0,
+      "cut": []
+    },
+    {
+      "mode": "chromium-large",
+      "k": "alternatives",
+      "w": 393,
+      "h": 852,
+      "dpr": 1,
+      "overflow": 0,
+      "cut": []
+    },
+    {
+      "mode": "chromium-large",
+      "k": "history",
+      "w": 393,
+      "h": 852,
+      "dpr": 1,
+      "overflow": 0,
+      "cut": []
+    },
+    {
+      "mode": "chromium-large",
+      "k": "builder",
+      "w": 393,
+      "h": 852,
+      "dpr": 1,
+      "overflow": 0,
+      "cut": []
+    },
+    {
+      "mode": "chromium-large",
+      "k": "coach",
+      "w": 393,
+      "h": 852,
+      "dpr": 1,
+      "overflow": 0,
+      "cut": []
+    },
+    {
+      "mode": "chromium-large",
+      "k": "error",
+      "w": 393,
+      "h": 852,
+      "dpr": 1,
+      "overflow": 0,
+      "cut": []
+    },
+    {
+      "mode": "chromium-large",
+      "k": "missing",
+      "w": 393,
+      "h": 852,
+      "dpr": 1,
+      "overflow": 0,
+      "cut": []
+    },
+    {
+      "mode": "chromium-large",
+      "k": "unknown",
+      "w": 393,
+      "h": 852,
+      "dpr": 1,
+      "overflow": 0,
+      "cut": []
+    },
+    {
+      "mode": "forced",
+      "k": "new",
+      "w": 900,
+      "h": 800,
+      "dpr": 1,
+      "overflow": 0,
+      "cut": []
+    },
+    {
+      "mode": "forced",
+      "k": "partial",
+      "w": 900,
+      "h": 800,
+      "dpr": 1,
+      "overflow": 0,
+      "cut": []
+    },
+    {
+      "mode": "forced",
+      "k": "complete",
+      "w": 900,
+      "h": 800,
+      "dpr": 1,
+      "overflow": 0,
+      "cut": []
+    },
+    {
+      "mode": "forced",
+      "k": "natural",
+      "w": 900,
+      "h": 800,
+      "dpr": 1,
+      "overflow": 0,
+      "cut": []
+    },
+    {
+      "mode": "forced",
+      "k": "empty",
+      "w": 900,
+      "h": 800,
+      "dpr": 1,
+      "overflow": 0,
+      "cut": []
+    },
+    {
+      "mode": "forced",
+      "k": "bench",
+      "w": 900,
+      "h": 800,
+      "dpr": 1,
+      "overflow": 0,
+      "cut": []
+    },
+    {
+      "mode": "forced",
+      "k": "alternatives",
+      "w": 900,
+      "h": 800,
+      "dpr": 1,
+      "overflow": 0,
+      "cut": []
+    },
+    {
+      "mode": "forced",
+      "k": "history",
+      "w": 900,
+      "h": 800,
+      "dpr": 1,
+      "overflow": 0,
+      "cut": []
+    },
+    {
+      "mode": "forced",
+      "k": "builder",
+      "w": 900,
+      "h": 800,
+      "dpr": 1,
+      "overflow": 0,
+      "cut": []
+    },
+    {
+      "mode": "forced",
+      "k": "coach",
+      "w": 900,
+      "h": 800,
+      "dpr": 1,
+      "overflow": 0,
+      "cut": []
+    },
+    {
+      "mode": "forced",
+      "k": "error",
+      "w": 900,
+      "h": 800,
+      "dpr": 1,
+      "overflow": 0,
+      "cut": []
+    },
+    {
+      "mode": "forced",
+      "k": "missing",
+      "w": 900,
+      "h": 800,
+      "dpr": 1,
+      "overflow": 0,
+      "cut": []
+    },
+    {
+      "mode": "forced",
+      "k": "unknown",
+      "w": 900,
+      "h": 800,
+      "dpr": 1,
+      "overflow": 0,
+      "cut": []
+    },
+    {
+      "mode": "webkit-large",
+      "k": "new",
+      "w": 393,
+      "h": 852,
+      "dpr": 1,
+      "overflow": 0,
+      "cut": []
+    },
+    {
+      "mode": "webkit-large",
+      "k": "partial",
+      "w": 393,
+      "h": 852,
+      "dpr": 1,
+      "overflow": 0,
+      "cut": []
+    },
+    {
+      "mode": "webkit-large",
+      "k": "complete",
+      "w": 393,
+      "h": 852,
+      "dpr": 1,
+      "overflow": 0,
+      "cut": []
+    },
+    {
+      "mode": "webkit-large",
+      "k": "natural",
+      "w": 393,
+      "h": 852,
+      "dpr": 1,
+      "overflow": 0,
+      "cut": []
+    },
+    {
+      "mode": "webkit-large",
+      "k": "empty",
+      "w": 393,
+      "h": 852,
+      "dpr": 1,
+      "overflow": 0,
+      "cut": []
+    },
+    {
+      "mode": "webkit-large",
+      "k": "bench",
+      "w": 393,
+      "h": 852,
+      "dpr": 1,
+      "overflow": 0,
+      "cut": []
+    },
+    {
+      "mode": "webkit-large",
+      "k": "alternatives",
+      "w": 393,
+      "h": 852,
+      "dpr": 1,
+      "overflow": 0,
+      "cut": []
+    },
+    {
+      "mode": "webkit-large",
+      "k": "history",
+      "w": 393,
+      "h": 852,
+      "dpr": 1,
+      "overflow": 0,
+      "cut": []
+    },
+    {
+      "mode": "webkit-large",
+      "k": "builder",
+      "w": 393,
+      "h": 852,
+      "dpr": 1,
+      "overflow": 0,
+      "cut": []
+    },
+    {
+      "mode": "webkit-large",
+      "k": "coach",
+      "w": 393,
+      "h": 852,
+      "dpr": 1,
+      "overflow": 0,
+      "cut": []
+    },
+    {
+      "mode": "webkit-large",
+      "k": "error",
+      "w": 393,
+      "h": 852,
+      "dpr": 1,
+      "overflow": 0,
+      "cut": []
+    },
+    {
+      "mode": "webkit-large",
+      "k": "missing",
+      "w": 393,
+      "h": 852,
+      "dpr": 1,
+      "overflow": 0,
+      "cut": []
+    },
+    {
+      "mode": "webkit-large",
+      "k": "unknown",
+      "w": 393,
+      "h": 852,
+      "dpr": 1,
+      "overflow": 0,
+      "cut": []
+    }
+  ],
+  "layout": {
+    "chromium": {
+      "count": 408,
+      "warnings": [],
+      "errors": [],
+      "dimensions": {
+        "chromium-393-dark": {
+          "size": [
+            393,
+            852
+          ],
+          "states": 34,
+          "horizontalOverflow": 0,
+          "smallOrUnnamedOrClippedControls": 0,
+          "videoElements": 0,
+          "topPositions": {
+            "new": {
+              "action": 306,
+              "dock": 776,
+              "scroll": 0
+            },
+            "save": {
+              "action": 419,
+              "dock": 776,
+              "scroll": 0
+            },
+            "confirm": {
+              "action": 593,
+              "dock": 776,
+              "scroll": 0
+            },
+            "complete": {
+              "action": 579,
+              "dock": 776,
+              "scroll": 0
+            },
+            "catalog": {
+              "first": 324,
+              "query": 170,
+              "dock": 776,
+              "scroll": 0
+            },
+            "natural": {
+              "first": 345,
+              "query": 170,
+              "dock": 776,
+              "scroll": 0
+            },
+            "bench": {
+              "tab": 199,
+              "panel": 262,
+              "dock": 776,
+              "scroll": 0
+            },
+            "history": {
+              "tab": 199,
+              "panel": 262,
+              "dock": 776,
+              "scroll": 0
+            },
+            "alternatives": {
+              "tab": 199,
+              "panel": 262,
+              "dock": 776,
+              "scroll": 0
+            }
+          }
+        },
+        "chromium-393-light": {
+          "size": [
+            393,
+            852
+          ],
+          "states": 34,
+          "horizontalOverflow": 0,
+          "smallOrUnnamedOrClippedControls": 0,
+          "videoElements": 0,
+          "topPositions": {
+            "new": {
+              "action": 306,
+              "dock": 776,
+              "scroll": 0
+            },
+            "save": {
+              "action": 419,
+              "dock": 776,
+              "scroll": 0
+            },
+            "confirm": {
+              "action": 593,
+              "dock": 776,
+              "scroll": 0
+            },
+            "complete": {
+              "action": 579,
+              "dock": 776,
+              "scroll": 0
+            },
+            "catalog": {
+              "first": 324,
+              "query": 170,
+              "dock": 776,
+              "scroll": 0
+            },
+            "natural": {
+              "first": 345,
+              "query": 170,
+              "dock": 776,
+              "scroll": 0
+            },
+            "bench": {
+              "tab": 199,
+              "panel": 262,
+              "dock": 776,
+              "scroll": 0
+            },
+            "history": {
+              "tab": 199,
+              "panel": 262,
+              "dock": 776,
+              "scroll": 0
+            },
+            "alternatives": {
+              "tab": 199,
+              "panel": 262,
+              "dock": 776,
+              "scroll": 0
+            }
+          }
+        },
+        "chromium-1440-dark": {
+          "size": [
+            1440,
+            900
+          ],
+          "states": 34,
+          "horizontalOverflow": 0,
+          "smallOrUnnamedOrClippedControls": 0,
+          "videoElements": 0,
+          "topPositions": {
+            "new": {
+              "action": 341,
+              "scroll": 0
+            },
+            "save": {
+              "action": 406,
+              "scroll": 0
+            },
+            "confirm": {
+              "action": 585,
+              "scroll": 0
+            },
+            "complete": {
+              "action": 469,
+              "scroll": 0
+            },
+            "catalog": {
+              "first": 372,
+              "query": 218,
+              "scroll": 0
+            },
+            "natural": {
+              "first": 345,
+              "query": 218,
+              "scroll": 0
+            },
+            "bench": {
+              "first": 393,
+              "tab": 345,
+              "panel": 408,
+              "query": 218,
+              "scroll": 0
+            },
+            "history": {
+              "first": 393,
+              "tab": 345,
+              "panel": 408,
+              "query": 218,
+              "scroll": 0
+            },
+            "alternatives": {
+              "first": 393,
+              "tab": 345,
+              "panel": 408,
+              "query": 218,
+              "scroll": 0
+            }
+          }
+        },
+        "chromium-1440-light": {
+          "size": [
+            1440,
+            900
+          ],
+          "states": 34,
+          "horizontalOverflow": 0,
+          "smallOrUnnamedOrClippedControls": 0,
+          "videoElements": 0,
+          "topPositions": {
+            "new": {
+              "action": 341,
+              "scroll": 0
+            },
+            "save": {
+              "action": 406,
+              "scroll": 0
+            },
+            "confirm": {
+              "action": 585,
+              "scroll": 0
+            },
+            "complete": {
+              "action": 469,
+              "scroll": 0
+            },
+            "catalog": {
+              "first": 372,
+              "query": 218,
+              "scroll": 0
+            },
+            "natural": {
+              "first": 345,
+              "query": 218,
+              "scroll": 0
+            },
+            "bench": {
+              "first": 393,
+              "tab": 345,
+              "panel": 408,
+              "query": 218,
+              "scroll": 0
+            },
+            "history": {
+              "first": 393,
+              "tab": 345,
+              "panel": 408,
+              "query": 218,
+              "scroll": 0
+            },
+            "alternatives": {
+              "first": 393,
+              "tab": 345,
+              "panel": 408,
+              "query": 218,
+              "scroll": 0
+            }
+          }
+        },
+        "chromium-360-dark": {
+          "size": [
+            360,
+            800
+          ],
+          "states": 34,
+          "horizontalOverflow": 0,
+          "smallOrUnnamedOrClippedControls": 0,
+          "videoElements": 0,
+          "topPositions": {
+            "new": {
+              "action": 327,
+              "dock": 724,
+              "scroll": 0
+            },
+            "save": {
+              "action": 415,
+              "dock": 724,
+              "scroll": 0
+            },
+            "confirm": {
+              "action": 640,
+              "dock": 724,
+              "scroll": 0
+            },
+            "complete": {
+              "action": 620,
+              "dock": 724,
+              "scroll": 0
+            },
+            "catalog": {
+              "first": 322,
+              "query": 168,
+              "dock": 724,
+              "scroll": 0
+            },
+            "natural": {
+              "first": 343,
+              "query": 168,
+              "dock": 724,
+              "scroll": 0
+            },
+            "bench": {
+              "tab": 199,
+              "panel": 262,
+              "dock": 724,
+              "scroll": 0
+            },
+            "history": {
+              "tab": 199,
+              "panel": 262,
+              "dock": 724,
+              "scroll": 0
+            },
+            "alternatives": {
+              "tab": 199,
+              "panel": 262,
+              "dock": 724,
+              "scroll": 0
+            }
+          }
+        },
+        "chromium-360-light": {
+          "size": [
+            360,
+            800
+          ],
+          "states": 34,
+          "horizontalOverflow": 0,
+          "smallOrUnnamedOrClippedControls": 0,
+          "videoElements": 0,
+          "topPositions": {
+            "new": {
+              "action": 327,
+              "dock": 724,
+              "scroll": 0
+            },
+            "save": {
+              "action": 415,
+              "dock": 724,
+              "scroll": 0
+            },
+            "confirm": {
+              "action": 640,
+              "dock": 724,
+              "scroll": 0
+            },
+            "complete": {
+              "action": 620,
+              "dock": 724,
+              "scroll": 0
+            },
+            "catalog": {
+              "first": 322,
+              "query": 168,
+              "dock": 724,
+              "scroll": 0
+            },
+            "natural": {
+              "first": 343,
+              "query": 168,
+              "dock": 724,
+              "scroll": 0
+            },
+            "bench": {
+              "tab": 199,
+              "panel": 262,
+              "dock": 724,
+              "scroll": 0
+            },
+            "history": {
+              "tab": 199,
+              "panel": 262,
+              "dock": 724,
+              "scroll": 0
+            },
+            "alternatives": {
+              "tab": 199,
+              "panel": 262,
+              "dock": 724,
+              "scroll": 0
+            }
+          }
+        },
+        "chromium-430-dark": {
+          "size": [
+            430,
+            932
+          ],
+          "states": 34,
+          "horizontalOverflow": 0,
+          "smallOrUnnamedOrClippedControls": 0,
+          "videoElements": 0,
+          "topPositions": {
+            "new": {
+              "action": 306,
+              "dock": 856,
+              "scroll": 0
+            },
+            "save": {
+              "action": 385,
+              "dock": 856,
+              "scroll": 0
+            },
+            "confirm": {
+              "action": 570,
+              "dock": 856,
+              "scroll": 0
+            },
+            "complete": {
+              "action": 579,
+              "dock": 856,
+              "scroll": 0
+            },
+            "catalog": {
+              "first": 324,
+              "query": 170,
+              "dock": 856,
+              "scroll": 0
+            },
+            "natural": {
+              "first": 345,
+              "query": 170,
+              "dock": 856,
+              "scroll": 0
+            },
+            "bench": {
+              "tab": 199,
+              "panel": 262,
+              "dock": 856,
+              "scroll": 0
+            },
+            "history": {
+              "tab": 199,
+              "panel": 262,
+              "dock": 856,
+              "scroll": 0
+            },
+            "alternatives": {
+              "tab": 199,
+              "panel": 262,
+              "dock": 856,
+              "scroll": 0
+            }
+          }
+        },
+        "chromium-430-light": {
+          "size": [
+            430,
+            932
+          ],
+          "states": 34,
+          "horizontalOverflow": 0,
+          "smallOrUnnamedOrClippedControls": 0,
+          "videoElements": 0,
+          "topPositions": {
+            "new": {
+              "action": 306,
+              "dock": 856,
+              "scroll": 0
+            },
+            "save": {
+              "action": 385,
+              "dock": 856,
+              "scroll": 0
+            },
+            "confirm": {
+              "action": 570,
+              "dock": 856,
+              "scroll": 0
+            },
+            "complete": {
+              "action": 579,
+              "dock": 856,
+              "scroll": 0
+            },
+            "catalog": {
+              "first": 324,
+              "query": 170,
+              "dock": 856,
+              "scroll": 0
+            },
+            "natural": {
+              "first": 345,
+              "query": 170,
+              "dock": 856,
+              "scroll": 0
+            },
+            "bench": {
+              "tab": 199,
+              "panel": 262,
+              "dock": 856,
+              "scroll": 0
+            },
+            "history": {
+              "tab": 199,
+              "panel": 262,
+              "dock": 856,
+              "scroll": 0
+            },
+            "alternatives": {
+              "tab": 199,
+              "panel": 262,
+              "dock": 856,
+              "scroll": 0
+            }
+          }
+        },
+        "chromium-820-dark": {
+          "size": [
+            820,
+            1180
+          ],
+          "states": 34,
+          "horizontalOverflow": 0,
+          "smallOrUnnamedOrClippedControls": 0,
+          "videoElements": 0,
+          "topPositions": {
+            "new": {
+              "action": 287,
+              "dock": 1104,
+              "scroll": 0
+            },
+            "save": {
+              "action": 362,
+              "dock": 1104,
+              "scroll": 0
+            },
+            "confirm": {
+              "action": 527,
+              "dock": 1104,
+              "scroll": 0
+            },
+            "complete": {
+              "action": 419,
+              "dock": 1104,
+              "scroll": 0
+            },
+            "catalog": {
+              "first": 325,
+              "query": 171,
+              "dock": 1104,
+              "scroll": 0
+            },
+            "natural": {
+              "first": 346,
+              "query": 171,
+              "dock": 1104,
+              "scroll": 0
+            },
+            "bench": {
+              "tab": 199,
+              "panel": 262,
+              "dock": 1104,
+              "scroll": 0
+            },
+            "history": {
+              "tab": 199,
+              "panel": 262,
+              "dock": 1104,
+              "scroll": 0
+            },
+            "alternatives": {
+              "tab": 199,
+              "panel": 262,
+              "dock": 1104,
+              "scroll": 0
+            }
+          }
+        },
+        "chromium-820-light": {
+          "size": [
+            820,
+            1180
+          ],
+          "states": 34,
+          "horizontalOverflow": 0,
+          "smallOrUnnamedOrClippedControls": 0,
+          "videoElements": 0,
+          "topPositions": {
+            "new": {
+              "action": 287,
+              "dock": 1104,
+              "scroll": 0
+            },
+            "save": {
+              "action": 362,
+              "dock": 1104,
+              "scroll": 0
+            },
+            "confirm": {
+              "action": 527,
+              "dock": 1104,
+              "scroll": 0
+            },
+            "complete": {
+              "action": 419,
+              "dock": 1104,
+              "scroll": 0
+            },
+            "catalog": {
+              "first": 325,
+              "query": 171,
+              "dock": 1104,
+              "scroll": 0
+            },
+            "natural": {
+              "first": 346,
+              "query": 171,
+              "dock": 1104,
+              "scroll": 0
+            },
+            "bench": {
+              "tab": 199,
+              "panel": 262,
+              "dock": 1104,
+              "scroll": 0
+            },
+            "history": {
+              "tab": 199,
+              "panel": 262,
+              "dock": 1104,
+              "scroll": 0
+            },
+            "alternatives": {
+              "tab": 199,
+              "panel": 262,
+              "dock": 1104,
+              "scroll": 0
+            }
+          }
+        },
+        "chromium-320-dark": {
+          "size": [
+            320,
+            720
+          ],
+          "states": 34,
+          "horizontalOverflow": 0,
+          "smallOrUnnamedOrClippedControls": 0,
+          "videoElements": 0,
+          "topPositions": {
+            "new": {
+              "action": 376,
+              "dock": 644,
+              "scroll": 0
+            },
+            "save": {
+              "action": 464,
+              "dock": 644,
+              "scroll": 0
+            },
+            "confirm": {
+              "action": 666,
+              "dock": 644,
+              "scroll": 0
+            },
+            "complete": {
+              "action": 645,
+              "dock": 644,
+              "scroll": 0
+            },
+            "catalog": {
+              "first": 368,
+              "query": 213,
+              "dock": 644,
+              "scroll": 0
+            },
+            "natural": {
+              "first": 389,
+              "query": 213,
+              "dock": 644,
+              "scroll": 0
+            },
+            "bench": {
+              "tab": 225,
+              "panel": 288,
+              "dock": 644,
+              "scroll": 0
+            },
+            "history": {
+              "tab": 225,
+              "panel": 288,
+              "dock": 644,
+              "scroll": 0
+            },
+            "alternatives": {
+              "tab": 225,
+              "panel": 288,
+              "dock": 644,
+              "scroll": 0
+            }
+          }
+        },
+        "chromium-1024-dark": {
+          "size": [
+            1024,
+            768
+          ],
+          "states": 34,
+          "horizontalOverflow": 0,
+          "smallOrUnnamedOrClippedControls": 0,
+          "videoElements": 0,
+          "topPositions": {
+            "new": {
+              "action": 333,
+              "scroll": 0
+            },
+            "save": {
+              "action": 401,
+              "scroll": 0
+            },
+            "confirm": {
+              "action": 577,
+              "scroll": 0
+            },
+            "complete": {
+              "action": 461,
+              "scroll": 0
+            },
+            "catalog": {
+              "first": 367,
+              "query": 212,
+              "scroll": 0
+            },
+            "natural": {
+              "first": 339,
+              "query": 212,
+              "scroll": 0
+            },
+            "bench": {
+              "first": 387,
+              "tab": 328,
+              "panel": 391,
+              "query": 212,
+              "scroll": 0
+            },
+            "history": {
+              "first": 387,
+              "tab": 328,
+              "panel": 391,
+              "query": 212,
+              "scroll": 0
+            },
+            "alternatives": {
+              "first": 387,
+              "tab": 328,
+              "panel": 391,
+              "query": 212,
+              "scroll": 0
+            }
+          }
+        }
+      },
+      "states": [
+        "new",
+        "goals",
+        "levels",
+        "frequency",
+        "save",
+        "matches",
+        "preview",
+        "confirm",
+        "active",
+        "start",
+        "partial",
+        "complete",
+        "miss",
+        "personal",
+        "coach",
+        "builder",
+        "catalog",
+        "natural",
+        "empty",
+        "bench",
+        "missing",
+        "broken",
+        "history",
+        "nohistory",
+        "noWeight",
+        "alternatives",
+        "loading",
+        "error",
+        "zero",
+        "unknown",
+        "single",
+        "noguide",
+        "historyError",
+        "historyLoading"
+      ]
+    },
+    "webkit": {
+      "count": 408,
+      "warnings": [],
+      "errors": [],
+      "dimensions": {
+        "webkit-393-dark": {
+          "size": [
+            393,
+            852
+          ],
+          "states": 34,
+          "horizontalOverflow": 0,
+          "smallOrUnnamedOrClippedControls": 0,
+          "videoElements": 0,
+          "topPositions": {
+            "new": {
+              "action": 306,
+              "dock": 776,
+              "scroll": 0
+            },
+            "save": {
+              "action": 419,
+              "dock": 776,
+              "scroll": 0
+            },
+            "confirm": {
+              "action": 601,
+              "dock": 776,
+              "scroll": 0
+            },
+            "complete": {
+              "action": 579,
+              "dock": 776,
+              "scroll": 0
+            },
+            "catalog": {
+              "first": 324,
+              "query": 170,
+              "dock": 776,
+              "scroll": 0
+            },
+            "natural": {
+              "first": 345,
+              "query": 170,
+              "dock": 776,
+              "scroll": 0
+            },
+            "bench": {
+              "tab": 199,
+              "panel": 262,
+              "dock": 776,
+              "scroll": 0
+            },
+            "history": {
+              "tab": 199,
+              "panel": 262,
+              "dock": 776,
+              "scroll": 0
+            },
+            "alternatives": {
+              "tab": 199,
+              "panel": 262,
+              "dock": 776,
+              "scroll": 0
+            }
+          }
+        },
+        "webkit-393-light": {
+          "size": [
+            393,
+            852
+          ],
+          "states": 34,
+          "horizontalOverflow": 0,
+          "smallOrUnnamedOrClippedControls": 0,
+          "videoElements": 0,
+          "topPositions": {
+            "new": {
+              "action": 306,
+              "dock": 776,
+              "scroll": 0
+            },
+            "save": {
+              "action": 419,
+              "dock": 776,
+              "scroll": 0
+            },
+            "confirm": {
+              "action": 601,
+              "dock": 776,
+              "scroll": 0
+            },
+            "complete": {
+              "action": 579,
+              "dock": 776,
+              "scroll": 0
+            },
+            "catalog": {
+              "first": 324,
+              "query": 170,
+              "dock": 776,
+              "scroll": 0
+            },
+            "natural": {
+              "first": 345,
+              "query": 170,
+              "dock": 776,
+              "scroll": 0
+            },
+            "bench": {
+              "tab": 199,
+              "panel": 262,
+              "dock": 776,
+              "scroll": 0
+            },
+            "history": {
+              "tab": 199,
+              "panel": 262,
+              "dock": 776,
+              "scroll": 0
+            },
+            "alternatives": {
+              "tab": 199,
+              "panel": 262,
+              "dock": 776,
+              "scroll": 0
+            }
+          }
+        },
+        "webkit-1440-dark": {
+          "size": [
+            1440,
+            900
+          ],
+          "states": 34,
+          "horizontalOverflow": 0,
+          "smallOrUnnamedOrClippedControls": 0,
+          "videoElements": 0,
+          "topPositions": {
+            "new": {
+              "action": 341,
+              "scroll": 0
+            },
+            "save": {
+              "action": 406,
+              "scroll": 0
+            },
+            "confirm": {
+              "action": 593,
+              "scroll": 0
+            },
+            "complete": {
+              "action": 469,
+              "scroll": 0
+            },
+            "catalog": {
+              "first": 372,
+              "query": 218,
+              "scroll": 0
+            },
+            "natural": {
+              "first": 345,
+              "query": 218,
+              "scroll": 0
+            },
+            "bench": {
+              "first": 393,
+              "tab": 345,
+              "panel": 408,
+              "query": 218,
+              "scroll": 0
+            },
+            "history": {
+              "first": 393,
+              "tab": 345,
+              "panel": 408,
+              "query": 218,
+              "scroll": 0
+            },
+            "alternatives": {
+              "first": 393,
+              "tab": 345,
+              "panel": 408,
+              "query": 218,
+              "scroll": 0
+            }
+          }
+        },
+        "webkit-1440-light": {
+          "size": [
+            1440,
+            900
+          ],
+          "states": 34,
+          "horizontalOverflow": 0,
+          "smallOrUnnamedOrClippedControls": 0,
+          "videoElements": 0,
+          "topPositions": {
+            "new": {
+              "action": 341,
+              "scroll": 0
+            },
+            "save": {
+              "action": 406,
+              "scroll": 0
+            },
+            "confirm": {
+              "action": 593,
+              "scroll": 0
+            },
+            "complete": {
+              "action": 469,
+              "scroll": 0
+            },
+            "catalog": {
+              "first": 372,
+              "query": 218,
+              "scroll": 0
+            },
+            "natural": {
+              "first": 345,
+              "query": 218,
+              "scroll": 0
+            },
+            "bench": {
+              "first": 393,
+              "tab": 345,
+              "panel": 408,
+              "query": 218,
+              "scroll": 0
+            },
+            "history": {
+              "first": 393,
+              "tab": 345,
+              "panel": 408,
+              "query": 218,
+              "scroll": 0
+            },
+            "alternatives": {
+              "first": 393,
+              "tab": 345,
+              "panel": 408,
+              "query": 218,
+              "scroll": 0
+            }
+          }
+        },
+        "webkit-360-dark": {
+          "size": [
+            360,
+            800
+          ],
+          "states": 34,
+          "horizontalOverflow": 0,
+          "smallOrUnnamedOrClippedControls": 0,
+          "videoElements": 0,
+          "topPositions": {
+            "new": {
+              "action": 327,
+              "dock": 724,
+              "scroll": 0
+            },
+            "save": {
+              "action": 415,
+              "dock": 724,
+              "scroll": 0
+            },
+            "confirm": {
+              "action": 648,
+              "dock": 724,
+              "scroll": 0
+            },
+            "complete": {
+              "action": 620,
+              "dock": 724,
+              "scroll": 0
+            },
+            "catalog": {
+              "first": 322,
+              "query": 168,
+              "dock": 724,
+              "scroll": 0
+            },
+            "natural": {
+              "first": 343,
+              "query": 168,
+              "dock": 724,
+              "scroll": 0
+            },
+            "bench": {
+              "tab": 199,
+              "panel": 262,
+              "dock": 724,
+              "scroll": 0
+            },
+            "history": {
+              "tab": 199,
+              "panel": 262,
+              "dock": 724,
+              "scroll": 0
+            },
+            "alternatives": {
+              "tab": 199,
+              "panel": 262,
+              "dock": 724,
+              "scroll": 0
+            }
+          }
+        },
+        "webkit-360-light": {
+          "size": [
+            360,
+            800
+          ],
+          "states": 34,
+          "horizontalOverflow": 0,
+          "smallOrUnnamedOrClippedControls": 0,
+          "videoElements": 0,
+          "topPositions": {
+            "new": {
+              "action": 327,
+              "dock": 724,
+              "scroll": 0
+            },
+            "save": {
+              "action": 415,
+              "dock": 724,
+              "scroll": 0
+            },
+            "confirm": {
+              "action": 648,
+              "dock": 724,
+              "scroll": 0
+            },
+            "complete": {
+              "action": 620,
+              "dock": 724,
+              "scroll": 0
+            },
+            "catalog": {
+              "first": 322,
+              "query": 168,
+              "dock": 724,
+              "scroll": 0
+            },
+            "natural": {
+              "first": 343,
+              "query": 168,
+              "dock": 724,
+              "scroll": 0
+            },
+            "bench": {
+              "tab": 199,
+              "panel": 262,
+              "dock": 724,
+              "scroll": 0
+            },
+            "history": {
+              "tab": 199,
+              "panel": 262,
+              "dock": 724,
+              "scroll": 0
+            },
+            "alternatives": {
+              "tab": 199,
+              "panel": 262,
+              "dock": 724,
+              "scroll": 0
+            }
+          }
+        },
+        "webkit-430-dark": {
+          "size": [
+            430,
+            932
+          ],
+          "states": 34,
+          "horizontalOverflow": 0,
+          "smallOrUnnamedOrClippedControls": 0,
+          "videoElements": 0,
+          "topPositions": {
+            "new": {
+              "action": 306,
+              "dock": 856,
+              "scroll": 0
+            },
+            "save": {
+              "action": 385,
+              "dock": 856,
+              "scroll": 0
+            },
+            "confirm": {
+              "action": 578,
+              "dock": 856,
+              "scroll": 0
+            },
+            "complete": {
+              "action": 579,
+              "dock": 856,
+              "scroll": 0
+            },
+            "catalog": {
+              "first": 324,
+              "query": 170,
+              "dock": 856,
+              "scroll": 0
+            },
+            "natural": {
+              "first": 345,
+              "query": 170,
+              "dock": 856,
+              "scroll": 0
+            },
+            "bench": {
+              "tab": 199,
+              "panel": 262,
+              "dock": 856,
+              "scroll": 0
+            },
+            "history": {
+              "tab": 199,
+              "panel": 262,
+              "dock": 856,
+              "scroll": 0
+            },
+            "alternatives": {
+              "tab": 199,
+              "panel": 262,
+              "dock": 856,
+              "scroll": 0
+            }
+          }
+        },
+        "webkit-430-light": {
+          "size": [
+            430,
+            932
+          ],
+          "states": 34,
+          "horizontalOverflow": 0,
+          "smallOrUnnamedOrClippedControls": 0,
+          "videoElements": 0,
+          "topPositions": {
+            "new": {
+              "action": 306,
+              "dock": 856,
+              "scroll": 0
+            },
+            "save": {
+              "action": 385,
+              "dock": 856,
+              "scroll": 0
+            },
+            "confirm": {
+              "action": 578,
+              "dock": 856,
+              "scroll": 0
+            },
+            "complete": {
+              "action": 579,
+              "dock": 856,
+              "scroll": 0
+            },
+            "catalog": {
+              "first": 324,
+              "query": 170,
+              "dock": 856,
+              "scroll": 0
+            },
+            "natural": {
+              "first": 345,
+              "query": 170,
+              "dock": 856,
+              "scroll": 0
+            },
+            "bench": {
+              "tab": 199,
+              "panel": 262,
+              "dock": 856,
+              "scroll": 0
+            },
+            "history": {
+              "tab": 199,
+              "panel": 262,
+              "dock": 856,
+              "scroll": 0
+            },
+            "alternatives": {
+              "tab": 199,
+              "panel": 262,
+              "dock": 856,
+              "scroll": 0
+            }
+          }
+        },
+        "webkit-820-dark": {
+          "size": [
+            820,
+            1180
+          ],
+          "states": 34,
+          "horizontalOverflow": 0,
+          "smallOrUnnamedOrClippedControls": 0,
+          "videoElements": 0,
+          "topPositions": {
+            "new": {
+              "action": 287,
+              "dock": 1104,
+              "scroll": 0
+            },
+            "save": {
+              "action": 362,
+              "dock": 1104,
+              "scroll": 0
+            },
+            "confirm": {
+              "action": 535,
+              "dock": 1104,
+              "scroll": 0
+            },
+            "complete": {
+              "action": 419,
+              "dock": 1104,
+              "scroll": 0
+            },
+            "catalog": {
+              "first": 325,
+              "query": 171,
+              "dock": 1104,
+              "scroll": 0
+            },
+            "natural": {
+              "first": 346,
+              "query": 171,
+              "dock": 1104,
+              "scroll": 0
+            },
+            "bench": {
+              "tab": 199,
+              "panel": 262,
+              "dock": 1104,
+              "scroll": 0
+            },
+            "history": {
+              "tab": 199,
+              "panel": 262,
+              "dock": 1104,
+              "scroll": 0
+            },
+            "alternatives": {
+              "tab": 199,
+              "panel": 262,
+              "dock": 1104,
+              "scroll": 0
+            }
+          }
+        },
+        "webkit-820-light": {
+          "size": [
+            820,
+            1180
+          ],
+          "states": 34,
+          "horizontalOverflow": 0,
+          "smallOrUnnamedOrClippedControls": 0,
+          "videoElements": 0,
+          "topPositions": {
+            "new": {
+              "action": 287,
+              "dock": 1104,
+              "scroll": 0
+            },
+            "save": {
+              "action": 362,
+              "dock": 1104,
+              "scroll": 0
+            },
+            "confirm": {
+              "action": 535,
+              "dock": 1104,
+              "scroll": 0
+            },
+            "complete": {
+              "action": 419,
+              "dock": 1104,
+              "scroll": 0
+            },
+            "catalog": {
+              "first": 325,
+              "query": 171,
+              "dock": 1104,
+              "scroll": 0
+            },
+            "natural": {
+              "first": 346,
+              "query": 171,
+              "dock": 1104,
+              "scroll": 0
+            },
+            "bench": {
+              "tab": 199,
+              "panel": 262,
+              "dock": 1104,
+              "scroll": 0
+            },
+            "history": {
+              "tab": 199,
+              "panel": 262,
+              "dock": 1104,
+              "scroll": 0
+            },
+            "alternatives": {
+              "tab": 199,
+              "panel": 262,
+              "dock": 1104,
+              "scroll": 0
+            }
+          }
+        },
+        "webkit-320-dark": {
+          "size": [
+            320,
+            720
+          ],
+          "states": 34,
+          "horizontalOverflow": 0,
+          "smallOrUnnamedOrClippedControls": 0,
+          "videoElements": 0,
+          "topPositions": {
+            "new": {
+              "action": 376,
+              "dock": 644,
+              "scroll": 0
+            },
+            "save": {
+              "action": 464,
+              "dock": 644,
+              "scroll": 0
+            },
+            "confirm": {
+              "action": 673,
+              "dock": 644,
+              "scroll": 0
+            },
+            "complete": {
+              "action": 645,
+              "dock": 644,
+              "scroll": 0
+            },
+            "catalog": {
+              "first": 368,
+              "query": 213,
+              "dock": 644,
+              "scroll": 0
+            },
+            "natural": {
+              "first": 389,
+              "query": 213,
+              "dock": 644,
+              "scroll": 0
+            },
+            "bench": {
+              "tab": 225,
+              "panel": 288,
+              "dock": 644,
+              "scroll": 0
+            },
+            "history": {
+              "tab": 225,
+              "panel": 288,
+              "dock": 644,
+              "scroll": 0
+            },
+            "alternatives": {
+              "tab": 225,
+              "panel": 288,
+              "dock": 644,
+              "scroll": 0
+            }
+          }
+        },
+        "webkit-1024-dark": {
+          "size": [
+            1024,
+            768
+          ],
+          "states": 34,
+          "horizontalOverflow": 0,
+          "smallOrUnnamedOrClippedControls": 0,
+          "videoElements": 0,
+          "topPositions": {
+            "new": {
+              "action": 333,
+              "scroll": 0
+            },
+            "save": {
+              "action": 401,
+              "scroll": 0
+            },
+            "confirm": {
+              "action": 585,
+              "scroll": 0
+            },
+            "complete": {
+              "action": 461,
+              "scroll": 0
+            },
+            "catalog": {
+              "first": 367,
+              "query": 212,
+              "scroll": 0
+            },
+            "natural": {
+              "first": 339,
+              "query": 212,
+              "scroll": 0
+            },
+            "bench": {
+              "first": 387,
+              "tab": 328,
+              "panel": 391,
+              "query": 212,
+              "scroll": 0
+            },
+            "history": {
+              "first": 387,
+              "tab": 328,
+              "panel": 391,
+              "query": 212,
+              "scroll": 0
+            },
+            "alternatives": {
+              "first": 387,
+              "tab": 328,
+              "panel": 391,
+              "query": 212,
+              "scroll": 0
+            }
+          }
+        }
+      },
+      "states": [
+        "new",
+        "goals",
+        "levels",
+        "frequency",
+        "save",
+        "matches",
+        "preview",
+        "confirm",
+        "active",
+        "start",
+        "partial",
+        "complete",
+        "miss",
+        "personal",
+        "coach",
+        "builder",
+        "catalog",
+        "natural",
+        "empty",
+        "bench",
+        "missing",
+        "broken",
+        "history",
+        "nohistory",
+        "noWeight",
+        "alternatives",
+        "loading",
+        "error",
+        "zero",
+        "unknown",
+        "single",
+        "noguide",
+        "historyError",
+        "historyLoading"
+      ]
+    }
+  },
+  "contrast": [
+    {
+      "fg": "b8b8b8",
+      "bg": "1b1f1f",
+      "ratio": 8.39
+    },
+    {
+      "fg": "606060",
+      "bg": "f0f0f0",
+      "ratio": 5.52
+    },
+    {
+      "fg": "090b0b",
+      "bg": "b2f520",
+      "ratio": 15.01
+    },
+    {
+      "fg": "d9f9b5",
+      "bg": "3b4436",
+      "ratio": 8.79
+    },
+    {
+      "fg": "334612",
+      "bg": "dbeeb7",
+      "ratio": 8.36
+    },
+    {
+      "fg": "486414",
+      "bg": "ffffff",
+      "ratio": 6.76
+    },
+    {
+      "fg": "b9ea72",
+      "bg": "141717",
+      "ratio": 12.94
+    }
+  ]
+}
