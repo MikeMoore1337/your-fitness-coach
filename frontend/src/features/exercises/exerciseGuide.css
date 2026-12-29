@@ -298,6 +298,21 @@
   }
 }
 @media (min-width: 900px) {
+  /* Keep playback and the first instruction in view without changing the square media frame. */
+  .exercise-guide-reader .exercise-guide-images:has(> figure:only-child) {
+    max-width: clamp(192px, 26dvh, 344px);
+  }
+  .exercise-guide-dock .exercise-guide-reader.card {
+    gap: var(--v2-space-2);
+  }
+  .exercise-guide-dock .exercise-guide-reader .exercise-guide-modal__body {
+    padding-block-start: 0;
+  }
+  .exercise-guide-dock .exercise-guide-reader .exercise-guide-notes,
+  .exercise-guide-dock .exercise-guide-reader .exercise-guide-note--technique {
+    margin-block-start: 0;
+    padding-block-start: 0;
+  }
   :has(> .exercise-catalog + .exercise-guide-dock) {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.18fr);
