@@ -156,12 +156,82 @@
 .exercise-guide-reader .exercise-guide-note summary h3 {
   margin: 0;
 }
+.exercise-catalog .exercise-catalog-item button.exercise-catalog-item__main {
+  --catalog-thumb: clamp(58px, 18vw, 72px);
+  grid-template-columns: var(--catalog-thumb) minmax(0, 1fr) 20px;
+  padding: 14px 6px;
+  gap: var(--v2-space-3);
+}
+.exercise-catalog .exercise-catalog-item {
+  padding: 0;
+}
+.exercise-catalog-item button.exercise-catalog-item__main .exercise-catalog-item__copy {
+  gap: 4px;
+}
+.exercise-catalog-item
+  button.exercise-catalog-item__main
+  .exercise-catalog-item__copy
+  > span:not(.exercise-catalog-item__badges) {
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+.exercise-catalog-item__copy .exercise-catalog-item__badges:empty {
+  display: none;
+}
+.exercise-catalog
+  .exercise-catalog-item
+  button.exercise-catalog-item__main
+  > :is(.exercise-media-picture, .exercise-catalog-item__thumb) {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 4px;
+  width: var(--catalog-thumb);
+  height: var(--catalog-thumb);
+  min-width: 0;
+}
 .exercise-catalog .exercise-catalog-item__main .exercise-catalog-item__thumb {
+  background: white;
+  object-fit: contain;
   border-radius: 12px;
+}
+.exercise-guide-reader .exercise-guide-modal__head {
+  padding-block: 8px;
+}
+.exercise-guide-reader .exercise-guide-modal__head .modal__title {
+  font-size: max(1.625rem, var(--font-size-section));
+}
+.exercise-guide-reader .exercise-guide-note--technique,
+.exercise-guide-reader .exercise-guide-notes {
+  padding: 0;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+.exercise-guide-reader .exercise-guide-note--technique li::marker {
+  font-weight: 700;
+  color: var(--v2-accent-text);
+}
+.exercise-guide-reader .exercise-guide-note--technique h3 {
+  font-size: var(--font-size-section);
+}
+.exercise-guide-reader .exercise-guide-image__zoom {
+  top: 8px;
+  bottom: auto;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--v2-control-radius);
+}
+.exercise-guide-reader .exercise-guide-image:only-child figcaption {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 .exercise-catalog .exercise-catalog-item__main .exercise-media-asset--missing {
   color: var(--muted);
-  background: var(--surface-subtle);
+  background: var(--v2-surface-secondary);
   text-align: center;
 }
 @media (min-width: 900px) {

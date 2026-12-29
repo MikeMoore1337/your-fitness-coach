@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Icon } from '../../shared/ui/Icon';
 import { hasMismatchedPoster } from './exercisePoster';
 import { resolveExerciseMediaFrame } from './exerciseMediaFraming';
 
@@ -85,6 +86,7 @@ export function ExerciseMediaAsset({
         aria-label={alt ? `${alt}. Изображение пока недоступно` : undefined}
         aria-hidden={alt ? undefined : true}
       >
+        {className === 'exercise-catalog-item__thumb' && <Icon name="exercise" size={20} />}
         <span aria-hidden="true">Нет фото</span>
       </span>
     );

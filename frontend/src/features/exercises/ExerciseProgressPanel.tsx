@@ -1,4 +1,5 @@
 import type { ExerciseHistory } from '../../shared/api/types';
+import { formatCalendarDate } from '../../shared/dateTime';
 import { AppLink } from '../../shared/navigation/router';
 import { DisclosureIcon, ErrorState, LoadingState } from '../../shared/ui/common';
 import { formatWorkoutSides } from '../workouts/workoutSideDisplay';
@@ -23,6 +24,10 @@ function formatLoad(value: number | null, unit = 'кг'): string {
   return value == null
     ? 'Нет данных'
     : `${value.toLocaleString('ru-RU', { maximumFractionDigits: 6, useGrouping: false })} ${unit}`;
+}
+
+function sessionDate(value: string) {
+  return formatCalendarDate(value, { day: 'numeric', month: 'long', year: 'numeric' });
 }
 
 function workoutLink(workoutId: number): string {
@@ -72,7 +77,7 @@ function RecentResults({ data, unit }: { data: ExerciseHistory; unit: string }) 
   const best = data.best_authoritative_load;
   return (
     <div className="exercise-recent">
-      <h3>Последняя тренировка · {latest.performed_on}</h3>
+      <h3>Последняя тренировка · {sessionDate(latest.performed_on)}</h3>
       {last?.working.length ? (
         <dl>
           <div>
@@ -95,7 +100,7 @@ function RecentResults({ data, unit }: { data: ExerciseHistory; unit: string }) 
       )}
       {best && (
         <p>
-          Лучший записанный вес · {best.workout.performed_on}{' '}
+          Лучший записанный вес · {sessionDate(best.workout.performed_on)}{' '}
           <strong>{formatLoad(best.value_kg, unit)}</strong>
         </p>
       )}
@@ -135,7 +140,7 @@ export function ExerciseProgressPanel({
     : error
       ? 'Историю пока не удалось загрузить'
       : data?.last_performed
-        ? `Последний раз: ${data.last_performed.performed_on}`
+        ? `Последний раз · ${sessionDate(data.last_performed.performed_on)}`
         : 'Завершённых подходов пока нет';
 
   if (isLoading) return <LoadingState />;

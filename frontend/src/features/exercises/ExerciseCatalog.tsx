@@ -548,9 +548,17 @@ export function ExerciseCatalog({
                     (exercise.required_equipment_ids?.length === 0
                       ? 'Без оборудования'
                       : 'Инвентарь не указан')}
+                  {' · '}
+                  {difficultyLabels[exercise.difficulty_level]}
                 </span>
+                {exercise.has_guide && (
+                  <span>
+                    {exercise.media_video_sources?.length
+                      ? 'Видео с техникой'
+                      : 'Техника выполнения'}
+                  </span>
+                )}
                 <span className="exercise-catalog-item__badges">
-                  <Badge>{difficultyLabels[exercise.difficulty_level]}</Badge>
                   {isCardioMetric(exercise.metric_type) && <Badge>Время и дистанция</Badge>}
                   {exercise.is_custom && <Badge>Своё</Badge>}
                   {activeProfile && equipmentNeedsReview(exercise, activeProfile) && (
