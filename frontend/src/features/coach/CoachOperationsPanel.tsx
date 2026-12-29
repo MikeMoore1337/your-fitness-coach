@@ -1,5 +1,7 @@
 import { DateInput, TimeInput } from '../../shared/ui/PickerInput';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { appointmentLabel, deadlineLabel } from './coachDeadline';
+import './coach-calendar.css';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type {
   ApiSchemas,
@@ -19,11 +21,13 @@ import {
   calendarWeek,
   dateInputValue,
   detectedTimeZone,
+  formatTimeZoneLabel,
 } from '../../shared/dateTime';
 import { useFeedback } from '../../shared/ui/FeedbackProvider';
 import {
   Badge,
   Button,
+  DisclosureIcon,
   EmptyState,
   ErrorState,
   Field,
@@ -123,7 +127,13 @@ function money(value: number, currency: string): string {
 }
 
 function clientName(clients: Client[], clientId: number): string {
-  return clients.find((client) => client.id === clientId)?.full_name || `Клиент #${clientId}`;
+  const current = clients.find((c) => c.id === clientId);
+  return current ? clientLabel(current) : 'Клиент №' + clientId;
+}
+
+function clientLabel(client: Client): string {
+  const identity = client.username ? '@' + client.username : 'Клиент №' + client.id;
+  return client.full_name ? client.full_name + ' · ' + identity : identity;
 }
 
 function weekdayForDate(value: string): number {
@@ -168,8 +178,10 @@ function SessionRow({
   onEdit,
   onOpenClient,
   onStatus,
+  selected,
 }: {
   clients: Client[];
+  selected: boolean;
   item: CoachSession;
   onEdit: (item: CoachSession) => void;
   onOpenClient: (clientId: number) => void;
@@ -177,76 +189,96 @@ function SessionRow({
 }) {
   const canAct = item.status === 'scheduled';
   return (
-    <article className="coach-operations__session" data-testid={`coach-session-${item.id}`}>
-      <div className="coach-operations__session-main">
-        <div className="coach-operations__row-head">
-          <button
-            className="text-button coach-operations__client-link"
-            onClick={() => onOpenClient(item.client_id)}
-            type="button"
-          >
-            {item.client_name || clientName(clients, item.client_id)}
-          </button>
-          <Badge tone={sessionTone(item.status)}>{statusLabels[item.status]}</Badge>
-        </div>
-        <strong>{sessionSummary(item)}</strong>
-        <span className="coach-operations__secondary">
-          {formatLabels[item.format]}
-          {item.location ? ` · ${item.location}` : ''}
-          {item.package_id ? ` · пакет: ${item.package_balance ?? '—'} осталось` : ''}
-        </span>
-        {item.client_timezone && (
-          <span className="coach-operations__secondary">
-            У клиента ·{' '}
-            {new Intl.DateTimeFormat('ru-RU', {
-              timeZone: item.client_timezone,
-              day: 'numeric',
-              month: 'short',
-              hour: '2-digit',
-              minute: '2-digit',
-              timeZoneName: 'short',
-            }).format(new Date(item.starts_at_utc))}
+    <article
+      className="coach-operations__session"
+      id={'meeting-' + item.id}
+      tabIndex={-1}
+      data-testid={'coach-session-' + item.id}
+    >
+      {selected && <span className="meeting-current">Выбранная встреча</span>}
+      <details className="meeting-details">
+        <summary className="yfc-disclosure-summary">
+          <span>
+            <strong>{sessionTime(item.starts_at)}</strong>
+            <small>{item.duration_minutes} мин</small>
           </span>
-        )}
-        {item.private_note && (
-          <p>
-            <strong>Только для меня · </strong>
-            {item.private_note}
-          </p>
-        )}
-      </div>
-      <div className="coach-operations__row-actions">
-        {item.status === 'scheduled' && (
-          <Button onClick={() => onEdit(item)} type="button" variant="secondary">
-            Изменить
-          </Button>
-        )}
-        {canAct && (
-          <>
-            <Button onClick={() => onStatus(item, 'completed')} type="button">
-              Завершить
-            </Button>
-            <Button onClick={() => onStatus(item, 'no_show')} type="button" variant="secondary">
-              Не пришёл
-            </Button>
-            <Button onClick={() => onStatus(item, 'cancelled')} type="button" variant="danger">
-              Отменить
-            </Button>
-          </>
-        )}
-      </div>
-      {canAct && item.package_id && (
-        <div className="coach-operations__policy-hint">
-          «Не пришёл» не списывает пакет автоматически. Списание можно подтвердить отдельно.
-          <button
-            className="text-button"
-            onClick={() => onStatus(item, 'no_show', true)}
-            type="button"
-          >
-            Не пришёл · списать
-          </button>
+          <span>
+            <strong>{clientName(clients, item.client_id)}</strong>
+            <small>
+              {formatLabels[item.format]} · {statusLabels[item.status]}
+            </small>
+          </span>
+          <DisclosureIcon />
+        </summary>
+        <div className="coach-operations__session-main">
+          <div className="coach-operations__row-head">
+            <button
+              className="text-button coach-operations__client-link"
+              onClick={() => onOpenClient(item.client_id)}
+              type="button"
+            >
+              {clientName(clients, item.client_id)}
+            </button>
+            <Badge tone={sessionTone(item.status)}>{statusLabels[item.status]}</Badge>
+          </div>
+          <span className="coach-operations__secondary">
+            {formatLabels[item.format]}
+            {item.location ? ` · ${item.location}` : ''}
+            {item.package_id ? ` · пакет: ${item.package_balance ?? '—'} осталось` : ''}
+          </span>
+          {item.client_timezone && (
+            <span className="coach-operations__secondary">
+              У клиента ·{' '}
+              {new Intl.DateTimeFormat('ru-RU', {
+                timeZone: item.client_timezone,
+                day: 'numeric',
+                month: 'short',
+                hour: '2-digit',
+                minute: '2-digit',
+                timeZoneName: 'short',
+              }).format(new Date(item.starts_at_utc))}
+            </span>
+          )}
+          {item.private_note && (
+            <p>
+              <strong>Только для меня · </strong>
+              {item.private_note}
+            </p>
+          )}
         </div>
-      )}
+        <div className="coach-operations__row-actions">
+          {item.status === 'scheduled' && (
+            <Button onClick={() => onEdit(item)} type="button" variant="secondary">
+              Изменить
+            </Button>
+          )}
+          {canAct && (
+            <>
+              <Button onClick={() => onStatus(item, 'completed')} type="button">
+                Завершить
+              </Button>
+              <Button onClick={() => onStatus(item, 'no_show')} type="button" variant="secondary">
+                Не пришёл
+              </Button>
+              <Button onClick={() => onStatus(item, 'cancelled')} type="button" variant="danger">
+                Отменить
+              </Button>
+            </>
+          )}
+        </div>
+        {canAct && item.package_id && (
+          <div className="coach-operations__policy-hint">
+            «Не пришёл» не списывает пакет автоматически. Списание можно подтвердить отдельно.
+            <button
+              className="text-button"
+              onClick={() => onStatus(item, 'no_show', true)}
+              type="button"
+            >
+              Не пришёл · списать
+            </button>
+          </div>
+        )}
+      </details>
     </article>
   );
 }
@@ -351,8 +383,33 @@ export function CoachOperationsPanel({
   const timezoneName = timezone || detectedTimeZone();
   const today = dateInputValue(new Date(), timezoneName);
   const [selectedDate, setSelectedDate] = useState(today);
-  const [view, setView] = useState<ViewMode>('day');
   const [composer, setComposer] = useState<Composer>(null);
+  const lastFocused = useRef<number | null>(null);
+  const [saved, setSaved] = useState<
+    Pick<CoachSession, 'id' | 'starts_at_utc' | 'duration_minutes' | 'client_id'> & {
+      count: number;
+    }
+  >();
+  const [target, setTarget] = useState<number>();
+  const sessionRequest = useRef<{ body: string; key: string } | null>(null);
+  const confirmation = useRef<HTMLDivElement>(null);
+  const activeSaved =
+    saved && clients.some((c) => c.id === saved.client_id && c.status === 'active')
+      ? saved
+      : undefined;
+  useEffect(() => {
+    if (activeSaved) confirmation.current?.focus();
+  }, [activeSaved]);
+  useEffect(() => {
+    if (composer)
+      document
+        .getElementById('crm-' + composer + '-client')
+        ?.closest('form')
+        ?.scrollIntoView({ block: 'start', behavior: 'instant' });
+  }, [composer]);
+
+  const [view, setView] = useState<ViewMode>('day');
+
   const [editingSessionId, setEditingSessionId] = useState<number | null>(null);
   const [editingPaymentId, setEditingPaymentId] = useState<number | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
@@ -382,7 +439,7 @@ export function CoachOperationsPanel({
     queryFn: () => api<CoachOperationsToday>('/api/v1/coach/operations/today'),
   });
   const agenda = useQuery<CoachAgenda>({
-    queryKey: queryKeys.trainer.agenda(rangeStart, rangeEnd),
+    queryKey: [...queryKeys.trainer.agenda(rangeStart, rangeEnd), timezoneName],
     queryFn: () =>
       api<CoachAgenda>(
         `/api/v1/coach/agenda?date_from=${encodeURIComponent(rangeStart)}&date_to=${encodeURIComponent(rangeEnd)}`,
@@ -420,29 +477,58 @@ export function CoachOperationsPanel({
     return counts;
   }, [agenda.data?.items]);
 
+  useEffect(() => {
+    if (!target || lastFocused.current === target || !visibleSessions.some((s) => s.id === target))
+      return;
+    lastFocused.current = target;
+    const el = document.getElementById('meeting-' + target);
+    el?.focus({ preventScroll: true });
+    el?.scrollIntoView({ block: 'center', behavior: 'instant' });
+  }, [target, visibleSessions]);
+  function selectDay(day: string) {
+    setTarget(undefined);
+    setSelectedDate(day);
+  }
   const mutation = useMutation({
     mutationFn: async ({
       body,
       method,
       path,
+      key,
     }: {
       body: unknown;
       method: 'POST' | 'PATCH';
       path: string;
-    }) => api(path, { method, body, headers: { 'Idempotency-Key': randomKey() } }),
-    onSuccess: async () => {
-      await invalidateCrm(queryClient);
+      key?: string;
+    }) => {
+      const options = { method, body, headers: { 'Idempotency-Key': key ?? randomKey() } };
+      if (path === '/api/v1/coach/sessions' && method === 'POST') {
+        return api<CoachSession[]>(path, options);
+      }
+      await api(path, options);
+    },
+    onSuccess: async (created) => {
+      if (created?.length) {
+        const { id, client_id, starts_at_utc, duration_minutes } = created[0]!;
+        setSaved({ id, client_id, starts_at_utc, duration_minutes, count: created.length });
+        sessionRequest.current = null;
+      }
       setComposer(null);
       setEditingSessionId(null);
       setEditingPaymentId(null);
       setFormError(null);
-      toast('Операция сохранена');
+      if (!created?.length) toast('Операция сохранена');
+      await invalidateCrm(queryClient);
     },
     onError: (reason) =>
       setFormError(reason instanceof Error ? reason.message : 'Не удалось сохранить'),
   });
 
   const openNewSession = () => {
+    setSaved(undefined);
+    setTarget(undefined);
+    lastFocused.current = null;
+    sessionRequest.current = null;
     setFormError(null);
     setEditingSessionId(null);
     setSessionDraft(defaultSessionDraft(selectedDate, clients));
@@ -486,6 +572,8 @@ export function CoachOperationsPanel({
   };
 
   const editSession = (item: CoachSession) => {
+    setSaved(undefined);
+    setTarget(undefined);
     setFormError(null);
     setEditingSessionId(item.id);
     setSessionDraft({
@@ -516,7 +604,12 @@ export function CoachOperationsPanel({
   };
 
   const submitSession = () => {
-    const clientId = Number(sessionDraft.clientId || clientsWithId[0]?.id);
+    if (mutation.isPending) return;
+    const clientId = Number(sessionDraft.clientId);
+    if (!clientsWithId.some((c) => c.id === clientId && c.status === 'active')) {
+      setFormError('Выберите доступного клиента.');
+      return;
+    }
     const duration = Number(sessionDraft.duration);
     if (!clientId || !sessionDraft.date || !sessionDraft.time || !Number.isInteger(duration)) {
       setFormError('Выберите клиента, дату, время и длительность.');
@@ -545,6 +638,10 @@ export function CoachOperationsPanel({
             }
           : null,
     };
+    // Keep the key on a lost response. An edited payload is a new request.
+    const serialized = JSON.stringify(body);
+    if (!editingSessionId && sessionRequest.current?.body !== serialized)
+      sessionRequest.current = { body: serialized, key: randomKey() };
     mutation.mutate(
       editingSessionId
         ? {
@@ -558,7 +655,12 @@ export function CoachOperationsPanel({
               apply_to: 'occurrence',
             },
           }
-        : { method: 'POST', path: '/api/v1/coach/sessions', body },
+        : {
+            method: 'POST',
+            path: '/api/v1/coach/sessions',
+            body,
+            key: sessionRequest.current?.key,
+          },
     );
   };
 
@@ -668,13 +770,18 @@ export function CoachOperationsPanel({
               <Select
                 id="crm-session-client"
                 onChange={(event) =>
-                  setSessionDraft((current) => ({ ...current, clientId: event.target.value }))
+                  setSessionDraft((current) => ({
+                    ...current,
+                    clientId: event.target.value,
+                    packageId: '',
+                  }))
                 }
-                value={sessionDraft.clientId || firstClientId}
+                disabled={!!editingSessionId}
+                value={sessionDraft.clientId}
               >
                 {clientsWithId.map((client) => (
                   <option key={client.id} value={client.id}>
-                    {client.full_name || client.username || `Клиент #${client.id}`}
+                    {clientLabel(client)}
                   </option>
                 ))}
               </Select>
@@ -743,17 +850,20 @@ export function CoachOperationsPanel({
             <Field label="Пакет" labelFor="crm-session-package" hint="Необязательно">
               <Select
                 id="crm-session-package"
+                disabled={!!editingSessionId}
                 onChange={(event) =>
                   setSessionDraft((current) => ({ ...current, packageId: event.target.value }))
                 }
                 value={sessionDraft.packageId}
               >
                 <option value="">Без пакета</option>
-                {(packages.data ?? []).map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {item.client_name} · {item.name}
-                  </option>
-                ))}
+                {(packages.data ?? [])
+                  .filter((item) => item.client_id === Number(sessionDraft.clientId))
+                  .map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {item.client_name} · {item.name}
+                    </option>
+                  ))}
               </Select>
             </Field>
           </div>
@@ -859,7 +969,7 @@ export function CoachOperationsPanel({
             >
               {clientsWithId.map((client) => (
                 <option key={client.id} value={client.id}>
-                  {client.full_name || client.username || `Клиент #${client.id}`}
+                  {clientLabel(client)}
                 </option>
               ))}
             </Select>
@@ -978,6 +1088,7 @@ export function CoachOperationsPanel({
   return (
     <section
       className="coach-operations"
+      data-surface={surface}
       data-testid="coach-operations"
       aria-labelledby="coach-operations-title"
     >
@@ -1005,7 +1116,7 @@ export function CoachOperationsPanel({
             {surface === 'overview'
               ? 'Сначала ближайшее действие, подробности — в отдельном рабочем разделе.'
               : surface === 'schedule'
-                ? 'Откройте день или неделю, чтобы работать со встречами без лишнего контекста.'
+                ? formatTimeZoneLabel(timezoneName)
                 : surface === 'tasks'
                   ? 'Открытые и просроченные задачи клиентов в одном списке.'
                   : 'Остатки пакетов и ручной учёт оплат клиентов.'}
@@ -1045,7 +1156,50 @@ export function CoachOperationsPanel({
         />
       )}
 
-      {surface !== 'overview' && (
+      {activeSaved && (
+        <div className="meeting-saved" role="status" tabIndex={-1} ref={confirmation}>
+          <span>
+            <Icon name="check" size={16} /> Запись сохранена
+          </span>
+          <h3>
+            {activeSaved.count > 1 ? 'Серия встреч создана. Первая встреча' : 'Встреча создана на'}{' '}
+            <time dateTime={activeSaved.starts_at_utc}>
+              {appointmentLabel(activeSaved.starts_at_utc, timezoneName)}
+            </time>
+          </h3>
+          <p>
+            {clientName(clients, activeSaved.client_id)} · {activeSaved.duration_minutes} мин ·{' '}
+            {formatTimeZoneLabel(timezoneName)}
+          </p>
+          <div className="meeting-saved__actions">
+            {surface === 'schedule' && (
+              <Button
+                onClick={() => {
+                  setView('day');
+                  setSelectedDate(
+                    dateInputValue(new Date(activeSaved.starts_at_utc), timezoneName),
+                  );
+                  setTarget(activeSaved.id);
+                  setSaved(undefined);
+                }}
+              >
+                Открыть встречу
+              </Button>
+            )}
+            <Button
+              variant="secondary"
+              onClick={() => {
+                setSaved(undefined);
+                document.getElementById('coach-agenda-title')?.focus();
+              }}
+            >
+              Остаться здесь
+            </Button>
+          </div>
+        </div>
+      )}
+      {composer === 'session' && renderComposer()}
+      {surface === 'finance' && (
         <div className="coach-operations__metrics" aria-label="Сводка операций сегодня">
           <div>
             <span>Встречи</span>
@@ -1068,29 +1222,6 @@ export function CoachOperationsPanel({
 
       {surface === 'schedule' && (
         <>
-          <div className="coach-operations__toolbar">
-            <SegmentedControl
-              ariaLabel="Режим просмотра расписания"
-              onChange={(value) => setView(value as ViewMode)}
-              options={[
-                { label: 'День', value: 'day' },
-                { label: 'Неделя', value: 'week' },
-              ]}
-              value={view}
-            />
-            <div className="coach-operations__quick-actions">
-              <Button onClick={openNewTask} type="button" variant="secondary">
-                Задача
-              </Button>
-              <Button onClick={openNewPackage} type="button" variant="secondary">
-                Пакет
-              </Button>
-              <Button onClick={openNewPayment} type="button" variant="secondary">
-                Учёт оплаты
-              </Button>
-            </div>
-          </div>
-
           {view === 'week' ? (
             <WeekStrip
               anchorDate={selectedDate}
@@ -1109,8 +1240,8 @@ export function CoachOperationsPanel({
               }}
               mode="overview"
               navigation={{
-                onNext: () => setSelectedDate(addCalendarDays(rangeStart, 7)),
-                onPrevious: () => setSelectedDate(addCalendarDays(rangeStart, -7)),
+                onNext: () => selectDay(addCalendarDays(rangeStart, 7)),
+                onPrevious: () => selectDay(addCalendarDays(rangeStart, -7)),
               }}
               title="Рабочая неделя"
               today={today}
@@ -1133,28 +1264,57 @@ export function CoachOperationsPanel({
               }}
               mode="picker"
               navigation={{
-                onNext: () => setSelectedDate(addCalendarDays(rangeStart, 7)),
-                onPrevious: () => setSelectedDate(addCalendarDays(rangeStart, -7)),
+                onNext: () => selectDay(addCalendarDays(rangeStart, 7)),
+                onPrevious: () => selectDay(addCalendarDays(rangeStart, -7)),
               }}
-              onSelect={setSelectedDate}
+              onSelect={selectDay}
               selectedDate={selectedDate}
               title="Рабочий день"
               today={today}
             />
           )}
+          <div className="calendar-key">
+            <span>Значок календаря — есть встречи</span>
+            <button
+              type="button"
+              className="text-button"
+              onClick={() => {
+                setView('day');
+                selectDay(today);
+              }}
+            >
+              Сегодня
+            </button>
+          </div>
 
           <section className="coach-operations__agenda" aria-labelledby="coach-agenda-title">
             <div className="coach-operations__section-head">
-              <div>
-                <span className="eyebrow">Расписание</span>
-                <h3 id="coach-agenda-title">
-                  {view === 'day'
-                    ? dateLabel(selectedDate)
-                    : `${dateLabel(rangeStart)} — ${dateLabel(rangeEnd)}`}
-                </h3>
-              </div>
+              <h3 tabIndex={-1} id="coach-agenda-title">
+                {view === 'day'
+                  ? new Intl.DateTimeFormat('ru-RU', { dateStyle: 'long' }).format(
+                      new Date(selectedDate + 'T12:00:00'),
+                    )
+                  : `${dateLabel(rangeStart)} — ${dateLabel(rangeEnd)}`}
+              </h3>
               <Badge>{visibleSessions.length}</Badge>
             </div>
+            <div className="coach-operations__toolbar">
+              <SegmentedControl
+                ariaLabel="Режим просмотра расписания"
+                onChange={(value) => setView(value as ViewMode)}
+                options={[
+                  { label: 'День', value: 'day' },
+                  { label: 'Неделя', value: 'week' },
+                ]}
+                value={view}
+              />
+            </div>
+            {target &&
+              !agenda.isFetching &&
+              !agenda.error &&
+              !visibleSessions.some((item) => item.id === target) && (
+                <p role="status">Встреча недоступна. Обновите расписание.</p>
+              )}
             {agenda.isPending ? (
               <LoadingState label="Собираем расписание…" />
             ) : agenda.error ? (
@@ -1174,6 +1334,7 @@ export function CoachOperationsPanel({
                 {visibleSessions.map((item) => (
                   <SessionRow
                     clients={clients}
+                    selected={item.id === target}
                     item={item}
                     key={item.id}
                     onEdit={editSession}
@@ -1184,6 +1345,17 @@ export function CoachOperationsPanel({
               </div>
             )}
           </section>
+          <div className="coach-operations__quick-actions">
+            <Button onClick={openNewTask} type="button" variant="secondary">
+              Задача
+            </Button>
+            <Button onClick={openNewPackage} type="button" variant="secondary">
+              Пакет
+            </Button>
+            <Button onClick={openNewPayment} type="button" variant="secondary">
+              Учёт оплаты
+            </Button>
+          </div>
         </>
       )}
 
@@ -1202,7 +1374,9 @@ export function CoachOperationsPanel({
                   {focusedTasks.length}
                 </Badge>
               </div>
-              {operations.isPending || taskList.isPending ? (
+              {taskList.error ? (
+                <ErrorState message="Задачи недоступны" retry={() => void taskList.refetch()} />
+              ) : taskList.isPending ? (
                 <LoadingState label="Загружаем задачи…" />
               ) : focusedTasks.length === 0 ? (
                 <p className="muted">
@@ -1215,8 +1389,14 @@ export function CoachOperationsPanel({
                       <div>
                         <strong>{task.title}</strong>
                         <span>
-                          {task.client_name} · {taskKindLabels[task.kind]} ·{' '}
-                          {task.due_at.slice(0, 10) < today ? 'просрочено' : 'сегодня'}
+                          {clientName(clients, task.client_id)} · {taskKindLabels[task.kind]} ·{' '}
+                          <time dateTime={task.due_at_utc || task.due_at}>
+                            {deadlineLabel(
+                              task.due_at_utc || task.due_at,
+                              timezoneName,
+                              new Date(),
+                            )}
+                          </time>
                         </span>
                         {task.reason && <small>{task.reason}</small>}
                       </div>
@@ -1304,7 +1484,7 @@ export function CoachOperationsPanel({
           {formError}
         </p>
       )}
-      {renderComposer()}
+      {composer !== 'session' && renderComposer()}
     </section>
   );
 }
@@ -1382,7 +1562,11 @@ export function CoachClientOperationsCard({
       {data?.sessions?.slice(0, 3).map((item) => (
         <div className="coach-client-operations__row" key={`session-${item.id}`}>
           <div>
-            <strong>{sessionDate(item.starts_at) + ' · ' + sessionTime(item.starts_at)}</strong>
+            <strong>
+              <time dateTime={item.starts_at_utc}>
+                {appointmentLabel(item.starts_at_utc, item.timezone)}
+              </time>
+            </strong>
             <span>
               {statusLabels[item.status]} · {formatLabels[item.format]}
             </span>
