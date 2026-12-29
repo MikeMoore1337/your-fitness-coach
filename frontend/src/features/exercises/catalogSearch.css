@@ -105,7 +105,7 @@
 }
 .catalog-search .text-button {
   background: transparent;
-  color: var(--accent);
+  color: var(--v2-accent-text);
   border: 0;
   box-shadow: none;
   padding-inline: 6px;

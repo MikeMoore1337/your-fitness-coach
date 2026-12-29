@@ -3,6 +3,7 @@ import { expectNoHorizontalOverflow, MOBILE_CONTEXTS } from './fixtures/mobile-t
 import { installPlatformApi } from './fixtures/platform-api';
 
 test('#1202 catalog offers a typo result without changing exercise identity', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('app-theme', 'light'));
   await page.setViewportSize({ width: 393, height: 844 });
   await installPlatformApi(page, { browserSession: true });
   await page.route('**/api/v1/programs/exercises', (route) =>
@@ -43,7 +44,24 @@ test('#1202 catalog offers a typo result without changing exercise identity', as
   );
   await page.goto('/app?section=catalog');
   const search = page.getByRole('searchbox', { name: 'Поиск' });
+  await expect(page.locator('html')).toHaveAttribute('data-color-scheme', 'light');
+  const accentText = await search.evaluate((el) => {
+    const sample = document.createElement('span');
+    sample.style.color = 'var(--v2-accent-text)';
+    el.parentElement!.appendChild(sample);
+    const color = getComputedStyle(sample).color;
+    sample.remove();
+    return color;
+  });
+  await expect(page.getByRole('button', { name: 'На грудь с гантелями' })).toHaveCSS(
+    'color',
+    accentText,
+  );
   await search.fill('жим гантелй');
+  await expect(page.getByRole('button', { name: 'Сбросить фильтры' })).toHaveCSS(
+    'color',
+    accentText,
+  );
   await expect(page.locator('.exercise-catalog-item')).toHaveCount(1);
   await expect(page.locator('.exercise-catalog-item')).toContainText('Жим гантелей лёжа');
   await expectNoHorizontalOverflow(page);
