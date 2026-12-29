@@ -1422,7 +1422,7 @@
       }
     ]
   },
-  "mediaUi": {
+  "mediaUiStandalone": {
     "chromium": [
       {
         "slug": "decline-dumbbell-press",
@@ -1473,6 +1473,60 @@
       {
         "slug": "dumbbell-fly",
         "status": "fallback"
+      }
+    ]
+  },
+  "mediaUiRelativeFiles": {
+    "chromium": [
+      {
+        "slug": "decline-dumbbell-press",
+        "status": "played"
+      },
+      {
+        "slug": "incline-dumbbell-press",
+        "status": "played"
+      },
+      {
+        "slug": "bench-press",
+        "status": "played"
+      },
+      {
+        "slug": "push-up",
+        "status": "played"
+      },
+      {
+        "slug": "barbell-curl",
+        "status": "played"
+      },
+      {
+        "slug": "dumbbell-fly",
+        "status": "played"
+      }
+    ],
+    "webkit": [
+      {
+        "slug": "decline-dumbbell-press",
+        "status": "played"
+      },
+      {
+        "slug": "incline-dumbbell-press",
+        "status": "played"
+      },
+      {
+        "slug": "bench-press",
+        "status": "played"
+      },
+      {
+        "slug": "push-up",
+        "status": "played"
+      },
+      {
+        "slug": "barbell-curl",
+        "status": "played"
+      },
+      {
+        "slug": "dumbbell-fly",
+        "status": "played"
       }
     ]
   },
