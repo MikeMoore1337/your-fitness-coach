@@ -20,6 +20,9 @@ import { useModalA11y } from '../../shared/ui/useModalA11y';
 import { ExerciseGuideDialog } from '../exercises/ExerciseGuideDialog';
 import { ProgramBuilder } from './ProgramBuilder';
 import { shouldSaveTemplateAsCopy } from './templateEditing';
+import { ProgramDiscovery, shortTitle } from './ProgramDiscovery';
+import { ProgramShortcuts } from './ProgramShortcuts';
+import { programProfileReadiness } from '../profile/programReadiness';
 import { ProgramRecommendation } from './ProgramRecommendation';
 import { LegacyProgramRecommendation } from './LegacyProgramRecommendation';
 import {
@@ -113,7 +116,7 @@ function panelFromSearch(search: string): ManagePanel {
   if (value === 'operations' || value === 'replace' || value === 'library' || value === 'create')
     return value;
   if (params.get('start') === 'templates') return 'library';
-  if (params.get('start') === 'create') return 'create';
+  if (params.get('start') === 'create' || params.get('start') === 'import') return 'create';
   if (params.get('start') === 'generator') return 'replace';
   return 'overview';
 }
@@ -153,11 +156,13 @@ const manageActions: ReadonlyArray<{
 export function TemplatesList({
   children,
   defaultLibraryOpen = false,
+  matching = false,
   mode = 'full',
   readOnly = false,
 }: {
   children?: ReactNode;
   defaultLibraryOpen?: boolean;
+  matching?: boolean;
   mode?: 'full' | 'summary';
   readOnly?: boolean;
 }) {
@@ -253,6 +258,7 @@ export function TemplatesList({
   });
   const publicProgramParams = new URLSearchParams(search).getAll('public_program');
   const publicProgramRequested =
+    !matching &&
     mode === 'full' &&
     panel === 'library' &&
     !readOnly &&
@@ -269,7 +275,10 @@ export function TemplatesList({
     params.delete('public_program');
     navigate('/app?' + params.toString(), true);
   };
-  const examplePanelRef = useModalA11y<HTMLDivElement>(Boolean(selectedExample), closeExample);
+  const examplePanelRef = useModalA11y<HTMLDivElement>(
+    !matching && Boolean(selectedExample),
+    closeExample,
+  );
   const selectedExampleIsTrainerReadonly =
     selectedExample?.is_active_for_current_user === true &&
     selectedExample.assigned_by_user_id != null &&
@@ -365,6 +374,9 @@ export function TemplatesList({
       setAssignmentTemplate(null);
       await refreshProgramState();
       toast('Программа назначена');
+      // The root route restores the section from the initial URL after a reload.
+      if (matching)
+        navigate(result.status === 'active' ? '/app?section=today' : '/app?section=programs', true);
     },
     onError: async (reason, variables) => {
       if (
@@ -373,6 +385,12 @@ export function TemplatesList({
         !variables.replaceActive &&
         apiErrorDetailIncludes(reason, 'confirmation')
       ) {
+        if (matching) {
+          setAssignmentTemplate(null);
+          await refreshProgramState();
+          toast('У вас уже есть активная программа. Проверьте её перед заменой.', 'error');
+          return;
+        }
         if (
           await confirm({
             title: 'Заменить активную программу?',
@@ -507,7 +525,12 @@ export function TemplatesList({
     return () => window.cancelAnimationFrame(frame);
   }, [defaultLibraryOpen, mode]);
 
-  const isManage = mode === 'full';
+  const isManage = mode === 'full' && !matching;
+  const coachManaged = Boolean(
+    activeTemplate?.assigned_by_user_id != null && activeTemplate.assigned_by_user_id !== user?.id,
+  );
+  const unknownOwner = Boolean(user?.has_active_program && !activeTemplate);
+  const profileReady = programProfileReadiness(user?.profile).isComplete;
   const isSummary = mode === 'summary';
   const showingOverview = panel === 'overview';
 
@@ -588,6 +611,36 @@ export function TemplatesList({
 
   return (
     <>
+      {matching &&
+        user &&
+        (templates.isLoading ? (
+          <LoadingState />
+        ) : templates.error ? (
+          <ErrorState message={templates.error.message} retry={() => void templates.refetch()} />
+        ) : (
+          <ProgramDiscovery
+            key={user.id}
+            user={user}
+            reloadUser={reloadUser}
+            templates={templates.data ?? []}
+            active={activeTemplate}
+            coachManaged={coachManaged}
+            unknownOwner={unknownOwner}
+            preview={exampleSelection}
+            checking={previewChecking}
+            stale={previewStale}
+            onPreview={(item) => {
+              setPreviewStale(false);
+              setSelectedExample(item);
+            }}
+            onAssign={(item) => void assignFromPreview(item)}
+            onCopy={(item) => {
+              editCopy(item);
+              closeExample();
+            }}
+            onGuide={setGuide}
+          />
+        ))}
       {isManage && (
         <header className="program-manage-intro">
           <span className="eyebrow">План / Моя программа</span>
@@ -610,7 +663,7 @@ export function TemplatesList({
       )}
       <div
         className={isManage ? 'program-manage-layout' : undefined}
-        hidden={isManage && !showingOverview}
+        hidden={matching || (isManage && !showingOverview)}
       >
         <section
           className="program-active semantic-card semantic-card--action semantic-card--training"
@@ -654,6 +707,9 @@ export function TemplatesList({
                     <div className="program-active__summary-actions">
                       <AppLink className="button-link" to="/app?section=programs&view=manage">
                         Управление программой
+                      </AppLink>
+                      <AppLink className="secondary" to="/app?section=programs&start=match">
+                        Посмотреть другие программы
                       </AppLink>
                       {!(
                         activeTemplate.assigned_by_user_id &&
@@ -745,8 +801,27 @@ export function TemplatesList({
           ) : (
             <div className="program-active__empty">
               <span className="eyebrow">Текущая программа</span>
-              <h2 id="active-program-title">План ещё не выбран</h2>
-              <p>Создайте свою программу сразу или выберите готовый шаблон.</p>
+              <h2 id="active-program-title">
+                {isSummary && !readOnly
+                  ? profileReady
+                    ? 'Программы по вашей цели'
+                    : 'Ваша первая программа'
+                  : 'План ещё не выбран'}
+              </h2>
+              {isSummary && !readOnly ? (
+                <>
+                  <p>
+                    {profileReady
+                      ? 'Цель, уровень и частота уже в профиле.'
+                      : 'Укажите цель, опыт и сколько раз в неделю хотите тренироваться. Можно посмотреть упражнения до запуска.'}
+                  </p>
+                  <AppLink className="button-link" to="/app?section=programs&start=match">
+                    {profileReady ? 'Посмотреть программы' : 'Подобрать программу'}
+                  </AppLink>
+                </>
+              ) : (
+                <p>Создайте свою программу сразу или выберите готовый шаблон.</p>
+              )}
               <div className="program-active__actions">
                 {isSummary ? (
                   <>
@@ -755,20 +830,7 @@ export function TemplatesList({
                         Создание и выбор программы доступны после входа.
                       </span>
                     ) : (
-                      <>
-                        <AppLink
-                          className="button-link program-wizard__anchor"
-                          to="/app?section=programs&view=manage&start=create"
-                        >
-                          Создать свою программу
-                        </AppLink>
-                        <AppLink
-                          className="secondary program-wizard__anchor"
-                          to="/app?section=programs&view=manage&start=templates"
-                        >
-                          Программы и шаблоны
-                        </AppLink>
-                      </>
+                      <ProgramShortcuts />
                     )}
                   </>
                 ) : (
@@ -874,7 +936,7 @@ export function TemplatesList({
             </div>
           </section>
           <div className="program-manage-destination" hidden={panel !== 'create'}>
-            {children}
+            {new URLSearchParams(search).get('start') !== 'import' && children}
             <ProgramImportPanel
               allowSelfAssignment
               defaultStartDate={defaultStartDate}
@@ -980,7 +1042,7 @@ export function TemplatesList({
           </div>
         </>
       )}
-      {selectedExample && (
+      {selectedExample && !matching && (
         <div
           className="modal program-example-modal"
           role="dialog"
@@ -1189,12 +1251,31 @@ export function TemplatesList({
       )}
       {assignmentTemplate && (
         <ProgramAssignmentDialog
-          plan={assignmentPlanFromTemplate(assignmentTemplate)}
+          matching={matching}
+          submitLabel={
+            matching ? (activeTemplate ? 'Заменить и запустить' : 'Подтвердить запуск') : undefined
+          }
+          backLabel={matching ? 'Отмена' : undefined}
+          replacing={matching ? activeTemplate?.title : undefined}
+          plan={{
+            ...assignmentPlanFromTemplate(assignmentTemplate),
+            title: matching ? shortTitle(assignmentTemplate) : assignmentTemplate.title,
+          }}
           defaultStartDate={defaultStartDate}
           busy={assignmentMutation.isPending}
-          onClose={() => setAssignmentTemplate(null)}
+          onClose={() => {
+            if (matching) setSelectedExample(assignmentTemplate);
+            setAssignmentTemplate(null);
+          }}
           onSubmit={async (schedule) => {
             const active = templates.data?.find((template) => template.is_active_for_current_user);
+            if (
+              matching &&
+              (coachManaged || unknownOwner || active?.id === assignmentTemplate.id)
+            ) {
+              toast('Текущая программа сохранена. Проверьте назначение.', 'error');
+              return;
+            }
             if (
               active &&
               !(await confirm({

@@ -1111,15 +1111,15 @@ describe('TodayDashboard', () => {
     });
     renderDashboard();
 
-    expect(await screen.findByRole('heading', { name: 'Дополните профиль' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Заполнить профиль' })).toHaveAttribute(
-      'href',
-      '/app?section=profile#profile-fitness',
-    );
-    expect(screen.getByRole('link', { name: 'Заполнить профиль' })).toHaveClass('button-link');
     expect(
-      screen.queryByRole('link', { name: 'Выбрать готовую программу' }),
-    ).not.toBeInTheDocument();
+      await screen.findByRole('heading', { name: 'Ваша первая программа' }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Подобрать программу' })).toHaveAttribute(
+      'href',
+      '/app?section=programs&start=match',
+    );
+    expect(screen.getByRole('link', { name: 'Подобрать программу' })).toHaveClass('button-link');
+    expect(screen.queryByRole('link', { name: 'Посмотреть программы' })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Создать свою программу' })).not.toBeInTheDocument();
     expect(screen.queryByText('Сделайте рекомендации точнее')).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Записать питание' })).not.toBeInTheDocument();

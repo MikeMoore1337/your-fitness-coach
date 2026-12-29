@@ -89,7 +89,7 @@ function knownLevel(value: unknown): string | null {
   return levels[value.trim()] ?? null;
 }
 
-function formatWeeks(value: number): string {
+export function formatWeeks(value: number): string {
   const remainder = value % 10;
   const suffix =
     remainder === 1 && value % 100 !== 11

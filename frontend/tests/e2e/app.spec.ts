@@ -1609,8 +1609,8 @@ test('клиент входит и видит экран тренировки', 
   await page.goto('/app');
   await page.getByRole('button', { name: 'Клиент' }).click();
   await expect(page.getByRole('heading', { name: /^Сегодня ·/ })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Заполнить профиль' })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Выбрать готовую программу' })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Подобрать программу' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Посмотреть программы' })).toHaveCount(0);
   await expect(page.getByRole('link', { name: 'Создать свою программу' })).toHaveCount(0);
 });
 

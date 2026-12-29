@@ -478,20 +478,29 @@ test('brand-new Web user sees the profile prerequisite as the Today primary acti
   await expect(page.getByRole('heading', { level: 1, name: /^Сегодня ·/ })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Какая у вас главная цель?' })).toHaveCount(0);
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  await expect(page.getByRole('link', { name: 'Заполнить профиль' })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Создать свою программу' })).toHaveCount(0);
-  await expect(page.getByRole('link', { name: 'Выбрать готовую программу' })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Подобрать программу' })).toBeVisible();
+  await expect(page.getByRole('link', { name: /Создать вручную/ })).toHaveAttribute(
+    'href',
+    '/app?section=programs&start=create',
+  );
+  await expect(page.getByRole('link', { name: 'Посмотреть программы' })).toHaveCount(0);
 
-  await page.getByRole('link', { name: 'Заполнить профиль' }).click();
-  await expect(page).toHaveURL('/app?section=profile#profile-fitness');
+  await page.getByRole('link', { name: 'Подобрать программу' }).click();
+  await expect(page).toHaveURL('/app?section=programs&start=match');
+  await expect(page.getByRole('heading', { name: 'Параметры программы' })).toBeVisible();
+  await page.getByRole('button', { name: /Набрать мышечную массу/ }).click();
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Уровень', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Отмена' }).click();
+  await expect(page).toHaveURL('/app?section=programs');
 
   await page.unroute('**/api/v1/**');
   await mockFirstRunApi(page, 'complete', 'complete');
   await page.goto('/app');
-  await expect(page.getByRole('link', { name: 'Создать свою программу' })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Выбрать готовую программу' })).toBeVisible();
+  await expect(page.getByRole('link', { name: /Создать вручную/ })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Посмотреть программы' })).toBeVisible();
 
-  await page.getByRole('link', { name: 'Создать свою программу' }).click();
+  await page.getByRole('link', { name: /Создать вручную/ }).click();
   await expect(page).toHaveURL('/app?section=programs&start=create');
   const builder = page.locator('#program-builder');
   const programTitle = builder.getByRole('textbox', { name: 'Название', exact: true });
@@ -509,7 +518,11 @@ test('brand-new Web user sees the profile prerequisite as the Today primary acti
   await expect(page.getByRole('navigation', { name: 'Основная навигация' })).toBeVisible();
 
   await page.getByRole('link', { name: 'Сегодня', exact: true }).click();
-  await page.getByRole('link', { name: 'Выбрать готовую программу' }).click();
+  await page.getByRole('link', { name: 'Посмотреть программы' }).click();
+  await expect(page).toHaveURL('/app?section=programs&start=match');
+  await expect(page.getByRole('heading', { name: 'Подбор программы' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Параметры программы' })).toHaveCount(0);
+  await page.getByRole('link', { name: 'Мои программы и шаблоны' }).click();
   await expect(page).toHaveURL('/app?section=programs&start=templates');
   const library = page.locator('#program-library');
   await expect(library).toBeVisible();
@@ -582,13 +595,13 @@ test('first-run shell stays usable across required responsive surfaces', async (
     await expect(page.getByRole('heading', { name: 'Какая у вас главная цель?' })).toHaveCount(0);
     await expect(page.getByRole('dialog')).toHaveCount(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(current.width);
-    for (const action of ['Заполнить профиль']) {
+    for (const action of ['Подобрать программу']) {
       const box = await page.getByRole('link', { name: action }).boundingBox();
       expect(box).not.toBeNull();
       expect(box!.height).toBeGreaterThanOrEqual(44);
     }
     await expect(page.getByRole('link', { name: 'Создать свою программу' })).toHaveCount(0);
-    await expect(page.getByRole('link', { name: 'Выбрать готовую программу' })).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'Посмотреть программы' })).toHaveCount(0);
 
     if (captureTask117Proofs) {
       await page.screenshot({
@@ -613,7 +626,10 @@ test('Telegram Mini App uses the same first-run shell for a legacy required user
   await expect(page.getByRole('heading', { level: 1, name: /^Сегодня ·/ })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Какая у вас главная цель?' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: /Включить .* тему/ })).toHaveCount(0);
-  await expect(page.getByRole('link', { name: 'Заполнить профиль' })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Создать свою программу' })).toHaveCount(0);
-  await expect(page.getByRole('link', { name: 'Выбрать готовую программу' })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Подобрать программу' })).toBeVisible();
+  await expect(page.getByRole('link', { name: /Создать вручную/ })).toHaveAttribute(
+    'href',
+    '/app?section=programs&start=create',
+  );
+  await expect(page.getByRole('link', { name: 'Посмотреть программы' })).toHaveCount(0);
 });
