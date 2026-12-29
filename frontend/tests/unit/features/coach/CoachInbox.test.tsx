@@ -53,6 +53,42 @@ afterEach(() => {
 });
 
 describe('CoachInbox', () => {
+  it('uses the same roster names in the next meeting and queue when profile names coincide', async () => {
+    const meeting = {
+      ...response.items![0],
+      key: 'session:2',
+      kind: 'session',
+      client: { id: 8, name: 'Анна' },
+      action: 'open_schedule',
+      title: 'Встреча сегодня',
+      destination: '/coach?tab=tools&tool=schedule',
+      reason: '17:20 · 45 мин.',
+      due_at: new Date(Date.now() + 3_600_000).toISOString(),
+    };
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(JSON.stringify({ ...response, total: 2, items: [response.items![0], meeting] })),
+    );
+    const clients = [
+      { id: 7, status: 'active', full_name: 'Анна из группы' },
+      { id: 8, status: 'active', full_name: 'Анна из зала' },
+    ] as Client[];
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <NavigationProvider>
+          <CoachInbox clients={clients} />
+        </NavigationProvider>
+      </QueryClientProvider>,
+    );
+
+    expect(await screen.findByText('Анна из группы')).toBeVisible();
+    expect(screen.getByText('Анна из зала')).toBeVisible();
+    expect(screen.getByText('17:20 · 45 мин. · Анна из зала').closest('a')).toHaveAttribute(
+      'href',
+      meeting.destination,
+    );
+    expect(screen.queryByText('Анна')).not.toBeInTheDocument();
+  });
+
   it('distinguishes identical names by the current handle or client number and localizes the deadline', async () => {
     const second = { ...response.items![0], key: 'task:2', client: { id: 8, name: 'Анна' } };
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(
