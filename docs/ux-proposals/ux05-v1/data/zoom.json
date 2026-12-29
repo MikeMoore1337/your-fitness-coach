@@ -1,0 +1,31 @@
+{
+  "zoom": {
+    "innerWidth": 712,
+    "innerHeight": 402,
+    "outerWidth": 1440,
+    "outerHeight": 900,
+    "ratio": 2
+  },
+  "breakpoints": [
+    {
+      "name": "day",
+      "overflow": 0
+    },
+    {
+      "name": "report",
+      "overflow": 0
+    },
+    {
+      "name": "schedule",
+      "overflow": 0
+    },
+    {
+      "name": "clients",
+      "overflow": 0
+    },
+    {
+      "name": "finance",
+      "overflow": 0
+    }
+  ]
+}

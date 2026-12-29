@@ -1,0 +1,21 @@
+{
+  "sha": "177707efe6479a5c3275797046da14c224540dce",
+  "installed": "177707efe6479a5c3275797046da14c224540dce",
+  "image": "sha256:6556ecf5d3be24f63c5746295df3081a3731ff6a11708b15a3757d101484268d",
+  "health": "live/ready HTTP 200",
+  "api": {
+    "fitminiapp_api/services/coach_inbox.py": "8d90ee86c3161773a2e51ed49d6d97595ba5f417835599bcc45a4a1220613b76",
+    "fitminiapp_api/services/coach_attention.py": "ae485314e3add1a769f77d68ec4a0900d3e80d64a4570282413ec05940232ee9",
+    "fitminiapp_api/services/coach_crm.py": "ca1de8a6f10717518e745f0bc0eb35efeac0cb2256a3bd98b5177b0c844bc749",
+    "fitminiapp_api/services/coach_practice.py": "37a5965b62cccd767a15ef8168e972da183cffdcf1e5046611c2b2262a29b1ce",
+    "fitminiapp_api/services/coach_receipts.py": "191cec28e1e7aa3e37cc356ad70a020c05a185f0058ae104f738d8070a161375"
+  },
+  "assets": {
+    "index-BCsLsZ41.js": "9aaf64e86f3abb5752d1f90d290a052c6199f92ddec451cced173b46ed9f5f68",
+    "CoachPage-CSWuLzl4.js": "7fa04f53fb37152e507afe09c2f8d32f066ca8df52f8acd268b68d9c4aa0e67e",
+    "CoachProgramOperations-3IdUssue.js": "260db5c3ae92a034f7051748dcceae5f9621aa7ca85dc93d03d5ff03c9437b87",
+    "MiniAppPage-CgzOniJF.js": "37a663aa26d428d362e00f80d27212b8b0b456b2b13e94939e3ec71ad302c3f6",
+    "ProgressSchedule-BmFDb_6z.js": "369f1948b352e8bb0f3bac252f6384e222f8f95a48a1a7839ff09cf3a8cb8832",
+    "TemplatesList-Bl2oWoKD.js": "d8a3eb77b9c0bd4a21473af63ff20ef0d33c74389a4a7e9dd95da2f7f835deb0"
+  }
+}

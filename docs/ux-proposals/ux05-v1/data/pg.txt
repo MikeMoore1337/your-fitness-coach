@@ -1,0 +1,30 @@
+owner|package_link|period_link|currency|expected_amount_minor|paid_amount_minor|payment_date|status
+A|t|f|RUB|100000|40000|NULL|partial
+A|f|f|RUB|100000|100000|2026-11-30|paid
+A|f|f|RUB|100000|100000|2026-12-01|cancelled
+B|f|t|RUB|200000|50000|2026-12-25|partial
+A|f|t|RUB|200000|65000|2026-12-25|partial
+A|f|f|USD|100000|7500|2026-12-01|partial
+A|f|f|EUR|100000|9000|2026-12-05|partial
+(7 rows)
+kind|amount_minor|occurred_on
+receipt|50000|2026-12-25
+receipt|80000|2026-12-25
+refund|10000|2026-12-25
+correction|5000|2026-12-25
+(4 rows)
+local_msk|duration_minutes|count
+2026-12-29 16:30:00|60|1
+2026-12-30 16:30:00|60|1
+2027-01-01 02:30:00|60|1
+2027-01-04 16:30:00|60|1
+2027-01-07 10:30:00|60|1
+2027-10-31 03:30:00|60|1
+2027-10-31 04:30:00|60|1
+(7 rows)
+deadline_msk|state
+2026-12-28 12:00:00|open
+2026-12-29 12:00:00|open
+2026-12-30 12:00:00|open
+2027-01-04 12:00:00|open
+(4 rows)

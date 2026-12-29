@@ -1,0 +1,38 @@
+[
+  {
+    "engine": "chromium",
+    "width": 393,
+    "keyTabs": 11,
+    "actionTabs": 3,
+    "adjacent": "item:w41",
+    "links": "valid, mismatch, duplicate passed",
+    "finance": true
+  },
+  {
+    "engine": "chromium",
+    "width": 1440,
+    "keyTabs": 14,
+    "actionTabs": 3,
+    "adjacent": "item:w41",
+    "links": "valid, mismatch, duplicate passed",
+    "finance": true
+  },
+  {
+    "engine": "webkit",
+    "width": 393,
+    "keyTabs": 11,
+    "actionTabs": 3,
+    "adjacent": "item:w41",
+    "links": "valid, mismatch, duplicate passed",
+    "finance": true
+  },
+  {
+    "engine": "webkit",
+    "width": 1440,
+    "keyTabs": 14,
+    "actionTabs": 3,
+    "adjacent": "item:w41",
+    "links": "valid, mismatch, duplicate passed",
+    "finance": true
+  }
+]
