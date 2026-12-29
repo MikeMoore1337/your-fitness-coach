@@ -72,6 +72,8 @@ export function ProgramAssignmentDialog({
   submitLabel = 'Назначить по расписанию',
   backLabel,
   concealed = false,
+  matching = false,
+  replacing,
   onClose,
   onSubmit,
 }: {
@@ -81,6 +83,8 @@ export function ProgramAssignmentDialog({
   submitLabel?: string;
   backLabel?: string;
   concealed?: boolean;
+  matching?: boolean;
+  replacing?: string;
   onClose: () => void;
   onSubmit: (schedule: AssignmentSchedule) => void;
 }) {
@@ -141,7 +145,13 @@ export function ProgramAssignmentDialog({
       <div className="modal__panel card assignment-modal" ref={panelRef} tabIndex={-1}>
         <div className="section-head">
           <div>
-            <span className="eyebrow">Расписание программы</span>
+            <span className="eyebrow">
+              {matching
+                ? replacing
+                  ? 'Заменить программу?'
+                  : 'Запустить программу?'
+                : 'Расписание программы'}
+            </span>
             <h2 id="assign-program-title">{plan.title}</h2>
           </div>
           <button
@@ -220,6 +230,37 @@ export function ProgramAssignmentDialog({
               Восьмидневный цикл планируется последовательно: одна тренировка за другой, начиная с
               выбранной даты.
             </p>
+          ) : matching ? (
+            <div className="stack">
+              <strong>
+                Дни тренировок · {weekdays.length} из {plan.frequency}
+              </strong>
+              <div className="discovery-week" role="group" aria-label="Дни недели">
+                {['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'].map((day, index) => (
+                  <button
+                    type="button"
+                    className="secondary"
+                    key={day}
+                    aria-label={weekdayLabels[index]}
+                    data-yfc-choice="compact"
+                    aria-pressed={weekdays.includes(index)}
+                    onClick={() => {
+                      const first = weekdayFromDate(startDate);
+                      setWeekdays(
+                        weekdays.includes(index)
+                          ? weekdays.filter((value) => value !== index)
+                          : [...weekdays, index].sort(
+                              (a, b) => ((a - first + 7) % 7) - ((b - first + 7) % 7),
+                            ),
+                      );
+                    }}
+                  >
+                    {day}
+                  </button>
+                ))}
+              </div>
+              <small>Выберите столько дней, сколько тренировок в неделю.</small>
+            </div>
           ) : (
             <div className="form-grid">
               {weekdays.map((weekday, index) => (
@@ -255,10 +296,19 @@ export function ProgramAssignmentDialog({
             </p>
           )}
           <div className="assignment-preview" aria-label="Предпросмотр назначения">
-            <strong>Предпросмотр назначения</strong>
+            <strong>
+              {matching
+                ? valid
+                  ? plan.days[0]?.title
+                  : 'Уточните дни для запуска'
+                : 'Предпросмотр назначения'}
+            </strong>
+            {replacing && (
+              <p>Ваша личная программа «{replacing}» перейдёт в архив. История сохранится.</p>
+            )}
             <p>
               Первая тренировка:{' '}
-              {validDate
+              {validDate && valid
                 ? formatCalendarDate(firstDate, { day: 'numeric', month: 'long', year: 'numeric' })
                 : 'не указана'}{' '}
               · {duration} недель

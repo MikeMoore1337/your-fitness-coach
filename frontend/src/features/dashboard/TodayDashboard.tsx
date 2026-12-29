@@ -972,11 +972,13 @@ function WorkoutOverview({
     return (
       <>
         <div className="today-workout-copy">
-          <Badge>Основа рекомендаций</Badge>
-          <h2 id="today-workout-title">Дополните профиль</h2>
-          <p>{plan.primary.context}.</p>
+          <h2 id="today-workout-title">Ваша первая программа</h2>
+          <p>{plan.primary.context}. Можно посмотреть упражнения до запуска.</p>
         </div>
         {renderActions()}
+        <AppLink className="secondary first-plan-catalog" to="/app?section=catalog">
+          Упражнения
+        </AppLink>
       </>
     );
   }
@@ -985,9 +987,10 @@ function WorkoutOverview({
     return (
       <>
         <div className="today-workout-copy">
-          <span>Нет плана</span>
-          <h2 id="today-workout-title">С чего начнём?</h2>
-          <p>Выберите занятие на сегодня</p>
+          <h2 id="today-workout-title">
+            {plan.primary.kind === 'ready_program' ? 'Программы по вашей цели' : 'С чего начнём?'}
+          </h2>
+          <p>{plan.primary.context}</p>
         </div>
         {renderActions('today-workout-actions today-workout-actions--quick-start')}
       </>

@@ -120,7 +120,7 @@ for (const theme of ['dark', 'light'] as const)
         if (state === 'done')
           await page.getByRole('button', { name: 'К сводке' }).click({ timeout: 5000 });
         const heading = {
-          empty: 'С чего начнём?',
+          empty: 'Программы по вашей цели',
           rest: 'День восстановления',
           done: 'Тренировка завершена',
           feedback: 'Новый комментарий',

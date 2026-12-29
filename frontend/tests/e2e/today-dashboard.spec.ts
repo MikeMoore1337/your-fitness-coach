@@ -707,9 +707,9 @@ test('new and incomplete profile states keep profile completion primary', async 
   });
   await openDashboard(page);
 
-  await expect(page.getByRole('heading', { name: 'Дополните профиль' })).toBeVisible();
-  await expect(page.getByText('Основа рекомендаций')).toBeVisible();
-  const profileLink = page.getByRole('link', { name: 'Заполнить профиль', exact: true });
+  await expect(page.getByRole('heading', { name: 'Ваша первая программа' })).toBeVisible();
+  await expect(page.getByText(/Укажите цель, опыт/)).toBeVisible();
+  const profileLink = page.getByRole('link', { name: 'Подобрать программу', exact: true });
   await expect(profileLink).toBeVisible();
   await expect(profileLink).not.toHaveClass(/secondary-link/);
   const profilePrimary = await profileLink.evaluate((element) => ({
@@ -718,7 +718,7 @@ test('new and incomplete profile states keep profile completion primary', async 
   }));
   expect(profilePrimary.fontWeight).toBe('600');
   expect(profilePrimary.height).toBeGreaterThanOrEqual(44);
-  await expect(page.getByRole('link', { name: 'Выбрать готовую программу' })).not.toBeAttached();
+  await expect(page.getByRole('link', { name: 'Посмотреть программы' })).not.toBeAttached();
   await expect(page.getByRole('link', { name: 'Создать свою программу' })).not.toBeAttached();
   await expect(page.getByRole('link', { name: 'Записать питание' })).not.toBeAttached();
   await expect(page.getByRole('button', { name: 'Добавить активность' })).not.toBeAttached();
@@ -742,7 +742,7 @@ test('task 116 owner-checkpoint screenshots', async ({ browser }) => {
       viewport: { width: 390, height: 844 },
       theme: 'light',
       state: { workout: 'none' as const, activeProgram: false, incompleteProfile: true },
-      heading: 'С чего начнём?',
+      heading: 'Ваша первая программа',
     },
     {
       name: 'mobile-today-planned-dark-390x844.png',
