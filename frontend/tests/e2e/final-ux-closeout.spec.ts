@@ -121,7 +121,7 @@ const SURFACES: Surface[] = [
     name: 'coach-today',
     path: '/coach',
     root: '#appContent',
-    heading: 'Что требует действия?',
+    heading: 'Очередь',
     proof: '#coach-today-title',
     state: 'One synthetic client; no attention/inbox items or assigned coach programs',
   },

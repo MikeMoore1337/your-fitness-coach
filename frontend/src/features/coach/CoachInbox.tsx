@@ -10,38 +10,31 @@ import type {
   CoachAssignedProgram,
   CoachInbox,
   CoachInboxItem,
+  CoachCheckInReviewListResponse,
 } from '../../shared/api/types';
-import { canAssignProgram } from './coachWorkspace';
+import { canAssignProgram, clientDisplayName } from './coachWorkspace';
 import { queryKeys } from '../../shared/queryKeys';
 import { AppLink } from '../../shared/navigation/router';
 import {
   Button,
-  Badge,
-  Field,
+  SegmentedControl,
   Select,
   EmptyState,
   ErrorState,
   LoadingState,
 } from '../../shared/ui/common';
+import { coachCheckInPath } from './coachDestination';
+import { addCalendarDays, dateInputValue, formatCalendarDate } from '../../shared/dateTime';
 import { Icon } from '../../shared/ui/Icon';
 
 const actionLabels: Record<CoachInboxItem['action'], string> = {
   review_workout: 'Открыть тренировку',
-  review_check_in: 'Открыть проверку',
-  assign_program: 'Назначить программу',
+  review_check_in: 'Проверить',
+  assign_program: 'Назначить',
   review_program: 'Открыть программу',
-  open_task: 'Открыть задачи',
-  open_schedule: 'Открыть расписание',
+  open_task: 'К задаче',
+  open_schedule: 'Открыть встречу',
   open_finance: 'Открыть финансы',
-};
-
-const kindLabels: Record<CoachInboxItem['kind'], string> = {
-  attention: 'Сигнал',
-  check_in: 'Недельный итог',
-  task: 'Задача',
-  session: 'Встреча',
-  package: 'Пакет',
-  payment: 'Оплата',
 };
 
 const priorityLabels: Record<CoachInboxItem['priority'], string> = {
@@ -50,6 +43,64 @@ const priorityLabels: Record<CoachInboxItem['priority'], string> = {
   normal: 'Планово',
 };
 
+const pageSize = 6;
+
+function eventDetail(item: CoachInboxItem, day: string, zone: string) {
+  const week = item.evidence?.find((value) => value.label === 'Неделя')?.value;
+  if (
+    item.action === 'review_check_in' &&
+    week &&
+    /^\d{4}-\d{2}-\d{2}$/.test(week) &&
+    Number.isFinite(Date.parse(week))
+  ) {
+    const end = addCalendarDays(week, 6);
+    return (
+      'Недельный отчёт · ' +
+      formatCalendarDate(week, {
+        day: 'numeric',
+        month: week.slice(0, 7) === end.slice(0, 7) ? undefined : 'short',
+      }) +
+      '–' +
+      formatCalendarDate(end, {
+        day: 'numeric',
+        month: 'short',
+        year: week.slice(0, 4) === day?.slice(0, 4) ? undefined : 'numeric',
+      })
+    );
+  }
+  if (item.kind === 'task' || item.kind === 'session') {
+    if (!item.due_at || !Number.isFinite(Date.parse(item.due_at)))
+      return item.kind === 'task' ? 'Без срока' : item.reason;
+    const date = new Date(item.due_at);
+    const localDay = dateInputValue(date, zone);
+    const clock = new Intl.DateTimeFormat('ru-RU', {
+      timeZone: zone,
+      hour: '2-digit',
+      minute: '2-digit',
+    }).format(date);
+    const when =
+      localDay === day
+        ? 'Сегодня'
+        : day && localDay === addCalendarDays(day, 1)
+          ? 'Завтра'
+          : formatCalendarDate(localDay, {
+              day: 'numeric',
+              month: 'short',
+              year: localDay.slice(0, 4) !== day?.slice(0, 4) ? 'numeric' : undefined,
+            });
+    return (
+      <time dateTime={item.due_at}>
+        {when}, {clock}
+      </time>
+    );
+  }
+  const dated = item.evidence?.find((e) => /^\d{4}-\d{2}-\d{2}$/.test(e.value));
+  if (dated && Number.isFinite(Date.parse(dated.value)))
+    return (
+      dated.label + ' · ' + formatCalendarDate(dated.value, { day: 'numeric', month: 'short' })
+    );
+  return item.action === 'review_check_in' ? item.title : item.reason;
+}
 export type InboxPosition = {
   filter: string;
   key: string;
@@ -87,6 +138,8 @@ export function CoachInbox({
   });
   const [initial] = useState(position);
   const [filter, setFilter] = useState(initial?.filter ?? 'all');
+  const initialPage = Math.floor((initial?.index ?? 0) / pageSize);
+  const [requestedPage, setRequestedPage] = useState<number | null>(null);
   const root = useRef<HTMLElement>(null);
   const restored = useRef(false);
   const inbox = useQuery<CoachInbox>({
@@ -99,11 +152,30 @@ export function CoachInbox({
   });
   const roster =
     clients && new Map(clients.filter((c) => c.status === 'active').map((c) => [c.id, c]));
-  const items = (inbox.data?.items ?? []).filter((item) => {
+  const nameCounts = new Map<string, number>();
+  for (const client of roster?.values() ?? []) {
+    const name = clientDisplayName(client).trim().toLocaleLowerCase('ru');
+    nameCounts.set(name, (nameCounts.get(name) ?? 0) + 1);
+  }
+  function identity(item: CoachInboxItem) {
+    const client = roster?.get(item.client.id);
+    const name = item.client.name;
+    if (
+      !client ||
+      (nameCounts.get(clientDisplayName(client).trim().toLocaleLowerCase('ru')) ?? 0) < 2
+    )
+      return name;
+    return name + ' · ' + (client.username ? '@' + client.username : 'Клиент №' + item.client.id);
+  }
+  const source = inbox.data?.items ?? [];
+  const visible = source.filter((item) => {
     if (roster) {
       const client = roster.get(item.client.id);
       if (!client || (item.action === 'assign_program' && !canAssignProgram(client))) return false;
     }
+    return true;
+  });
+  const matches = visible.filter((item) => {
     if (filter === 'reviews') return item.action === 'review_check_in';
     if (filter === 'feedback') return item.key.startsWith('attention:workout_feedback:');
     if (filter === 'missing')
@@ -114,14 +186,92 @@ export function CoachInbox({
     return filter === 'all' || item.kind === filter;
   });
 
-  // The list renders every returned item. Find the same key after a refresh, or the nearest remaining row.
-  const found = items.findIndex((item) => item.key === initial?.key);
-  const index = found >= 0 ? found : Math.min(initial?.index ?? 0, items.length - 1);
+  const pending = inbox.data?.counts.pending_reviews ?? 0;
+  const partial = (inbox.data?.total ?? 0) > source.length || pending > source.length;
+  const remote = filter === 'reviews' && partial && pending > matches.length;
+  const requestedOffset =
+    Math.min(
+      requestedPage ?? initialPage,
+      Math.floor(10000 / pageSize),
+      Math.max(0, Math.ceil(pending / pageSize) - 1),
+    ) * pageSize;
+  const reviews = useQuery({
+    queryKey: [...queryKeys.trainer.checkInReviews('pending'), 'queue', requestedOffset, pageSize],
+    queryFn: ({ signal }) =>
+      api<CoachCheckInReviewListResponse>(
+        '/api/v1/coach/check-ins/review?status=pending&limit=' +
+          pageSize +
+          '&offset=' +
+          requestedOffset,
+        { signal },
+      ),
+    enabled: remote,
+    refetchOnMount: 'always',
+    refetchOnWindowFocus: true,
+    retry: false,
+  });
+  const total = remote ? (reviews.data?.total ?? pending) : matches.length;
+  // The review API permits an offset of at most 10,000.
+  const pages = Math.max(
+    1,
+    Math.min(Math.floor(10000 / pageSize) + 1, Math.ceil(total / pageSize)),
+  );
+  const found = matches.findIndex((item) => item.key === initial?.key);
+  const restoreIndex = found >= 0 ? found : Math.min(initial?.index ?? 0, total - 1);
+  const page = Math.min(
+    pages - 1,
+    requestedPage ?? (!remote && found >= 0 ? Math.floor(found / pageSize) : initialPage),
+  );
+  const offset = page * pageSize;
+  const items: CoachInboxItem[] = remote
+    ? (reviews.data?.items ?? [])
+        .filter((review) => !roster || roster.has(review.client_id))
+        .map((review) => ({
+          key: 'check-in:' + review.check_in_id,
+          kind: 'check_in',
+          client: { id: review.client_id, name: review.client_name },
+          title: 'Новый недельный итог',
+          reason: 'Клиент заполнил недельный итог.',
+          action: 'review_check_in',
+          destination: coachCheckInPath(review.client_id, review.check_in_id),
+          priority: 'urgent',
+          created_at: review.created_at,
+          evidence: [{ label: 'Неделя', value: review.week_start }],
+        }))
+    : matches.slice(offset, offset + pageSize);
+  const exact = items.findIndex((item) => item.key === initial?.key);
+  const index =
+    exact >= 0
+      ? exact
+      : Math.min(
+          items.length - 1,
+          Math.max(0, (remote ? (initial?.index ?? 0) : restoreIndex) - offset),
+        );
+  const loadingRemote =
+    remote &&
+    (reviews.isPending || reviews.isFetching || !reviews.isFetchedAfterMount || reviews.isError);
+  const meeting = visible.find(
+    (item) =>
+      item.kind === 'session' && item.due_at && Date.parse(item.due_at) >= inbox.dataUpdatedAt,
+  );
+  function changeFilter(value: string) {
+    restored.current = true;
+    setRequestedPage(0);
+    setFilter(value);
+  }
+  function changePage(next: number) {
+    restored.current = true;
+    setRequestedPage(next);
+    const heading = root.current?.querySelector<HTMLElement>('#coach-inbox-title');
+    heading?.focus({ preventScroll: true });
+    root.current?.scrollIntoView({ block: 'start', behavior: 'instant' });
+  }
   useEffect(() => {
     if (
       !initial ||
       restored.current ||
       filter !== initial.filter ||
+      loadingRemote ||
       !inbox.isFetchedAfterMount ||
       inbox.isFetching ||
       inbox.error
@@ -133,13 +283,23 @@ export function CoachInbox({
       const target = row ?? root.current?.querySelector<HTMLElement>('[data-inbox-empty]');
       if (!target) return;
       restored.current = true;
+      setRequestedPage(page);
       target.focus({ preventScroll: true });
       const rect = target.getBoundingClientRect();
       const top = Math.max(16, Math.min(initial.top, window.innerHeight - rect.height - 112));
       window.scrollBy({ top: rect.top - top, behavior: 'instant' });
     });
     return () => cancelAnimationFrame(frame);
-  }, [filter, index, initial, inbox.isFetchedAfterMount, inbox.isFetching, inbox.error]);
+  }, [
+    filter,
+    index,
+    initial,
+    inbox.isFetchedAfterMount,
+    inbox.isFetching,
+    inbox.error,
+    loadingRemote,
+    page,
+  ]);
 
   return (
     <section
@@ -148,26 +308,24 @@ export function CoachInbox({
       data-testid="coach-inbox"
       aria-labelledby="coach-inbox-title"
     >
+      {meeting && !inbox.error && (
+        <AppLink className="coach-day-next" to={meeting.destination}>
+          <Icon name="clock" size={16} />
+          <span>
+            {meeting.reason} · {identity(meeting)}
+          </span>
+          <Icon name="chevron-right" size={16} />
+        </AppLink>
+      )}
       <header className="coach-inbox__heading">
-        <div>
-          <span className="eyebrow">Центр внимания</span>
-          <h2 id="coach-inbox-title">Следующий шаг по клиентам</h2>
-          <p>Сигналы, итоги, задачи и операции собраны из текущих источников.</p>
-        </div>
-        {!inbox.error && inbox.data && (
-          <Badge tone={inbox.data.total ? 'warning' : 'success'}>{inbox.data.total}</Badge>
-        )}
-      </header>
-
-      {!inbox.error && inbox.data && <InboxCounts counts={inbox.data.counts} />}
-      <Field labelFor="coach-events" label="События клиентов">
+        <h2 id="coach-inbox-title" tabIndex={-1}>
+          Очередь
+        </h2>
         <Select
           id="coach-events"
+          aria-label="События клиентов"
           value={filter}
-          onChange={(event) => {
-            restored.current = true;
-            setFilter(event.target.value);
-          }}
+          onChange={(event) => changeFilter(event.target.value)}
         >
           <option value="all">Все события</option>
           <option value="feedback">Ждут ответа</option>
@@ -176,8 +334,45 @@ export function CoachInbox({
           <option value="progression">Прогрессия нагрузки</option>
           <option value="task">Открытые задачи</option>
           <option value="session">Ближайшие встречи</option>
+          <option value="package">Пакеты</option>
+          <option value="payment">Оплаты</option>
         </Select>
-      </Field>
+      </header>
+      {!inbox.error && inbox.data && (
+        <>
+          <SegmentedControl
+            ariaLabel="Быстрые фильтры"
+            value={filter}
+            onChange={changeFilter}
+            options={[
+              { value: 'all', label: partial ? 'Все' : 'Все ' + visible.length },
+              { value: 'reviews', label: 'Анкеты ' + (remote ? total : pending) },
+              {
+                value: 'feedback',
+                label:
+                  'Отклики ' +
+                  visible.filter((item) => item.key.startsWith('attention:workout_feedback:'))
+                    .length,
+              },
+            ]}
+          />
+          {partial && filter !== 'reviews' && (
+            <p className="coach-day-limit" role="status">
+              Событий в выборке — {source.length}. Отклики показаны только для этой выборки. Всего
+              анкет к проверке — {pending}.{' '}
+              {pending > 0 && (
+                <button
+                  type="button"
+                  className="text-button"
+                  onClick={() => changeFilter('reviews')}
+                >
+                  Все анкеты
+                </button>
+              )}
+            </p>
+          )}
+        </>
+      )}
       {handled.isError && <p role="alert">Сигнал изменился или недоступен. Обновите список.</p>}
       {inbox.isPending ? (
         <LoadingState label="Собираем рабочие факты клиентов…" />
@@ -192,6 +387,10 @@ export function CoachInbox({
         ) : (
           <CoachProgressionInbox programs={programs} />
         )
+      ) : remote && reviews.isPending ? (
+        <LoadingState label="Загружаем анкеты…" />
+      ) : remote && reviews.error ? (
+        <ErrorState message="Не удалось загрузить анкеты." retry={() => void reviews.refetch()} />
       ) : !items.length ? (
         <div data-inbox-empty="" tabIndex={-1}>
           {filter !== 'all' ? (
@@ -204,69 +403,116 @@ export function CoachInbox({
           )}
         </div>
       ) : (
-        <ul className="coach-inbox__list">
-          {items.map((item, index) => (
-            <li className="coach-inbox__item" key={item.key}>
-              <div className="coach-inbox__copy">
-                <div className="coach-inbox__meta">
-                  <span className="eyebrow">{item.client.name}</span>
-                  <span className="coach-inbox__kind">{kindLabels[item.kind]}</span>
-                  <Badge tone={item.priority === 'urgent' ? 'danger' : 'warning'}>
-                    {priorityLabels[item.priority]}
-                  </Badge>
+        <>
+          <ul className="coach-day-list">
+            {items.map((item, index) => (
+              <li className="coach-inbox__item" key={item.key} data-kind={item.kind}>
+                <span className="coach-day-avatar" aria-hidden="true">
+                  {item.client.name
+                    .trim()
+                    .split(/\s+/)
+                    .slice(0, 2)
+                    .map((part) => part[0])
+                    .join('')
+                    .toUpperCase()}
+                </span>
+                <div className="coach-inbox__copy">
+                  <div className="coach-inbox__meta">
+                    <strong>{identity(item)}</strong>
+                    <span className="coach-day-priority" data-priority={item.priority}>
+                      {item.action === 'review_check_in' ? (
+                        'К проверке'
+                      ) : item.key.startsWith('attention:workout_feedback:') ? (
+                        'Ждёт ответа'
+                      ) : item.kind === 'task' && item.priority === 'urgent' && item.due_at ? (
+                        <>
+                          <Icon name="clock" size={16} /> Просрочено
+                        </>
+                      ) : (
+                        priorityLabels[item.priority]
+                      )}
+                    </span>
+                  </div>
+                  {item.action !== 'review_check_in' && <span>{item.title}</span>}
+                  <small>{eventDetail(item, inbox.data.date, inbox.data.timezone)}</small>
                 </div>
-                <strong>{item.title}</strong>
-                <p>{item.reason}</p>
-                {item.evidence?.length ? (
-                  <ul className="coach-inbox__evidence" aria-label="Основания действия">
-                    {(item.evidence ?? []).slice(0, 3).map((evidence) => (
-                      <li key={`${evidence.label}-${evidence.value}`}>
-                        <span>{evidence.label}</span>
-                        <strong>{evidence.value}</strong>
-                      </li>
-                    ))}
-                  </ul>
-                ) : null}
-              </div>
-              <AppLink
-                className={index === 0 ? 'button-link' : 'button-link secondary-link'}
-                to={item.destination}
-                onClick={(event) => {
-                  if (
-                    event.button !== 0 ||
-                    event.ctrlKey ||
-                    event.shiftKey ||
-                    event.metaKey ||
-                    event.altKey
-                  )
-                    return;
-                  onAction?.({
-                    filter,
-                    key: item.key,
-                    index,
-                    top: event.currentTarget.getBoundingClientRect().top,
-                    destination: item.destination,
-                  });
-                }}
-              >
-                {actionLabels[item.action]}
-                <Icon name="arrow-right" size={16} />
-              </AppLink>
-              {/^attention:(missed_workout|skipped_workout|inactive_week|program_ending_soon):/.test(
-                item.key,
-              ) && (
-                <Button
-                  variant="secondary"
-                  disabled={handled.isPending}
-                  onClick={() => handled.mutate(item.key)}
+                <AppLink
+                  className={index === 0 ? 'button-link' : 'button-link secondary-link'}
+                  to={item.destination}
+                  onClick={(event) => {
+                    if (
+                      event.button !== 0 ||
+                      event.ctrlKey ||
+                      event.shiftKey ||
+                      event.metaKey ||
+                      event.altKey
+                    )
+                      return;
+                    onAction?.({
+                      filter,
+                      key: item.key,
+                      index: offset + index,
+                      top: event.currentTarget.getBoundingClientRect().top,
+                      destination: item.destination,
+                    });
+                  }}
                 >
-                  Обработано
-                </Button>
-              )}
-            </li>
-          ))}
-        </ul>
+                  {item.key.startsWith('attention:workout_feedback:')
+                    ? 'Ответить'
+                    : actionLabels[item.action]}
+                </AppLink>
+                {/^attention:(missed_workout|skipped_workout|inactive_week|program_ending_soon):/.test(
+                  item.key,
+                ) && (
+                  <Button
+                    variant="secondary"
+                    disabled={handled.isPending}
+                    onClick={() => handled.mutate(item.key)}
+                  >
+                    Обработано
+                  </Button>
+                )}
+              </li>
+            ))}
+          </ul>
+          {pages > 1 && (
+            <div className="coach-day-pager">
+              <small role="status">
+                {offset + 1}–{Math.min(offset + pageSize, total)} из {total}
+                {partial && !remote ? ' в выборке' : ''}
+              </small>
+              <Button
+                variant="secondary"
+                aria-label="Предыдущая страница"
+                disabled={!page}
+                onClick={() => changePage(page - 1)}
+              >
+                <Icon name="chevron-left" size={16} />
+              </Button>
+              <Select
+                aria-label="Страница очереди"
+                value={page}
+                onChange={(e) => changePage(Number(e.target.value))}
+              >
+                {Array.from({ length: pages }, (_, i) => (
+                  <option key={i} value={i}>
+                    Стр. {i + 1}
+                  </option>
+                ))}
+              </Select>
+              <Button
+                variant="secondary"
+                aria-label="Следующая страница"
+                disabled={page >= pages - 1}
+                onClick={() => changePage(page + 1)}
+              >
+                <Icon name="chevron-right" size={16} />
+              </Button>
+            </div>
+          )}
+        </>
       )}
+      {!inbox.error && inbox.data && <InboxCounts counts={inbox.data.counts} />}
     </section>
   );
 }
