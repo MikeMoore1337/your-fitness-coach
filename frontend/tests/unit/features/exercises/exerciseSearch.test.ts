@@ -273,6 +273,16 @@ describe('Issue 1202 typo suggestions', () => {
   });
 });
 describe('Russian exercise intent, identity and ranking', () => {
+  it('finds a literal fragment even when a support is not the tagged equipment', () => {
+    const movement = {
+      id: 1,
+      title: 'Жим штанги на наклонной скамье',
+      equipment_ids: ['barbell'],
+      primary_muscle_ids: ['chest'],
+    };
+    expect(rankExercisesForSearch([movement], 'наклонной скамье')).toEqual([movement]);
+    expect(rankExercisesForSearch([movement], 'наклонной без оборудования')).toEqual([]);
+  });
   const exercises = [
     {
       id: 52,

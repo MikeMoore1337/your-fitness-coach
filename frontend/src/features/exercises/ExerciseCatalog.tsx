@@ -344,6 +344,7 @@ export function ExerciseCatalog({
     },
   });
 
+  const compactFilters = isCompactViewport || Boolean(visibleGuide);
   const filterLabels: Record<FilterKey, string> = {
     muscle: muscleOptions.find(([value]) => value === filters.muscle)?.[1] ?? 'Мышцы',
     equipment:
@@ -717,7 +718,7 @@ export function ExerciseCatalog({
         )}
       </div>
       <div className="catalog-search__controls">
-        {isCompactViewport && (
+        {compactFilters && (
           <button
             type="button"
             className="secondary"
@@ -750,7 +751,7 @@ export function ExerciseCatalog({
         <h1 className="catalog-search__title">Упражнения</h1>
         <div className="catalog-search">
           {searchControls}
-          {!isCompactViewport && (
+          {!compactFilters && (
             <aside className="catalog-search__sidebar">
               <h2>Фильтры</h2>
               {filterControls}
@@ -759,7 +760,7 @@ export function ExerciseCatalog({
             </aside>
           )}
           <div className="catalog-search__results">
-            {isCompactViewport && availabilityControls}
+            {compactFilters && availabilityControls}
             {applied.length > 0 && (
               <div className="catalog-search__chips">
                 {applied.map((key) => (
@@ -794,7 +795,7 @@ export function ExerciseCatalog({
               )}
             </div>
             {catalogResults}
-            {isCompactViewport && availabilityNotice}
+            {compactFilters && availabilityNotice}
             {createExercisePanel}
           </div>
         </div>

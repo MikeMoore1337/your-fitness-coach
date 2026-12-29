@@ -208,7 +208,13 @@ export function rankExercisesForSearch<T extends ExerciseSearchItem>(
       return { group, rank: null, fuzzy: false };
     const direct = searchRank(group, query);
     // Names and aliases remain searchable even when a word describes a support or grip.
-    if (!query || (direct !== null && direct <= 3 && !intent.bare && !intent.unsupported)) {
+    const titleFragment =
+      intent.rest.length > 0 &&
+      [...group.titles, ...group.aliases].some((value) => value.includes(query));
+    if (
+      !query ||
+      (direct !== null && (direct <= 3 || titleFragment) && !intent.bare && !intent.unsupported)
+    ) {
       return { group, rank: direct, fuzzy: false };
     }
     const match = fits(group.exercise, intent);

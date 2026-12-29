@@ -59,6 +59,9 @@
 .catalog-search__controls:not(:empty) {
   margin-top: var(--v2-space-2);
 }
+.catalog-search__summary + .empty-state {
+  margin-top: var(--v2-space-3);
+}
 .catalog-search__summary {
   justify-content: space-between;
   min-height: 44px;
@@ -86,7 +89,7 @@
   overscroll-behavior: contain;
 }
 @media (min-width: 900px) {
-  .catalog-search {
+  .catalog-search:has(.catalog-search__sidebar) {
     grid-template-columns: minmax(205px, 0.68fr) minmax(0, 2fr);
     column-gap: var(--v2-space-5);
   }
