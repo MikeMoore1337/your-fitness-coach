@@ -1,0 +1,1929 @@
+{
+  "revision": "d45bad858e82a9cbd0fc2baef31bf29aa852fa23",
+  "tree": "b42f1d9614fab30f00635fc89b6d9c2f92b4fb35",
+  "frontend": "b45ed0f652b82a6fa36882eac4e3ef4d04cd52df",
+  "ci": "https://github.com/MikeMoore1337/your-fitness-coach/actions/runs/52584380220",
+  "templateVerification": {
+    "templates": 16,
+    "daysPerSetup": 74,
+    "movementsPerSetup": 321,
+    "updates": 3,
+    "dayCount": 6,
+    "exerciseCount": 30,
+    "sameContentsAsStageA": true,
+    "samePreUpdateWithOnlyTechnicalIDsShifted": true
+  },
+  "originalApplicationDataUnchanged": [
+    "profile",
+    "active plan and contents of days excluding regenerated row IDs",
+    "workout ID and status",
+    "history of bench press"
+  ],
+  "sessionCounts": [
+    8,
+    0,
+    8
+  ],
+  "tests": {
+    "preserve-chromium-393-dark": {
+      "tag": "chromium-393-dark",
+      "browser": "151.0.7922.34",
+      "scenario": "preserve",
+      "viewport": {
+        "width": 393,
+        "height": 852
+      },
+      "shots": {
+        "partialFrequency": {
+          "scroll": 0,
+          "overflow": 0,
+          "bad": [],
+          "panel": null,
+          "api": 8,
+          "img": 1,
+          "video": 0
+        },
+        "answers": {
+          "scroll": 0,
+          "overflow": 0,
+          "bad": [],
+          "panel": null,
+          "api": 0,
+          "img": 0,
+          "video": 0
+        }
+      },
+      "ok": true,
+      "intact": true
+    },
+    "preserve-webkit-393-light": {
+      "tag": "webkit-393-light",
+      "browser": "26.5",
+      "scenario": "preserve",
+      "viewport": {
+        "width": 393,
+        "height": 852
+      },
+      "shots": {
+        "partialFrequency": {
+          "scroll": 0,
+          "overflow": 0,
+          "bad": [],
+          "panel": null,
+          "api": 8,
+          "img": 1,
+          "video": 0
+        },
+        "answers": {
+          "scroll": 0,
+          "overflow": 0,
+          "bad": [],
+          "panel": null,
+          "api": 0,
+          "img": 0,
+          "video": 0
+        }
+      },
+      "ok": true,
+      "intact": true
+    },
+    "preserve-chromium-1440-light": {
+      "tag": "chromium-1440-light",
+      "browser": "151.0.7922.34",
+      "scenario": "preserve",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "shots": {
+        "partialFrequency": {
+          "scroll": 0,
+          "overflow": 0,
+          "bad": [],
+          "panel": null,
+          "api": 8,
+          "img": 1,
+          "video": 0
+        },
+        "answers": {
+          "scroll": 0,
+          "overflow": 0,
+          "bad": [],
+          "panel": null,
+          "api": 0,
+          "img": 0,
+          "video": 0
+        }
+      },
+      "ok": true,
+      "intact": true
+    },
+    "preserve-webkit-1440-dark": {
+      "tag": "webkit-1440-dark",
+      "browser": "26.5",
+      "scenario": "preserve",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "shots": {
+        "partialFrequency": {
+          "scroll": 0,
+          "overflow": 0,
+          "bad": [],
+          "panel": null,
+          "api": 8,
+          "img": 1,
+          "video": 0
+        },
+        "answers": {
+          "scroll": 0,
+          "overflow": 0,
+          "bad": [],
+          "panel": null,
+          "api": 0,
+          "img": 0,
+          "video": 0
+        }
+      },
+      "ok": true,
+      "intact": true
+    },
+    "draft-chromium-393-dark": {
+      "tag": "chromium-393-dark",
+      "browser": "151.0.7922.34",
+      "scenario": "draft",
+      "viewport": {
+        "width": 393,
+        "height": 852
+      },
+      "shots": {
+        "builder": {
+          "scroll": 103,
+          "overflow": 0,
+          "bad": [],
+          "panel": null,
+          "api": 8,
+          "img": 1,
+          "video": 0
+        },
+        "picker": {
+          "scroll": 0,
+          "overflow": 0,
+          "bad": [],
+          "panel": [
+            514,
+            514,
+            0
+          ],
+          "api": 1,
+          "img": 30,
+          "video": 0
+        },
+        "pickGuide": {
+          "scroll": 0,
+          "overflow": 0,
+          "bad": [],
+          "panel": [
+            514,
+            514,
+            0
+          ],
+          "api": 1,
+          "img": 0,
+          "video": 0
+        },
+        "pickHistory": {
+          "scroll": 0,
+          "overflow": 0,
+          "bad": [],
+          "panel": [
+            514,
+            514,
+            0
+          ],
+          "api": 1,
+          "img": 0,
+          "video": 0
+        },
+        "draft": {
+          "scroll": 580,
+          "overflow": 0,
+          "bad": [],
+          "panel": null,
+          "api": 0,
+          "img": 0,
+          "video": 0
+        }
+      },
+      "ok": true,
+      "intact": true
+    },
+    "draft-webkit-393-light": {
+      "tag": "webkit-393-light",
+      "browser": "26.5",
+      "scenario": "draft",
+      "viewport": {
+        "width": 393,
+        "height": 852
+      },
+      "shots": {
+        "builder": {
+          "scroll": 0,
+          "overflow": 0,
+          "bad": [],
+          "panel": null,
+          "api": 8,
+          "img": 1,
+          "video": 0
+        },
+        "picker": {
+          "scroll": 0,
+          "overflow": 0,
+          "bad": [],
+          "panel": [
+            514,
+            514,
+            0
+          ],
+          "api": 1,
+          "img": 12,
+          "video": 0
+        },
+        "pickGuide": {
+          "scroll": 0,
+          "overflow": 0,
+          "bad": [],
+          "panel": [
+            514,
+            514,
+            0
+          ],
+          "api": 1,
+          "img": 1,
+          "video": 0
+        },
+        "pickHistory": {
+          "scroll": 0,
+          "overflow": 0,
+          "bad": [],
+          "panel": [
+            514,
+            514,
+            0
+          ],
+          "api": 1,
+          "img": 0,
+          "video": 0
+        },
+        "draft": {
+          "scroll": 468,
+          "overflow": 0,
+          "bad": [],
+          "panel": null,
+          "api": 0,
+          "img": 0,
+          "video": 0
+        }
+      },
+      "ok": true,
+      "intact": true
+    },
+    "draft-chromium-1440-light": {
+      "tag": "chromium-1440-light",
+      "browser": "151.0.7922.34",
+      "scenario": "draft",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "shots": {
+        "builder": {
+          "scroll": 0,
+          "overflow": 0,
+          "bad": [],
+          "panel": null,
+          "api": 9,
+          "img": 1,
+          "video": 0
+        },
+        "picker": {
+          "scroll": 144,
+          "overflow": 0,
+          "bad": [],
+          "panel": null,
+          "api": 0,
+          "img": 4,
+          "video": 0
+        },
+        "pickGuide": {
+          "scroll": 0,
+          "overflow": 0,
+          "bad": [],
+          "panel": [
+            900,
+            900,
+            0
+          ],
+          "api": 1,
+          "img": 0,
+          "video": 0
+        },
+        "pickHistory": {
+          "scroll": 0,
+          "overflow": 0,
+          "bad": [],
+          "panel": [
+            900,
+            900,
+            0
+          ],
+          "api": 1,
+          "img": 0,
+          "video": 0
+        },
+        "draft": {
+          "scroll": 483,
+          "overflow": 0,
+          "bad": [],
+          "panel": null,
+          "api": 0,
+          "img": 0,
+          "video": 0
+        }
+      },
+      "ok": true,
+      "intact": true
+    },
+    "draft-webkit-1440-dark": {
+      "tag": "webkit-1440-dark",
+      "browser": "26.5",
+      "scenario": "draft",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "shots": {
+        "builder": {
+          "scroll": 0,
+          "overflow": 0,
+          "bad": [],
+          "panel": null,
+          "api": 9,
+          "img": 1,
+          "video": 0
+        },
+        "picker": {
+          "scroll": 150,
+          "overflow": 0,
+          "bad": [],
+          "panel": null,
+          "api": 0,
+          "img": 4,
+          "video": 0
+        },
+        "pickGuide": {
+          "scroll": 0,
+          "overflow": 0,
+          "bad": [],
+          "panel": [
+            900,
+            900,
+            0
+          ],
+          "api": 1,
+          "img": 1,
+          "video": 0
+        },
+        "pickHistory": {
+          "scroll": 0,
+          "overflow": 0,
+          "bad": [],
+          "panel": [
+            900,
+            900,
+            0
+          ],
+          "api": 1,
+          "img": 0,
+          "video": 0
+        },
+        "draft": {
+          "scroll": 150,
+          "overflow": 0,
+          "bad": [],
+          "panel": null,
+          "api": 0,
+          "img": 0,
+          "video": 0
+        }
+      },
+      "ok": true,
+      "intact": true
+    },
+    "discover-chromium-393-dark": {
+      "tag": "chromium-393-dark",
+      "browser": "151.0.7922.34",
+      "scenario": "discover",
+      "viewport": {
+        "width": 393,
+        "height": 852
+      },
+      "shots": {
+        "catalog": {
+          "scroll": 0,
+          "overflow": 0,
+          "bad": [],
+          "panel": null,
+          "api": 5,
+          "img": 18,
+          "video": 0
+        },
+        "natural": {
+          "scroll": 0,
+          "overflow": 0,
+          "bad": [],
+          "panel": null,
+          "api": 0,
+          "img": 6,
+          "video": 0
+        },
+        "filters": {
+          "scroll": 0,
+          "overflow": 0,
+          "bad": [],
+          "panel": [
+            935,
+            935,
+            0
+          ],
+          "api": 0,
+          "img": 0,
+          "video": 0
+        },
+        "empty": {
+          "scroll": 0,
+          "overflow": 0,
+          "bad": [],
+          "panel": null,
+          "y": 526,
+          "height": 48,
+          "api": 0,
+          "img": 0,
+          "video": 0
+        },
+        "recovered": {
+          "scroll": 0,
+          "overflow": 0,
+          "bad": [],
+          "panel": null,
+          "api": 0,
+          "img": 0,
+          "video": 0
+        },
+        "technique": {
+          "scroll": 0,
+          "overflow": 0,
+          "bad": [],
+          "panel": [
+            852,
+            852,
+            0
+          ],
+          "api": 1,
+          "img": 0,
+          "video": 0
+        },
+        "progress": {
+          "scroll": 0,
+          "overflow": 0,
+          "bad": [],
+          "panel": [
+            852,
+            852,
+            0
+          ],
+          "api": 1,
+          "img": 0,
+          "video": 0
+        },
+        "variants": {
+          "scroll": 0,
+          "overflow": 0,
+          "bad": [],
+          "panel": [
+            852,
+            852,
+            0
+          ],
+          "api": 0,
+          "img": 1,
+          "video": 0
+        },
+        "return": {
+          "scroll": 283,
+          "overflow": 0,
+          "bad": [],
+          "panel": null,
+          "api": 0,
+          "img": 0,
+          "video": 0
+        }
+      },
+      "ok": true,
+      "short": [
+        "Жим гантелей вниз головой",
+        "Жим гантелей лежа",
+        "Жим гантелей на наклонной скамье",
+        "Пуловер с гантелью",
+        "Разведение гантелей лежа",
+        "Разведение гантелей на наклонной скамье"
+      ],
+      "natural": [
+        "Жим гантелей вниз головой",
+        "Жим гантелей лежа",
+        "Жим гантелей на наклонной скамье",
+        "Пуловер с гантелью",
+        "Разведение гантелей лежа",
+        "Разведение гантелей на наклонной скамье"
+      ],
+      "filters": [
+        "Гантели",
+        "Грудь"
+      ],
+      "focus": true,
+      "before": 283,
+      "after": 283
+    },
+    "discover-webkit-393-light": {
+      "tag": "webkit-393-light",
+      "browser": "26.5",
+      "scenario": "discover",
+      "viewport": {
+        "width": 393,
+        "height": 852
+      },
+      "shots": {
+        "catalog": {
+          "scroll": 0,
+          "overflow": 0,
+          "bad": [],
+          "panel": null,
+          "api": 5,
+          "img": 10,
+          "video": 0
+        },
+        "natural": {
+          "scroll": 0,
+          "overflow": 0,
+          "bad": [],
+          "panel": null,
+          "api": 0,
+          "img": 6,
+          "video": 0
+        },
+        "filters": {
+          "scroll": 0,
+          "overflow": 0,
+          "bad": [],
+          "panel": [
+            935,
+            935,
+            0
+          ],
+          "api": 0,
+          "img": 0,
+          "video": 0
+        },
+        "empty": {
+          "scroll": 0,
+          "overflow": 0,
+          "bad": [],
+          "panel": null,
+          "y": 526,
+          "height": 48,
+          "api": 0,
+          "img": 0,
+          "video": 0
+        },
+        "recovered": {
+          "scroll": 0,
+          "overflow": 0,
+          "bad": [],
+          "panel": null,
+          "api": 0,
+          "img": 4,
+          "video": 0
+        },
+        "technique": {
+          "scroll": 0,
+          "overflow": 0,
+          "bad": [],
+          "panel": [
+            852,
+            852,
+            0
+          ],
+          "api": 1,
+          "img": 1,
+          "video": 0
+        },
+        "progress": {
+          "scroll": 0,
+          "overflow": 0,
+          "bad": [],
+          "panel": [
+            852,
+            852,
+            0
+          ],
+          "api": 1,
+          "img": 0,
+          "video": 0
+        },
+        "variants": {
+          "scroll": 0,
+          "overflow": 0,
+          "bad": [],
+          "panel": [
+            852,
+            852,
+            0
+          ],
+          "api": 0,
+          "img": 1,
+          "video": 0
+        },
+        "return": {
+          "scroll": 283,
+          "overflow": 0,
+          "bad": [],
+          "panel": null,
+          "api": 0,
+          "img": 0,
+          "video": 0
+        }
+      },
+      "ok": true,
+      "short": [
+        "Жим гантелей вниз головой",
+        "Жим гантелей лежа",
+        "Жим гантелей на наклонной скамье",
+        "Пуловер с гантелью",
+        "Разведение гантелей лежа",
+        "Разведение гантелей на наклонной скамье"
+      ],
+      "natural": [
+        "Жим гантелей вниз головой",
+        "Жим гантелей лежа",
+        "Жим гантелей на наклонной скамье",
+        "Пуловер с гантелью",
+        "Разведение гантелей лежа",
+        "Разведение гантелей на наклонной скамье"
+      ],
+      "filters": [
+        "Гантели",
+        "Грудь"
+      ],
+      "focus": true,
+      "before": 283,
+      "after": 283
+    },
+    "discover-chromium-1440-light": {
+      "tag": "chromium-1440-light",
+      "browser": "151.0.7922.34",
+      "scenario": "discover",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "shots": {
+        "catalog": {
+          "scroll": 0,
+          "overflow": 0,
+          "bad": [],
+          "panel": null,
+          "api": 5,
+          "img": 18,
+          "video": 0
+        },
+        "natural": {
+          "scroll": 0,
+          "overflow": 0,
+          "bad": [],
+          "panel": null,
+          "api": 0,
+          "img": 6,
+          "video": 0
+        },
+        "filters": {
+          "scroll": 0,
+          "overflow": 0,
+          "bad": [],
+          "panel": null,
+          "api": 0,
+          "img": 0,
+          "video": 0
+        },
+        "empty": {
+          "scroll": 0,
+          "overflow": 0,
+          "bad": [],
+          "panel": null,
+          "y": 459,
+          "height": 48,
+          "api": 0,
+          "img": 0,
+          "video": 0
+        },
+        "recovered": {
+          "scroll": 0,
+          "overflow": 0,
+          "bad": [],
+          "panel": null,
+          "api": 0,
+          "img": 0,
+          "video": 0
+        },
+        "technique": {
+          "scroll": 4,
+          "overflow": 0,
+          "bad": [],
+          "panel": [
+            864,
+            864,
+            0
+          ],
+          "api": 1,
+          "img": 0,
+          "video": 0
+        },
+        "progress": {
+          "scroll": 4,
+          "overflow": 0,
+          "bad": [],
+          "panel": [
+            388,
+            388,
+            0
+          ],
+          "api": 1,
+          "img": 0,
+          "video": 0
+        },
+        "variants": {
+          "scroll": 4,
+          "overflow": 0,
+          "bad": [],
+          "panel": [
+            382,
+            382,
+            0
+          ],
+          "api": 0,
+          "img": 1,
+          "video": 0
+        },
+        "return": {
+          "scroll": 4,
+          "overflow": 0,
+          "bad": [],
+          "panel": null,
+          "api": 0,
+          "img": 0,
+          "video": 0
+        }
+      },
+      "ok": true,
+      "short": [
+        "Жим гантелей вниз головой",
+        "Жим гантелей лежа",
+        "Жим гантелей на наклонной скамье",
+        "Пуловер с гантелью",
+        "Разведение гантелей лежа",
+        "Разведение гантелей на наклонной скамье"
+      ],
+      "natural": [
+        "Жим гантелей вниз головой",
+        "Жим гантелей лежа",
+        "Жим гантелей на наклонной скамье",
+        "Пуловер с гантелью",
+        "Разведение гантелей лежа",
+        "Разведение гантелей на наклонной скамье"
+      ],
+      "filters": [
+        "Гантели",
+        "Грудь"
+      ],
+      "focus": true,
+      "before": 4,
+      "after": 4
+    },
+    "discover-webkit-1440-dark": {
+      "tag": "webkit-1440-dark",
+      "browser": "26.5",
+      "scenario": "discover",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "shots": {
+        "catalog": {
+          "scroll": 0,
+          "overflow": 0,
+          "bad": [],
+          "panel": null,
+          "api": 5,
+          "img": 18,
+          "video": 0
+        },
+        "natural": {
+          "scroll": 0,
+          "overflow": 0,
+          "bad": [],
+          "panel": null,
+          "api": 0,
+          "img": 6,
+          "video": 0
+        },
+        "filters": {
+          "scroll": 0,
+          "overflow": 0,
+          "bad": [],
+          "panel": null,
+          "api": 0,
+          "img": 0,
+          "video": 0
+        },
+        "empty": {
+          "scroll": 0,
+          "overflow": 0,
+          "bad": [],
+          "panel": null,
+          "y": 459,
+          "height": 48,
+          "api": 0,
+          "img": 0,
+          "video": 0
+        },
+        "recovered": {
+          "scroll": 0,
+          "overflow": 0,
+          "bad": [],
+          "panel": null,
+          "api": 0,
+          "img": 4,
+          "video": 0
+        },
+        "technique": {
+          "scroll": 4,
+          "overflow": 0,
+          "bad": [],
+          "panel": [
+            864,
+            864,
+            0
+          ],
+          "api": 1,
+          "img": 1,
+          "video": 0
+        },
+        "progress": {
+          "scroll": 4,
+          "overflow": 0,
+          "bad": [],
+          "panel": [
+            388,
+            388,
+            0
+          ],
+          "api": 1,
+          "img": 0,
+          "video": 0
+        },
+        "variants": {
+          "scroll": 4,
+          "overflow": 0,
+          "bad": [],
+          "panel": [
+            406,
+            406,
+            0
+          ],
+          "api": 0,
+          "img": 1,
+          "video": 0
+        },
+        "return": {
+          "scroll": 4,
+          "overflow": 0,
+          "bad": [],
+          "panel": null,
+          "api": 0,
+          "img": 0,
+          "video": 0
+        }
+      },
+      "ok": true,
+      "short": [
+        "Жим гантелей вниз головой",
+        "Жим гантелей лежа",
+        "Жим гантелей на наклонной скамье",
+        "Пуловер с гантелью",
+        "Разведение гантелей лежа",
+        "Разведение гантелей на наклонной скамье"
+      ],
+      "natural": [
+        "Жим гантелей вниз головой",
+        "Жим гантелей лежа",
+        "Жим гантелей на наклонной скамье",
+        "Пуловер с гантелью",
+        "Разведение гантелей лежа",
+        "Разведение гантелей на наклонной скамье"
+      ],
+      "filters": [
+        "Гантели",
+        "Грудь"
+      ],
+      "focus": true,
+      "before": 4,
+      "after": 4
+    },
+    "media-chromium-393-dark": {
+      "tag": "chromium-393-dark",
+      "browser": "151.0.7922.34",
+      "scenario": "media",
+      "viewport": {
+        "width": 393,
+        "height": 852
+      },
+      "shots": {
+        "bench": {
+          "scroll": 0,
+          "overflow": 0,
+          "bad": [],
+          "panel": [
+            852,
+            852,
+            0
+          ],
+          "api": 6,
+          "img": 23,
+          "video": 0
+        },
+        "video": {
+          "scroll": 0,
+          "overflow": 0,
+          "bad": [],
+          "panel": [
+            852,
+            852,
+            0
+          ],
+          "api": 0,
+          "img": 1,
+          "video": 1
+        },
+        "history": {
+          "scroll": 0,
+          "overflow": 0,
+          "bad": [],
+          "panel": [
+            852,
+            852,
+            0
+          ],
+          "api": 1,
+          "img": 0,
+          "video": 0
+        },
+        "alternatives": {
+          "scroll": 0,
+          "overflow": 0,
+          "bad": [],
+          "panel": [
+            852,
+            852,
+            0
+          ],
+          "api": 0,
+          "img": 1,
+          "video": 0
+        },
+        "missing": {
+          "scroll": 0,
+          "overflow": 0,
+          "bad": [],
+          "panel": null,
+          "api": 1,
+          "img": 1,
+          "video": 0
+        },
+        "without": {
+          "scroll": 0,
+          "overflow": 0,
+          "bad": [],
+          "panel": [
+            852,
+            852,
+            0
+          ],
+          "api": 1,
+          "img": 0,
+          "video": 0
+        },
+        "nohistory": {
+          "scroll": 0,
+          "overflow": 0,
+          "bad": [],
+          "panel": [
+            852,
+            852,
+            0
+          ],
+          "api": 1,
+          "img": 0,
+          "video": 0
+        }
+      },
+      "ok": true,
+      "sessions": 8,
+      "loaded": [
+        854,
+        480,
+        false
+      ]
+    },
+    "media-webkit-393-light": {
+      "tag": "webkit-393-light",
+      "browser": "26.5",
+      "scenario": "media",
+      "viewport": {
+        "width": 393,
+        "height": 852
+      },
+      "shots": {
+        "bench": {
+          "scroll": 0,
+          "overflow": 0,
+          "bad": [],
+          "panel": [
+            852,
+            852,
+            0
+          ],
+          "api": 6,
+          "img": 16,
+          "video": 0
+        },
+        "video": {
+          "scroll": 0,
+          "overflow": 0,
+          "bad": [],
+          "panel": [
+            852,
+            852,
+            0
+          ],
+          "api": 0,
+          "img": 1,
+          "video": 0
+        },
+        "history": {
+          "scroll": 0,
+          "overflow": 0,
+          "bad": [],
+          "panel": [
+            852,
+            852,
+            0
+          ],
+          "api": 1,
+          "img": 1,
+          "video": 0
+        },
+        "alternatives": {
+          "scroll": 0,
+          "overflow": 0,
+          "bad": [],
+          "panel": [
+            852,
+            852,
+            0
+          ],
+          "api": 0,
+          "img": 1,
+          "video": 0
+        },
+        "missing": {
+          "scroll": 0,
+          "overflow": 0,
+          "bad": [],
+          "panel": null,
+          "api": 1,
+          "img": 1,
+          "video": 0
+        },
+        "without": {
+          "scroll": 0,
+          "overflow": 0,
+          "bad": [],
+          "panel": [
+            852,
+            852,
+            0
+          ],
+          "api": 1,
+          "img": 0,
+          "video": 0
+        },
+        "nohistory": {
+          "scroll": 0,
+          "overflow": 0,
+          "bad": [],
+          "panel": [
+            852,
+            852,
+            0
+          ],
+          "api": 1,
+          "img": 0,
+          "video": 0
+        }
+      },
+      "ok": true,
+      "sessions": 8,
+      "loaded": [
+        639,
+        359,
+        false
+      ]
+    },
+    "media-chromium-1440-light": {
+      "tag": "chromium-1440-light",
+      "browser": "151.0.7922.34",
+      "scenario": "media",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "shots": {
+        "bench": {
+          "scroll": 0,
+          "overflow": 0,
+          "bad": [],
+          "panel": [
+            864,
+            864,
+            0
+          ],
+          "api": 6,
+          "img": 23,
+          "video": 0
+        },
+        "video": {
+          "scroll": 0,
+          "overflow": 0,
+          "bad": [],
+          "panel": [
+            864,
+            864,
+            0
+          ],
+          "api": 0,
+          "img": 1,
+          "video": 1
+        },
+        "history": {
+          "scroll": 0,
+          "overflow": 0,
+          "bad": [],
+          "panel": [
+            705,
+            705,
+            0
+          ],
+          "api": 1,
+          "img": 0,
+          "video": 0
+        },
+        "alternatives": {
+          "scroll": 0,
+          "overflow": 0,
+          "bad": [],
+          "panel": [
+            560,
+            560,
+            0
+          ],
+          "api": 0,
+          "img": 1,
+          "video": 0
+        },
+        "missing": {
+          "scroll": 0,
+          "overflow": 0,
+          "bad": [],
+          "panel": null,
+          "api": 1,
+          "img": 0,
+          "video": 0
+        },
+        "without": {
+          "scroll": 0,
+          "overflow": 0,
+          "bad": [],
+          "panel": [
+            864,
+            864,
+            0
+          ],
+          "api": 1,
+          "img": 0,
+          "video": 0
+        },
+        "nohistory": {
+          "scroll": 0,
+          "overflow": 0,
+          "bad": [],
+          "panel": [
+            388,
+            388,
+            0
+          ],
+          "api": 1,
+          "img": 0,
+          "video": 0
+        }
+      },
+      "ok": true,
+      "sessions": 8,
+      "loaded": [
+        854,
+        480,
+        false
+      ]
+    },
+    "media-webkit-1440-dark": {
+      "tag": "webkit-1440-dark",
+      "browser": "26.5",
+      "scenario": "media",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "shots": {
+        "bench": {
+          "scroll": 0,
+          "overflow": 0,
+          "bad": [],
+          "panel": [
+            864,
+            864,
+            0
+          ],
+          "api": 6,
+          "img": 24,
+          "video": 0
+        },
+        "video": {
+          "scroll": 0,
+          "overflow": 0,
+          "bad": [],
+          "panel": [
+            864,
+            864,
+            0
+          ],
+          "api": 0,
+          "img": 1,
+          "video": 0
+        },
+        "history": {
+          "scroll": 0,
+          "overflow": 0,
+          "bad": [],
+          "panel": [
+            705,
+            705,
+            0
+          ],
+          "api": 1,
+          "img": 1,
+          "video": 0
+        },
+        "alternatives": {
+          "scroll": 0,
+          "overflow": 0,
+          "bad": [],
+          "panel": [
+            584,
+            584,
+            0
+          ],
+          "api": 0,
+          "img": 1,
+          "video": 0
+        },
+        "missing": {
+          "scroll": 0,
+          "overflow": 0,
+          "bad": [],
+          "panel": null,
+          "api": 1,
+          "img": 0,
+          "video": 0
+        },
+        "without": {
+          "scroll": 0,
+          "overflow": 0,
+          "bad": [],
+          "panel": [
+            864,
+            864,
+            0
+          ],
+          "api": 1,
+          "img": 0,
+          "video": 0
+        },
+        "nohistory": {
+          "scroll": 0,
+          "overflow": 0,
+          "bad": [],
+          "panel": [
+            388,
+            388,
+            0
+          ],
+          "api": 1,
+          "img": 0,
+          "video": 0
+        }
+      },
+      "ok": true,
+      "sessions": 8,
+      "loaded": [
+        416,
+        234,
+        false
+      ]
+    },
+    "first-chromium-393-dark": {
+      "tag": "chromium-393-dark",
+      "browser": "151.0.7922.34",
+      "scenario": "first",
+      "viewport": {
+        "width": 393,
+        "height": 852
+      },
+      "shots": {
+        "new": {
+          "scroll": 0,
+          "overflow": 0,
+          "bad": [],
+          "panel": null,
+          "y": 304,
+          "height": 44,
+          "api": 11,
+          "img": 1,
+          "video": 0
+        },
+        "goals": {
+          "scroll": 0,
+          "overflow": 0,
+          "bad": [],
+          "panel": null,
+          "y": 238,
+          "height": 72,
+          "api": 3,
+          "img": 0,
+          "video": 0
+        },
+        "levels": {
+          "scroll": 0,
+          "overflow": 0,
+          "bad": [],
+          "panel": null,
+          "y": 294,
+          "height": 72,
+          "api": 0,
+          "img": 0,
+          "video": 0
+        },
+        "frequency": {
+          "scroll": 0,
+          "overflow": 0,
+          "bad": [],
+          "panel": null,
+          "y": 346,
+          "height": 49,
+          "api": 0,
+          "img": 0,
+          "video": 0
+        },
+        "save": {
+          "scroll": 0,
+          "overflow": 0,
+          "bad": [],
+          "panel": null,
+          "y": 398,
+          "height": 44,
+          "api": 0,
+          "img": 0,
+          "video": 0
+        },
+        "complete": {
+          "scroll": 0,
+          "overflow": 0,
+          "bad": [],
+          "panel": null,
+          "y": 572,
+          "height": 50,
+          "api": 12,
+          "img": 1,
+          "video": 0
+        },
+        "preview": {
+          "scroll": 0,
+          "overflow": 0,
+          "bad": [],
+          "panel": null,
+          "y": 510,
+          "height": 50,
+          "api": 0,
+          "img": 7,
+          "video": 0
+        },
+        "confirm": {
+          "scroll": 0,
+          "overflow": 0,
+          "bad": [],
+          "panel": [
+            852,
+            852,
+            0
+          ],
+          "y": 638,
+          "height": 44,
+          "api": 1,
+          "img": 0,
+          "video": 0
+        },
+        "start": {
+          "scroll": 0,
+          "overflow": 0,
+          "bad": [],
+          "panel": null,
+          "y": 424,
+          "height": 44,
+          "api": 17,
+          "img": 1,
+          "video": 0
+        },
+        "workout": {
+          "scroll": 0,
+          "overflow": 0,
+          "bad": [],
+          "panel": null,
+          "api": 21,
+          "img": 3,
+          "video": 1
+        }
+      },
+      "ok": true,
+      "restoredWorkout": "in_progress",
+      "restored": true
+    },
+    "part-chromium-1440-light": {
+      "tag": "chromium-1440-light",
+      "browser": "151.0.7922.34",
+      "scenario": "part",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "shots": {
+        "partial": {
+          "scroll": 0,
+          "overflow": 0,
+          "bad": [],
+          "panel": null,
+          "api": 6,
+          "img": 1,
+          "video": 0
+        }
+      },
+      "ok": true,
+      "patch": [
+        {
+          "level": "beginner"
+        }
+      ]
+    },
+    "coach-chromium-393-dark": {
+      "tag": "chromium-393-dark",
+      "browser": "151.0.7922.34",
+      "scenario": "coach",
+      "viewport": {
+        "width": 393,
+        "height": 852
+      },
+      "shots": {
+        "coach": {
+          "scroll": 0,
+          "overflow": 0,
+          "bad": [],
+          "panel": null,
+          "api": 7,
+          "img": 1,
+          "video": 0
+        },
+        "coachMatch": {
+          "scroll": 0,
+          "overflow": 0,
+          "bad": [],
+          "panel": null,
+          "api": 6,
+          "img": 0,
+          "video": 0
+        },
+        "coachPreview": {
+          "scroll": 0,
+          "overflow": 0,
+          "bad": [],
+          "panel": null,
+          "api": 0,
+          "img": 7,
+          "video": 0
+        }
+      },
+      "ok": true,
+      "intact": true
+    },
+    "coach-webkit-1440-dark": {
+      "tag": "webkit-1440-dark",
+      "browser": "26.5",
+      "scenario": "coach",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "shots": {
+        "coach": {
+          "scroll": 0,
+          "overflow": 0,
+          "bad": [],
+          "panel": null,
+          "api": 7,
+          "img": 1,
+          "video": 0
+        },
+        "coachMatch": {
+          "scroll": 0,
+          "overflow": 0,
+          "bad": [],
+          "panel": null,
+          "api": 6,
+          "img": 0,
+          "video": 0
+        },
+        "coachPreview": {
+          "scroll": 0,
+          "overflow": 0,
+          "bad": [],
+          "panel": null,
+          "api": 0,
+          "img": 7,
+          "video": 0
+        }
+      },
+      "ok": true,
+      "intact": true
+    },
+    "builder-webkit-393-light": {
+      "tag": "webkit-393-light",
+      "browser": "26.5",
+      "scenario": "builder",
+      "viewport": {
+        "width": 393,
+        "height": 852
+      },
+      "shots": {
+        "builder": {
+          "scroll": 0,
+          "overflow": 0,
+          "bad": [],
+          "panel": null,
+          "api": 9,
+          "img": 1,
+          "video": 0
+        },
+        "picker": {
+          "scroll": 0,
+          "overflow": 0,
+          "bad": [],
+          "panel": [
+            514,
+            514,
+            0
+          ],
+          "api": 0,
+          "img": 12,
+          "video": 0
+        },
+        "pickGuide": {
+          "scroll": 0,
+          "overflow": 0,
+          "bad": [],
+          "panel": [
+            514,
+            514,
+            0
+          ],
+          "api": 1,
+          "img": 1,
+          "video": 0
+        },
+        "pickHistory": {
+          "scroll": 0,
+          "overflow": 0,
+          "bad": [],
+          "panel": [
+            514,
+            514,
+            0
+          ],
+          "api": 1,
+          "img": 0,
+          "video": 0
+        },
+        "completeDraft": {
+          "scroll": 651,
+          "overflow": 0,
+          "bad": [],
+          "panel": null,
+          "api": 0,
+          "img": 0,
+          "video": 0
+        }
+      },
+      "ok": true,
+      "intact": true
+    },
+    "builder-chromium-1440-light": {
+      "tag": "chromium-1440-light",
+      "browser": "151.0.7922.34",
+      "scenario": "builder",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "shots": {
+        "builder": {
+          "scroll": 0,
+          "overflow": 0,
+          "bad": [],
+          "panel": null,
+          "api": 9,
+          "img": 1,
+          "video": 0
+        },
+        "picker": {
+          "scroll": 144,
+          "overflow": 0,
+          "bad": [],
+          "panel": null,
+          "api": 0,
+          "img": 4,
+          "video": 0
+        },
+        "pickGuide": {
+          "scroll": 0,
+          "overflow": 0,
+          "bad": [],
+          "panel": [
+            900,
+            900,
+            0
+          ],
+          "api": 1,
+          "img": 0,
+          "video": 0
+        },
+        "pickHistory": {
+          "scroll": 0,
+          "overflow": 0,
+          "bad": [],
+          "panel": [
+            900,
+            900,
+            0
+          ],
+          "api": 1,
+          "img": 0,
+          "video": 0
+        },
+        "completeDraft": {
+          "scroll": 471,
+          "overflow": 0,
+          "bad": [],
+          "panel": null,
+          "api": 0,
+          "img": 0,
+          "video": 0
+        }
+      },
+      "ok": true,
+      "intact": true
+    },
+    "cancel-chromium-393-dark": {
+      "tag": "chromium-393-dark",
+      "browser": "151.0.7922.34",
+      "scenario": "cancel",
+      "viewport": {
+        "width": 393,
+        "height": 852
+      },
+      "shots": {},
+      "ok": true,
+      "intact": true,
+      "stale": true
+    },
+    "negative-webkit-393-light": {
+      "tag": "webkit-393-light",
+      "browser": "26.5",
+      "scenario": "negative",
+      "viewport": {
+        "width": 393,
+        "height": 852
+      },
+      "shots": {
+        "noguide": {
+          "scroll": 0,
+          "overflow": 0,
+          "bad": [],
+          "panel": [
+            852,
+            852,
+            0
+          ],
+          "api": 6,
+          "img": 10,
+          "video": 0
+        },
+        "zero": {
+          "scroll": 0,
+          "overflow": 0,
+          "bad": [],
+          "panel": null,
+          "api": 0,
+          "img": 0,
+          "video": 0
+        }
+      },
+      "ok": true
+    },
+    "fault-chromium-393-dark": {
+      "tag": "chromium-393-dark",
+      "browser": "151.0.7922.34",
+      "scenario": "fault",
+      "viewport": {
+        "width": 393,
+        "height": 852
+      },
+      "shots": {
+        "loading": {
+          "scroll": 0,
+          "overflow": 0,
+          "bad": [],
+          "panel": null,
+          "api": 4,
+          "img": 1,
+          "video": 0
+        },
+        "error": {
+          "scroll": 0,
+          "overflow": 0,
+          "bad": [],
+          "panel": null,
+          "api": 0,
+          "img": 0,
+          "video": 0
+        },
+        "broken": {
+          "scroll": 0,
+          "overflow": 0,
+          "bad": [],
+          "panel": null,
+          "api": 1,
+          "img": 21,
+          "video": 0
+        },
+        "historyLoading": {
+          "scroll": 0,
+          "overflow": 0,
+          "bad": [],
+          "panel": [
+            852,
+            852,
+            0
+          ],
+          "api": 1,
+          "img": 1,
+          "video": 0
+        },
+        "historyError": {
+          "scroll": 0,
+          "overflow": 0,
+          "bad": [],
+          "panel": [
+            852,
+            852,
+            0
+          ],
+          "api": 0,
+          "img": 0,
+          "video": 0
+        }
+      },
+      "ok": true,
+      "retry": true
+    },
+    "fault-webkit-1440-dark": {
+      "tag": "webkit-1440-dark",
+      "browser": "26.5",
+      "scenario": "fault",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "shots": {
+        "loading": {
+          "scroll": 0,
+          "overflow": 0,
+          "bad": [],
+          "panel": null,
+          "api": 4,
+          "img": 1,
+          "video": 0
+        },
+        "error": {
+          "scroll": 0,
+          "overflow": 0,
+          "bad": [],
+          "panel": null,
+          "api": 0,
+          "img": 0,
+          "video": 0
+        },
+        "broken": {
+          "scroll": 0,
+          "overflow": 0,
+          "bad": [],
+          "panel": null,
+          "api": 1,
+          "img": 21,
+          "video": 0
+        },
+        "historyLoading": {
+          "scroll": 0,
+          "overflow": 0,
+          "bad": [],
+          "panel": [
+            334,
+            334,
+            0
+          ],
+          "api": 1,
+          "img": 1,
+          "video": 0
+        },
+        "historyError": {
+          "scroll": 0,
+          "overflow": 0,
+          "bad": [],
+          "panel": [
+            406,
+            406,
+            0
+          ],
+          "api": 0,
+          "img": 0,
+          "video": 0
+        }
+      },
+      "ok": true,
+      "retry": true
+    }
+  },
+  "assets": {
+    "index-BX__UID0.js": "0d563b27646304a86a72af10c9ac938352d0b1256aa5b4f7e7a673fb46e38acd",
+    "ExerciseCatalog-DyHrmNDu.js": "2e7a3ab93d4bb634d0d0b589b11a530cbe03d8afadebf0947a6e4328d7ef15db",
+    "ExerciseGuideDialog-UQykzuav.js": "a938a3c597222d34995a3c775b5d1c49c458b30c79993965bd9c184ac5bdcaf3",
+    "MiniAppPage-xCeY2dR1.js": "b9cec6143c7f067088a811a2aecc593a19f64e03f1c090be523b5a5a62a5c04a",
+    "ProfileForm-CYm8QIcr.js": "a23c73c349518581629858d11dfbbb840994d4c07427dec260577cc080c24f2e",
+    "ProgramBuilder-DAoUWPkk.js": "6c44de59c8d5f79a81045d8b86b4682cf318621692884f0b0f62e69f1e983322",
+    "TemplatesList-BbOxB9yr.js": "4c1d807970fe150419c81b710a631084c8e5154ec7c0e9e5982898e43eca96fe"
+  }
+}
