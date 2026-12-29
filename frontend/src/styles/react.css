@@ -2173,8 +2173,7 @@ details:not([open]) > :not(summary) {
 }
 .exercise-guide-empty {
   padding: clamp(20px, 4vw, 32px);
-  border-left: 4px solid var(--accent);
-  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  border-radius: var(--radius-sm);
   background: var(--surface-subtle);
 }
 .exercise-guide-empty h3 {

@@ -612,7 +612,9 @@ test('desktop catalog offers playback and the first technique step without scrol
     ratio: 1,
     timeout: 3000,
   });
-  await expect(dialog.locator('.exercise-guide-note--technique li').first()).toBeInViewport();
+  const technique = dialog.locator('.exercise-guide-note--technique');
+  await expect(technique).toHaveCSS('border-inline-start-width', '0px');
+  await expect(technique.locator('li').first()).toBeInViewport();
   await expectSquareMediaSurface(
     dialog.locator('.exercise-guide-image__frame').first(),
     'desktop guide',
