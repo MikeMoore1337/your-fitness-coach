@@ -63,6 +63,17 @@ function matchesFilters(item: Exercise, { muscle, equipment, difficulty }: Filte
     (!difficulty || item.difficulty_level === difficulty)
   );
 }
+
+function usefulRelaxation(candidates: Exercise[], filters: Filters) {
+  for (const key of relaxOrder) {
+    if (!filters[key]) continue;
+    const remaining = { ...filters, [key]: '' };
+    const count = candidates.filter((item) => matchesFilters(item, remaining)).length;
+    if (count) return { key, count };
+  }
+  return undefined;
+}
+
 type AssignmentScope = 'next_workout' | 'current_block' | 'future_program';
 
 const isCardioMetric = (metricType: Exercise['metric_type']) => metricType === 'cardio';
@@ -210,18 +221,10 @@ export function ExerciseCatalog({
     const matching = candidates.filter((item) => matchesFilters(item, filters));
     const filtered = matching.filter(visible);
     // Suggest a single change only if the resulting set is accessible with the same profile.
-    const counts = { filtered, hiddenCount: matching.length - filtered.length };
-    if (!filtered.length) {
-      for (const key of relaxOrder) {
-        if (!filters[key]) continue;
-        const remaining = { ...filters, [key]: '' };
-        const count = candidates.filter(
-          (item) => visible(item) && matchesFilters(item, remaining),
-        ).length;
-        if (count) return { ...counts, relax: { key, count } };
-      }
-    }
-    return { ...counts, relax: undefined };
+    const relax = filtered.length
+      ? undefined
+      : usefulRelaxation(candidates.filter(visible), filters);
+    return { filtered, hiddenCount: matching.length - filtered.length, relax };
   }, [activeProfile, availability, candidates, filters]);
 
   const assignablePrograms = useMemo(
