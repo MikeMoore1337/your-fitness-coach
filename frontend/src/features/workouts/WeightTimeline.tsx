@@ -1,4 +1,5 @@
 import { moveListFocus } from '../../shared/ui/listNavigation';
+import { formatCalendarDate } from '../../shared/dateTime';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import type { ApiSchemas } from '../../shared/api/types';
@@ -103,7 +104,7 @@ function Records({
   if (!points.length) return null;
   const records = (
     <details className={s.records} open={wide} onToggle={reveal}>
-      <summary>
+      <summary className="yfc-disclosure-summary">
         Все замеры <span>{points.length}</span>
         <Icon name="chevron-down" size={20} />
       </summary>
@@ -119,7 +120,9 @@ function Records({
               onClick={() => select(day)}
               onKeyDown={(event) => moveListFocus(event, list.current, i)}
             >
-              <time dateTime={day}>{day.split('-').reverse().join('.')}</time>
+              <time dateTime={day}>
+                {formatCalendarDate(day, { day: '2-digit', month: '2-digit', year: 'numeric' })}
+              </time>
               <b>{weightLabel(value)}</b>
               <Icon name="check" size={20} />
             </button>

@@ -1,4 +1,4 @@
-import { useId, useMemo, useState, type CSSProperties, type KeyboardEvent } from 'react';
+import { useId, useMemo, useState, type CSSProperties, type KeyboardEvent, type Ref } from 'react';
 import { Icon } from './Icon';
 import { useSemanticMotion } from './useSemanticMotion';
 import '../../styles/data-viz.css';
@@ -58,6 +58,114 @@ function niceStep(range: number): number {
 interface SeriesCoordinate {
   x: number;
   y: number;
+}
+
+interface CalendarPlotProps {
+  svgRef: Ref<SVGSVGElement>;
+  frame: {
+    width: number;
+    height: number;
+    left: number;
+    right: number;
+    top: number;
+    bottom: number;
+  };
+  scale: readonly { value: number; y: number }[];
+  ticks: readonly { day: string; label: string; x: number; year?: string }[];
+  points: readonly (SeriesCoordinate & { day: string; connected: boolean })[];
+  selected: { day: string; x: number } | null;
+  emptyLabel: string;
+  gap?: { x: number; label: string; detail: string };
+  classes: Partial<Record<'guide' | 'segment' | 'dot' | 'dense' | 'tick' | 'ring', string>>;
+}
+
+/** Calendar positions and gaps come from the series. Only consecutive observations are linked. */
+export function CalendarPlot({
+  svgRef,
+  frame: { width, height, left, right, top, bottom },
+  scale,
+  ticks,
+  points,
+  selected,
+  emptyLabel,
+  gap,
+  classes: s,
+}: CalendarPlotProps) {
+  const picked = points.find((point) => point.day === selected?.day);
+  return (
+    <svg ref={svgRef} aria-hidden="true" viewBox={`0 0 ${width} ${height}`}>
+      {scale.map(({ value: v, y }) => (
+        <g key={v}>
+          <line x1={left} x2={right} y1={y} y2={y} />
+          <text textAnchor="end" x={left - 10} y={y + 4}>
+            {formatValue(v, 2)}
+          </text>
+        </g>
+      ))}
+      {!points.length && (
+        <>
+          <line x1={left} x2={right} y1={bottom} y2={bottom} />
+          <text textAnchor="middle" x={width / 2} y={(bottom + top) / 2}>
+            {emptyLabel}
+          </text>
+        </>
+      )}
+      {ticks.map(({ day, x, label, year }, i) => {
+        const atStart = ticks.length > 1 && i === 0,
+          atEnd = ticks.length > 1 && i === ticks.length - 1;
+        const position = atStart ? Math.max(2, left - 12) : atEnd ? width - 1 : x;
+        return (
+          <g key={day} textAnchor={atStart ? 'start' : atEnd ? 'end' : 'middle'}>
+            <line x1={x} x2={x} y1={bottom} y2={bottom + 6} />
+            <text className={s.tick} x={position} y={bottom + 28}>
+              {label}
+            </text>
+            {year && (
+              <text x={position} y={height - 9}>
+                {year}
+              </text>
+            )}
+          </g>
+        );
+      })}
+      {selected && points.length > 0 && (
+        <line className={s.guide} x1={selected.x} x2={selected.x} y1={top} y2={bottom} />
+      )}
+      {points.map((p, i) => {
+        const previous = points[i - 1];
+        return (
+          <g key={p.day}>
+            {previous && p.connected && (
+              <line className={s.segment} x1={previous.x} y1={previous.y} x2={p.x} y2={p.y} />
+            )}
+            <circle
+              data-date={p.day}
+              cx={p.x}
+              cy={p.y}
+              r={points.length > 30 ? 1.9 : 5.7}
+              className={points.length > 30 ? s.dense : s.dot}
+            />
+          </g>
+        );
+      })}
+      {picked && (
+        <>
+          <circle cx={picked.x} cy={picked.y} r={9} className={s.ring} />
+          <circle cx={picked.x} cy={picked.y} r={5} className={s.dense} />
+        </>
+      )}
+      {gap && (
+        <g textAnchor="middle">
+          <text x={gap.x} y={(top + bottom) / 2 - 4}>
+            {gap.label}
+          </text>
+          <text x={gap.x} y={(top + bottom) / 2 + 15}>
+            {gap.detail}
+          </text>
+        </g>
+      )}
+    </svg>
+  );
 }
 
 function seriesRuns(

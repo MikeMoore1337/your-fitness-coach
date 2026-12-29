@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState, type MouseEvent, type KeyboardEvent } from 'react';
+import { CalendarPlot } from '../../shared/ui/DataViz';
 import { addCalendarDays, formatCalendarDate } from '../../shared/dateTime';
 import { formatNumber } from './progressFormat';
 import { inclusiveDays } from './progressPeriods';
@@ -153,78 +154,41 @@ export function WeightPlot({
     : { role: 'img', 'aria-label': label + '. За период Б нет замеров веса.' };
   return (
     <div className={s.chart} {...controls}>
-      <svg ref={ref} aria-hidden="true" viewBox={`0 0 ${width} ${height}`}>
-        {scale.map((v) => (
-          <g key={v}>
-            <line x1={left} x2={right} y1={y(v)} y2={y(v)} />
-            <text textAnchor="end" x={left - 10} y={y(v) + 4}>
-              {formatNumber(v, 2)}
-            </text>
-          </g>
-        ))}
-        {!points.length && (
-          <>
-            <line x1={left} x2={right} y1={bottom} y2={bottom} />
-            <text textAnchor="middle" x={width / 2} y={(bottom + top) / 2}>
-              За период Б нет замеров веса.
-            </text>
-          </>
-        )}
-        {ticks(range, span).map((day) => {
-          const atStart = days > 1 && day === start,
-            atEnd = days > 1 && day === end;
-          const position = atStart ? Math.max(2, left - 12) : atEnd ? width - 1 : x(day);
-          return (
-            <g key={day} textAnchor={atStart ? 'start' : atEnd ? 'end' : 'middle'}>
-              <line x1={x(day)} x2={x(day)} y1={bottom} y2={bottom + 6} />
-              <text className={s.tick} x={position} y={bottom + 28}>
-                {shortDate(day)}
-              </text>
-              {crossYear && (atStart || atEnd || day.endsWith('-01-01')) && (
-                <text x={position} y={height - 9}>
-                  {day.slice(0, 4)}
-                </text>
-              )}
-            </g>
-          );
-        })}
-        {selected && points.length > 0 && (
-          <line className={s.guide} x1={x(selected)} x2={x(selected)} y1={top} y2={bottom} />
-        )}
-        {dots.map((p, i) => {
+      <CalendarPlot
+        svgRef={ref}
+        frame={{ width, height, left, right, top, bottom }}
+        scale={scale.map((value) => ({ value, y: y(value) }))}
+        ticks={ticks(range, span).map((day) => ({
+          day,
+          x: x(day),
+          label: shortDate(day),
+          year:
+            crossYear && (day === start || day === end || day.endsWith('-01-01'))
+              ? day.slice(0, 4)
+              : undefined,
+        }))}
+        points={dots.map(({ measured_on: day, x, y }, i) => {
           const previous = dots[i - 1];
-          return (
-            <g key={p.measured_on}>
-              {previous && inclusiveDays(previous.measured_on, p.measured_on) === 2 && (
-                <line className={s.segment} x1={previous.x} y1={previous.y} x2={p.x} y2={p.y} />
-              )}
-              <circle
-                data-date={p.measured_on}
-                cx={p.x}
-                cy={p.y}
-                r={dots.length > 30 ? 1.9 : 5.7}
-                className={dots.length > 30 ? s.dense : s.dot}
-              />
-            </g>
-          );
+          return {
+            day,
+            x,
+            y,
+            connected: !!previous && inclusiveDays(previous.measured_on, day) === 2,
+          };
         })}
-        {picked && (
-          <>
-            <circle cx={picked.x} cy={picked.y} r={9} className={s.ring} />
-            <circle cx={picked.x} cy={picked.y} r={5} className={s.dense} />
-          </>
-        )}
-        {longGap && (
-          <g textAnchor="middle">
-            <text x={(last.x + right) / 2} y={(top + bottom) / 2 - 4}>
-              С {shortDate(addCalendarDays(last.measured_on, 1))}
-            </text>
-            <text x={(last.x + right) / 2} y={(top + bottom) / 2 + 15}>
-              нет замеров
-            </text>
-          </g>
-        )}
-      </svg>
+        selected={selected ? { day: selected, x: x(selected) } : null}
+        gap={
+          longGap
+            ? {
+                x: (last.x + right) / 2,
+                label: 'С ' + shortDate(addCalendarDays(last.measured_on, 1)),
+                detail: 'нет замеров',
+              }
+            : undefined
+        }
+        emptyLabel="За период Б нет замеров веса."
+        classes={s}
+      />
     </div>
   );
 }

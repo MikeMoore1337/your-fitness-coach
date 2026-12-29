@@ -18,7 +18,6 @@
 }
 .readout,
 .pager,
-.records summary,
 .records.records button {
   display: flex;
   align-items: center;
@@ -204,14 +203,9 @@
 }
 .records summary {
   font-size: 22px;
-  list-style: none;
   padding: 0 6px;
   gap: 8px;
   min-height: 44px;
-  cursor: pointer;
-}
-.records summary::-webkit-details-marker {
-  display: none;
 }
 .records summary svg {
   margin-left: auto;
