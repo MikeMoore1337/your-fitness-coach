@@ -2,6 +2,7 @@ import { useState, useLayoutEffect, useRef } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { api } from '../../shared/api/client';
 import type { User } from '../../shared/api/types';
+import { ExerciseShortcut } from './ProgramShortcuts';
 import { Icon } from '../../shared/ui/Icon';
 import { AppLink } from '../../shared/navigation/router';
 import {
@@ -201,9 +202,7 @@ export function ProgramPreferences({
           )}
         </section>
         <aside className="stack">
-          <AppLink className="secondary" to="/app?section=catalog">
-            Упражнения
-          </AppLink>
+          <ExerciseShortcut />
           <AppLink className="secondary" to="/app?section=programs&start=create">
             <Icon name="edit" size={20} />
             Создать вручную

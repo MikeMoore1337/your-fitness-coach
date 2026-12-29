@@ -37,13 +37,17 @@
   border-bottom: 1px solid var(--border);
   padding-block-end: var(--v2-space-3);
 }
+.discovery-head > h1 {
+  flex: 1;
+  min-width: 0;
+}
 .discovery-head > div {
   flex: 1 1 24rem;
 }
 .program-discovery :is(button, a),
 .discovery-links a,
 .program-active__summary a.secondary,
-.first-plan-catalog {
+.first-plan .button-link {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -60,6 +64,7 @@
 .discovery-links h3 {
   padding-block: var(--v2-space-3);
 }
+.first-plan .discovery-link,
 .program-discovery .discovery-link,
 .discovery-links .discovery-link {
   display: flex;
@@ -91,6 +96,7 @@
 .discovery-choices svg {
   flex-shrink: 0;
 }
+.first-plan small,
 .program-discovery small,
 .discovery-links small,
 .discovery-facts dt {
@@ -101,10 +107,9 @@
 }
 .discovery-facts {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(96px, 100%), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(122px, 100%), 1fr));
   gap: var(--v2-space-3);
-  border-block: 1px solid var(--border);
-  padding-block: 14px;
+  row-gap: var(--v2-space-2);
 }
 .discovery-facts dd {
   font-variant-numeric: tabular-nums;
@@ -130,6 +135,14 @@
   padding: 14px;
   width: 100%;
 }
+.program-discovery .discovery-choices button[aria-pressed='false'] {
+  background: var(--v2-surface);
+  border: 1px solid var(--v2-border);
+  border-radius: var(--v2-control-radius);
+}
+.program-discovery .discovery-choices button:hover:not(:disabled) {
+  border-color: var(--muted);
+}
 .discovery-choices {
   gap: var(--v2-space-2);
   align-items: stretch;
@@ -145,10 +158,65 @@
   font-variant-numeric: tabular-nums;
   padding-inline: 4px;
 }
+.program-assignment-modal .assignment-modal[data-discovery] {
+  container-type: inline-size;
+  padding: 14px;
+}
+.assignment-modal[data-discovery] .section-head {
+  align-items: start;
+  flex-direction: column-reverse;
+  gap: var(--v2-space-2);
+}
+.assignment-modal[data-discovery] .section-head .eyebrow {
+  display: block;
+  font: 600 max(1.75rem, var(--font-size-page))/1.15 var(--font-display);
+  letter-spacing: normal;
+  text-transform: none;
+  color: var(--v2-text-primary);
+  padding-bottom: var(--v2-space-3);
+  border-bottom: 1px solid var(--v2-border);
+}
+.assignment-modal[data-discovery] .section-head button {
+  background: transparent;
+  padding-inline: 0;
+  color: var(--muted);
+}
+.assignment-modal[data-discovery] .section-head > div {
+  width: 100%;
+}
+.assignment-modal[data-discovery] .form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(13rem, 100%), 1fr));
+  gap: var(--v2-space-2);
+}
+.assignment-modal[data-discovery] .form-grid label {
+  min-width: 0;
+}
+.program-assignment-modal .discovery-week button[aria-pressed='false'],
+.program-discovery .discovery-head a.secondary {
+  text-decoration: none;
+  border: 1px solid var(--v2-border);
+  background: var(--v2-surface-secondary);
+  border-radius: var(--v2-control-radius);
+}
+.program-discovery .discovery-head a.secondary {
+  padding-inline: var(--v2-space-3);
+}
+.program-discovery .card h2 {
+  font-size: max(1.5rem, var(--font-size-section));
+}
+.program-discovery .card > button:not(.secondary) {
+  min-height: 50px;
+}
 .discovery-week {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(44px, 1fr));
-  gap: 4px;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 3px;
+}
+@container (width < 326px) {
+  .discovery-week {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
 }
 .program-discovery details summary {
   min-height: 48px;
@@ -158,7 +226,48 @@
   width: 58px;
   height: 58px;
 }
+.today-dashboard--design-v2:has(.first-plan) .today-dashboard__header h1,
+.program-discovery .discovery-head h1 {
+  font-size: max(2rem, var(--font-size-page));
+  line-height: 1.15;
+  text-transform: none;
+  order: -1;
+}
+.today-dashboard--design-v2:has(.first-plan) .today-dashboard__desktop-summary {
+  display: none;
+}
+.first-plan .card,
+.program-discovery .card {
+  border: 1px solid var(--v2-border);
+  background: var(--v2-surface);
+  padding: var(--v2-space-4);
+  border-radius: var(--radius-section);
+}
+.first-plan .card :is(h2, p) {
+  margin: 0;
+}
+.first-plan .card p {
+  color: var(--muted);
+  font-size: var(--font-size-body-lg);
+  line-height: 1.5;
+}
+.first-plan .button-link {
+  min-height: 50px;
+}
+.first-plan > .stack {
+  min-width: 0;
+}
+.first-plan h2,
+.first-plan h3 {
+  font-size: max(1.5rem, var(--font-size-section));
+}
+.program-discovery aside a.secondary {
+  text-decoration: none;
+}
 @media (min-width: 900px) {
+  .today-dashboard__overview:has(.first-plan) {
+    grid-template-columns: minmax(0, 1fr);
+  }
   .discovery-pair {
     grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
     gap: var(--v2-space-5);

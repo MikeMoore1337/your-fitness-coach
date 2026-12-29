@@ -142,7 +142,12 @@ export function ProgramAssignmentDialog({
         disabled={busy}
         onClick={onClose}
       />
-      <div className="modal__panel card assignment-modal" ref={panelRef} tabIndex={-1}>
+      <div
+        className="modal__panel card assignment-modal"
+        ref={panelRef}
+        tabIndex={-1}
+        data-discovery={matching || undefined}
+      >
         <div className="section-head">
           <div>
             <span className="eyebrow">
@@ -157,11 +162,11 @@ export function ProgramAssignmentDialog({
           <button
             type="button"
             className="secondary"
-            aria-label="Закрыть настройку расписания"
+            aria-label={matching ? 'К программе' : 'Закрыть настройку расписания'}
             disabled={busy}
             onClick={onClose}
           >
-            Закрыть
+            {matching ? 'К программе' : 'Закрыть'}
           </button>
         </div>
         <form

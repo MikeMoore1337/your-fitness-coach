@@ -20,7 +20,8 @@ import { useModalA11y } from '../../shared/ui/useModalA11y';
 import { ExerciseGuideDialog } from '../exercises/ExerciseGuideDialog';
 import { ProgramBuilder } from './ProgramBuilder';
 import { shouldSaveTemplateAsCopy } from './templateEditing';
-import { ProgramDiscovery, ProgramShortcuts } from './ProgramDiscovery';
+import { ProgramDiscovery, shortTitle } from './ProgramDiscovery';
+import { ProgramShortcuts } from './ProgramShortcuts';
 import { programProfileReadiness } from '../profile/programReadiness';
 import { ProgramRecommendation } from './ProgramRecommendation';
 import { LegacyProgramRecommendation } from './LegacyProgramRecommendation';
@@ -1254,7 +1255,10 @@ export function TemplatesList({
           }
           backLabel={matching ? 'Отмена' : undefined}
           replacing={matching ? activeTemplate?.title : undefined}
-          plan={assignmentPlanFromTemplate(assignmentTemplate)}
+          plan={{
+            ...assignmentPlanFromTemplate(assignmentTemplate),
+            title: matching ? shortTitle(assignmentTemplate) : assignmentTemplate.title,
+          }}
           defaultStartDate={defaultStartDate}
           busy={assignmentMutation.isPending}
           onClose={() => {

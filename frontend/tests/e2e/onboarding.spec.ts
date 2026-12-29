@@ -479,7 +479,10 @@ test('brand-new Web user sees the profile prerequisite as the Today primary acti
   await expect(page.getByRole('heading', { name: 'Какая у вас главная цель?' })).toHaveCount(0);
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.getByRole('link', { name: 'Подобрать программу' })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Создать свою программу' })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: /Создать вручную/ })).toHaveAttribute(
+    'href',
+    '/app?section=programs&start=create',
+  );
   await expect(page.getByRole('link', { name: 'Посмотреть программы' })).toHaveCount(0);
 
   await page.getByRole('link', { name: 'Подобрать программу' }).click();
@@ -494,10 +497,10 @@ test('brand-new Web user sees the profile prerequisite as the Today primary acti
   await page.unroute('**/api/v1/**');
   await mockFirstRunApi(page, 'complete', 'complete');
   await page.goto('/app');
-  await expect(page.getByRole('link', { name: 'Создать свою программу' })).toBeVisible();
+  await expect(page.getByRole('link', { name: /Создать вручную/ })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Посмотреть программы' })).toBeVisible();
 
-  await page.getByRole('link', { name: 'Создать свою программу' }).click();
+  await page.getByRole('link', { name: /Создать вручную/ }).click();
   await expect(page).toHaveURL('/app?section=programs&start=create');
   const builder = page.locator('#program-builder');
   const programTitle = builder.getByRole('textbox', { name: 'Название', exact: true });
@@ -624,6 +627,9 @@ test('Telegram Mini App uses the same first-run shell for a legacy required user
   await expect(page.getByRole('heading', { name: 'Какая у вас главная цель?' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: /Включить .* тему/ })).toHaveCount(0);
   await expect(page.getByRole('link', { name: 'Подобрать программу' })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Создать свою программу' })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: /Создать вручную/ })).toHaveAttribute(
+    'href',
+    '/app?section=programs&start=create',
+  );
   await expect(page.getByRole('link', { name: 'Посмотреть программы' })).toHaveCount(0);
 });

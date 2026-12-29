@@ -711,6 +711,15 @@ test('new and incomplete profile states keep profile completion primary', async 
   await expect(page.getByText(/Укажите цель, опыт/)).toBeVisible();
   const profileLink = page.getByRole('link', { name: 'Подобрать программу', exact: true });
   await expect(profileLink).toBeVisible();
+  await expect(profileLink).toBeInViewport();
+  await expect(page.getByRole('link', { name: /Упражнения.*прогресс/ })).toHaveAttribute(
+    'href',
+    '/app?section=catalog',
+  );
+  await expect(page.getByRole('link', { name: /Создать вручную/ })).toHaveAttribute(
+    'href',
+    '/app?section=programs&start=create',
+  );
   await expect(profileLink).not.toHaveClass(/secondary-link/);
   const profilePrimary = await profileLink.evaluate((element) => ({
     fontWeight: window.getComputedStyle(element).fontWeight,

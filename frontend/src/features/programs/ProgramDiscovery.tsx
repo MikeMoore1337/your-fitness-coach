@@ -14,6 +14,7 @@ import { LoadingState, DisclosureIcon, ErrorState } from '../../shared/ui/common
 import { useEquipmentProfiles } from '../equipment/equipmentProfileState';
 import { ExerciseMediaAsset } from '../exercises/ExerciseMediaAsset';
 import { programProfileReadiness } from '../profile/programReadiness';
+import { formatWeeks } from './programPreviewFacts';
 import { ProgramPreferences } from './ProgramPreferences';
 import {
   matchesPreferences,
@@ -27,36 +28,6 @@ import {
   templateRequirements,
 } from './programDiscoveryFacts';
 import './programDiscovery.css';
-
-export function ProgramShortcuts() {
-  return (
-    <section className="discovery-links">
-      <h3>Другие способы</h3>
-      {(
-        [
-          ['create', 'edit', 'Создать вручную', 'Выбрать упражнения и собрать свой план'],
-          ['templates', 'exercise', 'Все программы', 'Открыть библиотеку и свои шаблоны'],
-          [
-            'generator',
-            'settings',
-            'Составить по параметрам',
-            'С учётом времени, места и инвентаря',
-          ],
-          ['import', 'download', 'Импортировать программу', ''],
-        ] as const
-      ).map(([start, icon, title, hint]) => (
-        <AppLink key={start} className="discovery-link" to={`/app?section=programs&start=${start}`}>
-          <Icon name={icon} size={20} />
-          <span>
-            {title}
-            {hint && <small>{hint}</small>}
-          </span>
-          <Icon name="chevron-right" size={16} />
-        </AppLink>
-      ))}
-    </section>
-  );
-}
 
 function frequency(item: ProgramTemplate) {
   const n = sessionsPerWeek(item);
@@ -74,13 +45,13 @@ function Facts({ item }: { item: ProgramTemplate }) {
         <dd>{frequency(item)}</dd>
       </div>
       <div>
-        <dt>Недель при запуске</dt>
-        <dd>{plannedWeeks(item)}</dd>
+        <dt>При запуске</dt>
+        <dd>{formatWeeks(plannedWeeks(item))}</dd>
       </div>
     </dl>
   );
 }
-function shortTitle(item: ProgramTemplate) {
+export function shortTitle(item: ProgramTemplate) {
   return item.slug === 'bwf-recommended-routine'
     ? 'BWF · Тренировки с собственным весом'
     : item.title;
