@@ -1,0 +1,82 @@
+.coach-os .coach-operations:is([data-surface='schedule'], [data-surface='tasks']) {
+  width: min(100%, 850px);
+  margin-inline: auto;
+  gap: 16px;
+}
+.coach-os .coach-operations[data-surface='schedule'] .coach-operations__toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 12px;
+}
+.coach-os .coach-operations[data-surface='schedule'] .coach-operations__quick-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.coach-os .coach-operations[data-surface='schedule'] .coach-operations__quick-actions button {
+  width: auto;
+  padding-inline: 12px;
+  font-size: 14px;
+}
+.meeting-saved {
+  display: grid;
+  gap: 12px;
+  padding: 20px;
+  border-radius: var(--v2-region-radius);
+  background: var(--v2-surface);
+  border: 1px solid var(--coach-line);
+  scroll-margin: 32px;
+  overflow-wrap: anywhere;
+}
+.meeting-saved > span,
+.meeting-saved__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.meeting-saved__actions .ui-button {
+  flex: 1 1 160px;
+  min-height: 44px;
+}
+.meeting-saved h3,
+.meeting-saved p {
+  margin: 0;
+}
+.meeting-saved h3 {
+  font-size: clamp(1.45rem, 3vw, 2rem);
+  line-height: 1.2;
+}
+.meeting-saved p,
+.meeting-saved > span {
+  font-size: 14px;
+}
+.meeting-saved > span {
+  color: var(--v2-accent-text);
+  font-weight: 600;
+}
+.coach-operations time {
+  font-variant-numeric: tabular-nums;
+}
+.coach-operations__session:focus,
+.meeting-saved:focus {
+  outline: 2px solid var(--v2-accent-text);
+  outline-offset: 3px;
+}
+.coach-operations__form {
+  scroll-margin-top: 16px;
+}
+@media (max-width: 640px) {
+  .coach-os .coach-operations[data-surface='schedule'] .coach-operations__toolbar .ui-tabs {
+    width: 100%;
+  }
+  .coach-os .coach-operations[data-surface='schedule'] .coach-operations__quick-actions button {
+    padding-inline: 8px;
+    font-size: 13px;
+  }
+  .meeting-saved {
+    padding: 14px;
+  }
+}
