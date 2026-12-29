@@ -1548,11 +1548,10 @@ for (const surface of ['desktop', 'mobile', 'tma'] as const) {
     await page.goto('/coach');
     if (surface !== 'tma') await page.getByRole('button', { name: 'Тренер' }).click();
     await trainerDestination(page, 'Клиенты').click();
-    if (surface !== 'desktop')
-      await page
-        .getByRole('button', { name: /Анна Петрова/ })
-        .first()
-        .click();
+    await page
+      .getByRole('button', { name: /Анна Петрова/ })
+      .first()
+      .click();
     await page.locator('#coach-client-nutrition > summary').click();
     await page.getByRole('button', { name: 'Открыть питание клиента' }).click();
     if (evidence) await expect(page.locator('html')).toHaveAttribute('data-color-scheme', theme);
@@ -1772,6 +1771,7 @@ test('Issue 954: отзыв убирает ранее загруженные д�
   await page.goto('/coach');
   await page.getByRole('button', { name: 'Тренер' }).click();
   await trainerDestination(page, 'Клиенты').click();
+  await page.locator('.coach-client-row__main').filter({ hasText: 'Анна Петрова' }).click();
   await page.locator('#coach-client-nutrition > summary').click();
   await page.getByRole('button', { name: 'Открыть питание клиента' }).click();
   await expect(page.locator('.coach-nutrition-assigned')).toContainText('1900');
@@ -1803,11 +1803,10 @@ for (const surface of ['desktop', 'mobile', 'tma'] as const) {
     await page.goto('/coach');
     if (surface !== 'tma') await page.getByRole('button', { name: 'Тренер' }).click();
     await trainerDestination(page, 'Клиенты').click();
-    if (surface !== 'desktop')
-      await page
-        .getByRole('button', { name: /Анна Петрова/ })
-        .first()
-        .click();
+    await page
+      .getByRole('button', { name: /Анна Петрова/ })
+      .first()
+      .click();
     await page.locator('#coach-client-nutrition > summary').click();
     await page.getByRole('button', { name: 'Открыть питание клиента' }).click();
     if (evidence) await expect(page.locator('html')).toHaveAttribute('data-color-scheme', theme);
@@ -1900,11 +1899,10 @@ for (const scenario of ['empty', 'program', 'error', 'loading'] as const) {
       await page.goto('/coach');
       if (surface !== 'tma') await page.getByRole('button', { name: 'Тренер' }).click();
       await trainerDestination(page, 'Клиенты').click();
-      if (surface !== 'desktop')
-        await page
-          .getByRole('button', { name: /Анна Петрова/ })
-          .first()
-          .click();
+      await page
+        .getByRole('button', { name: /Анна Петрова/ })
+        .first()
+        .click();
       await page.locator('#coach-client-nutrition > summary').click();
       await page.getByRole('button', { name: 'Открыть питание клиента' }).click();
       if (evidence) await expect(page.locator('html')).toHaveAttribute('data-color-scheme', theme);
@@ -2104,10 +2102,13 @@ test('операционный roster даёт факты и не загружа
 
   await expect(page.getByText('Состояние клиентской базы')).toHaveCount(0);
   await expect(page.getByText('Борис Александрович С Очень Длинной Фамилией')).toBeVisible();
-  await expect(page.getByText('Сейчас открыт клиент')).toBeVisible();
+  await expect(page.getByText('Выберите клиента', { exact: true })).toBeVisible();
+  await page.locator('.coach-client-row__main').filter({ hasText: 'Анна Петрова' }).click();
   await expect(page.getByRole('heading', { name: 'Анна Петрова', exact: true })).toBeVisible();
   await page.locator('#coach-client-profile > summary').click();
   await expect(page.getByLabel('Вес, кг')).toHaveValue('78.4');
+  await page.locator('#coach-client-nutrition > summary').click();
+  await expect(page.locator('#coach-client-profile')).toHaveJSProperty('open', false);
   await expect(page.getByText('16 учтённых дней питания за период')).toBeVisible();
   await page.locator('#coach-client-program > summary').click();
   await expect(page.locator('.coach-client-program > .ui-badge--success')).toHaveCSS(
@@ -2194,6 +2195,7 @@ test('trainer loads the canonical workload contract only on request', async ({ p
   });
   await openCoach(page);
 
+  await page.locator('.coach-client-row__main').filter({ hasText: 'Анна Петрова' }).click();
   await page.locator('#coach-client-progress > summary').click();
   await expect(page.getByRole('button', { name: 'Показать данные' })).toBeVisible();
   expect(trainingRequests).toEqual([]);
@@ -2300,6 +2302,7 @@ test('Task 755 keeps client groups organizational and explains meaningful change
     .getByRole('button', { name: /Анна Петрова/ })
     .first()
     .click();
+  await page.locator('.client-extras > summary').click();
   await expect(page.getByRole('heading', { name: 'Группы клиента', exact: true })).toBeVisible();
   await page.getByLabel('Метки через запятую').fill('Утро, онлайн');
   await page.getByRole('button', { name: 'Сохранить группы', exact: true }).click();
@@ -2593,6 +2596,7 @@ test('Task 291 показывает action-first Today и ленивый кон�
   await page.getByRole('button', { name: /Анна Петрова/ }).click();
   await expect(page.getByRole('heading', { name: 'Анна Петрова', exact: true })).toBeVisible();
   expect(contextRequests).toEqual([]);
+  await page.locator('.client-extras > summary').click();
   await expect(page.getByText(/Талия: 86 cm/)).toBeVisible();
   const clientQuickActions = page.getByLabel('Данные клиента');
   await expect(clientQuickActions.getByRole('link', { name: 'Последние события' })).toBeVisible();
@@ -3044,6 +3048,7 @@ test('Task 291 сохраняет плотную desktop-композицию и
   await page.getByRole('button', { name: 'Включить светлую тему' }).click();
 
   await trainerDestination(page, 'Клиенты').click();
+  await page.locator('.coach-client-row__main').filter({ hasText: 'Анна Петрова' }).click();
   await expect(page.getByRole('heading', { name: 'Анна Петрова', exact: true })).toBeVisible();
   await captureTask291Evidence(page, 'client-workspace-desktop-light');
   await page.getByLabel('Данные клиента').getByRole('link', { name: 'Последние события' }).click();
@@ -3130,15 +3135,12 @@ test('mobile использует список и отдельный конте�
       exact: true,
     }),
   ).toBeVisible();
-  await expect(page.getByText('Сейчас открыт клиент')).toBeVisible();
-  await expect(page.getByText('Цель: Набор мышц')).toBeVisible();
+  await expect(page.locator('.coach-os-header')).toBeHidden();
   await expect(page.getByRole('button', { name: 'К списку клиентов' })).toBeVisible();
   await expect(page.getByRole('navigation', { name: 'Разделы тренера' })).toHaveCount(0);
-  const headerBox = await page.locator('.coach-os-header').boundingBox();
-  const detailHeaderBox = await page.locator('.coach-client-detail__header').boundingBox();
-  expect(
-    (detailHeaderBox?.y ?? 0) - ((headerBox?.y ?? 0) + (headerBox?.height ?? 0)),
-  ).toBeGreaterThanOrEqual(0);
+  await expect(page.locator('.coach-client-detail__header')).toBeInViewport({ ratio: 0.99 });
+  await page.locator('.client-extras > summary').click();
+  await expect(page.getByText('Цель: Набор мышц')).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
 
   await page.locator('#coach-client-program > summary').click();
@@ -3254,6 +3256,7 @@ test('trainer leaves contextual workout and exercise feedback without messenger 
   await page.getByRole('button', { name: 'Тренер' }).click();
   await trainerDestination(page, 'Клиенты').click();
 
+  await page.locator('.coach-client-row__main').filter({ hasText: 'Анна Петрова' }).click();
   const rosterBox = await page.locator('.coach-client-roster').boundingBox();
   const detailBox = await page.locator('.coach-client-detail').boundingBox();
   expect(Math.abs((rosterBox?.y ?? 0) - (detailBox?.y ?? 0))).toBeLessThan(2);
@@ -3299,12 +3302,10 @@ test('trainer leaves contextual workout and exercise feedback without messenger 
       fullPage: false,
     });
   }
-
   await page.setViewportSize({ width: 390, height: 844 });
-  await page
-    .getByRole('button', { name: /Анна Петрова/ })
-    .first()
-    .click();
+  await expect(page.locator('#coach-client-detail-title')).toHaveText('Анна Петрова');
+  await expect(progress).toHaveJSProperty('open', true);
+  await expect(page.locator('.coach-client-roster')).toBeHidden();
   await page.getByRole('button', { name: 'Открыть профиль и настройки', exact: true }).click();
   await page.getByRole('button', { name: 'Включить тёмную тему' }).click();
   await page.keyboard.press('Escape');
@@ -3738,7 +3739,7 @@ test('task 525 visual package covers operational workspace states', async ({ pag
     .getByRole('button', { name: /Анна Петрова/ })
     .first()
     .click();
-  await expect(page.getByText('Профиль клиента 360', { exact: true })).toBeVisible();
+  await expect(page.locator('#coach-client-detail-title')).toHaveText('Анна Петрова');
   await page.screenshot({ path: `${task525VisualDir}/client-360.png`, fullPage: true });
 
   await trainerDestination(page, 'Программы').click();
@@ -3962,4 +3963,37 @@ test('Ещё разделяет инструменты тренера и эле�
     await hub.getByRole('button', { name: title }).click();
     for (const selector of selectors) await checkSpacing(selector);
   }
+});
+
+test('фильтр не подменяет получателя и возврат восстанавливает выбранную строку', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await openCoach(page);
+  const search = page.getByRole('searchbox', { name: 'Найти клиента' });
+  const anna = page.locator('.coach-client-row__main').filter({ hasText: 'Анна Петрова' });
+  const identity = page.locator('#coach-client-detail-title');
+  await anna.click();
+  await expect(anna).toHaveAttribute('aria-pressed', 'true');
+  await search.fill('Борис');
+  await expect(page.getByText('Карточка закрыта')).toBeVisible();
+  await expect(identity).toHaveCount(0);
+  await expect(page.locator('.coach-client-row__main[aria-pressed=true]')).toHaveCount(0);
+  await search.fill('Отсутствующее имя');
+  await expect(page.getByText('Клиенты не найдены')).toBeVisible();
+  await expect(page.locator('#coach-client-profile')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Сбросить фильтры' }).click();
+  await expect(identity).toHaveText('Анна Петрова');
+  await search.fill('Анна');
+  await page.setViewportSize({ width: 393, height: 852 });
+  await expect(identity).toBeVisible();
+  await page.getByRole('button', { name: 'К списку клиентов' }).click();
+  await expect(anna).toBeFocused();
+  await expect(search).toHaveValue('Анна');
+  await anna.press('Enter');
+  await expect(identity).toHaveText('Анна Петрова');
+  await page.goBack();
+  await expect(anna).toBeFocused();
+  await page.goForward();
+  await expect(identity).toHaveText('Анна Петрова');
 });
