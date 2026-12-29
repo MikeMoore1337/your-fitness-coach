@@ -8,6 +8,8 @@ import {
   type CSSProperties,
 } from 'react';
 import { createPortal } from 'react-dom';
+import { ExerciseGuideDialog } from '../exercises/ExerciseGuideDialog';
+import { useExerciseGuide } from '../exercises/useExerciseGuide';
 import { ExerciseMediaAsset } from '../exercises/ExerciseMediaAsset';
 import {
   normalizeExerciseSearchText,
@@ -46,7 +48,7 @@ type PickerProps = {
   value: number | '';
   clearValue?: number | '';
   onChange: (id: number | '') => void;
-  onOpenGuide?: (exercise: ExercisePickerExercise) => void;
+  guideCatalog?: Exercise[];
   ariaLabel?: string;
   portalResults?: boolean;
   mobileSheet?: boolean;
@@ -78,7 +80,7 @@ function ExercisePicker({
   value,
   clearValue = '',
   onChange,
-  onOpenGuide,
+  guideCatalog,
   ariaLabel = 'Поиск упражнения',
   portalResults = false,
   mobileSheet = false,
@@ -86,6 +88,8 @@ function ExercisePicker({
   activeProfile,
 }: PickerProps & { activeProfile?: EquipmentProfile }) {
   const [availability, setAvailability] = useState<'available' | 'all'>('available');
+  const navigation = useExerciseGuide(guideCatalog);
+  const onOpenGuide = guideCatalog ? navigation.open : undefined;
   const selected = exercises.find((exercise) => exercise.id === value);
   const selectedTitle = selected?.title ?? '';
   const resultsId = `exercise-picker-results-${useId()}`;
@@ -162,6 +166,7 @@ function ExercisePicker({
     setOpen(false);
   };
 
+  const guideChoice = results.find((item) => item.id === navigation.current?.id);
   const resultsPanel = open ? (
     <div
       className={`exercise-picker__results${onOpenGuide ? ' exercise-picker__results--with-guides' : ''}${equipmentFilterEnabled && !compact ? ' exercise-picker__results--equipment' : ''}`}
@@ -276,7 +281,7 @@ function ExercisePicker({
         if (sheetResultsRef.current) sheetResultsRef.current.scrollTop = 0;
         setActiveIndex(-1);
         setOpen(true);
-        if (!compact && value !== clearValue) onChange(clearValue);
+        if (!compact && !guideCatalog && value !== clearValue) onChange(clearValue);
       }}
       onKeyDown={(event) => {
         if (event.key === 'ArrowDown') {
@@ -308,7 +313,10 @@ function ExercisePicker({
         if (
           !compact &&
           !event.currentTarget.contains(next) &&
-          !next?.closest('[data-equipment-profile-dialog]')
+          !next?.closest(
+            '[data-equipment-profile-dialog],.exercise-guide-modal,.exercise-guide-lightbox',
+          ) &&
+          !navigation.current
         )
           setOpen(false);
       }}
@@ -439,7 +447,6 @@ function ExercisePicker({
                             aria-label={`${exercise.has_guide ? 'Техника' : 'Подробнее'}: ${exercise.title}`}
                             onMouseDown={(event) => event.preventDefault()}
                             onClick={() => {
-                              setOpen(false);
                               onOpenGuide(exercise);
                             }}
                           >
@@ -459,6 +466,23 @@ function ExercisePicker({
         : portalResults && resultsPanel
           ? createPortal(resultsPanel, document.body)
           : resultsPanel}
+      {navigation.current && (
+        <ExerciseGuideDialog
+          exerciseId={navigation.current.id}
+          exerciseTitle={navigation.current.title}
+          onClose={navigation.close}
+          navigation={navigation}
+          catalog={guideCatalog}
+          onSelect={
+            guideChoice
+              ? () => {
+                  navigation.close();
+                  chooseExercise(guideChoice);
+                }
+              : undefined
+          }
+        />
+      )}
     </div>
   );
 }

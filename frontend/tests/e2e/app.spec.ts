@@ -3977,7 +3977,7 @@ test('клиент собирает и проверяет личную прог�
   const closeGuide = page.getByRole('button', { name: 'Закрыть карточку упражнения' });
   await expect(closeGuide).toBeInViewport();
   await closeGuide.click();
-  await exercisePicker.click();
+  await expect(pickerSheet).toBeVisible();
   await expect(exerciseSearch).toHaveValue('Тяга');
   await expect(
     pickerSheet.locator('.exercise-picker__option img[data-media-mode="static-poster"]'),

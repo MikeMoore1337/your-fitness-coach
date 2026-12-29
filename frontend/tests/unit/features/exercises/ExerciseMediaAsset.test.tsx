@@ -4,6 +4,25 @@ import { ExerciseMediaAsset } from '../../../../src/features/exercises/ExerciseM
 
 describe('ExerciseMediaAsset', () => {
   afterEach(cleanup);
+  it.each([
+    'squat',
+    'leg-curl',
+    'goblet-squat',
+    'donkey-calf-raise',
+    'assisted-dips',
+    'plank',
+    'jackknife-sit-up',
+  ])('keeps disputed %s posters out of result lists', (slug) => {
+    render(
+      <ExerciseMediaAsset
+        alt="Упражнение"
+        thumbnailUrl={`/static/exercise-guides/exercises-media/${slug}/poster-1280.jpg`}
+        variant="thumbnail"
+      />,
+    );
+    expect(screen.getByText('Нет фото')).toBeVisible();
+    expect(document.querySelector('img,video')).toBeNull();
+  });
   it('keeps a missing decorative thumbnail out of its button name', () => {
     render(
       <button>

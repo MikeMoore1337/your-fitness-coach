@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { hasMismatchedPoster } from './exercisePoster';
 import { resolveExerciseMediaFrame } from './exerciseMediaFraming';
 
 type MediaSource = {
@@ -70,7 +71,11 @@ export function ExerciseMediaAsset({
     variant === 'animation' && !reducedMotion && Boolean(animationUrl) && !usePosterFallback;
   const src = animated ? animationUrl : thumbnailUrl;
 
-  if ((!src && !video) || failed) {
+  if (
+    (!src && !video) ||
+    failed ||
+    (variant === 'thumbnail' && hasMismatchedPoster(thumbnailUrl))
+  ) {
     return (
       <span
         className={
@@ -80,7 +85,7 @@ export function ExerciseMediaAsset({
         aria-label={alt ? `${alt}. Изображение пока недоступно` : undefined}
         aria-hidden={alt ? undefined : true}
       >
-        <span aria-hidden="true">Нет фото</span>
+        <span aria-hidden="true">{failed ? 'Фото недоступно' : 'Нет фото'}</span>
       </span>
     );
   }

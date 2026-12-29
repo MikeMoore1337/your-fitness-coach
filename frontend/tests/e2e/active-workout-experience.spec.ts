@@ -78,9 +78,11 @@ test.describe('V16 estimated 1RM evidence', () => {
           }
           await continueWorkout.click();
           await page.getByRole('button', { name: 'Техника' }).first().click();
+          await page.getByRole('tab', { name: 'Мой прогресс' }).click();
         };
         await openExercise();
         const progress = page.locator('.exercise-progress');
+        await progress.getByText('Подробности результата').click();
         await expect(progress.getByText('Оценка по формуле Бжицки', { exact: true })).toBeVisible();
         await expect(progress.getByText('49,5 кг', { exact: true })).toBeVisible();
         const explanation = progress.getByLabel('Как рассчитан оценочный 1ПМ');
@@ -93,7 +95,7 @@ test.describe('V16 estimated 1RM evidence', () => {
         empty = true;
         await openExercise();
         await expect(progress.getByText('Завершённых подходов пока нет')).toBeVisible();
-        await progress.getByText('Мой прогресс', { exact: true }).click();
+        await progress.getByText('Подробности результата', { exact: true }).click();
         await expect(progress.getByText('Недостаточно данных', { exact: true })).toBeVisible();
         await progress
           .locator('.exercise-progress__metrics')

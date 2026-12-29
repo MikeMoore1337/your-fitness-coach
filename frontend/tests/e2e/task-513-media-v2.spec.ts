@@ -661,6 +661,8 @@ for (const colorScheme of ['light', 'dark'] as const) {
       const dialog = await openWideCatalogDetail(page, colorScheme);
       await expect(page.locator('html')).toHaveAttribute('data-color-scheme', colorScheme);
       const cardSurface = dialog.locator('.exercise-guide-image__frame').first();
+      await expect(cardSurface.locator('video')).toHaveCount(0);
+      await dialog.getByRole('button', { name: 'Смотреть видео' }).click();
       const cardVideo = cardSurface.locator('video');
       await expect(cardVideo).toHaveAttribute('src', wideVideoUrl);
       await expect
