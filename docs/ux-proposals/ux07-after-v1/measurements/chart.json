@@ -1,7 +1,7 @@
 [
   {
     "id": "chromium-1440-dark",
-    "revision": "dbea47fb",
+    "revision": "bc9ab498",
     "engine": "151.0.7922.34",
     "timezoneId": "Europe/Moscow",
     "all": [
@@ -391,7 +391,7 @@
   },
   {
     "id": "chromium-1440-light",
-    "revision": "dbea47fb",
+    "revision": "bc9ab498",
     "engine": "151.0.7922.34",
     "timezoneId": "Europe/Moscow",
     "all": [
@@ -781,7 +781,7 @@
   },
   {
     "id": "chromium-360-dark",
-    "revision": "dbea47fb",
+    "revision": "bc9ab498",
     "engine": "151.0.7922.34",
     "timezoneId": "America/Los_Angeles",
     "all": [
@@ -1093,7 +1093,7 @@
   },
   {
     "id": "chromium-360-light",
-    "revision": "dbea47fb",
+    "revision": "bc9ab498",
     "engine": "151.0.7922.34",
     "timezoneId": "America/Los_Angeles",
     "all": [
@@ -1405,7 +1405,7 @@
   },
   {
     "id": "chromium-393-dark",
-    "revision": "dbea47fb",
+    "revision": "bc9ab498",
     "engine": "151.0.7922.34",
     "timezoneId": "Europe/Moscow",
     "all": [
@@ -1793,7 +1793,7 @@
   },
   {
     "id": "chromium-393-light",
-    "revision": "dbea47fb",
+    "revision": "bc9ab498",
     "engine": "151.0.7922.34",
     "timezoneId": "Europe/Moscow",
     "all": [
@@ -2181,7 +2181,7 @@
   },
   {
     "id": "chromium-430-dark",
-    "revision": "dbea47fb",
+    "revision": "bc9ab498",
     "engine": "151.0.7922.34",
     "timezoneId": "Asia/Tokyo",
     "all": [
@@ -2493,7 +2493,7 @@
   },
   {
     "id": "chromium-430-light",
-    "revision": "dbea47fb",
+    "revision": "bc9ab498",
     "engine": "151.0.7922.34",
     "timezoneId": "Asia/Tokyo",
     "all": [
@@ -2806,7 +2806,7 @@
   {
     "id": "chromium-zoom-dark",
     "timezoneId": "Europe/Moscow",
-    "revision": "dbea47fb",
+    "revision": "bc9ab498",
     "zoom": 2,
     "all": [
       {
@@ -3120,7 +3120,7 @@
   {
     "id": "chromium-zoom-light",
     "timezoneId": "Europe/Moscow",
-    "revision": "dbea47fb",
+    "revision": "bc9ab498",
     "zoom": 2,
     "all": [
       {
@@ -3433,7 +3433,7 @@
   },
   {
     "id": "webkit-1440-dark",
-    "revision": "dbea47fb",
+    "revision": "bc9ab498",
     "engine": "26.5",
     "timezoneId": "Europe/Moscow",
     "all": [
@@ -3823,7 +3823,7 @@
   },
   {
     "id": "webkit-1440-light",
-    "revision": "dbea47fb",
+    "revision": "bc9ab498",
     "engine": "26.5",
     "timezoneId": "Europe/Moscow",
     "all": [
@@ -4213,7 +4213,7 @@
   },
   {
     "id": "webkit-360-dark",
-    "revision": "dbea47fb",
+    "revision": "bc9ab498",
     "engine": "26.5",
     "timezoneId": "America/Los_Angeles",
     "all": [
@@ -4525,7 +4525,7 @@
   },
   {
     "id": "webkit-360-light",
-    "revision": "dbea47fb",
+    "revision": "bc9ab498",
     "engine": "26.5",
     "timezoneId": "America/Los_Angeles",
     "all": [
@@ -4837,7 +4837,7 @@
   },
   {
     "id": "webkit-393-dark",
-    "revision": "dbea47fb",
+    "revision": "bc9ab498",
     "engine": "26.5",
     "timezoneId": "Europe/Moscow",
     "all": [
@@ -5225,7 +5225,7 @@
   },
   {
     "id": "webkit-393-light",
-    "revision": "dbea47fb",
+    "revision": "bc9ab498",
     "engine": "26.5",
     "timezoneId": "Europe/Moscow",
     "all": [
@@ -5613,7 +5613,7 @@
   },
   {
     "id": "webkit-430-dark",
-    "revision": "dbea47fb",
+    "revision": "bc9ab498",
     "engine": "26.5",
     "timezoneId": "Asia/Tokyo",
     "all": [
@@ -5925,7 +5925,7 @@
   },
   {
     "id": "webkit-430-light",
-    "revision": "dbea47fb",
+    "revision": "bc9ab498",
     "engine": "26.5",
     "timezoneId": "Asia/Tokyo",
     "all": [
