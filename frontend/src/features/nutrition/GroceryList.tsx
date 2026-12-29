@@ -17,6 +17,7 @@ import type {
 import { queryKeys } from '../../shared/queryKeys';
 import { WeekStrip } from '../../shared/ui/WeekStrip';
 import {
+  DisclosureIcon,
   Button,
   EmptyState,
   ErrorState,
@@ -311,6 +312,7 @@ export function GroceryList({
     >
       <summary aria-expanded={open} className="nutrition-extras__row yfc-disclosure-summary">
         <NutritionExtraLabel title="Список покупок" note="По плану питания" />
+        <DisclosureIcon />
       </summary>
       <div className="grocery-list__body">
         <WeekStrip

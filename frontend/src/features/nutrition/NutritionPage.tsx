@@ -3,7 +3,7 @@ import type { NutritionTarget } from '../../shared/api/types';
 import type { components } from '../../shared/api/schema';
 import { dateInputValue } from '../../shared/dateTime';
 import { AppLink } from '../../shared/navigation/router';
-import { Button } from '../../shared/ui/common';
+import { Button, DisclosureIcon } from '../../shared/ui/common';
 import { useSemanticMotion } from '../../shared/ui/useSemanticMotion';
 import { useTelegramOverlayBackButton } from '../../shared/telegram/useTelegramOverlayBackButton';
 import { ClientNutritionProposals } from './CoachNutritionProposals';
@@ -192,6 +192,7 @@ export function NutritionPage({
                 title="Настройки КБЖУ"
                 note="Рассчитать ориентиры или указать вручную"
               />
+              <DisclosureIcon />
             </Button>
             {!demoSafeMode && !readOnlyEntries && (
               <Button
@@ -204,6 +205,7 @@ export function NutritionPage({
                   title="Импорт питания"
                   note="Добавить продукты из экспорта FatSecret"
                 />
+                <DisclosureIcon />
               </Button>
             )}
             {!demoSafeMode && (

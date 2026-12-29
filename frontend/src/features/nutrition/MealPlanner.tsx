@@ -834,6 +834,7 @@ export function MealPlanner({
     >
       <summary aria-expanded={open} className="nutrition-extras__row yfc-disclosure-summary">
         <NutritionExtraLabel title="План питания" note="День · неделя · шаблоны" />
+        <DisclosureIcon />
       </summary>
       <div className="meal-planner__body">
         <div className="meal-planner__toolbar">
