@@ -2008,18 +2008,33 @@ export default function CoachPage({
                 />
               </>
             ) : activeTool === 'schedule' || activeTool === 'tasks' || activeTool === 'finance' ? (
-              <CoachOperationsPanel
-                clients={activeClients}
-                onDemoStep={markDemoStep}
-                onNavigate={openCoachTool}
-                onOpenClient={openClient}
-                onPeriod={(id) => {
-                  openCoachTool('analytics');
-                  setPaymentPeriod(id);
-                }}
-                surface={activeTool}
-                timezone={user.profile?.timezone}
-              />
+              <div className={activeTool === 'finance' ? 'coach-finance' : undefined}>
+                {activeTool === 'finance' &&
+                  runtime.kind !== 'demo' &&
+                  capabilities.canManageCoach && (
+                    <CoachPractice
+                      key={user.id}
+                      owner={user.id}
+                      clients={activeClients}
+                      onTool={openCoachTool}
+                      onClient={openClient}
+                      analytics
+                      finance
+                    />
+                  )}
+                <CoachOperationsPanel
+                  clients={activeClients}
+                  onDemoStep={markDemoStep}
+                  onNavigate={openCoachTool}
+                  onOpenClient={openClient}
+                  onPeriod={(id) => {
+                    openCoachTool('analytics');
+                    setPaymentPeriod(id);
+                  }}
+                  surface={activeTool}
+                  timezone={user.profile?.timezone}
+                />
+              </div>
             ) : activeTool === 'invitations' ? (
               <>
                 <CoachInviteCard

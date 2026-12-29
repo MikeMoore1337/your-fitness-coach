@@ -7,24 +7,23 @@ import type { ApiSchemas, Client } from '../../shared/api/types';
 import { api } from '../../shared/api/client';
 import { Button, DisclosureIcon, SegmentedControl } from '../../shared/ui/common';
 
-import { addCalendarDays } from '../../shared/dateTime';
+import { addCalendarDays, formatCalendarDate } from '../../shared/dateTime';
 import type { CoachTool } from './CoachToolsHub';
+import { money, PracticeTotals } from './PracticeTotals';
 import './coach-practice.css';
 
 type Period = ApiSchemas['PeriodView'];
 type Movement = ApiSchemas['MovementView'];
 type Overview = ApiSchemas['PracticeOverview'];
 const base = '/api/v1/coach';
-const formatter = new Intl.NumberFormat('ru-RU');
+
 export function minorUnits(value: string) {
   const parts = /^(\d+)(?:[.,](\d{1,2}))?$/.exec(value.replace(/[ \u00a0\u202f]/g, ''));
   if (!parts) return null;
   const amount = Number(parts[1] + (parts[2] ?? '').padEnd(2, '0'));
   return amount > 0 && amount <= 2147483647 ? amount : null;
 }
-function money(n: number, currency: string) {
-  return formatter.format(n / 100) + ' ' + (currency === 'RUB' ? '₽' : currency);
-}
+
 export function clientName(c: Client) {
   return c.full_name?.trim() || c.username || 'Клиент №' + c.id;
 }
@@ -41,6 +40,7 @@ type Props = {
   initialClient?: number;
   initialPeriod?: number;
   analytics?: boolean;
+  finance?: boolean;
 };
 export function CoachPractice({
   clients,
@@ -50,6 +50,7 @@ export function CoachPractice({
   initialClient,
   initialPeriod,
   analytics,
+  finance,
 }: Props) {
   const cache = useQueryClient();
   const [range, setRange] = useState({ start: '', end: '' });
@@ -68,13 +69,7 @@ export function CoachPractice({
     queryFn: () => api<Overview>(base + '/practice' + params),
     retry: false,
   });
-  const inbox = useQuery({
-    queryKey: queryKeys.trainer.inbox,
-    queryFn: () => api<ApiSchemas['CoachInboxResponse']>(base + '/inbox?limit=50'),
-    enabled: mode === 'overview' && !analytics,
-    staleTime: 15000,
-    retry: false,
-  });
+
   const schedule = useQuery({
     queryKey: queryKeys.trainer.operationsToday,
     queryFn: () => api<ApiSchemas['CoachOperationsTodayResponse']>(base + '/operations/today'),
@@ -82,7 +77,11 @@ export function CoachPractice({
     staleTime: 15000,
     retry: false,
   });
-  const meetings = schedule.data?.sessions?.filter((s) => s.status === 'scheduled') ?? [];
+  const meetings =
+    schedule.data?.sessions?.filter(
+      (s) => s.status === 'scheduled' && Date.parse(s.starts_at_utc) >= schedule.dataUpdatedAt,
+    ) ?? [];
+  const overdue = schedule.data?.overdue_tasks ?? [];
   const data = query.data && Array.isArray(query.data.periods) ? query.data : undefined;
   const item = data?.periods.find((p) => p.id === selected);
   const history = useQuery({
@@ -118,12 +117,25 @@ export function CoachPractice({
     onError: (err) => setMessage(err.message),
   });
   if (query.isPending) return <p role="status">Загружаем данные сопровождения…</p>;
-  if (!data)
+  if (!data || query.isError)
     return (
-      <Button variant="secondary" onClick={() => void query.refetch()}>
-        Повторить загрузку сопровождения
-      </Button>
+      <div className="practice">
+        <p role="alert">Не удалось загрузить сводку. Суммы недоступны.</p>
+        <Button variant="secondary" onClick={() => void query.refetch()}>
+          Повторить загрузку сопровождения
+        </Button>
+        {params && (
+          <Button variant="secondary" onClick={() => setRange({ start: '', end: '' })}>
+            Текущий месяц
+          </Button>
+        )}
+      </div>
     );
+  const monthStart = data.today.slice(0, 7) + '-01';
+  const previousEnd = addCalendarDays(monthStart, -1);
+  const previousStart = previousEnd.slice(0, 7) + '-01';
+  const monthLabel = (value: string) =>
+    formatCalendarDate(value, { month: 'long' }).replace(/^./u, (c) => c.toUpperCase());
   const roster = new Map(clients.map((c) => [c.id, clientName(c)]));
   const periods = data.periods.filter((p) => !filter || String(p.client_id) === filter);
   const from = renew ? nextDay(renew.ends_on) : data.today;
@@ -154,32 +166,12 @@ export function CoachPractice({
     <div className={mode === 'overview' && !analytics ? 'practice-desk' : undefined}>
       {mode === 'overview' && !analytics && (
         <section className="practice" aria-label="На сегодня">
-          <h2>На сегодня</h2>
-          {inbox.data?.counts ? (
-            <>
-              <strong className="practice-number">
-                Отчётов к проверке · {inbox.data.counts.pending_reviews}
-              </strong>
-              <p>
-                Сигналы · {inbox.data.counts.attention} · Задачи · {inbox.data.counts.tasks}
-              </p>
-            </>
-          ) : (
-            <p>{inbox.isError ? 'Не удалось получить сводку' : 'Загружаем сводку…'}</p>
-          )}
-          <Button
-            onClick={() => {
-              const el = document.getElementById('coach-inbox-title');
-              if (el) {
-                el.tabIndex = -1;
-                el.focus();
-                el.scrollIntoView({ block: 'start' });
-              }
-            }}
-          >
-            Открыть центр внимания
-          </Button>
-          <h3>Ближайшие встречи</h3>
+          <div className="practice-actions">
+            <h2>Встречи</h2>
+            <Button variant="ghost" onClick={() => onTool('schedule')}>
+              Календарь
+            </Button>
+          </div>
           {meetings.slice(0, 3).map((s) => (
             <div className="practice-row" key={s.id}>
               <b>{s.starts_at.slice(11, 16)}</b>
@@ -195,8 +187,10 @@ export function CoachPractice({
                   : 'Сегодня встреч нет'}
             </p>
           )}
-          <Button variant="secondary" onClick={() => onTool('schedule')}>
-            Календарь
+          <Button variant="secondary" onClick={() => onTool('tasks')}>
+            {overdue.length
+              ? 'Просрочено · ' + overdue.length + ' · ' + overdue[0]!.title
+              : 'Задачи тренера'}
           </Button>
         </section>
       )}
@@ -204,7 +198,9 @@ export function CoachPractice({
         <div className="practice-actions">
           <h2>
             {mode === 'analytics'
-              ? 'Практика'
+              ? finance
+                ? 'Поступления'
+                : 'Практика'
               : mode === 'period'
                 ? renew
                   ? 'Продление'
@@ -213,13 +209,18 @@ export function CoachPractice({
                   ? 'Запись об оплате'
                   : mode === 'history'
                     ? 'История оплаты'
-                    : 'Сопровождение'}
+                    : 'Оплаты'}
           </h2>
-          {mode !== 'overview' && (
+          {mode === 'overview' && (
+            <Button variant="ghost" onClick={() => onTool('finance')}>
+              Подробнее
+            </Button>
+          )}
+          {mode !== 'overview' && !(finance && mode === 'analytics') && (
             <Button
               variant="secondary"
               disabled={save.isPending}
-              onClick={() => change('overview')}
+              onClick={() => change(finance ? 'analytics' : 'overview')}
             >
               Назад
             </Button>
@@ -228,64 +229,59 @@ export function CoachPractice({
         {message && <p role="status">{message}</p>}
         {mode === 'overview' && (
           <>
-            <div className="practice-actions">
-              <Button disabled={!clients.length} onClick={() => change('period')}>
-                Оформить период
-              </Button>
-              <Button variant="secondary" onClick={() => change('analytics')}>
-                Поступления
-              </Button>
-            </div>
-            {data.periods
-              .filter((p) => p.reminder)
-              .map((p) => (
-                <div className="practice-row" key={p.id}>
-                  <div>
-                    {roster.get(p.client_id)} · заканчивается{' '}
-                    {p.ends_on.split('-').reverse().join('.')}
-                  </div>
-                  <Button onClick={() => change('period', p)}>Продлить</Button>
-                  <Button
-                    variant="secondary"
-                    disabled={save.isPending}
-                    onClick={() =>
-                      save.mutate({ path: '/periods/' + p.id + '/acknowledge', ack: true })
-                    }
-                  >
-                    Обработано
-                  </Button>
-                </div>
-              ))}
-            {data.totals.map((t) => (
-              <div key={t.currency}>
-                <div className="practice-row">
-                  <span>Получено за месяц</span>
-                  <b>{money(t.received_minor ?? 0, t.currency)}</b>
-                </div>
-                <div className="practice-row">
-                  <span>Ожидается</span>
-                  <b>{money(t.outstanding_minor ?? 0, t.currency)}</b>
-                </div>
+            <PracticeTotals compact data={data} roster={roster} />
+            <details open={data.periods.some((p) => p.reminder)}>
+              <summary className="yfc-disclosure-summary">
+                Сопровождение и периоды
+                <DisclosureIcon />
+              </summary>
+              <div className="practice-actions">
+                <Button disabled={!clients.length} onClick={() => change('period')}>
+                  Оформить период
+                </Button>
+                <Button variant="secondary" onClick={() => change('analytics')}>
+                  Поступления
+                </Button>
               </div>
-            ))}
-            {!!data.periods.length && (
-              <label className="field">
-                Клиент
-                <select
-                  className="ui-input"
-                  value={filter}
-                  onChange={(e) => setFilter(e.target.value)}
-                >
-                  <option value="">Все клиенты</option>
-                  {options}
-                </select>
-              </label>
-            )}
-            {periods.length ? (
-              <div className="practice-list">{periods.map(row)}</div>
-            ) : (
-              <p>Периодов сопровождения пока нет.</p>
-            )}
+              {data.periods
+                .filter((p) => p.reminder)
+                .map((p) => (
+                  <div className="practice-row" key={p.id}>
+                    <div>
+                      {roster.get(p.client_id)} · заканчивается{' '}
+                      {p.ends_on.split('-').reverse().join('.')}
+                    </div>
+                    <Button onClick={() => change('period', p)}>Продлить</Button>
+                    <Button
+                      variant="secondary"
+                      disabled={save.isPending}
+                      onClick={() =>
+                        save.mutate({ path: '/periods/' + p.id + '/acknowledge', ack: true })
+                      }
+                    >
+                      Обработано
+                    </Button>
+                  </div>
+                ))}
+              {!!data.periods.length && (
+                <label className="field">
+                  Клиент
+                  <select
+                    className="ui-input"
+                    value={filter}
+                    onChange={(e) => setFilter(e.target.value)}
+                  >
+                    <option value="">Все клиенты</option>
+                    {options}
+                  </select>
+                </label>
+              )}
+              {periods.length ? (
+                <div className="practice-list">{periods.map(row)}</div>
+              ) : (
+                <p>Периодов сопровождения пока нет.</p>
+              )}{' '}
+            </details>
           </>
         )}
         {mode === 'period' && (
@@ -535,37 +531,29 @@ export function CoachPractice({
         )}
         {mode === 'analytics' && (
           <>
-            <div className="practice-grid">
-              <label className="field">
-                С
-                <DateInput
-                  className="ui-input"
-                  value={range.start || data.starts_on}
-                  onChange={(e) => setRange({ start: e.target.value, end: data.ends_on })}
-                />
-              </label>
-              <label className="field">
-                По
-                <DateInput
-                  className="ui-input"
-                  value={range.end || data.ends_on}
-                  onChange={(e) => setRange({ end: e.target.value, start: data.starts_on })}
-                />
-              </label>
-            </div>
-            <div className="practice-actions">
-              <Button variant="secondary" onClick={() => setRange({ start: '', end: '' })}>
-                Текущий месяц
-              </Button>
-              <Button
-                variant="secondary"
-                onClick={() => {
-                  const end = addCalendarDays(data.today.slice(0, 7) + '-01', -1);
-                  setRange({ start: end.slice(0, 7) + '-01', end });
-                }}
-              >
-                Прошлый месяц
-              </Button>
+            <details>
+              <summary className="yfc-disclosure-summary">
+                Выбрать даты
+                <DisclosureIcon />
+              </summary>
+              <div className="practice-grid">
+                <label className="field">
+                  С
+                  <DateInput
+                    className="ui-input"
+                    value={range.start || data.starts_on}
+                    onChange={(e) => setRange({ start: e.target.value, end: data.ends_on })}
+                  />
+                </label>
+                <label className="field">
+                  По
+                  <DateInput
+                    className="ui-input"
+                    value={range.end || data.ends_on}
+                    onChange={(e) => setRange({ end: e.target.value, start: data.starts_on })}
+                  />
+                </label>
+              </div>
               <Button
                 variant="secondary"
                 onClick={() =>
@@ -577,85 +565,67 @@ export function CoachPractice({
               >
                 Год
               </Button>
-            </div>
-            <p>
-              Активных клиентов {data.active_clients} · новых {data.new_clients} · завершили{' '}
-              {data.ended_clients}
-            </p>
-            <p>
-              Оплаченных периодов на сегодня{' '}
-              {
-                data.periods.filter((p) => p.status === 'active' && p.payment_status === 'paid')
-                  .length
-              }{' '}
-              · заканчиваются в ближайшие три дня{' '}
-              {
-                data.periods.filter(
-                  (p) => p.status === 'active' && p.ends_on <= addCalendarDays(data.today, 3),
-                ).length
+            </details>
+            <SegmentedControl
+              ariaLabel="Отчётный месяц"
+              value={
+                !params
+                  ? 'current'
+                  : data.starts_on === previousStart && data.ends_on === previousEnd
+                    ? 'previous'
+                    : 'custom'
               }
-            </p>
-            <p>
-              Проведено занятий {data.completed_sessions} · предстоит {data.upcoming_sessions}
-            </p>
-            {data.totals.map((t) => (
-              <div key={t.currency}>
-                <h3>{t.currency}</h3>
-                {Object.entries({
-                  Получено: t.received_minor,
-                  'После возвратов и исправлений':
-                    (t.received_minor ?? 0) - (t.refunds_minor ?? 0) - (t.corrections_minor ?? 0),
-                  Возвраты: t.refunds_minor,
-                  Исправления: t.corrections_minor,
-                  Ожидается: t.outstanding_minor,
-                  'Стоимость завершённых периодов': t.service_minor,
-                  'Будущие периоды': t.future_minor,
-                }).map(([label, n]) => (
-                  <div className="practice-row" key={label}>
-                    <span>{label}</span>
-                    <b>{money(n ?? 0, t.currency)}</b>
-                  </div>
-                ))}
-                {!!t.undated_minor && (
-                  <p>
-                    Без даты за всё время — {money(t.undated_minor, t.currency)}. В поступления за
-                    период не включены.
-                  </p>
-                )}
-                {!!t.entries?.length && (
-                  <details>
-                    <summary className="yfc-disclosure-summary">
-                      Операции за выбранные даты
-                      <DisclosureIcon />
-                    </summary>
-                    {t.entries.map((m, i) => (
-                      <div className="practice-row" key={i}>
-                        <span>
-                          {m.occurred_on} · {roster.get(m.client_id) ?? 'Сотрудничество завершено'}{' '}
-                          · {labels[m.kind]}
-                        </span>
-                        <b>{money(m.amount_minor, t.currency)}</b>
-                      </div>
-                    ))}
-                  </details>
-                )}
-                <details>
-                  <summary className="yfc-disclosure-summary">
-                    Периоды сопровождения за выбранные даты
-                    <DisclosureIcon />
-                  </summary>
-                  {data.periods
-                    .filter(
-                      (p) =>
-                        p.currency === t.currency &&
-                        p.starts_on <= data.ends_on &&
-                        p.ends_on >= data.starts_on,
-                    )
-                    .map(row)}
-                </details>
-              </div>
-            ))}
-            {!data.totals.length && <p>За выбранный период записей нет.</p>}
+              onChange={(value) =>
+                setRange(
+                  value === 'current'
+                    ? { start: '', end: '' }
+                    : { start: previousStart, end: previousEnd },
+                )
+              }
+              options={[
+                { label: monthLabel(previousStart), value: 'previous' },
+                { label: monthLabel(monthStart), value: 'current' },
+              ]}
+            />
+            <PracticeTotals data={data} roster={roster} />
+            <details>
+              <summary className="yfc-disclosure-summary">
+                Клиенты и занятия
+                <DisclosureIcon />
+              </summary>
+              <p>
+                Активных клиентов {data.active_clients} · новых {data.new_clients} · завершили{' '}
+                {data.ended_clients}
+              </p>
+              <p>
+                Оплаченных периодов на сегодня{' '}
+                {
+                  data.periods.filter((p) => p.status === 'active' && p.payment_status === 'paid')
+                    .length
+                }{' '}
+                · заканчиваются в ближайшие три дня{' '}
+                {
+                  data.periods.filter(
+                    (p) => p.status === 'active' && p.ends_on <= addCalendarDays(data.today, 3),
+                  ).length
+                }
+              </p>
+              <p>
+                Проведено занятий {data.completed_sessions} · предстоит {data.upcoming_sessions}
+              </p>
+            </details>
+            <details>
+              <summary className="yfc-disclosure-summary">
+                Периоды сопровождения за выбранные даты
+                <DisclosureIcon />
+              </summary>
+              {data.periods
+                .filter((p) => p.starts_on <= data.ends_on && p.ends_on >= data.starts_on)
+                .map(row)}
+              <Button disabled={!clients.length} onClick={() => change('period')}>
+                Оформить период
+              </Button>
+            </details>
           </>
         )}
       </section>

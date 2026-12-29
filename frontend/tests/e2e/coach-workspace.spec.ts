@@ -2975,7 +2975,14 @@ test('Issue 388 оставляет Today компактным и ведёт CRM-
   await page.getByRole('button', { name: 'Пакеты и оплаты' }).click();
   await expect(page).toHaveURL('/coach?tab=tools&tool=finance');
   await expect(page.getByRole('heading', { name: 'Пакеты и оплаты', exact: true })).toBeVisible();
-  await expect(page.getByText(/Сопровождение · август/)).toBeVisible();
+  const record = page.locator('.payment-record');
+  await expect(record.getByText('Сопровождение · август', { exact: true })).toBeVisible();
+  await expect(record.getByText('Остаток по пакету')).toBeVisible();
+  await expect(record.getByRole('progressbar', { name: 'Оплачено за пакет' })).toHaveAttribute(
+    'value',
+    '150000',
+  );
+  await expect(page.getByText(/Сопровождение · август · осталось 2 из 10/)).toBeVisible();
   await expect(page.getByText('Частично оплачено', { exact: true })).toBeVisible();
   const newPackageCta = page.getByRole('button', { name: 'Новый пакет', exact: true });
   const recordPaymentCta = page.getByRole('button', { name: 'Учесть оплату', exact: true });
