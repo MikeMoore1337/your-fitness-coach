@@ -86,3 +86,162 @@
     grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
   }
 }
+
+.coach-finance {
+  display: grid;
+  align-items: start;
+  gap: var(--v2-space-4);
+}
+.coach-finance > *,
+.coach-finance .coach-operations,
+.coach-finance .coach-operations__facts-grid,
+.coach-finance .coach-operations__fact-card,
+.payment-record,
+.practice-totals {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.coach-finance .coach-operations__facts-grid,
+.coach-finance .coach-operations__form-grid {
+  grid-template-columns: minmax(0, 1fr);
+}
+.coach-finance .coach-operations__header {
+  display: grid;
+  gap: 12px;
+}
+.coach-finance .coach-operations__metrics,
+.coach-finance .coach-operations__header .eyebrow {
+  display: none;
+}
+.practice-actions:has(h2) {
+  justify-content: space-between;
+}
+.practice-main b,
+.payment-record .practice-row:first-of-type b {
+  font-size: 1.25rem;
+}
+.practice .practice-interval,
+.practice-totals p,
+.practice-undated p,
+.payment-record p {
+  font-size: 0.875rem;
+  line-height: 1.45;
+  color: var(--v2-text-secondary);
+  margin: 0;
+}
+.practice-totals > .practice-row:first-of-type {
+  border-top: none;
+}
+.practice-totals details,
+.practice-totals h3,
+.practice-period,
+.practice-undated {
+  margin-block: 12px;
+}
+.practice-totals h3 {
+  margin-top: 24px;
+}
+.practice-undated {
+  padding: 14px;
+  background: var(--v2-surface-raised, var(--v2-surface-muted));
+  border: 1px solid var(--coach-line);
+  border-radius: 14px;
+  font-size: 0.875rem;
+}
+.practice-undated p {
+  margin-top: 4px;
+}
+.payment-record {
+  display: grid;
+  gap: 10px;
+  padding-block: 16px;
+  border-bottom: 1px solid var(--coach-line);
+  font-variant-numeric: tabular-nums;
+}
+.payment-record:first-child {
+  padding-top: 0;
+}
+.payment-record .practice-row {
+  padding-block: 6px;
+  border: none;
+}
+.payment-record .practice-row > span {
+  flex: 0 1 auto;
+}
+.payment-record progress {
+  accent-color: var(--v2-accent-text);
+  width: 100%;
+  height: 8px;
+}
+.coach-finance .coach-operations__fact-list {
+  gap: 12px;
+}
+.coach-finance .coach-operations__fact-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+.coach-finance .coach-operations__fact-row > div {
+  flex: 1 1 144px;
+}
+@media (min-width: 1050px) {
+  .coach-finance {
+    grid-template-columns: minmax(0, 1.52fr) minmax(340px, 1fr);
+    gap: 24px;
+  }
+  .coach-finance .coach-operations__header-actions {
+    flex-wrap: wrap;
+  }
+}
+
+.practice-filter {
+  display: flex;
+  align-items: start;
+  gap: 12px;
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+.practice-filter .ui-tabs {
+  width: fit-content;
+  max-width: 100%;
+}
+.practice-filter details[open] {
+  width: 100%;
+}
+.practice-filter summary {
+  gap: 6px;
+  font-size: 14px;
+}
+.practice .practice-appointment {
+  display: grid;
+  width: 100%;
+  padding: 12px 0;
+  min-height: 44px;
+  align-items: center;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 14px;
+  text-align: left;
+  border-top: 1px solid var(--coach-line);
+  border-radius: 0;
+  color: var(--v2-text-primary);
+  font-size: 14px;
+  white-space: normal;
+}
+.practice-appointment span {
+  display: grid;
+  gap: 4px;
+  overflow-wrap: anywhere;
+}
+.practice-appointment small,
+.practice-desk summary small {
+  font-size: 13px;
+  color: var(--v2-text-secondary);
+}
+.practice-appointment .practice-late {
+  color: var(--v2-danger);
+}
+.practice-desk .practice summary {
+  flex-wrap: wrap;
+  font-size: 14px;
+}

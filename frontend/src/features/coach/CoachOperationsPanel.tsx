@@ -1,3 +1,4 @@
+import { money, practiceRoster } from './PracticeTotals';
 import { DateInput, TimeInput } from '../../shared/ui/PickerInput';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { appointmentLabel, deadlineLabel } from './coachDeadline';
@@ -120,10 +121,6 @@ function sessionTone(status: SessionStatus): 'neutral' | 'success' | 'warning' |
   if (status === 'no_show') return 'warning';
   if (status === 'cancelled') return 'danger';
   return 'neutral';
-}
-
-function money(value: number, currency: string): string {
-  return `${(value / 100).toLocaleString('ru-RU')} ${currency}`;
 }
 
 function clientName(clients: Client[], clientId: number): string {
@@ -427,6 +424,8 @@ export function CoachOperationsPanel({
   const [paymentExpected, setPaymentExpected] = useState('');
   const [paymentPaid, setPaymentPaid] = useState('');
   const [paymentCurrency, setPaymentCurrency] = useState('RUB');
+  const [paymentDate, setPaymentDate] = useState('');
+  const [paymentPackage, setPaymentPackage] = useState('');
 
   const rangeStart = calendarWeek(selectedDate)[0] ?? selectedDate;
   const rangeEnd = addCalendarDays(rangeStart, 6);
@@ -434,6 +433,7 @@ export function CoachOperationsPanel({
     () => clients.filter((client): client is Client & { id: number } => client.id != null),
     [clients],
   );
+  const recipients = useMemo(() => practiceRoster(clientsWithId), [clientsWithId]);
   const operations = useQuery<CoachOperationsToday>({
     queryKey: queryKeys.trainer.operationsToday,
     queryFn: () => api<CoachOperationsToday>('/api/v1/coach/operations/today'),
@@ -538,6 +538,9 @@ export function CoachOperationsPanel({
   const openNewPayment = () => {
     setFormError(null);
     setEditingPaymentId(null);
+    setPaymentClientId(String(clientsWithId[0]?.id ?? ''));
+    setPaymentPackage('');
+    setPaymentDate('');
     setPaymentExpected('');
     setPaymentPaid('');
     setPaymentCurrency('RUB');
@@ -565,6 +568,8 @@ export function CoachOperationsPanel({
     setFormError(null);
     setEditingPaymentId(item.id);
     setPaymentClientId(String(item.client_id));
+    setPaymentPackage(String(item.package_id ?? ''));
+    setPaymentDate(item.payment_date ?? '');
     setPaymentExpected(String(item.expected_amount_minor / 100));
     setPaymentPaid(String(item.paid_amount_minor / 100));
     setPaymentCurrency(item.currency);
@@ -705,7 +710,24 @@ export function CoachOperationsPanel({
   };
 
   const submitPayment = () => {
-    const clientId = Number(paymentClientId || clientsWithId[0]?.id);
+    if (mutation.isPending) return;
+    const clientId = Number(paymentClientId);
+    if (!clientsWithId.some((c) => c.id === clientId))
+      return setFormError('Выберите доступного клиента.');
+    if (
+      !editingPaymentId &&
+      paymentPackage &&
+      !packages.data?.some(
+        (p) => p.id === Number(paymentPackage) && p.client_id === clientId && p.state === 'active',
+      )
+    )
+      return setFormError('Пакет недоступен. Проверьте клиента и пакет.');
+    if (
+      editingPaymentId &&
+      !paymentDate &&
+      payments.data?.some((p) => p.id === editingPaymentId && p.payment_date)
+    )
+      return setFormError('Укажите дату платежа. Удалить сохранённую дату нельзя.');
     const expectedAmount = parseDecimalDraft(paymentExpected);
     const paidAmount = paymentPaid.trim() === '' ? 0 : parseDecimalDraft(paymentPaid);
     const expected =
@@ -717,7 +739,7 @@ export function CoachOperationsPanel({
         ? Math.round(paidAmount * 100)
         : null;
     if (!clientId || expected == null || expected <= 0 || paid == null || paid < 0) {
-      setFormError('Укажите клиента и сумму в рублях.');
+      setFormError('Укажите стоимость и полученную сумму.');
       return;
     }
     if (paid > expected) {
@@ -728,6 +750,7 @@ export function CoachOperationsPanel({
       expected_amount_minor: expected,
       paid_amount_minor: paid,
       currency: paymentCurrency,
+      payment_date: paymentDate || null,
     };
     mutation.mutate(
       editingPaymentId
@@ -739,7 +762,11 @@ export function CoachOperationsPanel({
         : {
             method: 'POST',
             path: '/api/v1/coach/payments',
-            body: { ...body, client_id: clientId, package_id: null },
+            body: {
+              ...body,
+              client_id: clientId,
+              package_id: paymentPackage ? Number(paymentPackage) : null,
+            },
           },
     );
   };
@@ -953,18 +980,22 @@ export function CoachOperationsPanel({
           <Field label="Клиент" labelFor="crm-fact-client">
             <Select
               id="crm-fact-client"
+              disabled={composer === 'payment' && !!editingPaymentId}
               onChange={(event) => {
                 const value = event.target.value;
                 if (composer === 'task') setTaskClientId(value);
                 if (composer === 'package') setPackageClientId(value);
-                if (composer === 'payment') setPaymentClientId(value);
+                if (composer === 'payment') {
+                  setPaymentClientId(value);
+                  setPaymentPackage('');
+                }
               }}
               value={
                 composer === 'task'
                   ? taskClientId || firstClientId
                   : composer === 'package'
                     ? packageClientId || firstClientId
-                    : paymentClientId || firstClientId
+                    : paymentClientId
               }
             >
               {clientsWithId.map((client) => (
@@ -1031,7 +1062,31 @@ export function CoachOperationsPanel({
           )}
           {composer === 'payment' && (
             <>
-              <Field label="Ожидается, ₽" labelFor="crm-payment-expected">
+              <Field label="Пакет занятий" labelFor="crm-payment-package">
+                <Select
+                  id="crm-payment-package"
+                  disabled={!!editingPaymentId || packages.isPending || packages.isError}
+                  value={paymentPackage}
+                  onChange={(e) => setPaymentPackage(e.target.value)}
+                >
+                  <option value="">Отдельная оплата без пакета</option>
+                  {packages.data
+                    ?.filter(
+                      (p) =>
+                        p.client_id === Number(paymentClientId) &&
+                        (p.state === 'active' || p.id === Number(paymentPackage)),
+                    )
+                    .map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.name} · №{p.id}
+                      </option>
+                    ))}
+                </Select>
+              </Field>
+              {packages.isError && (
+                <p role="alert">Не удалось загрузить пакеты. Можно записать отдельную оплату.</p>
+              )}
+              <Field label="Стоимость" labelFor="crm-payment-expected">
                 <Input
                   id="crm-payment-expected"
                   inputMode="decimal"
@@ -1042,7 +1097,7 @@ export function CoachOperationsPanel({
                   value={paymentExpected}
                 />
               </Field>
-              <Field label="Получено, ₽" labelFor="crm-payment-paid">
+              <Field label="Получено" labelFor="crm-payment-paid">
                 <Input
                   id="crm-payment-paid"
                   inputMode="decimal"
@@ -1061,6 +1116,17 @@ export function CoachOperationsPanel({
                   value={paymentCurrency}
                 />
               </Field>
+              <Field label="Дата платежа" labelFor="crm-payment-date">
+                <DateInput
+                  id="crm-payment-date"
+                  className="ui-input"
+                  value={paymentDate}
+                  onChange={(e) => setPaymentDate(e.target.value)}
+                />
+              </Field>
+              {!paymentDate && (
+                <p>Без даты платёж сохранится отдельно и не войдёт в поступления за месяц.</p>
+              )}
             </>
           )}
         </div>
@@ -1082,8 +1148,8 @@ export function CoachOperationsPanel({
   const focusedTasks = surface === 'tasks' ? (taskList.data ?? []) : tasks;
   const focusedPackages =
     surface === 'finance' ? (packages.data ?? []) : operationData?.low_packages;
-  const focusedPayments =
-    surface === 'finance' ? (payments.data ?? []) : operationData?.payment_facts;
+  const packagesById = new Map(focusedPackages?.map((p) => [p.id, p]));
+  const focusedPayments = payments.data ?? [];
 
   return (
     <section
@@ -1119,7 +1185,7 @@ export function CoachOperationsPanel({
                 ? formatTimeZoneLabel(timezoneName)
                 : surface === 'tasks'
                   ? 'Открытые и просроченные задачи клиентов в одном списке.'
-                  : 'Остатки пакетов и ручной учёт оплат клиентов.'}
+                  : 'За всё время. Оплаты без связи с пакетом показаны отдельно.'}
           </p>
         </div>
         <div className="coach-operations__header-actions app-action-group">
@@ -1421,58 +1487,139 @@ export function CoachOperationsPanel({
           )}
 
           {surface === 'finance' && (
-            <section className="coach-operations__fact-card" aria-labelledby="coach-money-title">
-              <div className="coach-operations__section-head">
-                <div>
-                  <span className="eyebrow">Факты оплаты</span>
-                  <h3 id="coach-money-title">Пакеты и деньги</h3>
-                </div>
-                <Badge tone="warning">Ручной учёт</Badge>
-              </div>
+            <section className="coach-operations__fact-card" aria-label="История пакетов и оплат">
               <div className="coach-operations__fact-list">
-                {(focusedPackages ?? []).map((item) => (
-                  <div className="coach-operations__fact-row" key={`package-${item.id}`}>
-                    <div>
-                      <strong>{item.client_name}</strong>
-                      <span>
-                        {item.name} · осталось {item.balance} из {item.included_sessions}
-                      </span>
-                    </div>
-                    <PackageHistory item={item} />
-                  </div>
-                ))}
-                {(focusedPayments ?? []).map((item) => (
-                  <div className="coach-operations__fact-row" key={`payment-${item.id}`}>
-                    <div>
-                      <strong>{item.client_name}</strong>
-                      <span>
-                        {money(item.paid_amount_minor, item.currency)} из{' '}
-                        {money(item.expected_amount_minor, item.currency)}
-                      </span>
-                    </div>
-                    <div className="coach-operations__fact-actions">
-                      <Badge tone="warning">{paymentStatusLabels[item.status]}</Badge>
-                      {item.period_id ? (
-                        <Button
-                          onClick={() => onPeriod?.(item.period_id!)}
-                          type="button"
-                          variant="secondary"
-                        >
-                          История оплаты
-                        </Button>
-                      ) : (
-                        <Button onClick={() => editPayment(item)} type="button" variant="secondary">
-                          Изменить
-                        </Button>
-                      )}
-                    </div>
-                  </div>
-                ))}
-                {packages.isPending || payments.isPending ? (
-                  <LoadingState label="Загружаем финансовые факты…" />
-                ) : !focusedPackages?.length && !focusedPayments?.length ? (
-                  <p className="muted">Новых финансовых фактов нет.</p>
-                ) : null}
+                {packages.isError || payments.isError ? (
+                  <ErrorState
+                    message="Не удалось загрузить пакеты и оплаты."
+                    retry={() => {
+                      void packages.refetch();
+                      void payments.refetch();
+                    }}
+                  />
+                ) : packages.isPending || payments.isPending ? (
+                  <LoadingState label="Загружаем пакеты и оплаты…" />
+                ) : (
+                  <>
+                    {!focusedPackages?.length && !focusedPayments.length && (
+                      <p className="muted">Пакетов и оплат пока нет.</p>
+                    )}
+                    {focusedPayments.map((item) => {
+                      const pkg = item.package_id ? packagesById.get(item.package_id) : undefined;
+                      const cancelled = item.status === 'cancelled';
+                      const known =
+                        Number.isSafeInteger(item.paid_amount_minor) &&
+                        Number.isSafeInteger(item.expected_amount_minor) &&
+                        item.expected_amount_minor > 0;
+                      return (
+                        <article className="payment-record" key={item.id}>
+                          <div>
+                            <strong>{recipients.get(item.client_id) ?? item.client_name}</strong>
+                            <p>
+                              {item.period_id
+                                ? 'Сопровождение'
+                                : item.package_id
+                                  ? (pkg?.name ?? 'Пакет №' + item.package_id)
+                                  : 'Отдельная оплата без пакета'}
+                            </p>
+                            {pkg?.counts_sessions && (
+                              <p>
+                                Осталось занятий · {pkg.balance} из {pkg.included_sessions}
+                              </p>
+                            )}
+                          </div>
+                          <Badge
+                            tone={
+                              item.status === 'paid' ? 'success' : cancelled ? 'neutral' : 'warning'
+                            }
+                          >
+                            {paymentStatusLabels[item.status]}
+                          </Badge>
+                          {known ? (
+                            <>
+                              <div className="practice-row">
+                                <b>{money(item.paid_amount_minor, item.currency)}</b>
+                                <span>из {money(item.expected_amount_minor, item.currency)}</span>
+                              </div>
+                              {!cancelled && (
+                                <>
+                                  <progress
+                                    aria-label={item.package_id ? 'Оплачено за пакет' : 'Оплачено'}
+                                    value={item.paid_amount_minor}
+                                    max={item.expected_amount_minor}
+                                  />
+                                  <div className="practice-row">
+                                    <span>
+                                      {item.period_id
+                                        ? 'Остаток по периоду'
+                                        : item.package_id
+                                          ? 'Остаток по пакету'
+                                          : 'Осталось оплатить'}
+                                    </span>
+                                    <b>
+                                      {money(
+                                        item.expected_amount_minor - item.paid_amount_minor,
+                                        item.currency,
+                                      )}
+                                    </b>
+                                  </div>
+                                </>
+                              )}
+                            </>
+                          ) : (
+                            <p>Сумма неизвестна</p>
+                          )}
+                          {!item.period_id && (
+                            <div className="practice-row">
+                              <span>Дата платежа</span>
+                              <b>
+                                {item.payment_date
+                                  ? item.payment_date.split('-').reverse().join('.')
+                                  : 'Не указана'}
+                              </b>
+                            </div>
+                          )}
+                          {cancelled ? (
+                            <p>Отменённая запись не входит в поступления.</p>
+                          ) : item.period_id ? (
+                            <Button
+                              onClick={() => onPeriod?.(item.period_id!)}
+                              type="button"
+                              variant="secondary"
+                            >
+                              История оплаты
+                            </Button>
+                          ) : (
+                            clientsWithId.some((c) => c.id === item.client_id) && (
+                              <Button
+                                onClick={() => editPayment(item)}
+                                type="button"
+                                variant="secondary"
+                              >
+                                Изменить
+                              </Button>
+                            )
+                          )}
+                        </article>
+                      );
+                    })}
+                    {!!focusedPackages?.length && <h3>Занятия и списания</h3>}
+                    {(focusedPackages ?? []).map((item) => (
+                      <div className="coach-operations__fact-row" key={`package-${item.id}`}>
+                        <div>
+                          <strong>{recipients.get(item.client_id) ?? item.client_name}</strong>
+                          <span>
+                            {item.name}
+                            {item.counts_sessions
+                              ? ' · осталось ' + item.balance + ' из ' + item.included_sessions
+                              : ' · без списания занятий'}
+                          </span>
+                        </div>
+                        <PackageHistory item={item} />
+                      </div>
+                    ))}
+                  </>
+                )}
               </div>
             </section>
           )}
