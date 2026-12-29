@@ -1,3 +1,4 @@
+import { moveListFocus } from './listNavigation';
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { addCalendarDays, calendarWeek, formatCalendarDate } from '../dateTime';
 import { AppLink } from '../navigation/router';
@@ -100,6 +101,8 @@ function statusPictogram(status: WeekStripStatus | null | undefined): WeekStripP
 }
 
 export interface WeekStripDayMeta {
+  /** Optional non-interactive marker, described by status.label. */
+  marker?: ReactNode;
   activities?: ReadonlyArray<WeekStripActivity>;
   link?: {
     label: string;
@@ -142,6 +145,8 @@ type WeekStripProps = WeekStripCommonProps &
         getDayMeta?: (date: string) => WeekStripDayMeta;
         isDateDisabled?: (date: string) => boolean;
         mode: 'picker';
+        /** A captioned parent already shows the range. Use one tab stop and arrow keys. */
+        inline?: boolean;
         onSelect(date: string): void;
         selectedDate: string;
       }
@@ -175,6 +180,9 @@ export function WeekStrip(props: WeekStripProps) {
     ? Array.from({ length: 7 }, (_, index) => addCalendarDays(props.rangeStart!, index))
     : calendarWeek(props.anchorDate);
   const isPicker = props.mode === 'picker';
+  const inline = isPicker && props.inline && !props.navigation && !props.headerAction;
+  const enabled = inline ? days.filter((day) => !props.isDateDisabled?.(day)) : [];
+  const tabDate = inline && enabled.includes(props.selectedDate) ? props.selectedDate : enabled[0];
   const Root = isPicker ? 'nav' : 'section';
   const selectedDate = isPicker ? props.selectedDate : undefined;
 
@@ -203,45 +211,47 @@ export function WeekStrip(props: WeekStripProps) {
       aria-labelledby={isPicker ? undefined : headingId}
       className={`week-strip week-strip--${props.mode}`}
     >
-      <div className="week-strip__topline">
-        <div
-          className={`week-strip__head week-strip__head--${props.navigation ? 'navigation' : 'static'}`}
-        >
-          {props.navigation && (
-            <button
-              aria-label="Предыдущая неделя"
-              className="week-strip__nav week-strip__nav--previous"
-              onClick={props.navigation.onPrevious}
-              type="button"
-            >
-              <ChevronIcon direction="left" />
-              <span>Неделя</span>
-            </button>
-          )}
+      {!inline && (
+        <div className="week-strip__topline">
+          <div
+            className={`week-strip__head week-strip__head--${props.navigation ? 'navigation' : 'static'}`}
+          >
+            {props.navigation && (
+              <button
+                aria-label="Предыдущая неделя"
+                className="week-strip__nav week-strip__nav--previous"
+                onClick={props.navigation.onPrevious}
+                type="button"
+              >
+                <ChevronIcon direction="left" />
+                <span>Неделя</span>
+              </button>
+            )}
 
-          <div className="week-strip__context">
-            <h2 id={headingId}>{props.title}</h2>
-            <span>{formatWeekRange(days)}</span>
+            <div className="week-strip__context">
+              <h2 id={headingId}>{props.title}</h2>
+              <span>{formatWeekRange(days)}</span>
+            </div>
+
+            {props.navigation ? (
+              <button
+                aria-label="Следующая неделя"
+                className="week-strip__nav week-strip__nav--next"
+                disabled={props.navigation.nextDisabled}
+                onClick={props.navigation.onNext}
+                type="button"
+              >
+                <span>Неделя</span>
+                <ChevronIcon direction="right" />
+              </button>
+            ) : (
+              props.headerAction && (
+                <div className="week-strip__header-action">{props.headerAction}</div>
+              )
+            )}
           </div>
-
-          {props.navigation ? (
-            <button
-              aria-label="Следующая неделя"
-              className="week-strip__nav week-strip__nav--next"
-              disabled={props.navigation.nextDisabled}
-              onClick={props.navigation.onNext}
-              type="button"
-            >
-              <span>Неделя</span>
-              <ChevronIcon direction="right" />
-            </button>
-          ) : (
-            props.headerAction && (
-              <div className="week-strip__header-action">{props.headerAction}</div>
-            )
-          )}
         </div>
-      </div>
+      )}
 
       <ol
         className={`week-strip__days${props.navigation ? ' week-strip__days--swipe' : ''}`}
@@ -272,6 +282,7 @@ export function WeekStrip(props: WeekStripProps) {
               </span>
               <strong>{formatCalendarDate(date, { day: 'numeric' })}</strong>
               <span aria-hidden="true" className="week-strip__markers">
+                {dayMeta?.marker}
                 {dayMeta?.activities?.map((activity) => (
                   <WeekStripPictogram kind={activity.key} key={activity.key} tone={activity.key} />
                 ))}
@@ -293,6 +304,12 @@ export function WeekStrip(props: WeekStripProps) {
                   data-yfc-choice="compact"
                   className={dayClassName}
                   disabled={props.isDateDisabled?.(date)}
+                  tabIndex={inline ? (date === tabDate ? 0 : -1) : undefined}
+                  onKeyDown={
+                    inline
+                      ? (event) => moveListFocus(event, daysRef.current, enabled.indexOf(date))
+                      : undefined
+                  }
                   onClick={() => props.onSelect(date)}
                   type="button"
                 >

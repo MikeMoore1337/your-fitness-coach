@@ -1,4 +1,6 @@
-import { DateInput } from '../../shared/ui/PickerInput';
+import { PeriodForm, WeightPeriods } from './ComparisonPeriods';
+import { WeightTimeline } from './WeightTimeline';
+export { periodPreset } from './ComparisonPeriods';
 import { useState, useRef, useEffect, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { AppLink } from '../../shared/navigation/router';
@@ -86,41 +88,6 @@ function Retry({ reload }: { reload: () => unknown }) {
     </p>
   );
 }
-function Weight({ range }: { range: Comparison['current'] }) {
-  const q = useProgress<ApiSchemas['ProgressReportResponse']>(
-    'report?period=custom&date_from=' + range.start + '&date_to=' + range.end,
-  );
-  const [point, setPoint] = useState('');
-  if (q.isError) return <Retry reload={q.refetch} />;
-  if (!q.data) return <p role="status">Загружаем записи…</p>;
-  const points = q.data.body.trends.find((t) => t.metric === 'weight_kg')?.points ?? [];
-  if (!points.length) return <p>За период Б нет замеров веса.</p>;
-  const values = new Map(points.map((p) => [p.measured_on, Number(p.value)]));
-  const min = Math.max(0, Math.floor(Math.min(...values.values())) - 1);
-  const max = Math.max(...values.values());
-  return (
-    <>
-      <small>Вес по дням, кг · период Б</small>
-      <div className={s.bars}>
-        {Array.from({ length: range.days }, (_, i) => {
-          const d = new Date(Date.parse(range.start) + 86400000 * i).toISOString().slice(0, 10);
-          const v = values.get(d);
-          const text = date(d) + ' · ' + (v == null ? 'нет замера' : fmt(v) + ' кг');
-          return (
-            <button key={d} title={text} aria-label={text} onClick={() => setPoint(text)}>
-              {v == null ? '—' : <i style={{ height: (100 * (v - min)) / (max - min) }} />}
-              {d.slice(-2)}
-            </button>
-          );
-        })}
-      </div>
-      <p aria-live="polite">
-        {point || 'Выберите день.'} Шкала от {fmt(min)} кг. Есть {values.size} замеров из{' '}
-        {range.days}.
-      </p>
-    </>
-  );
-}
 const sources = {
   program: 'Программа',
   nutrition: 'Питание',
@@ -203,18 +170,6 @@ function Events({
     </>
   );
 }
-export function periodPreset(today: string, preset: string) {
-  const end = Date.parse(today);
-  const shift = (day: number, n: number) => new Date(day + n * 86400000).toISOString().slice(0, 10);
-  if (preset === 'month') {
-    const month = Date.parse(today.slice(0, 7) + '-01');
-    const last = shift(month, -1);
-    return [last.slice(0, 7) + '-01', last, shift(month, 0), today];
-  }
-  const n = preset === 'week' ? new Date(end).getUTCDay() || 7 : Number(preset);
-  const lag = preset === 'week' ? 7 : n;
-  return [shift(end, 1 - n - lag), shift(end, -lag), shift(end, 1 - n), today];
-}
 function Summary({
   today,
   page,
@@ -231,74 +186,12 @@ function Summary({
   choose: (dates: string) => void;
 }) {
   const { previous: a, current: b, metrics: m } = data;
-  const [draft, setDraft] = useState([a.start, a.end, b.start, b.end]);
-  const [error, setError] = useState('');
   const cta = (n: number, text = names[n]) => (
     <button className={s.cta} onClick={() => go(n)}>
       {text}
     </button>
   );
-  if (page === 3)
-    return (
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          if ((draft[0] ?? '') > (draft[1] ?? '') || (draft[2] ?? '') > (draft[3] ?? ''))
-            return setError('Проверьте начало и конец каждого периода.');
-          choose(
-            '?' +
-              new URLSearchParams({
-                previous_from: draft[0] ?? '',
-                previous_to: draft[1] ?? '',
-                current_from: draft[2] ?? '',
-                current_to: draft[3] ?? '',
-              }).toString(),
-          );
-        }}
-      >
-        <p>Выберите две пары дат включительно.</p>
-        <label>
-          Быстрый выбор
-          <select
-            value=""
-            onChange={(e) => {
-              setDraft(periodPreset(today, e.target.value));
-              setError('');
-            }}
-          >
-            <option value="" disabled>
-              Периоды
-            </option>
-            <option value="week">Эта неделя и те же дни прошлой</option>
-            <option value="month">Этот месяц и предыдущий</option>
-            {[7, 30, 90].map((n) => (
-              <option key={n} value={n}>
-                Последние {n} дней и предыдущие {n}
-              </option>
-            ))}
-          </select>
-        </label>
-        {[0, 2].map((n) => (
-          <div key={n}>
-            <b>Период {n ? 'Б' : 'А'}</b>
-            <div className={s.pair}>
-              {[n, n + 1].map((i) => (
-                <label key={i}>
-                  {i % 2 ? 'По' : 'С'}
-                  <DateInput
-                    required
-                    value={draft[i]}
-                    onChange={(e) => setDraft(draft.map((d, j) => (j === i ? e.target.value : d)))}
-                  />
-                </label>
-              ))}
-            </div>
-          </div>
-        ))}
-        {error && <p role="alert">{error}</p>}
-        <button className={s.cta}>Сравнить</button>
-      </form>
-    );
+  if (page === 3) return <PeriodForm data={data} today={today} choose={choose} />;
   const rows = (...keys: string[]) =>
     keys.map((k) => {
       const v = m[k];
@@ -330,6 +223,13 @@ function Summary({
         </Row>
       );
     });
+  if (page === 4)
+    return (
+      <>
+        {rows('waist_cm', ...Object.keys(m).filter((k) => k.endsWith('_cm') && k !== 'waist_cm'))}
+        {cta(7, 'События за период')}
+      </>
+    );
   const coverage = (
     <p>
       Дни с замерами веса — {a.measurement_days.weight_kg ?? 0} из {a.days} и{' '}
@@ -412,20 +312,6 @@ function Summary({
           {page === 1 ? cta(2, 'Посмотреть подробности') : cta(7, 'События недели')}
         </>
       )}
-      {page === 4 && (
-        <>
-          {rows('weight_kg')}
-          {m.weight_kg?.delta != null && (
-            <strong>
-              {m.weight_kg.delta > 0 ? '+' : ''}
-              {fmt(m.weight_kg.delta)} кг
-            </strong>
-          )}
-          <Weight range={b} />
-          {rows('waist_cm', ...Object.keys(m).filter((k) => k.endsWith('_cm') && k !== 'waist_cm'))}
-          {cta(7, 'События за период')}
-        </>
-      )}
       {page === 5 && (
         <>
           {rows(
@@ -494,6 +380,12 @@ export function PersonalProgress({
   const heading = useRef<HTMLHeadingElement>(null);
   const group = page < 3 ? 0 : page < 7 ? 3 : page < 9 ? 7 : page < 12 ? 10 : 13;
   const q = useProgress<Comparison>('comparison' + params, page < 9);
+  const [listHost, setListHost] = useState<HTMLDivElement | null>(null);
+  const range = page === 4 ? q.data?.current : undefined;
+  const report = useProgress<ApiSchemas['ProgressReportResponse']>(
+    range ? 'report?period=custom&date_from=' + range.start + '&date_to=' + range.end : 'report',
+    Boolean(range),
+  );
   const today = dateInputValue(new Date(), timeZone || detectedTimeZone());
   function go(n: number) {
     if (n < 3) change('');
@@ -518,6 +410,21 @@ export function PersonalProgress({
           <h2 tabIndex={-1} ref={heading}>
             {page ? names[page] : 'Неделя в цифрах'}
           </h2>
+          {page === 4 && (
+            <>
+              <WeightPeriods today={today} data={q.data} query={params} choose={change} />
+              {!q.isError && (
+                <WeightTimeline
+                  today={today}
+                  data={q.data}
+                  host={listHost}
+                  report={report.data}
+                  failed={report.isError}
+                  retry={() => void report.refetch()}
+                />
+              )}
+            </>
+          )}
           {page >= 12 ? (
             <ProgressPhotos page={page} go={go} today={today} />
           ) : page >= 9 ? (
@@ -549,19 +456,22 @@ export function PersonalProgress({
                 go(4);
               }}
             />
-          ) : (
+          ) : page === 4 ? null : (
             <p role="status">Загружаем записи…</p>
           )}
         </article>
-        <aside>
-          <em>Перейти</em>
-          {links[page]?.map((n) => (
-            <button key={n} onClick={() => go(n)}>
-              {names[n]}
-            </button>
-          ))}
-          <button onClick={details}>Все показатели</button>
-        </aside>
+        <div>
+          <div ref={setListHost} />
+          <aside>
+            <em>Перейти</em>
+            {links[page]?.map((n) => (
+              <button key={n} onClick={() => go(n)}>
+                {names[n]}
+              </button>
+            ))}
+            <button onClick={details}>Все показатели</button>
+          </aside>
+        </div>
       </div>
     </section>
   );

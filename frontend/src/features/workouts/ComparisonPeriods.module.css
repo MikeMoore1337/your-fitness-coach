@@ -1,0 +1,122 @@
+.range {
+  margin: 12px 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.range legend {
+  font-weight: 700;
+}
+.periods {
+  margin: 14px 0;
+}
+.periods :global(.ui-tabs[data-glass][data-glass-variant]) {
+  box-shadow: none;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 3px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  padding: 4px;
+  border-radius: 18px;
+}
+.periods :global(.ui-tabs) button {
+  font-size: 14px;
+  font-weight: 620;
+  padding: 6px 2px;
+  min-height: 44px;
+  border-color: transparent;
+  white-space: nowrap;
+  justify-content: center;
+}
+.overlay.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10060;
+  max-width: none;
+  display: grid;
+  place-items: center;
+  background: rgb(0 0 0 / 60%);
+  padding: max(12px, var(--yfc-layout-safe-top, 0px)) max(12px, var(--yfc-layout-safe-right, 0px))
+    calc(12px + var(--yfc-viewport-bottom-effective, 0px) + var(--yfc-layout-safe-bottom, 0px))
+    max(12px, var(--yfc-layout-safe-left, 0px));
+  grid-template-rows: minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
+}
+.dialog {
+  width: 100%;
+  max-width: 420px;
+  max-height: 100%;
+  overflow: auto;
+  padding: 20px;
+  border-radius: 22px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+}
+.dialog.dialog h2 {
+  margin: 0;
+  font-size: 22px;
+}
+.dialog button {
+  cursor: pointer;
+}
+.dialog button:not([type='submit']) {
+  flex: 0 0 44px;
+  color: inherit;
+  background: var(--panel);
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+}
+.dialog button[type='submit'] {
+  width: 100%;
+  background: #bef447;
+  color: #102000;
+  border: 0;
+  border-radius: 14px;
+  font: inherit;
+  font-weight: 700;
+  padding: 11px;
+  min-height: 48px;
+  margin-top: 14px;
+}
+.dialog :is(label, legend) {
+  font-size: 15px;
+}
+.dialog p {
+  margin: 8px 0;
+}
+.dialog .range > div {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.range label,
+.range :global(.date-control),
+.range input {
+  min-width: 0;
+  width: 100%;
+}
+.dialog .range label {
+  margin: 6px 0;
+}
+.dialog .range input[type='date'] {
+  font-size: 14px;
+  padding-inline: 4px 28px;
+}
+@media (max-width: 382px) {
+  .periods :global(.ui-tabs) button {
+    font-size: 13px;
+  }
+}
+@media (max-width: 349px) {
+  .dialog .range > div {
+    grid-template-columns: 1fr;
+  }
+  .periods :global(.ui-tabs[data-glass][data-glass-variant]) {
+    grid-template-columns: 1fr 1fr;
+  }
+}
