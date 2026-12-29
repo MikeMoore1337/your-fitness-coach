@@ -3,6 +3,7 @@ import { useState, useRef, useEffect, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { AppLink } from '../../shared/navigation/router';
 import { progressViewPath } from './progressPeriods';
+import { sampleCoverage } from './progressFormat';
 import { api } from '../../shared/api/client';
 import type { ApiSchemas } from '../../shared/api/types';
 import { queryKeys } from '../../shared/queryKeys';
@@ -41,8 +42,8 @@ const tabs = [0, 3, 7, 10, 13].map((n, i) => ({
 }));
 const base = '/api/v1/workouts/progress/';
 type Comparison = ApiSchemas['ProgressComparison'];
-const fmt = (n: number | null | undefined) =>
-  n == null ? '—' : n.toLocaleString('ru-RU', { maximumFractionDigits: 2 });
+const fmt = (n: number | null | undefined, maximumFractionDigits = 2) =>
+  n == null ? '—' : n.toLocaleString('ru-RU', { maximumFractionDigits });
 const date = (v: string) => v.split('-').reverse().join('.');
 const labels: Record<string, string> = {
   weight_kg: 'Средний вес',
@@ -51,7 +52,7 @@ const labels: Record<string, string> = {
   thigh_cm: 'Бедро',
   hips_cm: 'Бёдра',
   biceps_cm: 'Бицепс',
-  calories: 'В среднем за день',
+  calories: 'Калории',
   protein_g: 'Белок',
   fat_g: 'Жиры',
   carbs_g: 'Углеводы',
@@ -302,6 +303,14 @@ function Summary({
   const rows = (...keys: string[]) =>
     keys.map((k) => {
       const v = m[k];
+      const body = k === 'weight_kg' || k.endsWith('_cm');
+      const average = body || k === 'calories' || k.endsWith('_g');
+      const precision = k.endsWith('_g') ? 3 : 2;
+      const samples = (range: Comparison['current']) =>
+        sampleCoverage(
+          body ? (range.measurement_days[k] ?? 0) : range.nutrition_samples[k],
+          range.days,
+        );
       const unit =
         k.endsWith('kg') || k.startsWith('volume')
           ? ' кг'
@@ -316,15 +325,22 @@ function Summary({
                   : '';
       return (
         <Row key={k} title={labels[k] ?? 'Замер'}>
-          {fmt(v?.previous)} → {fmt(v?.current)}
-          {unit}
+          {fmt(v?.previous, precision)}
+          {average && v?.previous != null && v.current == null && unit} →{' '}
+          {fmt(v?.current, precision)}
+          {(!average || v?.current != null) && unit}
           {page > 0 && v?.delta != null && (
             <small>
               {' '}
               · {v.delta > 0 ? '+' : ''}
-              {fmt(v.delta)}
+              {fmt(v.delta, precision)}
               {unit}
               {v.percent != null ? ' (' + fmt(v.percent) + ' %)' : ''}
+            </small>
+          )}
+          {average && (
+            <small className={s.samples}>
+              В среднем · А — {samples(a)} · Б — {samples(b)}
             </small>
           )}
         </Row>
@@ -332,9 +348,8 @@ function Summary({
     });
   const coverage = (
     <p>
-      Дни с замерами веса — {a.measurement_days.weight_kg ?? 0} из {a.days} и{' '}
-      {b.measurement_days.weight_kg ?? 0} из {b.days}. С записями питания — {a.nutrition_days} и{' '}
-      {b.nutrition_days}. Пропуски не считаем нулями.
+      Подтверждённые дни питания · А — {a.nutrition_days}, Б — {b.nutrition_days}. Пропуски не
+      считаем нулями.
     </p>
   );
   const action = data.next_action;
@@ -346,7 +361,7 @@ function Summary({
   return (
     <>
       <small>
-        {date(b.start)} – {date(b.end)} · относительно {date(a.start)} – {date(a.end)}
+        А · {date(a.start)} – {date(a.end)} · Б · {date(b.start)} – {date(b.end)}
       </small>
       {data.overlaps && <p>Периоды пересекаются. Общие дни учтены в обоих.</p>}
       {a.days !== b.days && <p>Периоды разной длины. Сравните средние значения.</p>}

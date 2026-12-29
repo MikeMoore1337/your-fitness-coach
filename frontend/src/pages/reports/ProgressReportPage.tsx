@@ -9,6 +9,7 @@ import type {
 } from '../../shared/api/types';
 import { api } from '../../shared/api/client';
 import { downloadProgressReport } from '../../features/reports/downloadProgressReport';
+import { sampleCoverage } from '../../features/workouts/progressFormat';
 import { ReportHandoffPanel } from '../../features/reports/ReportHandoffPanel';
 import { PublicProgressSharePanel } from '../../features/reports/PublicProgressSharePanel';
 import { AppLink, progressReportReturn, useNavigation } from '../../shared/navigation/router';
@@ -762,22 +763,23 @@ function ReportContent({
                 {nutrition.logged_days} из {nutrition.eligible_days}
               </dd>
             </div>
-            <div>
-              <dt>Средние калории</dt>
-              <dd>{formatNumber(nutrition.calories.average, 2)} ккал</dd>
-            </div>
-            <div>
-              <dt>Белок</dt>
-              <dd>{formatNumber(nutrition.protein_g.average, 2)} г</dd>
-            </div>
-            <div>
-              <dt>Жиры</dt>
-              <dd>{formatNumber(nutrition.fat_g.average, 2)} г</dd>
-            </div>
-            <div>
-              <dt>Углеводы</dt>
-              <dd>{formatNumber(nutrition.carbs_g.average, 2)} г</dd>
-            </div>
+            {(
+              [
+                ['Средние калории', nutrition.calories, 'ккал'],
+                ['Белок', nutrition.protein_g, 'г'],
+                ['Жиры', nutrition.fat_g, 'г'],
+                ['Углеводы', nutrition.carbs_g, 'г'],
+              ] as const
+            ).map(([label, metric, unit]) => (
+              <div key={label}>
+                <dt>{label}</dt>
+                <dd>
+                  {formatNumber(metric.average, unit === 'г' ? 3 : 2)}
+                  {metric.average == null ? '' : ' ' + unit} ·{' '}
+                  {sampleCoverage(metric.sample_days, nutrition.eligible_days)}
+                </dd>
+              </div>
+            ))}
             <div>
               <dt>Калории по плану</dt>
               <dd>

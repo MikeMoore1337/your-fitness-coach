@@ -203,6 +203,22 @@ afterEach(() => {
 });
 
 describe('NutritionPeriodReport', () => {
+  it('separates samples for each nutrient from comparisons with the target', async () => {
+    const report = makeReport();
+    report.summary.protein_g = { ...metric(0, 0, 0), sample_days: 1 };
+    report.summary.fat_g = { average: null, minimum: null, maximum: null, sample_days: 0 };
+    report.summary.carbs_g.sample_days = 2;
+    installApi(report);
+    renderReport();
+    const metrics = await screen.findByLabelText('Средние КБЖУ и ориентиры');
+    const rows = metrics.querySelectorAll('dd:first-of-type');
+    expect(rows[0]).toHaveTextContent('3 из 7 дней');
+    expect(rows[1]).toHaveTextContent(/0 г.*1 из 7 дней/);
+    expect(rows[2]).toHaveTextContent(/—.*0 из 7 дней/);
+    expect(rows[2]).not.toHaveTextContent('0 г');
+    expect(rows[3]).toHaveTextContent('2 из 7 дней');
+    expect(metrics).toHaveTextContent('сравнено за 3 из 7 дней');
+  });
   it('shows truthful coverage, historical targets, chart and accessible day alternative', async () => {
     window.history.replaceState(null, '', '/app?section=progress&nutrition_period=days_7');
     installApi();
@@ -354,7 +370,7 @@ describe('NutritionReport optional fiber and evidence insights', () => {
     renderReport();
 
     expect(await screen.findByText('Клетчатка')).toBeVisible();
-    expect(screen.getByText('по 2 дн. с известными данными')).toBeVisible();
+    expect(screen.getByText('Клетчатка').parentElement).toHaveTextContent('2 из 7 дней');
     // The compact day card starts collapsed. Details remain available after opening it.
     fireEvent.click(screen.getByText('Дни периода: 7'));
     expect(screen.getByText('Клетчатка: 10 г')).toBeVisible();

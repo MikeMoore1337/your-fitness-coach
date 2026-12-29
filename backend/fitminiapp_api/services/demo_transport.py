@@ -1056,6 +1056,7 @@ def _progress_summary(
         "progress",
     }
     nutrition_added = session.scenario == "nutrition" and session.state.get("item_added", False)
+    complete_days = min(days, 5 if nutrition_added else 4)
     return {
         "user_id": user_id or session.user_id,
         "period_days": days,
@@ -1088,11 +1089,15 @@ def _progress_summary(
         "nutrition": {
             "visible": True,
             "logged_days": 6 if nutrition_added else 5,
-            "complete_days": 5 if nutrition_added else 4,
+            "complete_days": complete_days,
             "incomplete_days": 1,
             "fasted_days": 0,
             "unlogged_days": days - 6,
             "adherence_evaluated_days": 6,
+            "sample_days": {
+                "calories": complete_days,
+                "protein_g": complete_days,
+            },
             "average_calories": 2_010,
             "target_calories": 2_150,
             "average_protein_g": 132,

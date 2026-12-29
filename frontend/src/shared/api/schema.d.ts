@@ -16934,6 +16934,10 @@ export interface components {
              * @default 0
              */
             adherence_evaluated_days: number;
+            /** Sample Days */
+            sample_days?: {
+                [key: string]: number;
+            };
             /** Average Calories */
             average_calories?: number | null;
             /** Target Calories */

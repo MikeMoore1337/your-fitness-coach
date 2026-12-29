@@ -41,13 +41,13 @@ def _register_fonts() -> tuple[str, str, str]:
     return "YFCReport", "YFCReport-Bold", "YFCReport-Display"
 
 
-def _number(value: Any, suffix: str = "") -> str:
+def _number(value: Any, suffix: str = "", *, digits: int = 1) -> str:
     if value is None:
         return "—"
     try:
         number = float(value)
         rendered = (
-            f"{number:,.1f}".rstrip("0")
+            f"{number:,.{digits}f}".rstrip("0")
             .rstrip(".")
             .replace(",", "\N{NO-BREAK SPACE}")
             .replace(".", ",")
@@ -220,6 +220,13 @@ def build_progress_report_pdf(report: dict[str, Any]) -> bytes:
         return table
 
     training = report["training"]
+    nutrition = report["nutrition"]["summary"]
+
+    def average(key: str, unit: str) -> str:
+        metric = nutrition[key]
+        value = _number(metric.get("average"), unit, digits=2 if key == "calories" else 3)
+        return f"{value} (дней: {metric['sample_days']} из {nutrition['eligible_days']})"
+
     story.extend(
         [
             Paragraph("Ключевые факты", heading),
@@ -233,7 +240,7 @@ def build_progress_report_pdf(report: dict[str, Any]) -> bytes:
                     ("Кардио", _number(report["cardio"]["completed_sessions"])),
                     (
                         "Средняя калорийность",
-                        _number(report["nutrition"]["summary"]["calories"].get("average"), " ккал"),
+                        average("calories", " ккал"),
                     ),
                 ]
             ),
@@ -301,7 +308,6 @@ def build_progress_report_pdf(report: dict[str, Any]) -> bytes:
 
     cardio = report["cardio"]
     body_report = report["body"]
-    nutrition = report["nutrition"]
     story.extend(
         [
             Paragraph("Кардио и антропометрия", heading),
@@ -315,17 +321,17 @@ def build_progress_report_pdf(report: dict[str, Any]) -> bytes:
                         else _number(round(cardio["duration_minutes"] * 60), " с"),
                     ),
                     ("Метрики тела", _number(len(body_report["trends"]))),
-                    ("Дни питания", _number(nutrition["summary"].get("logged_days"))),
+                    ("Дни питания", _number(nutrition.get("logged_days"))),
                 ]
             ),
             Paragraph("Питание", heading),
             Paragraph(
                 " · ".join(
                     (
-                        f"Среднее: {_number(nutrition['summary']['calories'].get('average'), ' ккал')}",
-                        f"Белок: {_number(nutrition['summary']['protein_g'].get('average'), ' г')}",
-                        f"Жиры: {_number(nutrition['summary']['fat_g'].get('average'), ' г')}",
-                        f"Углеводы: {_number(nutrition['summary']['carbs_g'].get('average'), ' г')}",
+                        f"Среднее: {average('calories', ' ккал')}",
+                        f"Белок: {average('protein_g', ' г')}",
+                        f"Жиры: {average('fat_g', ' г')}",
+                        f"Углеводы: {average('carbs_g', ' г')}",
                     )
                 ),
                 body,

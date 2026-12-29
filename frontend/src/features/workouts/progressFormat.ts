@@ -19,3 +19,8 @@ export function plural(value: number, one: string, few: string, many: string): s
   if (last >= 2 && last <= 4) return few;
   return many;
 }
+
+export function sampleCoverage(samples: number | undefined, days: number): string {
+  if (samples == null) return 'Число дней неизвестно';
+  return `${samples} из ${days} ${plural(days, 'дня', 'дней', 'дней')}`;
+}

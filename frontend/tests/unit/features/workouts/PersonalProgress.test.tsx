@@ -3,6 +3,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { PersonalProgress, periodPreset } from '../../../../src/features/workouts/PersonalProgress';
 import { NavigationProvider } from '../../../../src/shared/navigation/router';
+import { sampleCoverage } from '../../../../src/features/workouts/progressFormat';
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
@@ -26,18 +27,100 @@ it('uses inclusive calendar days across leap years and year boundaries', () => {
     expect(intervals[2]! - intervals[1]!).toBe(86400000);
   }
 });
+it('uses the genitive after из in day counts', () => {
+  expect(sampleCoverage(1, 1)).toBe('1 из 1 дня');
+  expect(sampleCoverage(1, 2)).toBe('1 из 2 дней');
+  expect(sampleCoverage(0, 11)).toBe('0 из 11 дней');
+  expect(sampleCoverage(0, 21)).toBe('0 из 21 дня');
+  expect(sampleCoverage(undefined, 7)).toBe('Число дней неизвестно');
+});
+it('pairs each average with its own samples after a period switch and a refresh', async () => {
+  const range = {
+    start: '2024-12-30',
+    end: '2025-01-05',
+    days: 7,
+    nutrition_days: 6,
+    measurement_days: { weight_kg: 2, waist_cm: 1 },
+    exercises: [],
+    nutrition_samples: { calories: 5, protein_g: 3, fat_g: 2, carbs_g: 0 },
+    target_met_days: { protein_g: 1, calories: 1 },
+    evaluated_days: { protein_g: 4, calories: 4 },
+  };
+  const other = {
+    ...range,
+    start: '2025-01-02',
+    days: 4,
+    measurement_days: { weight_kg: 1 },
+    nutrition_samples: { calories: 4, protein_g: 1, fat_g: 0, carbs_g: 2 },
+  };
+  const reply = {
+    previous: range,
+    current: other,
+    overlaps: true,
+    metrics: {
+      calories: { previous: 10000, current: 1245.25 },
+      protein_g: { previous: 132, current: 0 },
+      fat_g: { previous: 43.8, current: null },
+      carbs_g: { previous: null, current: 15 },
+      weight_kg: { previous: 81.25, current: 80.75 },
+      waist_cm: { previous: 86, current: null },
+    },
+  };
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (url) =>
+      Response.json(
+        String(url).includes('progress/report?')
+          ? { body: { trends: [] } }
+          : String(url).includes('comparison?')
+            ? { ...reply, current: range }
+            : reply,
+      ),
+    ),
+  );
+  const client = new QueryClient();
+  render(
+    <NavigationProvider>
+      <QueryClientProvider client={client}>
+        <PersonalProgress details={() => undefined} />
+      </QueryClientProvider>
+    </NavigationProvider>,
+  );
+  const row = (name: string) => screen.getByText(name).parentElement;
+  expect(await screen.findByText(/Периоды пересекаются/)).toBeVisible();
+  expect(row('Средний вес')).toHaveTextContent('А — 2 из 7 дней · Б — 1 из 4 дней');
+  expect(row('Талия')).toHaveTextContent('А — 1 из 7 дней · Б — 0 из 4 дней');
+  fireEvent.click(within(screen.getByRole('article')).getByText('Итог недели'));
+  expect(row('Калории')).toHaveTextContent('А — 5 из 7 дней · Б — 4 из 4 дней');
+  fireEvent.click(screen.getByText('Посмотреть подробности'));
+  expect(row('Белок')).toHaveTextContent(/132 → 0 г.*А — 3 из 7 дней · Б — 1 из 4 дней/);
+  expect(row('Жиры')).toHaveTextContent(/43,8 г → —.*А — 2 из 7 дней · Б — 0 из 4 дней/);
+  expect(row('Углеводы')).toHaveTextContent(/— → 15 г.*А — 0 из 7 дней · Б — 2 из 4 дней/);
+  other.nutrition_samples.protein_g = 2;
+  reply.metrics.protein_g.current = 95;
+  await client.invalidateQueries();
+  expect(await screen.findByText('132 → 95 г')).toBeVisible();
+  expect(row('Белок')).toHaveTextContent('Б — 2 из 4 дней');
+  fireEvent.click(screen.getByText('Сравнить'));
+  fireEvent.change(screen.getByLabelText('Быстрый выбор'), { target: { value: '7' } });
+  fireEvent.click(within(screen.getByRole('article')).getByText('Сравнить'));
+  await screen.findByText('За период Б нет замеров веса.');
+  fireEvent.click(within(screen.getByRole('complementary')).getByText('Питание'));
+  expect(row('Белок')).toHaveTextContent('А — 3 из 7 дней · Б — 3 из 7 дней');
+});
 it('keeps absent values distinct from zero and gates private uploads', async () => {
   const range = {
     start: '2024-12-30',
     end: '2025-01-01',
     days: 3,
     measurement_days: {},
+    nutrition_samples: {},
     nutrition_days: 0,
     exercises: [],
   };
   const reply = {
     previous: { ...range, start: '2024-12-23', end: '2024-12-25' },
-    current: range,
+    current: { ...range, measurement_days: { weight_kg: 1 } },
     metrics: {
       weight_kg: { previous: null, current: 78.5 },
       completed_workouts: { previous: null, current: 0 },
@@ -63,6 +146,7 @@ it('keeps absent values distinct from zero and gates private uploads', async () 
   );
   expect(await screen.findByText('0 из 2')).toBeTruthy();
   expect(screen.getByText('— → 78,5 кг')).toBeTruthy();
+  expect(screen.getByText('В среднем · А — 0 из 3 дней · Б — 1 из 3 дней')).toBeVisible();
   fireEvent.click(screen.getByText('Фото'));
   fireEvent.click(within(screen.getByRole('complementary')).getByText('Добавить фото'));
   expect(await screen.findByText('Хранилище фотографий недоступно.')).toBeTruthy();

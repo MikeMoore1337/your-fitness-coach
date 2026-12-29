@@ -94,6 +94,7 @@ class NutritionPeriodSummary(BaseModel):
     fasted_days: int = 0
     unlogged_days: int = 0
     adherence_evaluated_days: int = 0
+    sample_days: dict[str, int] = Field(default_factory=dict)
     average_calories: float | None = None
     target_calories: int | None = None
     average_protein_g: float | None = None

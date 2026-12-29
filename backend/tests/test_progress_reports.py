@@ -822,7 +822,11 @@ def test_progress_report_pdf_keeps_api_numbers_and_excludes_screen_controls(
         ("fat_g", " г"),
         ("carbs_g", " г"),
     ):
-        assert progress_report_pdf._number(nutrition[key]["average"], suffix) in rendered
+        value = progress_report_pdf._number(nutrition[key]["average"], suffix)
+        assert (
+            f"{value} (дней: {nutrition[key]['sample_days']} из {nutrition['eligible_days']})"
+            in rendered
+        )
     assert "Содержимое дневника не должно попасть в отчёт" not in rendered
     assert "note" not in report["check_ins"][0]
     assert "Фактическая заметка пользователя" not in rendered

@@ -175,7 +175,7 @@ describe('ProgressReportPage', () => {
       '5 завершено · 178 мин',
     );
     expect(document.querySelector('.progress-report-section--nutrition')).toHaveTextContent(
-      /24 из 30.*2\s?184 ккал.*158 г.*72 г.*226 г/s,
+      /24 из 30.*2\s?184 ккал · 22 из 30 дней.*158 г · 22 из 30 дней.*72 г · 22 из 30 дней.*226 г · 22 из 30 дней/s,
     );
 
     cleanup();
