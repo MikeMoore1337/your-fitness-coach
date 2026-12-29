@@ -36,6 +36,7 @@ import {
 import { useFeedback } from '../../shared/ui/FeedbackProvider';
 import type { MealType } from './FoodPickerDialog';
 import { NutritionSuggestions } from './NutritionSuggestions';
+import { NutritionExtraLabel } from './NutritionExtraLabel';
 
 type PlanView = 'day' | 'week';
 type SourceKind = 'food' | 'recipe' | 'template';
@@ -831,12 +832,8 @@ export function MealPlanner({
       open={open}
       onToggle={(event) => setOpen(event.currentTarget.open)}
     >
-      <summary aria-expanded={open} className="meal-planner__summary yfc-disclosure-summary">
-        <span>
-          <span className="eyebrow">Планирование питания</span>
-          <strong>План питания</strong>
-        </span>
-        <span className="meal-planner__summary-note">День · неделя · шаблоны</span>
+      <summary aria-expanded={open} className="nutrition-extras__row yfc-disclosure-summary">
+        <NutritionExtraLabel title="План питания" note="День · неделя · шаблоны" />
         <DisclosureIcon />
       </summary>
       <div className="meal-planner__body">

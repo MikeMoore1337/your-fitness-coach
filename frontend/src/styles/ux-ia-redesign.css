@@ -2230,34 +2230,6 @@ body:has(.daily-wellbeing-card.card-disclosure[open]) .app-quick-add-trigger--fl
     min-width: 0;
     font-size: 16px;
   }
-  .nutrition-experience :is(.meal-planner, .grocery-list) {
-    margin-top: 0;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-control);
-    background: var(--surface);
-    overflow: hidden;
-  }
-  .nutrition-experience :is(.meal-planner__summary, .grocery-list__summary) {
-    min-height: 46px;
-    padding: 14px 16px;
-    color: var(--text);
-    font-size: 0.9rem;
-    font-weight: 800;
-  }
-  .nutrition-experience :is(.meal-planner__summary, .grocery-list__summary) strong {
-    font-family: inherit;
-    font-size: inherit;
-    font-weight: inherit;
-  }
-  .nutrition-experience :is(.meal-planner__summary, .grocery-list__summary) .eyebrow {
-    display: none;
-  }
-  .nutrition-experience :is(.meal-planner__summary, .grocery-list__summary) h2 {
-    font-size: 1rem;
-  }
-  .nutrition-experience :is(.meal-planner__summary-note, .grocery-list__summary-note) {
-    font-size: 0.75rem;
-  }
   .training-preferences-exercise-list {
     max-height: none;
     overflow: visible;
