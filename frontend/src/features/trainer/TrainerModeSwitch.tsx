@@ -1,4 +1,5 @@
 import { AppLink, safeTrainerReturnPath } from '../../shared/navigation/router';
+import { AppNavigationIcon } from '../../app/AppNavigationIcon';
 import './trainer-capability.css';
 
 export function TrainerModeSwitch({
@@ -22,7 +23,16 @@ export function TrainerModeSwitch({
     <div className={`trainer-mode-context${sticky ? ' trainer-mode-context--sticky' : ''}`}>
       <div className="trainer-mode-context__copy">
         <span>Режим</span>
-        <strong>{mode === 'clients' ? 'Клиенты' : 'Для себя'}</strong>
+        <strong>
+          {mode === 'clients' ? (
+            <>
+              <AppNavigationIcon name="coach" />
+              Кабинет тренера
+            </>
+          ) : (
+            'Для себя'
+          )}
+        </strong>
         {clientName && <small title={clientName}>Клиент: {clientName}</small>}
       </div>
       <nav className="trainer-mode-switch" aria-label="Режим работы">

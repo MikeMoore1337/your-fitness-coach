@@ -6,7 +6,15 @@ import { api, ApiError } from '../../shared/api/client';
 import type { CoachReviewWorkspace, CoachTask } from '../../shared/api/types';
 import { queryKeys } from '../../shared/queryKeys';
 import { useFeedback } from '../../shared/ui/FeedbackProvider';
-import { Badge, Button, Card, EmptyState, ErrorState, LoadingState } from '../../shared/ui/common';
+import {
+  Badge,
+  Button,
+  Card,
+  DisclosureIcon,
+  EmptyState,
+  ErrorState,
+  LoadingState,
+} from '../../shared/ui/common';
 
 function randomKey(prefix: string): string {
   const id =
@@ -345,12 +353,13 @@ function ReviewContent({
     <section
       className="coach-review-workspace coach-review-workspace--client"
       data-testid="coach-review-workspace"
+      data-focused={!!checkInId}
     >
       <Card
         className="coach-review-workspace__intro"
         collapsible={false}
-        title="Рабочее место проверки"
-        description="Один срез данных клиента для следующего ручного решения тренера. Система ничего не меняет и не отправляет от имени тренера."
+        title={checkInId ? 'Недельный отчёт' : 'Рабочее место проверки'}
+        description={checkInId ? undefined : 'Итоги, факты и решения тренера'}
         actions={
           <Badge tone={data.state === 'available' ? 'success' : 'warning'}>
             {statusLabel(data.state)}
@@ -377,136 +386,35 @@ function ReviewContent({
         </div>
 
         {checkInId && data.selected_check_in_note && (
-          <p className="coach-weekly-check-in__note">{data.selected_check_in_note}</p>
-        )}
-        <div className="coach-review-workspace__groups">
-          <FactGroup title="Тренировочные факты">
-            <Fact
-              label="Завершено"
-              value={valueLabel(data.training_actuals.completed_workouts, ' тренировок')}
-            />
-            <Fact
-              label="План"
-              value={valueLabel(data.training_actuals.planned_workouts, ' тренировок')}
-            />
-            <Fact
-              label="Соблюдение плана"
-              value={valueLabel(data.training_actuals.adherence_percent, '%')}
-            />
-            <Fact
-              label="Нагрузка / восстановление"
-              value={`${valueLabel(data.training_actuals.training_load, '/5')} · ${valueLabel(data.training_actuals.recovery, '/5')}`}
-            />
-          </FactGroup>
-          <FactGroup title="Прогрессия">
-            <Fact
-              label="Объём"
-              value={valueLabel(data.progression_facts.training_volume_kg, ' кг')}
-            />
-            <Fact
-              label="Новые личные рекорды"
-              value={valueLabel(data.progression_facts.new_personal_records)}
-            />
-          </FactGroup>
-          <FactGroup title="Питание">
-            <Fact label="Дни с дневником" value={valueLabel(data.nutrition.logged_days)} />
-            <Fact label="Полные дни" value={valueLabel(data.nutrition.complete_days)} />
-            <Fact
-              label="Калории"
-              value={`${valueLabel(data.nutrition.average_calories, ' ккал')} / цель ${valueLabel(data.nutrition.target_calories, ' ккал')}`}
-            />
-            <Fact
-              label="Белок"
-              value={`${valueLabel(data.nutrition.average_protein_g, ' г')} / цель ${valueLabel(data.nutrition.target_protein_g, ' г')}`}
-            />
-          </FactGroup>
-          <FactGroup title="Замеры">
-            <Fact label="Вес" value={valueLabel(data.measurements.weight_kg, ' кг')} />
-            <Fact
-              label="Изменение веса"
-              value={valueLabel(data.measurements.weight_change_kg, ' кг')}
-            />
-            <Fact label="Талия" value={valueLabel(data.measurements.waist_cm, ' см')} />
-            <Fact label="Последний замер" value={dateLabel(data.measurements.latest_measured_on)} />
-          </FactGroup>
-        </div>
-
-        <section
-          className="coach-review-workspace__changes"
-          aria-labelledby="coach-review-workspace-changes-title"
-        >
-          <div className="coach-os-section-heading">
-            <div>
-              <span className="eyebrow">Сравнение с предыдущим итогом</span>
-              <h3 id="coach-review-workspace-changes-title">Значимые изменения</h3>
-            </div>
-            <Badge>{meaningfulChanges.length}</Badge>
+          <div className="client-note">
+            <strong>Комментарий клиента</strong>
+            <p className="coach-weekly-check-in__note">{data.selected_check_in_note}</p>
           </div>
-          {!meaningfulChanges.length ? (
-            <p className="muted">Сопоставимых изменений пока нет.</p>
-          ) : (
-            <div className="coach-review-workspace__change-list">
-              {meaningfulChanges.map((change) => (
-                <div key={change.key}>
-                  <span>{change.label}</span>
-                  <strong>
-                    {valueLabel(change.previous)} → {valueLabel(change.current)}
-                  </strong>
-                  <small>
-                    {change.reason} · недельный итог · {dateLabel(change.occurred_at)}
-                  </small>
-                </div>
-              ))}
-            </div>
-          )}
-        </section>
-
-        <section className="coach-review-workspace__program" aria-label="Текущая программа">
-          <span className="eyebrow">Текущая программа</span>
-          {data.current_program ? (
-            <p>
-              <strong>{data.current_program.title}</strong> ·{' '}
-              {data.current_program.workouts_completed}/{data.current_program.workouts_total}{' '}
-              тренировок · ревизия {data.current_program.current_revision_number}
-            </p>
-          ) : (
-            <p className="muted">Активной программы нет.</p>
-          )}
-        </section>
-
-        {privateNotes.length > 0 && (
-          <section
-            className="coach-review-workspace__private-notes"
-            aria-label="Приватные заметки тренера"
-          >
-            <div className="coach-os-section-heading">
-              <div>
-                <span className="eyebrow">Только для тренера</span>
-                <h3>Приватные заметки</h3>
-              </div>
-              <Badge tone="neutral">Не видны клиенту</Badge>
-            </div>
-            {privateNotes.map((note) => (
-              <blockquote key={note.session_id}>
-                <p>{note.text}</p>
-                <footer>{dateTimeLabel(note.starts_at_utc)}</footer>
-              </blockquote>
-            ))}
-          </section>
         )}
-
-        <section
-          className="coach-review-workspace__actions"
-          aria-labelledby="coach-review-workspace-actions-title"
-        >
-          <div className="coach-os-section-heading">
-            <div>
-              <span className="eyebrow">Ручные действия</span>
-              <h3 id="coach-review-workspace-actions-title">Ответ и следующий шаг</h3>
-            </div>
+        {checkInId && (
+          <div className="client-review-facts">
+            <span>
+              Тренировки
+              <strong>
+                {valueLabel(data.training_actuals.completed_workouts)} из{' '}
+                {valueLabel(data.training_actuals.planned_workouts)}
+              </strong>
+            </span>
+            <span>
+              Нагрузка<strong>{valueLabel(data.training_actuals.training_load, ' из 5')}</strong>
+            </span>
+            <span>
+              Восстановление<strong>{valueLabel(data.training_actuals.recovery, ' из 5')}</strong>
+            </span>
           </div>
-          {current ? (
-            <div className="coach-review-workspace__action-form">
+        )}
+        {current ? (
+          <div className="coach-review-workspace__action-form">
+            <details open={!checkInId || undefined}>
+              <summary className="yfc-disclosure-summary">
+                Заметка тренера и следующая проверка
+                <DisclosureIcon />
+              </summary>
               {!response && (
                 <Button
                   variant="secondary"
@@ -592,124 +500,257 @@ function ReviewContent({
                   />
                 </label>
               </div>
-              <Button
-                disabled={actionPending}
-                onClick={() => reviewMutation.mutate()}
-                type="button"
-              >
-                {reviewMutation.isPending ? 'Сохраняем…' : 'Отметить итог проверенным'}
-              </Button>
-            </div>
-          ) : (
-            <EmptyState
-              title="Недельного итога для проверки нет"
-              text="Факты появятся после отправки клиентом."
-            />
-          )}
-
-          <div className="coach-review-workspace__task-actions">
-            <div className="coach-review-workspace__task-card">
-              <h4>Предложение изменения программы</h4>
-              <label className="field">
-                <span>Основание предложения</span>
-                <textarea
-                  className="ui-input"
-                  maxLength={240}
-                  onChange={(event) => setProposalReason(event.target.value)}
-                  placeholder="Что нужно обсудить или изменить?"
-                  rows={2}
-                  value={proposalReason}
-                />
-              </label>
-              <label className="field">
-                <span>Срок предложения</span>
-                <input
-                  className="ui-input"
-                  onChange={(event) => setProposalDueAt(event.target.value)}
-                  type="datetime-local"
-                  value={proposalDueAt}
-                />
-              </label>
-              <Button
-                disabled={actionPending || !proposalDueAt || !proposalReason.trim()}
-                onClick={() =>
-                  taskMutation.mutate({
-                    kind: 'update_program',
-                    title: 'Подготовить изменение программы',
-                    dueAt: proposalDueAt,
-                    reason: proposalReason.trim(),
-                    sourceKind: data.current_program ? 'program' : 'client',
-                    sourceId: data.current_program?.id ?? clientId,
-                  })
-                }
-                type="button"
-                variant="secondary"
-              >
-                Зафиксировать предложение
-              </Button>
-            </div>
-            <div className="coach-review-workspace__task-card">
-              <h4>Следующая проверка</h4>
-              <label className="field">
-                <span>Дата следующей проверки</span>
-                <input
-                  className="ui-input"
-                  onChange={(event) => setNextReviewDueAt(event.target.value)}
-                  type="datetime-local"
-                  value={nextReviewDueAt}
-                />
-              </label>
-              <Button
-                disabled={actionPending || !nextReviewDueAt}
-                onClick={() =>
-                  taskMutation.mutate({
-                    kind: 'schedule_follow_up',
-                    title: 'Провести следующую проверку клиента',
-                    dueAt: nextReviewDueAt,
-                    reason: 'Следующая проверка запланирована тренером из рабочего места проверки.',
-                    sourceKind: 'client',
-                    sourceId: clientId,
-                  })
-                }
-                type="button"
-                variant="secondary"
-              >
-                Запланировать проверку
-              </Button>
-            </div>
+            </details>
+            <Button disabled={actionPending} onClick={() => reviewMutation.mutate()} type="button">
+              {reviewMutation.isPending ? 'Сохраняем…' : 'Отметить итог проверенным'}
+            </Button>
+          </div>
+        ) : (
+          <EmptyState
+            title="Недельного итога для проверки нет"
+            text="Факты появятся после отправки клиентом."
+          />
+        )}
+        <details open={!checkInId || undefined} className="client-review-more">
+          <summary className="yfc-disclosure-summary">
+            Факты, изменения и задачи
+            <DisclosureIcon />
+          </summary>
+          <div className="coach-review-workspace__groups">
+            <FactGroup title="Тренировочные факты">
+              <Fact
+                label="Завершено"
+                value={valueLabel(data.training_actuals.completed_workouts, ' тренировок')}
+              />
+              <Fact
+                label="План"
+                value={valueLabel(data.training_actuals.planned_workouts, ' тренировок')}
+              />
+              <Fact
+                label="Соблюдение плана"
+                value={valueLabel(data.training_actuals.adherence_percent, '%')}
+              />
+              <Fact
+                label="Нагрузка / восстановление"
+                value={`${valueLabel(data.training_actuals.training_load, '/5')} · ${valueLabel(data.training_actuals.recovery, '/5')}`}
+              />
+            </FactGroup>
+            <FactGroup title="Прогрессия">
+              <Fact
+                label="Объём"
+                value={valueLabel(data.progression_facts.training_volume_kg, ' кг')}
+              />
+              <Fact
+                label="Новые личные рекорды"
+                value={valueLabel(data.progression_facts.new_personal_records)}
+              />
+            </FactGroup>
+            <FactGroup title="Питание">
+              <Fact label="Дни с дневником" value={valueLabel(data.nutrition.logged_days)} />
+              <Fact label="Полные дни" value={valueLabel(data.nutrition.complete_days)} />
+              <Fact
+                label="Калории"
+                value={`${valueLabel(data.nutrition.average_calories, ' ккал')} / цель ${valueLabel(data.nutrition.target_calories, ' ккал')}`}
+              />
+              <Fact
+                label="Белок"
+                value={`${valueLabel(data.nutrition.average_protein_g, ' г')} / цель ${valueLabel(data.nutrition.target_protein_g, ' г')}`}
+              />
+            </FactGroup>
+            <FactGroup title="Замеры">
+              <Fact label="Вес" value={valueLabel(data.measurements.weight_kg, ' кг')} />
+              <Fact
+                label="Изменение веса"
+                value={valueLabel(data.measurements.weight_change_kg, ' кг')}
+              />
+              <Fact label="Талия" value={valueLabel(data.measurements.waist_cm, ' см')} />
+              <Fact
+                label="Последний замер"
+                value={dateLabel(data.measurements.latest_measured_on)}
+              />
+            </FactGroup>
           </div>
 
-          {(programProposals.length > 0 || nextReviews.length > 0) && (
-            <div className="coach-review-workspace__action-history">
-              <h4>История действий</h4>
-              {[...programProposals, ...nextReviews].map((task) => (
-                <div className="coach-review-workspace__history-row" key={task.id}>
-                  <div>
-                    <strong>{task.title}</strong>
-                    <span>
-                      {task.reason || 'Без дополнительного описания'} · до{' '}
-                      {dateTimeLabel(task.due_at)}
-                    </span>
-                  </div>
-                  {task.kind === 'update_program' && task.state === 'open' ? (
-                    <Button
-                      disabled={actionPending}
-                      onClick={() => confirmMutation.mutate(task.id)}
-                      type="button"
-                      variant="secondary"
-                    >
-                      Подтвердить
-                    </Button>
-                  ) : (
-                    <Badge tone={task.state === 'completed' ? 'success' : 'neutral'}>
-                      {taskStateLabel(task)}
-                    </Badge>
-                  )}
-                </div>
-              ))}
+          <section
+            className="coach-review-workspace__changes"
+            aria-labelledby="coach-review-workspace-changes-title"
+          >
+            <div className="coach-os-section-heading">
+              <div>
+                <span className="eyebrow">Сравнение с предыдущим итогом</span>
+                <h3 id="coach-review-workspace-changes-title">Значимые изменения</h3>
+              </div>
+              <Badge>{meaningfulChanges.length}</Badge>
             </div>
+            {!meaningfulChanges.length ? (
+              <p className="muted">Сопоставимых изменений пока нет.</p>
+            ) : (
+              <div className="coach-review-workspace__change-list">
+                {meaningfulChanges.map((change) => (
+                  <div key={change.key}>
+                    <span>{change.label}</span>
+                    <strong>
+                      {valueLabel(change.previous)} → {valueLabel(change.current)}
+                    </strong>
+                    <small>
+                      {change.reason} · недельный итог · {dateLabel(change.occurred_at)}
+                    </small>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+
+          <section className="coach-review-workspace__program" aria-label="Текущая программа">
+            <span className="eyebrow">Текущая программа</span>
+            {data.current_program ? (
+              <p>
+                <strong>{data.current_program.title}</strong> ·{' '}
+                {data.current_program.workouts_completed}/{data.current_program.workouts_total}{' '}
+                тренировок · ревизия {data.current_program.current_revision_number}
+              </p>
+            ) : (
+              <p className="muted">Активной программы нет.</p>
+            )}
+          </section>
+
+          {privateNotes.length > 0 && (
+            <section
+              className="coach-review-workspace__private-notes"
+              aria-label="Приватные заметки тренера"
+            >
+              <div className="coach-os-section-heading">
+                <div>
+                  <span className="eyebrow">Только для тренера</span>
+                  <h3>Приватные заметки</h3>
+                </div>
+                <Badge tone="neutral">Не видны клиенту</Badge>
+              </div>
+              {privateNotes.map((note) => (
+                <blockquote key={note.session_id}>
+                  <p>{note.text}</p>
+                  <footer>{dateTimeLabel(note.starts_at_utc)}</footer>
+                </blockquote>
+              ))}
+            </section>
           )}
-        </section>
+
+          <section
+            className="coach-review-workspace__actions"
+            aria-labelledby="coach-review-workspace-actions-title"
+          >
+            <div className="coach-os-section-heading">
+              <div>
+                <span className="eyebrow">Ручные действия</span>
+                <h3 id="coach-review-workspace-actions-title">Ответ и следующий шаг</h3>
+              </div>
+            </div>
+
+            <div className="coach-review-workspace__task-actions">
+              <div className="coach-review-workspace__task-card">
+                <h4>Предложение изменения программы</h4>
+                <label className="field">
+                  <span>Основание предложения</span>
+                  <textarea
+                    className="ui-input"
+                    maxLength={240}
+                    onChange={(event) => setProposalReason(event.target.value)}
+                    placeholder="Что нужно обсудить или изменить?"
+                    rows={2}
+                    value={proposalReason}
+                  />
+                </label>
+                <label className="field">
+                  <span>Срок предложения</span>
+                  <input
+                    className="ui-input"
+                    onChange={(event) => setProposalDueAt(event.target.value)}
+                    type="datetime-local"
+                    value={proposalDueAt}
+                  />
+                </label>
+                <Button
+                  disabled={actionPending || !proposalDueAt || !proposalReason.trim()}
+                  onClick={() =>
+                    taskMutation.mutate({
+                      kind: 'update_program',
+                      title: 'Подготовить изменение программы',
+                      dueAt: proposalDueAt,
+                      reason: proposalReason.trim(),
+                      sourceKind: data.current_program ? 'program' : 'client',
+                      sourceId: data.current_program?.id ?? clientId,
+                    })
+                  }
+                  type="button"
+                  variant="secondary"
+                >
+                  Зафиксировать предложение
+                </Button>
+              </div>
+              <div className="coach-review-workspace__task-card">
+                <h4>Следующая проверка</h4>
+                <label className="field">
+                  <span>Дата следующей проверки</span>
+                  <input
+                    className="ui-input"
+                    onChange={(event) => setNextReviewDueAt(event.target.value)}
+                    type="datetime-local"
+                    value={nextReviewDueAt}
+                  />
+                </label>
+                <Button
+                  disabled={actionPending || !nextReviewDueAt}
+                  onClick={() =>
+                    taskMutation.mutate({
+                      kind: 'schedule_follow_up',
+                      title: 'Провести следующую проверку клиента',
+                      dueAt: nextReviewDueAt,
+                      reason:
+                        'Следующая проверка запланирована тренером из рабочего места проверки.',
+                      sourceKind: 'client',
+                      sourceId: clientId,
+                    })
+                  }
+                  type="button"
+                  variant="secondary"
+                >
+                  Запланировать проверку
+                </Button>
+              </div>
+            </div>
+
+            {(programProposals.length > 0 || nextReviews.length > 0) && (
+              <div className="coach-review-workspace__action-history">
+                <h4>История действий</h4>
+                {[...programProposals, ...nextReviews].map((task) => (
+                  <div className="coach-review-workspace__history-row" key={task.id}>
+                    <div>
+                      <strong>{task.title}</strong>
+                      <span>
+                        {task.reason || 'Без дополнительного описания'} · до{' '}
+                        {dateTimeLabel(task.due_at)}
+                      </span>
+                    </div>
+                    {task.kind === 'update_program' && task.state === 'open' ? (
+                      <Button
+                        disabled={actionPending}
+                        onClick={() => confirmMutation.mutate(task.id)}
+                        type="button"
+                        variant="secondary"
+                      >
+                        Подтвердить
+                      </Button>
+                    ) : (
+                      <Badge tone={task.state === 'completed' ? 'success' : 'neutral'}>
+                        {taskStateLabel(task)}
+                      </Badge>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+        </details>
       </Card>
     </section>
   );

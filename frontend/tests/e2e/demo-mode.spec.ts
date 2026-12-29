@@ -1758,7 +1758,7 @@ test('the public trainer entry opens the existing isolated trainer cabinet', asy
     await expect(entry).toHaveAttribute('href', '/demo?cabinet=1&scenario=trainer&section=trainer');
     await entry.click();
     await expect(page).toHaveURL('/demo?cabinet=1&scenario=trainer&section=trainer');
-    await expect(page.getByRole('heading', { name: 'Что требует действия?' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Очередь' })).toBeVisible();
     await expect(page.getByText('AI Coach', { exact: true })).toHaveCount(0);
     await expect(page.getByText('Демо-режим · данные не сохраняются')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Пригласить клиента' }).first()).toBeDisabled();
@@ -1768,7 +1768,7 @@ test('the public trainer entry opens the existing isolated trainer cabinet', asy
     await expect(page.getByRole('heading', { name: 'ВАШ МЕТОД В ДЕЙСТВИИ.' })).toBeVisible();
     await page.goForward();
     await expect(page).toHaveURL('/demo?cabinet=1&scenario=trainer&section=trainer');
-    await expect(page.getByRole('heading', { name: 'Что требует действия?' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Очередь' })).toBeVisible();
   }
 
   expect(directMutationRequests).toEqual([]);
@@ -1975,7 +1975,7 @@ test('nutrition and coach scenarios render shared production surfaces with local
   const trainerPage = await trainerContext.newPage();
   await installDemoTransport(trainerPage);
   await trainerPage.goto('/demo?cabinet=1&scenario=trainer&section=trainer');
-  await expect(trainerPage.getByRole('heading', { name: 'Что требует действия?' })).toBeVisible();
+  await expect(trainerPage.getByRole('heading', { name: 'Очередь' })).toBeVisible();
   await expect(trainerPage.getByText('AI Coach', { exact: true })).toHaveCount(0);
   await assertTrainerCapacityAvailable(trainerPage);
   await expect(
@@ -1995,7 +1995,7 @@ test('nutrition and coach scenarios render shared production surfaces with local
   await captureTask291Evidence(trainerPage, 'demo-trainer-mobile-client-light.png');
   await trainerPage.setViewportSize({ width: 1440, height: 900 });
   await trainerPage.getByRole('tab', { name: 'Сегодня', exact: true }).click();
-  await expect(trainerPage.getByRole('heading', { name: 'Что требует действия?' })).toBeVisible();
+  await expect(trainerPage.getByRole('heading', { name: 'Очередь' })).toBeVisible();
   await assertTrainerCapacityAvailable(trainerPage);
   await captureTask291Evidence(trainerPage, 'demo-trainer-desktop-light.png');
   await trainerPage.getByRole('tab', { name: 'Клиенты', exact: true }).click();
@@ -2121,7 +2121,7 @@ for (const theme of ['light', 'dark'] as const) {
     await page.addInitScript((value) => localStorage.setItem('app-theme', value), theme);
     await installDemoTransport(page);
     await page.goto('/demo?cabinet=1&scenario=trainer&section=trainer');
-    await expect(page.getByRole('heading', { name: 'Что требует действия?' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Очередь' })).toBeVisible();
     for (const width of [320, 360, 390, 393, 430, 768, 1024, 1280, 1440, 1920]) {
       await page.setViewportSize({ width, height: width <= 430 ? 844 : 900 });
       await expectNoHorizontalOverflow(page);
@@ -2194,11 +2194,11 @@ test('trainer demo follows the connected Today-to-Today route', async ({ page })
   await installDemoTransport(page);
   await page.goto('/demo?cabinet=1&scenario=trainer&section=trainer');
   await expect(page.getByRole('heading', { name: 'Сегодня', level: 1 })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Следующий шаг по клиентам' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Очередь' })).toBeVisible();
   await captureTask293Evidence(page, `${TASK_293_VARIANT}-trainer-demo-start.png`);
 
   await page.getByRole('button', { name: 'Продолжить', exact: true }).click();
-  const attentionAction = page.getByRole('link', { name: 'Назначить программу', exact: true });
+  const attentionAction = page.getByRole('link', { name: 'Назначить', exact: true });
   await attentionAction.click();
   await expect(page).toHaveURL(/client_id=51003/);
   await expect(page.getByRole('heading', { name: 'Иван', level: 2 })).toBeVisible();
@@ -2217,7 +2217,7 @@ test('trainer demo follows the connected Today-to-Today route', async ({ page })
   await captureTask293Evidence(page, `${TASK_293_VARIANT}-trainer-demo-operations.png`);
 
   await page.getByRole('button', { name: 'Продолжить', exact: true }).click();
-  const taskLink = page.getByRole('link', { name: 'Открыть задачи', exact: true });
+  const taskLink = page.getByRole('link', { name: 'К задаче', exact: true });
   await taskLink.click();
   await expect(page.locator('#coach-tasks-title')).toBeVisible();
   await page.getByRole('button', { name: 'Продолжить', exact: true }).click();

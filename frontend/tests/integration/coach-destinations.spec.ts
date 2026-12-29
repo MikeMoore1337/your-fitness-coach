@@ -120,10 +120,34 @@ for (const width of [393, 1440]) {
           const workout = page.locator(`#coach-workout-${item.source_id}`);
           await expect(page).toHaveURL(item.destination);
           await expect(title).toHaveText(item.client.name);
+          await expect(title).toBeInViewport();
+          await expect(workout.locator('.workout-feedback-disclosure')).toHaveJSProperty(
+            'open',
+            true,
+          );
           await expect(workout.locator('.workout-completion-context')).toContainText(
             'Отклик ' + item.client.name,
           );
           await page.screenshot({ path: info.outputPath(`workout-${item.client.id}.png`) });
+          if (!touch && item === feedback[0]) {
+            await page.setViewportSize({ width: 1024, height: 768 });
+            const field = workout.locator('.workout-feedback-disclosure textarea').first();
+            await expect(field).toBeVisible();
+            await expect
+              .poll(() =>
+                field.evaluate((el) => {
+                  const rect = el.getBoundingClientRect();
+                  const panel = el.closest('.coach-client-detail')!.getBoundingClientRect();
+                  return (
+                    rect.right <= panel.right &&
+                    rect.left >= panel.left &&
+                    panel.right <= window.innerWidth
+                  );
+                }),
+              )
+              .toBe(true);
+            await page.setViewportSize({ width, height: 900 });
+          }
           await page.reload();
           await expect(workout).toHaveJSProperty('open', true);
         }

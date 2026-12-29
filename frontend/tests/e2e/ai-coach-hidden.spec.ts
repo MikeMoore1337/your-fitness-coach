@@ -73,7 +73,8 @@ test('AI Coach is hidden across user surfaces, roles, themes and Web/TMA/PWA run
   const trainerRequests = trackAiCoachRequests(trainerPage);
   await installPlatformApi(trainerPage, { browserSession: true, trainerActive: true });
   await trainerPage.goto('/coach');
-  await expect(trainerPage.getByText('Тренер · рабочее пространство')).toBeVisible();
+  await expect(trainerPage.getByRole('tab', { name: 'Сегодня', selected: true })).toBeVisible();
+  await expect(trainerPage.getByRole('heading', { name: 'Очередь', exact: true })).toBeVisible();
   await expectAiCoachHidden(trainerPage, trainerRequests);
   await trainerPage.close();
 

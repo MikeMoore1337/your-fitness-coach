@@ -96,12 +96,20 @@ for (const width of [393, 1440]) {
           const rows = box.locator('.coach-inbox__item');
           if (!count) await expect(box.getByText('Новых действий нет')).toBeVisible();
           await filter.selectOption('reviews');
-          await expect(rows).toHaveCount(count);
+          await expect(rows).toHaveCount(Math.min(count, 6));
           if (!count) {
             await expect(box.getByText('В этом фильтре пусто')).toBeVisible();
             return;
           }
           const index = Math.floor(count / 2);
+          if (count === 24) {
+            for (const step of [0, 1, 2, 3, 2]) {
+              await box.getByLabel('Страница очереди').selectOption(String(step));
+              await expect(rows.locator('a')).toHaveCount(6);
+              for (const event of items.slice(step * 6, step * 6 + 6))
+                await expect(row(page, event)).toBeVisible();
+            }
+          }
           const item = items[index]!;
           const link = row(page, item);
           const report = page.locator('#coach-client-review-workspace');
@@ -117,7 +125,8 @@ for (const width of [393, 1440]) {
           };
           const checkReturn = async () => {
             await expect(filter).toHaveValue('reviews');
-            await expect(rows).toHaveCount(count);
+            await expect(rows).toHaveCount(Math.min(count, 6));
+            if (count === 24) await expect(box.getByLabel('Страница очереди')).toHaveValue('2');
             await expect(link).toBeFocused();
             await exposed(link);
             await expect.poll(async () => Math.abs((await top(link)) - original)).toBeLessThan(3);
@@ -138,7 +147,7 @@ for (const width of [393, 1440]) {
           if (count === 24) {
             await page.screenshot({ path: info.outputPath('return.png') });
             // Revalidate after the 15 s stale time while the user is elsewhere in the list.
-            const other = row(page, items[4]!);
+            const other = row(page, items[15]!);
             await other.evaluate((el) => {
               el.focus({ preventScroll: true });
               el.scrollIntoView({ block: 'center', behavior: 'instant' });
@@ -171,12 +180,17 @@ for (const width of [393, 1440]) {
             const remaining = payload.items?.filter((event) => event.key !== item.key) ?? [];
             await route.fulfill({
               response,
-              json: { ...payload, items: remaining, total: remaining.length },
+              json: {
+                ...payload,
+                counts: { ...payload.counts, pending_reviews: remaining.length },
+                items: remaining,
+                total: remaining.length,
+              },
             });
           });
           await page.goBack();
           await expect(filter).toHaveValue('reviews');
-          await expect(rows).toHaveCount(count - 1);
+          await expect(rows).toHaveCount(Math.min(count - 1, 6));
           const fallback =
             count === 1 ? box.locator('[data-inbox-empty]') : row(page, items[index + 1]!);
           await expect(fallback).toBeFocused();
