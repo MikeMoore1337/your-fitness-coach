@@ -11,10 +11,12 @@ import {
   type ReactNode,
 } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { AppShell, type DemoAppShellConfig } from '../../app/AppShell';
+import { AppNavigationIcon } from '../../app/AppNavigationIcon';
+import { AppShell, TRAINER_DESTINATIONS, type DemoAppShellConfig } from '../../app/AppShell';
 import '../../styles/react.css';
 import '../../styles/design-v2.css';
 import '../../features/coach/coach-os.css';
+import '../../features/coach/coach-day.css';
 import { useAuth } from '../../app/AuthProvider';
 import { ClientAnalytics } from '../../features/coach/ClientAnalytics';
 import type { InboxPosition } from '../../features/coach/CoachInbox';
@@ -1485,8 +1487,32 @@ export default function CoachPage({
     }
   };
 
+  const firstClient = roster && activeClients.length === 0;
+  const trainerTabs = ((!demo && !isMiniApp) || demo?.trainerNavigation) && (
+    <div className="coach-os-desktop-nav">
+      <SegmentedControl
+        ariaLabel="Разделы тренера"
+        orientation={renderShell ? 'vertical' : 'horizontal'}
+        options={TRAINER_DESTINATIONS.map(({ key, label, icon }) => ({
+          value: key,
+          label: (
+            <>
+              {renderShell && <AppNavigationIcon name={icon} />}
+              {label}
+            </>
+          ),
+        }))}
+        value={tab}
+        onChange={(value) => {
+          const target = TRAINER_DESTINATIONS.find((entry) => entry.key === value);
+          if (target) navigateCoach(target.key);
+        }}
+      />
+    </div>
+  );
   const content = (
     <div
+      data-coach-tab={tab}
       className={`page-stack app-section app-section--programs app-section--design-v2 coach-workspace--design-v2 coach-os${clientDetailOpen ? ' is-client-detail-open' : ''}`}
     >
       <TrainerModeSwitch
@@ -1496,70 +1522,52 @@ export default function CoachPage({
       />
       <header className="coach-os-header">
         <div>
-          <span className="eyebrow">Тренер · рабочее пространство</span>
           <h1>
-            {demo || isMiniApp ? (
-              tab === 'today' ? (
-                'Сегодня'
-              ) : (
-                'Кабинет тренера'
-              )
-            ) : (
-              <>
-                <span className="coach-os-desktop-copy">Кабинет тренера</span>
-                <span className="coach-os-mobile-copy">
-                  {tab === 'today' ? 'Сегодня' : 'Кабинет тренера'}
-                </span>
-              </>
-            )}
+            {tab === 'today'
+              ? 'Сегодня'
+              : tab === 'clients'
+                ? 'Клиенты'
+                : tab === 'programs'
+                  ? 'Программы'
+                  : 'Ещё'}
           </h1>
-          <p>
-            {demo || isMiniApp ? (
-              'Сначала действие, затем детали клиента — без потери глубины YFC.'
-            ) : (
-              <>
-                <span className="coach-os-desktop-copy">Клиенты, программы и рабочие действия</span>
-                <span className="coach-os-mobile-copy">
-                  Сначала действие, затем детали клиента — без потери глубины YFC.
-                </span>
-              </>
-            )}
-          </p>
+          {tab === 'today' && (
+            <p>
+              {new Intl.DateTimeFormat('ru-RU', {
+                weekday: 'long',
+                day: 'numeric',
+                month: 'long',
+                timeZone: user.profile?.timezone || 'Europe/Moscow',
+              }).format(new Date())}
+            </p>
+          )}
         </div>
-        <div className="coach-os-header__actions app-action-group">
-          <Button
-            className="coach-os-header__invite"
-            disabled={inviteCreating || !capabilities.canManageCoach}
-            onClick={() => void createInvite()}
-            type="button"
-          >
-            {inviteCreating ? 'Создаём…' : 'Пригласить клиента'}
-          </Button>
-        </div>
+        {!firstClient && (
+          <div className="coach-os-header__actions app-action-group">
+            <Button
+              aria-label="Пригласить клиента"
+              variant="secondary"
+              className="coach-os-header__invite"
+              disabled={inviteCreating || !capabilities.canManageCoach}
+              onClick={() => void createInvite()}
+              type="button"
+            >
+              <Icon name="plus" size={16} /> {inviteCreating ? 'Создаём…' : 'Пригласить'}
+            </Button>
+          </div>
+        )}
       </header>
-      {((!demo && !isMiniApp) || demo?.trainerNavigation) && (
-        <nav className="coach-os-desktop-nav" aria-label="Разделы тренера">
-          <SegmentedControl
-            ariaLabel="Разделы тренера"
-            options={[
-              { value: 'today', label: 'Сегодня' },
-              { value: 'clients', label: 'Клиенты' },
-              { value: 'programs', label: 'Программы' },
-              { value: 'tools', label: 'Ещё' },
-            ]}
-            value={tab}
-            onChange={(value) => {
-              if (
-                value === 'today' ||
-                value === 'clients' ||
-                value === 'programs' ||
-                value === 'tools'
-              )
-                navigateCoach(value);
-            }}
-          />
-        </nav>
+      {inviteLink && activeTool !== 'invitations' && (
+        <CoachInviteCard
+          inviteLink={inviteLink}
+          inviteCreating={inviteCreating}
+          inviteDisabled={!capabilities.canManageCoach}
+          onCreate={() => void createInvite()}
+          onCopy={copyInvite}
+        />
       )}
+
+      {!renderShell && trainerTabs}
       {demo && !demo.trainerNavigation && (
         <nav className="coach-os-nav" aria-label="Разделы тренера">
           {(
@@ -1609,19 +1617,30 @@ export default function CoachPage({
               message="Не удалось проверить список клиентов."
               retry={() => void clients.refetch()}
             />
+          ) : !roster ? (
+            <LoadingState label="Загружаем клиентов…" />
+          ) : firstClient ? (
+            <CoachZeroState
+              inviteCreating={inviteCreating}
+              inviteDisabled={!capabilities.canManageCoach}
+              pendingCount={pendingCount}
+              onInvite={() => void createInvite()}
+            />
           ) : (
             <>
-              {runtime.kind !== 'demo' && capabilities.canManageCoach && (
-                <CoachPractice
-                  key={user.id}
-                  owner={user.id}
-                  clients={activeClients}
-                  onTool={openCoachTool}
-                  onClient={openClient}
-                />
-              )}
               <CoachToday
-                clients={roster ?? []}
+                practice={
+                  runtime.kind !== 'demo' && capabilities.canManageCoach ? (
+                    <CoachPractice
+                      key={user.id}
+                      owner={user.id}
+                      clients={activeClients}
+                      onTool={openCoachTool}
+                      onClient={openClient}
+                    />
+                  ) : null
+                }
+                clients={roster}
                 programs={visiblePrograms}
                 clientsLoading={clients.isLoading || !clients.isFetchedAfterMount}
                 programsLoading={programs.isPending}
@@ -1637,18 +1656,6 @@ export default function CoachPage({
           ))}
         {tab === 'clients' && (
           <>
-            {runtime.kind !== 'demo' && capabilities.canManageCoach && !clientDetailOpen && (
-              <CoachGroups
-                key={user.id}
-                owner={user.id}
-                clients={activeClients}
-                onFilter={setMemberFilter}
-                onPrograms={(targets) => {
-                  setProgramTargets(targets);
-                  navigateCoach('programs');
-                }}
-              />
-            )}
             {clientSummaries.error && activeClients.length > 0 && (
               <div className="coach-summary-warning" role="status">
                 Краткие показатели временно недоступны. Список клиентов и подробные разделы
@@ -1865,6 +1872,18 @@ export default function CoachPage({
                 )
               )}
             </div>
+            {runtime.kind !== 'demo' && capabilities.canManageCoach && !clientDetailOpen && (
+              <CoachGroups
+                key={user.id}
+                owner={user.id}
+                clients={activeClients}
+                onFilter={setMemberFilter}
+                onPrograms={(targets) => {
+                  setProgramTargets(targets);
+                  navigateCoach('programs');
+                }}
+              />
+            )}
           </>
         )}
         {tab === 'programs' && (
@@ -2055,5 +2074,11 @@ export default function CoachPage({
     </div>
   );
   const workspace = <Suspense fallback={<LoadingState />}>{content}</Suspense>;
-  return renderShell ? <AppShell demo={demo}>{workspace}</AppShell> : workspace;
+  return renderShell ? (
+    <AppShell demo={demo} trainerTabs={trainerTabs}>
+      {workspace}
+    </AppShell>
+  ) : (
+    workspace
+  );
 }

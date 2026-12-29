@@ -17,7 +17,7 @@ async function expectRouteLoaded(page: Page, route: string) {
   if (route === '/app?section=today') {
     await expect(page.locator('.today-dashboard')).toBeVisible();
   } else if (route === '/coach') {
-    await expect(page.getByText('Следующий шаг по клиентам')).toBeVisible();
+    await expect(page.getByText('Очередь')).toBeVisible();
   } else {
     const titles: Record<string, string> = {
       '/app?section=programs': 'План',

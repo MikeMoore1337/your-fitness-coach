@@ -306,7 +306,7 @@ test('Task 284 attention center renders a compact deterministic trainer surface'
   await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
   await page.goto('/coach');
 
-  await expect(page.getByRole('heading', { name: 'Что требует действия?' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Очередь' })).toBeVisible();
   const center = page.getByTestId('coach-inbox');
   await expect(center).toBeVisible();
   await expect(center).toContainText('Анна Петрова');

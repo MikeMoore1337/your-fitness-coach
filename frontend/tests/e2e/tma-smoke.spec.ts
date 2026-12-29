@@ -1722,7 +1722,7 @@ test('direct Trainer activation keeps client context focused in mocked TMA', asy
   await tmaPage.getByRole('button', { name: 'Открыть профиль и настройки', exact: true }).click();
   await tmaPage.getByRole('link', { name: 'Кабинет тренера', exact: true }).click();
   await expect(tmaPage).toHaveURL('/coach');
-  await expect(tmaPage.getByRole('heading', { name: 'Что требует действия?' })).toBeVisible();
+  await expect(tmaPage.getByRole('heading', { name: 'Очередь' })).toBeVisible();
   await tmaPage
     .getByRole('navigation', { name: 'Основная навигация' })
     .locator('.app-bottom-nav__primary')

@@ -206,7 +206,7 @@ testWithoutServiceWorker('real trainer demo follows the connected route', async 
   });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/demo?cabinet=1&scenario=trainer&section=trainer');
-  await expect(page.getByRole('heading', { name: 'Следующий шаг по клиентам' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Очередь' })).toBeVisible();
   await page.getByRole('button', { name: 'Продолжить', exact: true }).click();
   await page.getByRole('link', { name: 'Назначить программу', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Иван', level: 2 })).toBeVisible();

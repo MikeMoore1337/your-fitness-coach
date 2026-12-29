@@ -94,7 +94,7 @@ describe('CoachInbox', () => {
       </QueryClientProvider>,
     );
 
-    expect(await screen.findByRole('heading', { name: 'Следующий шаг по клиентам' })).toBeVisible();
+    expect(await screen.findByRole('heading', { name: 'Очередь' })).toBeVisible();
     expect(await screen.findByText('Проверить следующий шаг')).toBeVisible();
     expect(screen.getByText('Задачи')).toBeVisible();
     expect(screen.queryByText('Секретная заметка')).not.toBeInTheDocument();
@@ -163,3 +163,63 @@ it('filters the live inbox and resolves discussion without applying the proposed
     expected_set_versions: { 8: 3 },
   });
 });
+
+it.each([0, 1, 24, 50, 51, 125])(
+  'shows returned events and reaches the last of %i check-ins',
+  async (total) => {
+    setApiRuntime({ kind: 'production', capabilities: PRODUCTION_CAPABILITIES });
+    const review = (i: number) => ({
+      client_id: 7,
+      client_name: 'Клиент ' + i,
+      check_in_id: i,
+      week_start: '2026-10-05',
+      created_at: response.generated_at,
+    });
+    const items = Array.from({ length: Math.min(50, total) }, (_, i) => ({
+      ...response.items![0],
+      key: 'check-in:' + (i + 1),
+      action: 'review_check_in',
+      client: { id: 7, name: review(i + 1).client_name },
+    }));
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async (path) => {
+      const url = new URL(String(path), 'http://localhost');
+      if (url.pathname === '/api/v1/coach/inbox')
+        return Response.json({
+          ...response,
+          items,
+          total,
+          counts: { ...response.counts, pending_reviews: total },
+        });
+      const start = Number(url.searchParams.get('offset'));
+      return Response.json({
+        total,
+        items: Array.from({ length: Math.min(6, total - start) }, (_, i) => review(i + start + 1)),
+      });
+    });
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <NavigationProvider>
+          <CoachInbox />
+        </NavigationProvider>
+      </QueryClientProvider>,
+    );
+    await screen.findByRole('tab', { name: 'Анкеты ' + total });
+    expect(screen.queryAllByRole('link')).toHaveLength(Math.min(6, total));
+    expect(!!screen.queryByText(/Событий в выборке/)).toBe(total > 50);
+    fireEvent.change(screen.getByLabelText('События клиентов'), { target: { value: 'reviews' } });
+    if (total > 6) {
+      const select = await screen.findByLabelText('Страница очереди');
+      const page = Math.floor((total - 1) / 6);
+      screen.getByTestId('coach-inbox').scrollIntoView = vi.fn();
+      fireEvent.change(select, { target: { value: String(page) } });
+      expect(screen.getByTestId('coach-inbox').scrollIntoView).toHaveBeenCalled();
+      if (total > 50)
+        expect(fetchMock.mock.calls.at(-1)?.[0]).toContain(
+          'status=pending&limit=6&offset=' + page * 6,
+        );
+    }
+    if (total) expect(await screen.findByText('Клиент ' + total)).toBeVisible();
+    else expect(await screen.findByText('В этом фильтре пусто')).toBeVisible();
+    if (total <= 50) expect(fetchMock).toHaveBeenCalledTimes(1);
+  },
+);
