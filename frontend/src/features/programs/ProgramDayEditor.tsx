@@ -534,10 +534,7 @@ export function ProgramDayEditor({
               exercises={exercises}
               value={activeRow.exercise_id}
               clearValue={0}
-              onOpenGuide={(exercise) => {
-                const known = available(exercise.id);
-                if (known) onOpenGuide(known);
-              }}
+              guideCatalog={exercises}
               onChange={(id) => selectExerciseId(exerciseIndex, typeof id === 'number' ? id : 0)}
             />
           </div>

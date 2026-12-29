@@ -120,13 +120,24 @@ for (const theme of ['dark', 'light'] as const)
         if (state === 'done')
           await page.getByRole('button', { name: 'К сводке' }).click({ timeout: 5000 });
         const heading = {
-          empty: 'С чего начнём?',
+          empty: 'Программы по вашей цели',
           rest: 'День восстановления',
           done: 'Тренировка завершена',
           feedback: 'Новый комментарий',
         }[state];
         await expect(hero.getByRole('heading', { name: heading })).toBeVisible();
-        await expect(hero.locator('.today-workout-actions > :first-child')).toBeVisible();
+        if (state === 'empty') {
+          const primary = hero.getByRole('link', { name: 'Посмотреть программы', exact: true });
+          await expect(primary).toBeInViewport();
+          await expect(primary).toHaveAttribute('href', '/app?section=programs&start=match');
+          await expect(hero.locator('.button-link:not(.secondary-link)')).toHaveCount(1);
+          await expect(hero.getByRole('link', { name: /Создать вручную/ })).toHaveAttribute(
+            'href',
+            '/app?section=programs&start=create',
+          );
+        } else {
+          await expect(hero.locator('.today-workout-actions > :first-child')).toBeVisible();
+        }
         await page.evaluate(() => document.fonts.ready.then(() => true));
         await page.screenshot({ path: info.outputPath(state + '.png') });
       }

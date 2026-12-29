@@ -187,8 +187,12 @@ function requestedWellbeingDate(search: string): string | undefined {
   return value && /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : undefined;
 }
 
-function requestedProgramStart(search: string): 'create' | 'templates' | 'generator' | null {
+function requestedProgramStart(
+  search: string,
+): 'create' | 'templates' | 'generator' | 'match' | 'import' | null {
   const value = new URLSearchParams(search).get('start');
+  if (value === 'match' || value === 'import')
+    return new URLSearchParams(search).getAll('start').length === 1 ? value : null;
   return value === 'create' || value === 'templates' || value === 'generator' ? value : null;
 }
 
@@ -565,7 +569,7 @@ export default function MiniAppPage({
   }, [hash, navigate, search, section]);
 
   const showSectionHero =
-    !['today', 'progress', 'nutrition'].includes(section) && !equipmentProfilesView;
+    !['today', 'progress', 'nutrition', 'catalog'].includes(section) && !equipmentProfilesView;
   const showProfileSettings = section === 'profile' && !equipmentProfilesView;
   const heroTitle =
     sectionHero[section]?.title ?? (user?.profile?.full_name || user?.first_name || 'Мой фитнес');
@@ -587,7 +591,7 @@ export default function MiniAppPage({
         !focusDailyWellbeing &&
         user.app_focus === 'pending' && <AppFocus key={user.id} user={user} settings={false} />}
       {section !== 'today' && <ActiveWorkoutSyncNotice />}
-      {showSectionHero && (
+      {showSectionHero && programStart !== 'match' && (
         <header className="card hero-card">
           <div>
             <span className="eyebrow app-section__standard-eyebrow">Your Fitness Coach</span>
@@ -599,6 +603,12 @@ export default function MiniAppPage({
             <h1>{heroTitle}</h1>
             <p className="muted">{heroDescription}</p>
           </div>
+          {section === 'programs' && (
+            <AppLink className="secondary plan-exercises" to="/app?section=catalog">
+              <Icon name="nav-exercise-catalog" size={20} />
+              Упражнения
+            </AppLink>
+          )}
         </header>
       )}
       {capabilities.canMutatePrograms && (section === 'programs' || section === 'catalog') && (
@@ -716,6 +726,11 @@ export default function MiniAppPage({
                   )}
                   {programManagementOpen ? (
                     <TemplatesList
+                      matching={
+                        programStart === 'match' &&
+                        capabilities.canMutatePrograms &&
+                        capabilities.canMutateProfile
+                      }
                       defaultLibraryOpen={programStart === 'templates'}
                       mode="full"
                       readOnly={!capabilities.canMutatePrograms}

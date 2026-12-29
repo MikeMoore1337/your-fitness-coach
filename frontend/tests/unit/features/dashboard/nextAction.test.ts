@@ -132,7 +132,7 @@ describe('selectNextAction', () => {
     const plan = selectNextAction({ today, hasActiveProgram: false });
 
     expect(plan.primary.kind).toBe('ready_program');
-    expect(plan.primary.title).toBe('Выбрать готовую программу');
+    expect(plan.primary.title).toBe('Посмотреть программы');
     expect(plan.secondary.map((item) => item.kind)).toEqual(['create_program']);
   });
 
@@ -153,6 +153,7 @@ describe('selectNextAction', () => {
       readyProgramAvailable: true,
     });
     expect(ready.primary.kind).toBe('profile');
+    expect(nextActionHref(ready.primary.target)).toBe('/app?section=programs&start=match');
   });
 
   it('falls back to record-only actions on a rest day', () => {

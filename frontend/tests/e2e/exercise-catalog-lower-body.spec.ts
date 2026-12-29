@@ -369,6 +369,40 @@ test('lower-body catalog and picker work on Mobile Web', async ({ browser }) => 
   await context.close();
 });
 
+test('nested guides support browser back, forward, keyboard dismissal and query recovery', async ({
+  browser,
+}) => {
+  const { context, page } = await newMobilePage(browser, 'baseline');
+  await installExerciseMocks(page);
+  await page.route(`**/api/v1/programs/exercises/${machineHipThrust.id}`, (route) =>
+    route.fulfill({
+      json: { ...machineHipThrust, guide: { ...guide, alternatives: [machineGluteKickback] } },
+    }),
+  );
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/app?section=catalog');
+  const search = page.getByRole('searchbox', { name: 'Поиск' });
+  await search.fill('ягодичный тренажер');
+  const result = page.getByRole('button', { name: /Техника и детали/ });
+  await result.press('Enter');
+  const first = page.getByRole('dialog', { name: machineHipThrust.title });
+  await first.getByRole('tab', { name: 'Замены' }).click();
+  await first.getByRole('button', { name: machineGluteKickback.title }).click();
+  const next = page.getByRole('dialog', { name: machineGluteKickback.title });
+  await expect(next).toBeVisible();
+  await page.goBack();
+  await expect(first.getByRole('tab', { name: 'Замены' })).toHaveAttribute('aria-selected', 'true');
+  await page.goForward();
+  await expect(next).toBeVisible();
+  await next.getByRole('button', { name: 'К упражнению' }).click();
+  await expect(first).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(first).toBeHidden();
+  await expect(search).toHaveValue('ягодичный тренажер');
+  await expect(result).toBeFocused();
+  await context.close();
+});
+
 test('lower-body catalog and guide work on desktop', async ({ browser }) => {
   const { context, page } = await newMobilePage(browser, 'baseline');
   await installExerciseMocks(page);

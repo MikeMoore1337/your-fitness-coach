@@ -1,3 +1,4 @@
+import { ExerciseShortcut, ProgramShortcuts } from '../programs/ProgramShortcuts';
 import { BreakfastAction } from './BreakfastAction';
 import { FastEntry } from '../cardio/FastEntry';
 import {
@@ -968,16 +969,29 @@ function WorkoutOverview({
     );
   }
 
-  if (plan.primary.kind === 'profile') {
+  if (plan.primary.kind === 'profile' || plan.primary.kind === 'ready_program') {
+    const create = plan.secondary.find((item) => item.kind === 'create_program');
     return (
-      <>
-        <div className="today-workout-copy">
-          <Badge>Основа рекомендаций</Badge>
-          <h2 id="today-workout-title">Дополните профиль</h2>
-          <p>{plan.primary.context}.</p>
+      <div className="discovery-pair first-plan">
+        <div className="stack">
+          <div className="card stack">
+            <h2 id="today-workout-title">
+              {plan.primary.kind === 'profile'
+                ? 'Ваша первая программа'
+                : 'Программы по вашей цели'}
+            </h2>
+            <p>
+              {plan.primary.context}.
+              {plan.primary.kind === 'profile' && ' Можно посмотреть упражнения до запуска.'}
+            </p>
+            {renderActionLink(plan.primary, 'primary')}
+          </div>
+          <ExerciseShortcut />
         </div>
-        {renderActions()}
-      </>
+        <ProgramShortcuts
+          onCreate={create ? () => trackNextActionClick(create, 'secondary') : undefined}
+        />
+      </div>
     );
   }
 
@@ -985,9 +999,8 @@ function WorkoutOverview({
     return (
       <>
         <div className="today-workout-copy">
-          <span>Нет плана</span>
           <h2 id="today-workout-title">С чего начнём?</h2>
-          <p>Выберите занятие на сегодня</p>
+          <p>{plan.primary.context}</p>
         </div>
         {renderActions('today-workout-actions today-workout-actions--quick-start')}
       </>
@@ -1333,16 +1346,6 @@ export function TodayDashboard({
 
   const detailsOpen =
     view === 'workout' || (view === 'auto' && visibleWorkout?.status === 'completed');
-  useLayoutEffect(() => {
-    const target = desktopWeekNavigation ? desktopWeekSlot.current : mobileWeekSlot.current;
-    if (!target || target.contains(weekHost)) return;
-    target.appendChild(weekHost);
-    if (pendingWeekFocus.current?.isConnected && document.activeElement === document.body) {
-      pendingWeekFocus.current.focus({ preventScroll: true });
-    }
-    pendingWeekFocus.current = null;
-  }, [desktopWeekNavigation, detailsOpen, weekHost]);
-
   const profileMissing = useMemo(
     () =>
       Boolean(
@@ -1372,6 +1375,17 @@ export function TodayDashboard({
       nutrition.diary.isSuccess &&
       !nutrition.diary.data?.repeat_candidate,
   });
+  const weekAboveOverview =
+    desktopWeekNavigation && !['profile', 'ready_program'].includes(nextActionPlan.primary.kind);
+  useLayoutEffect(() => {
+    const target = weekAboveOverview ? desktopWeekSlot.current : mobileWeekSlot.current;
+    if (!target || target.contains(weekHost)) return;
+    target.appendChild(weekHost);
+    if (pendingWeekFocus.current?.isConnected && document.activeElement === document.body) {
+      pendingWeekFocus.current.focus({ preventScroll: true });
+    }
+    pendingWeekFocus.current = null;
+  }, [weekAboveOverview, detailsOpen, weekHost]);
   const start = useMutation({
     mutationFn: (workoutId: number) =>
       api<Workout>(`/api/v1/workouts/${workoutId}/start`, { method: 'POST' }),
@@ -1552,7 +1566,7 @@ export function TodayDashboard({
         <p className="today-dashboard__desktop-summary">Тренировки, питание и прогресс за день</p>
       </header>
 
-      {desktopWeekNavigation && <div ref={desktopWeekSlot} />}
+      {weekAboveOverview && <div ref={desktopWeekSlot} />}
       {createPortal(
         <WeekContext
           anchorDate={weekAnchor}
@@ -1749,7 +1763,7 @@ export function TodayDashboard({
               />
             )}
 
-          {!desktopWeekNavigation && <div ref={mobileWeekSlot} />}
+          {!weekAboveOverview && <div ref={mobileWeekSlot} />}
         </div>
         <div className="today-dashboard__facts">
           <NutritionSummary

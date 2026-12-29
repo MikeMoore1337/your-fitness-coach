@@ -46,7 +46,7 @@ export type NextActionTarget =
   | { type: 'progress' }
   | { type: 'progress_weekly_action'; destination: 'today' | 'nutrition' | 'body' | 'progress' }
   | { type: 'weekly_review' }
-  | { type: 'programs'; mode: 'templates' | 'create' | 'assigned' }
+  | { type: 'programs'; mode: 'templates' | 'create' | 'assigned' | 'match' }
   | { type: 'nutrition' }
   | { type: 'activity' }
   | { type: 'profile' }
@@ -288,10 +288,10 @@ export function selectNextAction({
     return {
       primary: action(
         'profile',
-        'Заполнить профиль',
-        'Параметры нужны, чтобы подобрать программу',
+        'Подобрать программу',
+        'Укажите цель, опыт и сколько раз в неделю хотите тренироваться',
         'profile_blocker',
-        { type: 'profile' },
+        { type: 'programs', mode: 'match' },
       ),
       secondary: [],
     };
@@ -302,10 +302,10 @@ export function selectNextAction({
       return {
         primary: action(
           'ready_program',
-          'Выбрать готовую программу',
-          'Готовый план можно выбрать в разделе «План»',
+          'Посмотреть программы',
+          'Цель, уровень и частота уже в профиле',
           'no_active_program',
-          { type: 'programs', mode: 'templates' },
+          { type: 'programs', mode: 'match' },
         ),
         secondary: [
           action(

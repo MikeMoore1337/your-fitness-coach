@@ -3975,7 +3975,7 @@ test('Ещё разделяет инструменты тренера и эле�
         '.coach-workflow-templates__section > .practice-check + .empty-state',
       ],
     ],
-    ['Каталог упражнений', ['.exercise-catalog__count + .empty-state']],
+    ['Каталог упражнений', ['.catalog-search__summary + .empty-state']],
   ] as const) {
     await trainerDestination(page, 'Ещё').click();
     await expect(hub.locator('button')).toHaveCount(9);
