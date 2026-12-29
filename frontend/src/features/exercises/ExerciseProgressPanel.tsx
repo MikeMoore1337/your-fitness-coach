@@ -99,7 +99,7 @@ function RecentResults({ data, unit }: { data: ExerciseHistory; unit: string }) 
         <p>Записи по подходам доступны в подробностях тренировки.</p>
       )}
       {best && (
-        <p>
+        <p className="exercise-recent__best">
           Лучший записанный вес · {sessionDate(best.workout.performed_on)}{' '}
           <strong>{formatLoad(best.value_kg, unit)}</strong>
         </p>
@@ -120,6 +120,21 @@ function RecentResults({ data, unit }: { data: ExerciseHistory; unit: string }) 
           </div>
         </figure>
       )}
+      {last?.working.length ? (
+        <details className="card-disclosure">
+          <summary className="yfc-disclosure-summary">
+            <strong>Рабочие подходы</strong>
+            <DisclosureIcon />
+          </summary>
+          <ol>
+            {last.working.map((set) => (
+              <li key={set.set_number} value={set.set_number}>
+                {setLabel(set, unit)}
+              </li>
+            ))}
+          </ol>
+        </details>
+      ) : null}
       {!last?.loads.length && <p>Для сравнения веса пока нет данных.</p>}
     </div>
   );

@@ -139,6 +139,10 @@ test('client exercise rows stay compact-first across supported mobile widths', a
     const primaryAction = rows.first().getByRole('button', { name: /Техника и детали|Подробнее/ });
     expect((await primaryAction.boundingBox())?.height).toBeGreaterThanOrEqual(44);
 
+    const overhang = await primaryAction.evaluate(
+      (button) => button.scrollWidth - button.clientWidth,
+    );
+    expect(overhang).toBeLessThanOrEqual(1);
     const search = page.getByRole('searchbox', { name: 'Поиск' });
     await search.fill('goblet squat');
     await expect(search).toBeFocused();

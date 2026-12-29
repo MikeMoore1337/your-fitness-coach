@@ -358,6 +358,10 @@ describe('ExerciseGuideDialog', () => {
     );
     fireEvent.click(screen.getByRole('tab', { name: 'Мой прогресс' }));
     expect(await screen.findByText(/Последняя тренировка · 30 сентября 2026/)).toBeVisible();
+    fireEvent.click(screen.getByText('Рабочие подходы'));
+    expect(screen.getByText('Рабочие подходы').closest('details')).toHaveTextContent(
+      '8 повт. × 80 кг',
+    );
     fireEvent.click(screen.getByText('Подробности результата'));
     expect(screen.getByText('Лучший записанный вес')).toBeVisible();
     expect(screen.getByText(/1–10 повторениями и внешним весом/)).toBeVisible();
