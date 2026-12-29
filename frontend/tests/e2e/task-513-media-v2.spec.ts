@@ -598,6 +598,29 @@ for (const colorScheme of ['light', 'dark'] as const) {
   }
 }
 
+test('desktop catalog offers playback and the first technique step without scrolling', async ({
+  page,
+}) => {
+  await installPlatformApi(page, { browserSession: true });
+  await installWideMediaRoutes(page);
+  await installWideCatalogRoutes(page);
+  await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'no-preference' });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const dialog = await openWideCatalogDetail(page, 'light');
+  await expect(dialog.locator('video')).toHaveCount(0);
+  await expect(dialog.getByRole('button', { name: 'Смотреть видео' })).toBeInViewport({
+    ratio: 1,
+    timeout: 3000,
+  });
+  const technique = dialog.locator('.exercise-guide-note--technique');
+  await expect(technique).toHaveCSS('border-inline-start-width', '0px');
+  await expect(technique.locator('li').first()).toBeInViewport();
+  await expectSquareMediaSurface(
+    dialog.locator('.exercise-guide-image__frame').first(),
+    'desktop guide',
+  );
+});
+
 test('Issue 1186 keeps a wide poster square in Active Workout', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
@@ -661,6 +684,8 @@ for (const colorScheme of ['light', 'dark'] as const) {
       const dialog = await openWideCatalogDetail(page, colorScheme);
       await expect(page.locator('html')).toHaveAttribute('data-color-scheme', colorScheme);
       const cardSurface = dialog.locator('.exercise-guide-image__frame').first();
+      await expect(cardSurface.locator('video')).toHaveCount(0);
+      await dialog.getByRole('button', { name: 'Смотреть видео' }).click();
       const cardVideo = cardSurface.locator('video');
       await expect(cardVideo).toHaveAttribute('src', wideVideoUrl);
       await expect

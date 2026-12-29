@@ -353,10 +353,20 @@ describe('ExerciseGuideDialog', () => {
       'href',
       'https://example.com/license',
     );
+    expect(vi.mocked(fetch).mock.calls.some(([input]) => String(input).endsWith('/history'))).toBe(
+      false,
+    );
+    fireEvent.click(screen.getByRole('tab', { name: 'Мой прогресс' }));
+    expect(await screen.findByText(/Последняя тренировка · 30 сентября 2026/)).toBeVisible();
+    fireEvent.click(screen.getByText('Рабочие подходы'));
+    expect(screen.getByText('Рабочие подходы').closest('details')).toHaveTextContent(
+      '8 повт. × 80 кг',
+    );
+    fireEvent.click(screen.getByText('Подробности результата'));
     expect(screen.getByText('Лучший записанный вес')).toBeVisible();
     expect(screen.getByText(/1–10 повторениями и внешним весом/)).toBeVisible();
     expect(screen.getByText(/Расчёт по выполненному подходу: 80 кг × 8 повт./)).toBeVisible();
-    expect(screen.getByText('80 кг')).toBeVisible();
+    for (const node of screen.getAllByText('80 кг')) expect(node).toBeVisible();
     expect(screen.getByText('Оценка по формуле Бжицки')).toBeVisible();
     expect(screen.getByText('6–10 повторений')).toBeVisible();
     expect(screen.getByText(/Предложено: 82,5 кг/)).toBeVisible();
@@ -365,6 +375,7 @@ describe('ExerciseGuideDialog', () => {
       '/app?section=progress&workout_id=44',
     );
 
+    fireEvent.click(screen.getByRole('tab', { name: 'Замены' }));
     fireEvent.click(screen.getByRole('button', { name: 'Тяга резиновой ленты' }));
 
     expect(await screen.findByRole('heading', { name: 'Техника пока не добавлена' })).toBeVisible();
@@ -372,6 +383,8 @@ describe('ExerciseGuideDialog', () => {
     expect(screen.getByText('Резиновая лента')).toBeVisible();
     expect(screen.queryByText('Всё тело')).not.toBeInTheDocument();
     expect(screen.queryByText('Без оборудования')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'К упражнению' }));
+    expect(await screen.findByRole('button', { name: 'Тяга резиновой ленты' })).toBeVisible();
   });
 
   it('localizes a legacy technical equipment value in the details fallback', async () => {

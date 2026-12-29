@@ -17,6 +17,7 @@ import {
 } from '../../shared/ui/common';
 import { useModalA11y } from '../../shared/ui/useModalA11y';
 import { useRuntimeCapabilities } from '../../shared/runtime/runtime';
+import { useExerciseGuide } from './useExerciseGuide';
 import { ExerciseGuideDialog } from './ExerciseGuideDialog';
 import { ExerciseMediaAsset } from './ExerciseMediaAsset';
 import { exerciseCountLabel } from '../programs/programDefaults';
@@ -106,7 +107,7 @@ export function ExerciseCatalog({
   const filterPanel = useModalA11y<HTMLDivElement>(draft !== null, () => setDraft(null), 'select');
   const resultsRef = useRef<HTMLParagraphElement>(null);
   const [visibleLimit, setVisibleLimit] = useState(PAGE_SIZE);
-  const [guide, setGuide] = useState<Exercise | null>(null);
+
   const [dismissedInitialGuide, setDismissedInitialGuide] = useState<string | null>(null);
   const [assignment, setAssignment] = useState<Exercise | null>(null);
   const [assignmentClientId, setAssignmentClientId] = useState(0);
@@ -143,7 +144,8 @@ export function ExerciseCatalog({
       ) ?? null
     );
   }, [dismissedInitialGuide, initialExerciseSlug, rows.data]);
-  const visibleGuide = guide ?? initialGuide;
+  const navigation = useExerciseGuide(rows.data);
+  const visibleGuide = navigation.current ?? initialGuide;
   useEffect(() => {
     const media = window.matchMedia?.('(max-width: 899px)');
     if (!media) return;
@@ -575,7 +577,9 @@ export function ExerciseCatalog({
               aria-label={`${exercise.has_guide ? 'Техника и детали' : 'Подробнее'}: ${exercise.title}`}
               className="exercise-catalog-item__main"
               type="button"
-              onClick={() => setGuide(exercise)}
+              data-yfc-choice="compact"
+              aria-current={visibleGuide?.id === exercise.id ? 'true' : undefined}
+              onClick={() => navigation.open(exercise)}
             >
               <ExerciseMediaAsset
                 animationUrl={exercise.media_animation_url}
@@ -589,19 +593,22 @@ export function ExerciseCatalog({
               <span className="exercise-catalog-item__copy">
                 <strong>{exercise.title}</strong>
                 <span>
-                  {exercise.primary_muscle || 'Всё тело'} ·{' '}
+                  {exercise.primary_muscle || 'Мышцы не указаны'} ·{' '}
                   {localizedEquipmentDisplayLabel(exercise.equipment_ids, exercise.equipment) ??
-                    'Без оборудования'}
+                    (exercise.required_equipment_ids?.length === 0
+                      ? 'Без оборудования'
+                      : 'Инвентарь не указан')}
+                  {' · '}
+                  {difficultyLabels[exercise.difficulty_level]}
                 </span>
+                {exercise.has_guide && !!exercise.media_video_sources?.length && (
+                  <span>Видео с техникой</span>
+                )}
                 <span className="exercise-catalog-item__badges">
-                  <Badge>{difficultyLabels[exercise.difficulty_level]}</Badge>
                   {isCardioMetric(exercise.metric_type) && <Badge>Время и дистанция</Badge>}
                   {exercise.is_custom && <Badge>Своё</Badge>}
                   {activeProfile && equipmentNeedsReview(exercise, activeProfile) && (
                     <Badge>Проверить оборудование</Badge>
-                  )}
-                  {!!exercise.alternatives?.length && (
-                    <Badge>{exercise.alternatives.length} проверенных замен</Badge>
                   )}
                 </span>
               </span>
@@ -839,10 +846,13 @@ export function ExerciseCatalog({
       </Card>
       {visibleGuide && (
         <ExerciseGuideDialog
+          alongside={!canAssign}
+          catalog={rows.data}
+          navigation={navigation.current ? navigation : undefined}
           exerciseId={visibleGuide.id}
           exerciseTitle={visibleGuide.title}
           onClose={() => {
-            setGuide(null);
+            navigation.close();
             if (initialExerciseSlug) setDismissedInitialGuide(initialExerciseSlug);
           }}
         />

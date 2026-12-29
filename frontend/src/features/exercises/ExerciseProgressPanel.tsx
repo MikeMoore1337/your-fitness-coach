@@ -1,4 +1,5 @@
 import type { ExerciseHistory } from '../../shared/api/types';
+import { formatCalendarDate } from '../../shared/dateTime';
 import { AppLink } from '../../shared/navigation/router';
 import { DisclosureIcon, ErrorState, LoadingState } from '../../shared/ui/common';
 import { formatWorkoutSides } from '../workouts/workoutSideDisplay';
@@ -25,6 +26,10 @@ function formatLoad(value: number | null, unit = 'кг'): string {
     : `${value.toLocaleString('ru-RU', { maximumFractionDigits: 6, useGrouping: false })} ${unit}`;
 }
 
+function sessionDate(value: string) {
+  return formatCalendarDate(value, { day: 'numeric', month: 'long', year: 'numeric' });
+}
+
 function workoutLink(workoutId: number): string {
   return `/app?section=progress&workout_id=${workoutId}`;
 }
@@ -47,6 +52,94 @@ function eventReason(event: ExerciseHistory['progression_events'][number]): stri
   return reasons.length ? reasons.join(', ') : 'сохранённое правило программы';
 }
 
+function RecentResults({ data, unit }: { data: ExerciseHistory; unit: string }) {
+  const latest = data.last_performed;
+  if (!latest)
+    return (
+      <>
+        <h3>Пока нет рабочих подходов</h3>
+        <p>Когда вы запишете подходы в тренировке, здесь появятся даты и результаты.</p>
+      </>
+    );
+  const sessions = data.recent_sessions.map(({ workout, sets, max_authoritative_load_kg }) => {
+    const working = sets.filter(
+      (set) => set.pr_eligible && set.is_completed !== false && !set.sides,
+    );
+    const loads = working.flatMap((set) => (set.load_kg == null ? [] : [set.load_kg]));
+    return { workout, working, loads, maximum: max_authoritative_load_kg ?? null };
+  });
+  const last = sessions.find((session) => session.workout.workout_id === latest.workout_id);
+  const points = sessions
+    .filter((session) => session.maximum !== null)
+    .sort((a, b) => a.workout.performed_on.localeCompare(b.workout.performed_on))
+    .slice(-4);
+  const peak = Math.max(0, ...points.map((point) => point.maximum ?? 0));
+  const best = data.best_authoritative_load;
+  return (
+    <div className="exercise-recent">
+      <h3>Последняя тренировка · {sessionDate(latest.performed_on)}</h3>
+      {last?.working.length ? (
+        <dl>
+          <div>
+            <dt>Рабочий вес</dt>
+            <dd>
+              {last.loads.length
+                ? last.working
+                    .map((set) => (set.load_kg == null ? '—' : formatLoad(set.load_kg, unit)))
+                    .join(' · ')
+                : 'Не записан'}
+            </dd>
+          </div>
+          <div>
+            <dt>Повторы по подходам</dt>
+            <dd>{last.working.map((set) => set.reps ?? '—').join(' · ')}</dd>
+          </div>
+        </dl>
+      ) : (
+        <p>Записи по подходам доступны в подробностях тренировки.</p>
+      )}
+      {best && (
+        <p className="exercise-recent__best">
+          Лучший записанный вес · {sessionDate(best.workout.performed_on)}{' '}
+          <strong>{formatLoad(best.value_kg, unit)}</strong>
+        </p>
+      )}
+      {points.length > 1 && peak > 0 && (
+        <figure>
+          <figcaption>Наибольший вес за занятие, {unit}</figcaption>
+          <div className="exercise-recent__plot">
+            {points.map((point) => (
+              <div key={point.workout.workout_id}>
+                <strong>{point.maximum?.toLocaleString('ru-RU')}</strong>
+                <span aria-hidden="true" style={{ height: (92 * (point.maximum ?? 0)) / peak }} />
+                <time dateTime={point.workout.performed_on}>
+                  {point.workout.performed_on.slice(5).split('-').reverse().join('.')}
+                </time>
+              </div>
+            ))}
+          </div>
+        </figure>
+      )}
+      {last?.working.length ? (
+        <details className="card-disclosure">
+          <summary className="yfc-disclosure-summary">
+            <strong>Рабочие подходы</strong>
+            <DisclosureIcon />
+          </summary>
+          <ol>
+            {last.working.map((set) => (
+              <li key={set.set_number} value={set.set_number}>
+                {setLabel(set, unit)}
+              </li>
+            ))}
+          </ol>
+        </details>
+      ) : null}
+      {!last?.loads.length && <p>Для сравнения веса пока нет данных.</p>}
+    </div>
+  );
+}
+
 export function ExerciseProgressPanel({
   data,
   error,
@@ -62,22 +155,23 @@ export function ExerciseProgressPanel({
     : error
       ? 'Историю пока не удалось загрузить'
       : data?.last_performed
-        ? `Последний раз: ${data.last_performed.performed_on}`
+        ? `Последний раз · ${sessionDate(data.last_performed.performed_on)}`
         : 'Завершённых подходов пока нет';
 
+  if (isLoading) return <LoadingState />;
+  if (error) return <ErrorState message={error.message} />;
   return (
     <section className="exercise-progress" aria-labelledby="exercise-progress-title">
-      <details className="card-disclosure" open={Boolean(data?.last_performed)}>
+      {data && <RecentResults data={data} unit={unit} />}
+      <details className="card-disclosure">
         <summary className="yfc-disclosure-summary">
           <span>
-            <strong id="exercise-progress-title">Мой прогресс</strong>
+            <strong id="exercise-progress-title">Подробности результата</strong>
             <small>{summary}</small>
           </span>
           <DisclosureIcon />
         </summary>
         <div className="exercise-progress__body">
-          {isLoading && <LoadingState />}
-          {error && <ErrorState message={error.message} />}
           {data && (
             <>
               <div className="exercise-progress__metrics" aria-label="Ключевые показатели">
@@ -237,7 +331,7 @@ export function ExerciseProgressPanel({
                             {session.workout.performed_on} · {session.workout.workout_title}
                           </AppLink>
                           <small>
-                            {session.authoritative_set_count} авторитетных из{' '}
+                            {session.authoritative_set_count} зачтено для рекордов из{' '}
                             {session.completed_set_count} рабочих подходов
                           </small>
                         </div>

@@ -124,10 +124,10 @@ for (const theme of ['light', 'dark'] as const) {
         .click();
       const guide = page.locator('.exercise-guide-modal__head');
       await expectReadableGlass(guide);
-      // Portal surfaces must retain the same material outside the shell subtree.
+      // Mobile portals and the inline desktop panel use the same material.
       expect(
         await guide.evaluate((element) => element.closest('.app-shell--design-v2') === null),
-      ).toBe(true);
+      ).toBe(width < 900);
       await page.screenshot({ path: testInfo.outputPath(`exercise-${theme}-${width}.png`) });
       if (testInfo.project.name === 'chromium') {
         const session = await page.context().newCDPSession(page);

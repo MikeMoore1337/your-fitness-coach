@@ -1,0 +1,375 @@
+/* The picker stays mounted under the guide to preserve its results and focus. */
+.modal.exercise-guide-modal {
+  z-index: 10061;
+}
+.exercise-guide-reader.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--v2-space-3);
+  width: min(678px, 100%);
+  max-width: 100%;
+  min-width: 0;
+  scroll-padding: 12px;
+}
+.exercise-guide-reader > * {
+  min-width: 0;
+  flex-shrink: 0;
+  max-width: 100%;
+}
+.exercise-guide-reader .exercise-guide-modal__head {
+  position: static;
+  margin: 0 calc(-1 * var(--reader-inset, 0px));
+  padding: 0 var(--reader-inset, 0px);
+  max-width: none;
+  overflow-wrap: anywhere;
+  border: none;
+}
+.exercise-guide-reader .exercise-guide-modal__head > div {
+  min-width: 0;
+}
+.exercise-guide-reader .exercise-guide-modal__head p {
+  margin: 6px 0 0;
+}
+.exercise-guide-reader .exercise-guide-modal__close {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 8px 12px;
+  width: auto;
+  font: inherit;
+}
+.exercise-guide-return {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px;
+}
+.exercise-guide-reader .ui-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1.4fr 1fr;
+  width: 100%;
+  margin: 0;
+  gap: 2px;
+}
+.exercise-guide-reader .ui-tab {
+  min-height: 44px;
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  padding-inline: 3px;
+}
+.exercise-guide-reader .exercise-guide-card,
+.exercise-guide-reader .exercise-guide-notes {
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--v2-space-3);
+}
+.exercise-guide-reader .exercise-guide-section,
+.exercise-guide-reader .exercise-guide-note,
+.exercise-guide-reader .exercise-guide-facts,
+.exercise-guide-reader .exercise-progress {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.exercise-guide-reader .exercise-guide-alternatives {
+  display: grid;
+  gap: var(--v2-space-2);
+}
+.exercise-guide-reader .exercise-guide-alternative {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  text-align: left;
+  white-space: normal;
+  min-height: 56px;
+}
+.exercise-guide-reader .exercise-guide-alternative small {
+  display: block;
+  color: var(--muted);
+}
+.exercise-guide-reader .exercise-guide-alternative > svg {
+  margin-inline-start: auto;
+}
+.exercise-guide-reader .exercise-guide-alternative .exercise-catalog-item__thumb {
+  flex: 0 0 58px;
+}
+.exercise-guide-reader .exercise-guide-note summary {
+  cursor: pointer;
+  min-height: 44px;
+}
+.exercise-guide-reader .exercise-guide-image__frame,
+.exercise-guide-reader .exercise-guide-image {
+  min-width: 0;
+}
+.exercise-guide-reader .exercise-guide-images {
+  margin-inline: auto;
+}
+.exercise-guide-reader .exercise-guide-images:has(> figure:only-child) {
+  max-width: 100%;
+  grid-template-columns: minmax(0, 1fr);
+}
+.exercise-recent {
+  display: grid;
+  gap: var(--v2-space-3);
+  font-variant-numeric: tabular-nums;
+}
+.exercise-recent :is(h3, dl, dd, p, figure) {
+  margin: 0;
+}
+.exercise-recent h3 {
+  font-size: var(--font-size-section);
+}
+.exercise-recent dt,
+.exercise-recent figure,
+.exercise-recent__best {
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+.exercise-recent__best {
+  border-block-start: 1px solid var(--border);
+  padding-block-start: var(--v2-space-3);
+}
+.exercise-recent .exercise-recent__best strong {
+  margin-block-start: var(--v2-space-1);
+  font-family: var(--font-display);
+  font-size: var(--font-size-page);
+  color: var(--text);
+}
+.exercise-recent__plot strong {
+  font-size: var(--font-size-body-lg);
+  color: var(--text);
+}
+.exercise-recent time {
+  color: var(--muted);
+}
+.exercise-recent dd,
+.exercise-recent p strong {
+  display: block;
+  font-weight: 700;
+}
+.exercise-recent dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(126px, 100%), 1fr));
+  gap: 12px;
+}
+.exercise-recent__plot {
+  display: flex;
+  align-items: end;
+  justify-content: space-around;
+  gap: 4px;
+  padding-block: 12px;
+}
+.exercise-recent__plot > div {
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+  flex: 1;
+  min-width: 0;
+}
+.exercise-recent__plot span {
+  width: min(72%, 56px);
+  background: var(--muted);
+  border-radius: 8px 8px 2px 2px;
+}
+.exercise-recent__plot > div:last-child span {
+  background: var(--accent);
+}
+.exercise-recent__plot time {
+  font-size: 0.875rem;
+}
+.exercise-guide-reader .exercise-guide-note summary h3 {
+  margin: 0;
+}
+.exercise-catalog .exercise-catalog-item button.exercise-catalog-item__main {
+  --catalog-thumb: clamp(58px, 18vw, 72px);
+  grid-template-columns: var(--catalog-thumb) minmax(0, 1fr) 20px;
+  padding: 11px 2px;
+  gap: 10px;
+}
+.exercise-catalog .exercise-catalog-item {
+  padding: 0;
+}
+.exercise-catalog-item button.exercise-catalog-item__main .exercise-catalog-item__copy {
+  gap: 3px;
+  line-height: 1.2;
+}
+.exercise-catalog-item button.exercise-catalog-item__main .exercise-catalog-item__copy > strong {
+  font-size: var(--font-size-body-lg);
+  line-height: 1.2;
+}
+.exercise-catalog-item
+  button.exercise-catalog-item__main
+  .exercise-catalog-item__copy
+  > span:not(.exercise-catalog-item__badges) {
+  font-size: 0.875rem;
+  line-height: 1.25;
+}
+.exercise-catalog-item__copy .exercise-catalog-item__badges:empty {
+  display: none;
+}
+.exercise-catalog
+  .exercise-catalog-item
+  button.exercise-catalog-item__main
+  > :is(.exercise-media-picture, .exercise-catalog-item__thumb) {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 4px;
+  width: var(--catalog-thumb);
+  height: var(--catalog-thumb);
+  min-width: 0;
+}
+.exercise-catalog .exercise-catalog-item__main > .disclosure-icon {
+  width: 20px;
+  min-width: 0;
+  height: 20px;
+  background: transparent;
+}
+.exercise-catalog
+  .exercise-catalog-item
+  button.exercise-catalog-item__main
+  > .exercise-media-picture {
+  display: block;
+  overflow: hidden;
+}
+.exercise-catalog
+  .exercise-catalog-item__main
+  .exercise-media-picture
+  > img.exercise-catalog-item__thumb {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  border-radius: 0;
+}
+.exercise-catalog .exercise-catalog-item__main .exercise-media-picture,
+.exercise-catalog .exercise-catalog-item__main .exercise-catalog-item__thumb {
+  background: white;
+  object-fit: contain;
+  border-radius: 12px;
+}
+.exercise-guide-reader .exercise-guide-modal__head {
+  padding-block: 8px;
+}
+.exercise-guide-reader .exercise-guide-modal__head .modal__title {
+  font-size: max(1.625rem, var(--font-size-section));
+}
+.exercise-guide-reader .exercise-guide-note--technique,
+.exercise-guide-reader .exercise-guide-notes {
+  padding: 0;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+.exercise-guide-reader .exercise-guide-note--technique li::marker {
+  font-weight: 700;
+  color: var(--v2-accent-text);
+}
+.exercise-guide-reader .exercise-guide-note--technique h3 {
+  font-size: var(--font-size-section);
+}
+.exercise-guide-reader .exercise-guide-image__zoom {
+  top: 8px;
+  bottom: auto;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--v2-control-radius);
+}
+.exercise-guide-reader .exercise-guide-image:only-child figcaption {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.exercise-catalog .exercise-catalog-item__main .exercise-media-asset--missing {
+  color: var(--muted);
+  background: var(--v2-surface-secondary);
+  text-align: center;
+}
+@media (max-width: 389px) {
+  .exercise-catalog .exercise-catalog-item button.exercise-catalog-item__main {
+    --catalog-thumb: 58px;
+    gap: 8px;
+    padding: 7px 0;
+  }
+  .exercise-catalog-item button.exercise-catalog-item__main .exercise-catalog-item__copy > strong {
+    font-size: var(--font-size-body);
+  }
+}
+@media (min-width: 900px) {
+  /* Keep playback and the first instruction in view without changing the square media frame. */
+  .exercise-guide-reader .exercise-guide-images:has(> figure:only-child) {
+    max-width: clamp(192px, 26dvh, 344px);
+  }
+  .exercise-guide-dock .exercise-guide-reader.card {
+    gap: var(--v2-space-2);
+  }
+  .exercise-guide-dock .exercise-guide-reader .exercise-guide-modal__body {
+    padding-block-start: 0;
+  }
+  .exercise-guide-dock .exercise-guide-reader .exercise-guide-notes,
+  .exercise-guide-dock .exercise-guide-reader .exercise-guide-note--technique {
+    margin-block-start: 0;
+    padding-block-start: 0;
+  }
+  :has(> .exercise-catalog + .exercise-guide-dock) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.18fr);
+    gap: var(--v2-space-4);
+    align-items: start;
+  }
+  :has(> .exercise-catalog + .exercise-guide-dock) > :not(.exercise-catalog, .exercise-guide-dock) {
+    grid-column: 1/-1;
+  }
+  .exercise-guide-dock {
+    position: sticky;
+    top: 18px;
+    min-width: 0;
+  }
+  .exercise-guide-dock .card.exercise-guide-reader {
+    width: 100%;
+    max-height: calc(100dvh - 36px);
+    --reader-inset: 16px;
+    padding: var(--reader-inset);
+  }
+  .exercise-catalog:has(+ .exercise-guide-dock) {
+    min-width: 0;
+  }
+  .exercise-catalog:has(+ .exercise-guide-dock)
+    :is(.exercise-catalog-list, .catalog-search, .exercise-catalog__filters) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .exercise-catalog:has(+ .exercise-guide-dock) .catalog-search__sidebar {
+    grid-area: auto;
+    position: static;
+  }
+  .exercise-guide-dock
+    :is(.exercise-guide-facts, .exercise-progress__metrics, .exercise-progress__windows) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 899px) {
+  .exercise-guide-modal.modal {
+    padding: 0;
+    align-items: stretch;
+  }
+  .exercise-guide-modal .card.exercise-guide-reader {
+    width: 100%;
+    height: 100%;
+    max-height: 100%;
+    border-radius: 0;
+    --reader-inset: 16px;
+    padding: calc(14px + var(--yfc-layout-safe-top, env(safe-area-inset-top, 0px)))
+      var(--reader-inset)
+      calc(24px + var(--yfc-layout-safe-bottom, env(safe-area-inset-bottom, 0px)));
+  }
+}
+@media (max-width: 360px) {
+  .exercise-guide-modal .card.exercise-guide-reader {
+    --reader-inset: 10px;
+  }
+  .exercise-guide-reader .ui-tab {
+    font-size: 0.875rem;
+  }
+}
