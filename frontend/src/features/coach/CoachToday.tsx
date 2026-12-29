@@ -11,6 +11,7 @@ import { Icon } from '../../shared/ui/Icon';
 export type CoachTodayNavigation = 'clients' | 'programs' | 'tools';
 
 type CoachTodayProps = {
+  practice: React.ReactNode;
   clients: Client[];
   programs: CoachAssignedProgram[];
   clientsLoading: boolean;
@@ -22,6 +23,7 @@ type CoachTodayProps = {
 };
 
 export function CoachToday({
+  practice,
   clients,
   programs,
   clientsLoading,
@@ -41,24 +43,19 @@ export function CoachToday({
   const withoutProgram = clients.filter(canAssignProgram);
   const firstBottleneck = capacity.data?.bottlenecks[0];
   return (
-    <section className="coach-today" data-testid="coach-today" aria-labelledby="coach-today-title">
-      <header className="coach-today__hero">
-        <div>
-          <span className="eyebrow">Рабочий цикл тренера</span>
-          <h1 id="coach-today-title">Что требует действия?</h1>
-          <p>Короткий список фактов и следующий шаг. Подробности открываются внутри клиента.</p>
-        </div>
-      </header>
-
-      <CoachInbox
-        clients={clients}
-        position={inboxPosition}
-        onAction={onAttentionAction}
-        programs={programs.filter((p) =>
-          clients.some((c) => c.id === p.client_id && c.status === 'active'),
-        )}
-        loadingPrograms={clientsLoading || programsLoading}
-      />
+    <section className="coach-today" data-testid="coach-today" aria-label="Рабочий день">
+      <div className="coach-day-grid">
+        <CoachInbox
+          clients={clients}
+          position={inboxPosition}
+          onAction={onAttentionAction}
+          programs={programs.filter((p) =>
+            clients.some((c) => c.id === p.client_id && c.status === 'active'),
+          )}
+          loadingPrograms={clientsLoading || programsLoading}
+        />
+        {practice && <aside aria-label="Сводка">{practice}</aside>}
+      </div>
       <CoachWorkflowAutomation />
 
       <section

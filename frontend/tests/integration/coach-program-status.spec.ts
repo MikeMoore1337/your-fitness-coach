@@ -218,7 +218,10 @@ for (const width of [393, 1440]) {
         await expect(page.locator('#coach-client-detail-title')).toHaveText(personal.name);
         const overview = page.locator('.coach-client-overview');
         await expect(overview).toContainText('Есть личная программа');
-        await expect(overview).toContainText('Следующая тренировка ·');
+        const nextWorkout = overview
+          .locator(':scope > div')
+          .filter({ hasText: 'Следующая тренировка' });
+        await expect(nextWorkout.locator('strong')).toHaveText(/\d+ .+ · .+/);
         await capture(page, overview, 'overview');
         const section = page.locator('#coach-client-program');
         await activate(section.locator(':scope > summary'));

@@ -112,7 +112,7 @@ test('Task 543 keeps one Coach Today clients destination', async ({ page }) => {
   });
   await page.goto('/coach');
 
-  await expect(page.getByRole('heading', { name: 'Что требует действия?' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Очередь' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Открыть клиентов', exact: true })).toHaveCount(0);
   const clientsCta = page.getByRole('button', { name: /Открыть список клиентов/ });
   await expect(clientsCta).toHaveCount(1);

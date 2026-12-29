@@ -1,5 +1,8 @@
+import { money, practiceRoster } from './PracticeTotals';
 import { DateInput, TimeInput } from '../../shared/ui/PickerInput';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { appointmentLabel, deadlineLabel } from './coachDeadline';
+import './coach-calendar.css';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type {
   ApiSchemas,
@@ -19,11 +22,13 @@ import {
   calendarWeek,
   dateInputValue,
   detectedTimeZone,
+  formatTimeZoneLabel,
 } from '../../shared/dateTime';
 import { useFeedback } from '../../shared/ui/FeedbackProvider';
 import {
   Badge,
   Button,
+  DisclosureIcon,
   EmptyState,
   ErrorState,
   Field,
@@ -118,12 +123,14 @@ function sessionTone(status: SessionStatus): 'neutral' | 'success' | 'warning' |
   return 'neutral';
 }
 
-function money(value: number, currency: string): string {
-  return `${(value / 100).toLocaleString('ru-RU')} ${currency}`;
+function clientName(clients: Client[], clientId: number): string {
+  const current = clients.find((c) => c.id === clientId);
+  return current ? clientLabel(current) : 'Клиент №' + clientId;
 }
 
-function clientName(clients: Client[], clientId: number): string {
-  return clients.find((client) => client.id === clientId)?.full_name || `Клиент #${clientId}`;
+function clientLabel(client: Client): string {
+  const identity = client.username ? '@' + client.username : 'Клиент №' + client.id;
+  return client.full_name ? client.full_name + ' · ' + identity : identity;
 }
 
 function weekdayForDate(value: string): number {
@@ -168,8 +175,10 @@ function SessionRow({
   onEdit,
   onOpenClient,
   onStatus,
+  selected,
 }: {
   clients: Client[];
+  selected: boolean;
   item: CoachSession;
   onEdit: (item: CoachSession) => void;
   onOpenClient: (clientId: number) => void;
@@ -177,76 +186,96 @@ function SessionRow({
 }) {
   const canAct = item.status === 'scheduled';
   return (
-    <article className="coach-operations__session" data-testid={`coach-session-${item.id}`}>
-      <div className="coach-operations__session-main">
-        <div className="coach-operations__row-head">
-          <button
-            className="text-button coach-operations__client-link"
-            onClick={() => onOpenClient(item.client_id)}
-            type="button"
-          >
-            {item.client_name || clientName(clients, item.client_id)}
-          </button>
-          <Badge tone={sessionTone(item.status)}>{statusLabels[item.status]}</Badge>
-        </div>
-        <strong>{sessionSummary(item)}</strong>
-        <span className="coach-operations__secondary">
-          {formatLabels[item.format]}
-          {item.location ? ` · ${item.location}` : ''}
-          {item.package_id ? ` · пакет: ${item.package_balance ?? '—'} осталось` : ''}
-        </span>
-        {item.client_timezone && (
-          <span className="coach-operations__secondary">
-            У клиента ·{' '}
-            {new Intl.DateTimeFormat('ru-RU', {
-              timeZone: item.client_timezone,
-              day: 'numeric',
-              month: 'short',
-              hour: '2-digit',
-              minute: '2-digit',
-              timeZoneName: 'short',
-            }).format(new Date(item.starts_at_utc))}
+    <article
+      className="coach-operations__session"
+      id={'meeting-' + item.id}
+      tabIndex={-1}
+      data-testid={'coach-session-' + item.id}
+    >
+      {selected && <span className="meeting-current">Выбранная встреча</span>}
+      <details className="meeting-details">
+        <summary className="yfc-disclosure-summary">
+          <span>
+            <strong>{sessionTime(item.starts_at)}</strong>
+            <small>{item.duration_minutes} мин</small>
           </span>
-        )}
-        {item.private_note && (
-          <p>
-            <strong>Только для меня · </strong>
-            {item.private_note}
-          </p>
-        )}
-      </div>
-      <div className="coach-operations__row-actions">
-        {item.status === 'scheduled' && (
-          <Button onClick={() => onEdit(item)} type="button" variant="secondary">
-            Изменить
-          </Button>
-        )}
-        {canAct && (
-          <>
-            <Button onClick={() => onStatus(item, 'completed')} type="button">
-              Завершить
-            </Button>
-            <Button onClick={() => onStatus(item, 'no_show')} type="button" variant="secondary">
-              Не пришёл
-            </Button>
-            <Button onClick={() => onStatus(item, 'cancelled')} type="button" variant="danger">
-              Отменить
-            </Button>
-          </>
-        )}
-      </div>
-      {canAct && item.package_id && (
-        <div className="coach-operations__policy-hint">
-          «Не пришёл» не списывает пакет автоматически. Списание можно подтвердить отдельно.
-          <button
-            className="text-button"
-            onClick={() => onStatus(item, 'no_show', true)}
-            type="button"
-          >
-            Не пришёл · списать
-          </button>
+          <span>
+            <strong>{clientName(clients, item.client_id)}</strong>
+            <small>
+              {formatLabels[item.format]} · {statusLabels[item.status]}
+            </small>
+          </span>
+          <DisclosureIcon />
+        </summary>
+        <div className="coach-operations__session-main">
+          <div className="coach-operations__row-head">
+            <button
+              className="text-button coach-operations__client-link"
+              onClick={() => onOpenClient(item.client_id)}
+              type="button"
+            >
+              {clientName(clients, item.client_id)}
+            </button>
+            <Badge tone={sessionTone(item.status)}>{statusLabels[item.status]}</Badge>
+          </div>
+          <span className="coach-operations__secondary">
+            {formatLabels[item.format]}
+            {item.location ? ` · ${item.location}` : ''}
+            {item.package_id ? ` · пакет: ${item.package_balance ?? '—'} осталось` : ''}
+          </span>
+          {item.client_timezone && (
+            <span className="coach-operations__secondary">
+              У клиента ·{' '}
+              {new Intl.DateTimeFormat('ru-RU', {
+                timeZone: item.client_timezone,
+                day: 'numeric',
+                month: 'short',
+                hour: '2-digit',
+                minute: '2-digit',
+                timeZoneName: 'short',
+              }).format(new Date(item.starts_at_utc))}
+            </span>
+          )}
+          {item.private_note && (
+            <p>
+              <strong>Только для меня · </strong>
+              {item.private_note}
+            </p>
+          )}
         </div>
-      )}
+        <div className="coach-operations__row-actions">
+          {item.status === 'scheduled' && (
+            <Button onClick={() => onEdit(item)} type="button" variant="secondary">
+              Изменить
+            </Button>
+          )}
+          {canAct && (
+            <>
+              <Button onClick={() => onStatus(item, 'completed')} type="button">
+                Завершить
+              </Button>
+              <Button onClick={() => onStatus(item, 'no_show')} type="button" variant="secondary">
+                Не пришёл
+              </Button>
+              <Button onClick={() => onStatus(item, 'cancelled')} type="button" variant="danger">
+                Отменить
+              </Button>
+            </>
+          )}
+        </div>
+        {canAct && item.package_id && (
+          <div className="coach-operations__policy-hint">
+            «Не пришёл» не списывает пакет автоматически. Списание можно подтвердить отдельно.
+            <button
+              className="text-button"
+              onClick={() => onStatus(item, 'no_show', true)}
+              type="button"
+            >
+              Не пришёл · списать
+            </button>
+          </div>
+        )}
+      </details>
     </article>
   );
 }
@@ -351,8 +380,33 @@ export function CoachOperationsPanel({
   const timezoneName = timezone || detectedTimeZone();
   const today = dateInputValue(new Date(), timezoneName);
   const [selectedDate, setSelectedDate] = useState(today);
-  const [view, setView] = useState<ViewMode>('day');
   const [composer, setComposer] = useState<Composer>(null);
+  const lastFocused = useRef<number | null>(null);
+  const [saved, setSaved] = useState<
+    Pick<CoachSession, 'id' | 'starts_at_utc' | 'duration_minutes' | 'client_id'> & {
+      count: number;
+    }
+  >();
+  const [target, setTarget] = useState<number>();
+  const sessionRequest = useRef<{ body: string; key: string } | null>(null);
+  const confirmation = useRef<HTMLDivElement>(null);
+  const activeSaved =
+    saved && clients.some((c) => c.id === saved.client_id && c.status === 'active')
+      ? saved
+      : undefined;
+  useEffect(() => {
+    if (activeSaved) confirmation.current?.focus();
+  }, [activeSaved]);
+  useEffect(() => {
+    if (composer)
+      document
+        .getElementById('crm-' + composer + '-client')
+        ?.closest('form')
+        ?.scrollIntoView({ block: 'start', behavior: 'instant' });
+  }, [composer]);
+
+  const [view, setView] = useState<ViewMode>('day');
+
   const [editingSessionId, setEditingSessionId] = useState<number | null>(null);
   const [editingPaymentId, setEditingPaymentId] = useState<number | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
@@ -370,6 +424,8 @@ export function CoachOperationsPanel({
   const [paymentExpected, setPaymentExpected] = useState('');
   const [paymentPaid, setPaymentPaid] = useState('');
   const [paymentCurrency, setPaymentCurrency] = useState('RUB');
+  const [paymentDate, setPaymentDate] = useState('');
+  const [paymentPackage, setPaymentPackage] = useState('');
 
   const rangeStart = calendarWeek(selectedDate)[0] ?? selectedDate;
   const rangeEnd = addCalendarDays(rangeStart, 6);
@@ -377,12 +433,13 @@ export function CoachOperationsPanel({
     () => clients.filter((client): client is Client & { id: number } => client.id != null),
     [clients],
   );
+  const recipients = useMemo(() => practiceRoster(clientsWithId), [clientsWithId]);
   const operations = useQuery<CoachOperationsToday>({
     queryKey: queryKeys.trainer.operationsToday,
     queryFn: () => api<CoachOperationsToday>('/api/v1/coach/operations/today'),
   });
   const agenda = useQuery<CoachAgenda>({
-    queryKey: queryKeys.trainer.agenda(rangeStart, rangeEnd),
+    queryKey: [...queryKeys.trainer.agenda(rangeStart, rangeEnd), timezoneName],
     queryFn: () =>
       api<CoachAgenda>(
         `/api/v1/coach/agenda?date_from=${encodeURIComponent(rangeStart)}&date_to=${encodeURIComponent(rangeEnd)}`,
@@ -420,29 +477,58 @@ export function CoachOperationsPanel({
     return counts;
   }, [agenda.data?.items]);
 
+  useEffect(() => {
+    if (!target || lastFocused.current === target || !visibleSessions.some((s) => s.id === target))
+      return;
+    lastFocused.current = target;
+    const el = document.getElementById('meeting-' + target);
+    el?.focus({ preventScroll: true });
+    el?.scrollIntoView({ block: 'center', behavior: 'instant' });
+  }, [target, visibleSessions]);
+  function selectDay(day: string) {
+    setTarget(undefined);
+    setSelectedDate(day);
+  }
   const mutation = useMutation({
     mutationFn: async ({
       body,
       method,
       path,
+      key,
     }: {
       body: unknown;
       method: 'POST' | 'PATCH';
       path: string;
-    }) => api(path, { method, body, headers: { 'Idempotency-Key': randomKey() } }),
-    onSuccess: async () => {
-      await invalidateCrm(queryClient);
+      key?: string;
+    }) => {
+      const options = { method, body, headers: { 'Idempotency-Key': key ?? randomKey() } };
+      if (path === '/api/v1/coach/sessions' && method === 'POST') {
+        return api<CoachSession[]>(path, options);
+      }
+      await api(path, options);
+    },
+    onSuccess: async (created) => {
+      if (created?.length) {
+        const { id, client_id, starts_at_utc, duration_minutes } = created[0]!;
+        setSaved({ id, client_id, starts_at_utc, duration_minutes, count: created.length });
+        sessionRequest.current = null;
+      }
       setComposer(null);
       setEditingSessionId(null);
       setEditingPaymentId(null);
       setFormError(null);
-      toast('Операция сохранена');
+      if (!created?.length) toast('Операция сохранена');
+      await invalidateCrm(queryClient);
     },
     onError: (reason) =>
       setFormError(reason instanceof Error ? reason.message : 'Не удалось сохранить'),
   });
 
   const openNewSession = () => {
+    setSaved(undefined);
+    setTarget(undefined);
+    lastFocused.current = null;
+    sessionRequest.current = null;
     setFormError(null);
     setEditingSessionId(null);
     setSessionDraft(defaultSessionDraft(selectedDate, clients));
@@ -452,6 +538,9 @@ export function CoachOperationsPanel({
   const openNewPayment = () => {
     setFormError(null);
     setEditingPaymentId(null);
+    setPaymentClientId(String(clientsWithId[0]?.id ?? ''));
+    setPaymentPackage('');
+    setPaymentDate('');
     setPaymentExpected('');
     setPaymentPaid('');
     setPaymentCurrency('RUB');
@@ -479,6 +568,8 @@ export function CoachOperationsPanel({
     setFormError(null);
     setEditingPaymentId(item.id);
     setPaymentClientId(String(item.client_id));
+    setPaymentPackage(String(item.package_id ?? ''));
+    setPaymentDate(item.payment_date ?? '');
     setPaymentExpected(String(item.expected_amount_minor / 100));
     setPaymentPaid(String(item.paid_amount_minor / 100));
     setPaymentCurrency(item.currency);
@@ -486,6 +577,8 @@ export function CoachOperationsPanel({
   };
 
   const editSession = (item: CoachSession) => {
+    setSaved(undefined);
+    setTarget(undefined);
     setFormError(null);
     setEditingSessionId(item.id);
     setSessionDraft({
@@ -516,7 +609,12 @@ export function CoachOperationsPanel({
   };
 
   const submitSession = () => {
-    const clientId = Number(sessionDraft.clientId || clientsWithId[0]?.id);
+    if (mutation.isPending) return;
+    const clientId = Number(sessionDraft.clientId);
+    if (!clientsWithId.some((c) => c.id === clientId && c.status === 'active')) {
+      setFormError('Выберите доступного клиента.');
+      return;
+    }
     const duration = Number(sessionDraft.duration);
     if (!clientId || !sessionDraft.date || !sessionDraft.time || !Number.isInteger(duration)) {
       setFormError('Выберите клиента, дату, время и длительность.');
@@ -545,6 +643,10 @@ export function CoachOperationsPanel({
             }
           : null,
     };
+    // Keep the key on a lost response. An edited payload is a new request.
+    const serialized = JSON.stringify(body);
+    if (!editingSessionId && sessionRequest.current?.body !== serialized)
+      sessionRequest.current = { body: serialized, key: randomKey() };
     mutation.mutate(
       editingSessionId
         ? {
@@ -558,7 +660,12 @@ export function CoachOperationsPanel({
               apply_to: 'occurrence',
             },
           }
-        : { method: 'POST', path: '/api/v1/coach/sessions', body },
+        : {
+            method: 'POST',
+            path: '/api/v1/coach/sessions',
+            body,
+            key: sessionRequest.current?.key,
+          },
     );
   };
 
@@ -603,7 +710,24 @@ export function CoachOperationsPanel({
   };
 
   const submitPayment = () => {
-    const clientId = Number(paymentClientId || clientsWithId[0]?.id);
+    if (mutation.isPending) return;
+    const clientId = Number(paymentClientId);
+    if (!clientsWithId.some((c) => c.id === clientId))
+      return setFormError('Выберите доступного клиента.');
+    if (
+      !editingPaymentId &&
+      paymentPackage &&
+      !packages.data?.some(
+        (p) => p.id === Number(paymentPackage) && p.client_id === clientId && p.state === 'active',
+      )
+    )
+      return setFormError('Пакет недоступен. Проверьте клиента и пакет.');
+    if (
+      editingPaymentId &&
+      !paymentDate &&
+      payments.data?.some((p) => p.id === editingPaymentId && p.payment_date)
+    )
+      return setFormError('Укажите дату платежа. Удалить сохранённую дату нельзя.');
     const expectedAmount = parseDecimalDraft(paymentExpected);
     const paidAmount = paymentPaid.trim() === '' ? 0 : parseDecimalDraft(paymentPaid);
     const expected =
@@ -615,7 +739,7 @@ export function CoachOperationsPanel({
         ? Math.round(paidAmount * 100)
         : null;
     if (!clientId || expected == null || expected <= 0 || paid == null || paid < 0) {
-      setFormError('Укажите клиента и сумму в рублях.');
+      setFormError('Укажите стоимость и полученную сумму.');
       return;
     }
     if (paid > expected) {
@@ -626,6 +750,7 @@ export function CoachOperationsPanel({
       expected_amount_minor: expected,
       paid_amount_minor: paid,
       currency: paymentCurrency,
+      payment_date: paymentDate || null,
     };
     mutation.mutate(
       editingPaymentId
@@ -637,7 +762,11 @@ export function CoachOperationsPanel({
         : {
             method: 'POST',
             path: '/api/v1/coach/payments',
-            body: { ...body, client_id: clientId, package_id: null },
+            body: {
+              ...body,
+              client_id: clientId,
+              package_id: paymentPackage ? Number(paymentPackage) : null,
+            },
           },
     );
   };
@@ -668,13 +797,18 @@ export function CoachOperationsPanel({
               <Select
                 id="crm-session-client"
                 onChange={(event) =>
-                  setSessionDraft((current) => ({ ...current, clientId: event.target.value }))
+                  setSessionDraft((current) => ({
+                    ...current,
+                    clientId: event.target.value,
+                    packageId: '',
+                  }))
                 }
-                value={sessionDraft.clientId || firstClientId}
+                disabled={!!editingSessionId}
+                value={sessionDraft.clientId}
               >
                 {clientsWithId.map((client) => (
                   <option key={client.id} value={client.id}>
-                    {client.full_name || client.username || `Клиент #${client.id}`}
+                    {clientLabel(client)}
                   </option>
                 ))}
               </Select>
@@ -743,17 +877,20 @@ export function CoachOperationsPanel({
             <Field label="Пакет" labelFor="crm-session-package" hint="Необязательно">
               <Select
                 id="crm-session-package"
+                disabled={!!editingSessionId}
                 onChange={(event) =>
                   setSessionDraft((current) => ({ ...current, packageId: event.target.value }))
                 }
                 value={sessionDraft.packageId}
               >
                 <option value="">Без пакета</option>
-                {(packages.data ?? []).map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {item.client_name} · {item.name}
-                  </option>
-                ))}
+                {(packages.data ?? [])
+                  .filter((item) => item.client_id === Number(sessionDraft.clientId))
+                  .map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {item.client_name} · {item.name}
+                    </option>
+                  ))}
               </Select>
             </Field>
           </div>
@@ -843,23 +980,27 @@ export function CoachOperationsPanel({
           <Field label="Клиент" labelFor="crm-fact-client">
             <Select
               id="crm-fact-client"
+              disabled={composer === 'payment' && !!editingPaymentId}
               onChange={(event) => {
                 const value = event.target.value;
                 if (composer === 'task') setTaskClientId(value);
                 if (composer === 'package') setPackageClientId(value);
-                if (composer === 'payment') setPaymentClientId(value);
+                if (composer === 'payment') {
+                  setPaymentClientId(value);
+                  setPaymentPackage('');
+                }
               }}
               value={
                 composer === 'task'
                   ? taskClientId || firstClientId
                   : composer === 'package'
                     ? packageClientId || firstClientId
-                    : paymentClientId || firstClientId
+                    : paymentClientId
               }
             >
               {clientsWithId.map((client) => (
                 <option key={client.id} value={client.id}>
-                  {client.full_name || client.username || `Клиент #${client.id}`}
+                  {clientLabel(client)}
                 </option>
               ))}
             </Select>
@@ -921,7 +1062,31 @@ export function CoachOperationsPanel({
           )}
           {composer === 'payment' && (
             <>
-              <Field label="Ожидается, ₽" labelFor="crm-payment-expected">
+              <Field label="Пакет занятий" labelFor="crm-payment-package">
+                <Select
+                  id="crm-payment-package"
+                  disabled={!!editingPaymentId || packages.isPending || packages.isError}
+                  value={paymentPackage}
+                  onChange={(e) => setPaymentPackage(e.target.value)}
+                >
+                  <option value="">Отдельная оплата без пакета</option>
+                  {packages.data
+                    ?.filter(
+                      (p) =>
+                        p.client_id === Number(paymentClientId) &&
+                        (p.state === 'active' || p.id === Number(paymentPackage)),
+                    )
+                    .map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.name} · №{p.id}
+                      </option>
+                    ))}
+                </Select>
+              </Field>
+              {packages.isError && (
+                <p role="alert">Не удалось загрузить пакеты. Можно записать отдельную оплату.</p>
+              )}
+              <Field label="Стоимость" labelFor="crm-payment-expected">
                 <Input
                   id="crm-payment-expected"
                   inputMode="decimal"
@@ -932,7 +1097,7 @@ export function CoachOperationsPanel({
                   value={paymentExpected}
                 />
               </Field>
-              <Field label="Получено, ₽" labelFor="crm-payment-paid">
+              <Field label="Получено" labelFor="crm-payment-paid">
                 <Input
                   id="crm-payment-paid"
                   inputMode="decimal"
@@ -951,6 +1116,17 @@ export function CoachOperationsPanel({
                   value={paymentCurrency}
                 />
               </Field>
+              <Field label="Дата платежа" labelFor="crm-payment-date">
+                <DateInput
+                  id="crm-payment-date"
+                  className="ui-input"
+                  value={paymentDate}
+                  onChange={(e) => setPaymentDate(e.target.value)}
+                />
+              </Field>
+              {!paymentDate && (
+                <p>Без даты платёж сохранится отдельно и не войдёт в поступления за месяц.</p>
+              )}
             </>
           )}
         </div>
@@ -972,12 +1148,13 @@ export function CoachOperationsPanel({
   const focusedTasks = surface === 'tasks' ? (taskList.data ?? []) : tasks;
   const focusedPackages =
     surface === 'finance' ? (packages.data ?? []) : operationData?.low_packages;
-  const focusedPayments =
-    surface === 'finance' ? (payments.data ?? []) : operationData?.payment_facts;
+  const packagesById = new Map(focusedPackages?.map((p) => [p.id, p]));
+  const focusedPayments = payments.data ?? [];
 
   return (
     <section
       className="coach-operations"
+      data-surface={surface}
       data-testid="coach-operations"
       aria-labelledby="coach-operations-title"
     >
@@ -1005,10 +1182,10 @@ export function CoachOperationsPanel({
             {surface === 'overview'
               ? 'Сначала ближайшее действие, подробности — в отдельном рабочем разделе.'
               : surface === 'schedule'
-                ? 'Откройте день или неделю, чтобы работать со встречами без лишнего контекста.'
+                ? formatTimeZoneLabel(timezoneName)
                 : surface === 'tasks'
                   ? 'Открытые и просроченные задачи клиентов в одном списке.'
-                  : 'Остатки пакетов и ручной учёт оплат клиентов.'}
+                  : 'За всё время. Оплаты без связи с пакетом показаны отдельно.'}
           </p>
         </div>
         <div className="coach-operations__header-actions app-action-group">
@@ -1045,7 +1222,50 @@ export function CoachOperationsPanel({
         />
       )}
 
-      {surface !== 'overview' && (
+      {activeSaved && (
+        <div className="meeting-saved" role="status" tabIndex={-1} ref={confirmation}>
+          <span>
+            <Icon name="check" size={16} /> Запись сохранена
+          </span>
+          <h3>
+            {activeSaved.count > 1 ? 'Серия встреч создана. Первая встреча' : 'Встреча создана на'}{' '}
+            <time dateTime={activeSaved.starts_at_utc}>
+              {appointmentLabel(activeSaved.starts_at_utc, timezoneName)}
+            </time>
+          </h3>
+          <p>
+            {clientName(clients, activeSaved.client_id)} · {activeSaved.duration_minutes} мин ·{' '}
+            {formatTimeZoneLabel(timezoneName)}
+          </p>
+          <div className="meeting-saved__actions">
+            {surface === 'schedule' && (
+              <Button
+                onClick={() => {
+                  setView('day');
+                  setSelectedDate(
+                    dateInputValue(new Date(activeSaved.starts_at_utc), timezoneName),
+                  );
+                  setTarget(activeSaved.id);
+                  setSaved(undefined);
+                }}
+              >
+                Открыть встречу
+              </Button>
+            )}
+            <Button
+              variant="secondary"
+              onClick={() => {
+                setSaved(undefined);
+                document.getElementById('coach-agenda-title')?.focus();
+              }}
+            >
+              Остаться здесь
+            </Button>
+          </div>
+        </div>
+      )}
+      {composer === 'session' && renderComposer()}
+      {surface === 'finance' && (
         <div className="coach-operations__metrics" aria-label="Сводка операций сегодня">
           <div>
             <span>Встречи</span>
@@ -1068,29 +1288,6 @@ export function CoachOperationsPanel({
 
       {surface === 'schedule' && (
         <>
-          <div className="coach-operations__toolbar">
-            <SegmentedControl
-              ariaLabel="Режим просмотра расписания"
-              onChange={(value) => setView(value as ViewMode)}
-              options={[
-                { label: 'День', value: 'day' },
-                { label: 'Неделя', value: 'week' },
-              ]}
-              value={view}
-            />
-            <div className="coach-operations__quick-actions">
-              <Button onClick={openNewTask} type="button" variant="secondary">
-                Задача
-              </Button>
-              <Button onClick={openNewPackage} type="button" variant="secondary">
-                Пакет
-              </Button>
-              <Button onClick={openNewPayment} type="button" variant="secondary">
-                Учёт оплаты
-              </Button>
-            </div>
-          </div>
-
           {view === 'week' ? (
             <WeekStrip
               anchorDate={selectedDate}
@@ -1109,8 +1306,8 @@ export function CoachOperationsPanel({
               }}
               mode="overview"
               navigation={{
-                onNext: () => setSelectedDate(addCalendarDays(rangeStart, 7)),
-                onPrevious: () => setSelectedDate(addCalendarDays(rangeStart, -7)),
+                onNext: () => selectDay(addCalendarDays(rangeStart, 7)),
+                onPrevious: () => selectDay(addCalendarDays(rangeStart, -7)),
               }}
               title="Рабочая неделя"
               today={today}
@@ -1133,28 +1330,57 @@ export function CoachOperationsPanel({
               }}
               mode="picker"
               navigation={{
-                onNext: () => setSelectedDate(addCalendarDays(rangeStart, 7)),
-                onPrevious: () => setSelectedDate(addCalendarDays(rangeStart, -7)),
+                onNext: () => selectDay(addCalendarDays(rangeStart, 7)),
+                onPrevious: () => selectDay(addCalendarDays(rangeStart, -7)),
               }}
-              onSelect={setSelectedDate}
+              onSelect={selectDay}
               selectedDate={selectedDate}
               title="Рабочий день"
               today={today}
             />
           )}
+          <div className="calendar-key">
+            <span>Значок календаря — есть встречи</span>
+            <button
+              type="button"
+              className="text-button"
+              onClick={() => {
+                setView('day');
+                selectDay(today);
+              }}
+            >
+              Сегодня
+            </button>
+          </div>
 
           <section className="coach-operations__agenda" aria-labelledby="coach-agenda-title">
             <div className="coach-operations__section-head">
-              <div>
-                <span className="eyebrow">Расписание</span>
-                <h3 id="coach-agenda-title">
-                  {view === 'day'
-                    ? dateLabel(selectedDate)
-                    : `${dateLabel(rangeStart)} — ${dateLabel(rangeEnd)}`}
-                </h3>
-              </div>
+              <h3 tabIndex={-1} id="coach-agenda-title">
+                {view === 'day'
+                  ? new Intl.DateTimeFormat('ru-RU', { dateStyle: 'long' }).format(
+                      new Date(selectedDate + 'T12:00:00'),
+                    )
+                  : `${dateLabel(rangeStart)} — ${dateLabel(rangeEnd)}`}
+              </h3>
               <Badge>{visibleSessions.length}</Badge>
             </div>
+            <div className="coach-operations__toolbar">
+              <SegmentedControl
+                ariaLabel="Режим просмотра расписания"
+                onChange={(value) => setView(value as ViewMode)}
+                options={[
+                  { label: 'День', value: 'day' },
+                  { label: 'Неделя', value: 'week' },
+                ]}
+                value={view}
+              />
+            </div>
+            {target &&
+              !agenda.isFetching &&
+              !agenda.error &&
+              !visibleSessions.some((item) => item.id === target) && (
+                <p role="status">Встреча недоступна. Обновите расписание.</p>
+              )}
             {agenda.isPending ? (
               <LoadingState label="Собираем расписание…" />
             ) : agenda.error ? (
@@ -1174,6 +1400,7 @@ export function CoachOperationsPanel({
                 {visibleSessions.map((item) => (
                   <SessionRow
                     clients={clients}
+                    selected={item.id === target}
                     item={item}
                     key={item.id}
                     onEdit={editSession}
@@ -1184,6 +1411,17 @@ export function CoachOperationsPanel({
               </div>
             )}
           </section>
+          <div className="coach-operations__quick-actions">
+            <Button onClick={openNewTask} type="button" variant="secondary">
+              Задача
+            </Button>
+            <Button onClick={openNewPackage} type="button" variant="secondary">
+              Пакет
+            </Button>
+            <Button onClick={openNewPayment} type="button" variant="secondary">
+              Учёт оплаты
+            </Button>
+          </div>
         </>
       )}
 
@@ -1202,7 +1440,9 @@ export function CoachOperationsPanel({
                   {focusedTasks.length}
                 </Badge>
               </div>
-              {operations.isPending || taskList.isPending ? (
+              {taskList.error ? (
+                <ErrorState message="Задачи недоступны" retry={() => void taskList.refetch()} />
+              ) : taskList.isPending ? (
                 <LoadingState label="Загружаем задачи…" />
               ) : focusedTasks.length === 0 ? (
                 <p className="muted">
@@ -1215,8 +1455,14 @@ export function CoachOperationsPanel({
                       <div>
                         <strong>{task.title}</strong>
                         <span>
-                          {task.client_name} · {taskKindLabels[task.kind]} ·{' '}
-                          {task.due_at.slice(0, 10) < today ? 'просрочено' : 'сегодня'}
+                          {clientName(clients, task.client_id)} · {taskKindLabels[task.kind]} ·{' '}
+                          <time dateTime={task.due_at_utc || task.due_at}>
+                            {deadlineLabel(
+                              task.due_at_utc || task.due_at,
+                              timezoneName,
+                              new Date(),
+                            )}
+                          </time>
                         </span>
                         {task.reason && <small>{task.reason}</small>}
                       </div>
@@ -1241,58 +1487,139 @@ export function CoachOperationsPanel({
           )}
 
           {surface === 'finance' && (
-            <section className="coach-operations__fact-card" aria-labelledby="coach-money-title">
-              <div className="coach-operations__section-head">
-                <div>
-                  <span className="eyebrow">Факты оплаты</span>
-                  <h3 id="coach-money-title">Пакеты и деньги</h3>
-                </div>
-                <Badge tone="warning">Ручной учёт</Badge>
-              </div>
+            <section className="coach-operations__fact-card" aria-label="История пакетов и оплат">
               <div className="coach-operations__fact-list">
-                {(focusedPackages ?? []).map((item) => (
-                  <div className="coach-operations__fact-row" key={`package-${item.id}`}>
-                    <div>
-                      <strong>{item.client_name}</strong>
-                      <span>
-                        {item.name} · осталось {item.balance} из {item.included_sessions}
-                      </span>
-                    </div>
-                    <PackageHistory item={item} />
-                  </div>
-                ))}
-                {(focusedPayments ?? []).map((item) => (
-                  <div className="coach-operations__fact-row" key={`payment-${item.id}`}>
-                    <div>
-                      <strong>{item.client_name}</strong>
-                      <span>
-                        {money(item.paid_amount_minor, item.currency)} из{' '}
-                        {money(item.expected_amount_minor, item.currency)}
-                      </span>
-                    </div>
-                    <div className="coach-operations__fact-actions">
-                      <Badge tone="warning">{paymentStatusLabels[item.status]}</Badge>
-                      {item.period_id ? (
-                        <Button
-                          onClick={() => onPeriod?.(item.period_id!)}
-                          type="button"
-                          variant="secondary"
-                        >
-                          История оплаты
-                        </Button>
-                      ) : (
-                        <Button onClick={() => editPayment(item)} type="button" variant="secondary">
-                          Изменить
-                        </Button>
-                      )}
-                    </div>
-                  </div>
-                ))}
-                {packages.isPending || payments.isPending ? (
-                  <LoadingState label="Загружаем финансовые факты…" />
-                ) : !focusedPackages?.length && !focusedPayments?.length ? (
-                  <p className="muted">Новых финансовых фактов нет.</p>
-                ) : null}
+                {packages.isError || payments.isError ? (
+                  <ErrorState
+                    message="Не удалось загрузить пакеты и оплаты."
+                    retry={() => {
+                      void packages.refetch();
+                      void payments.refetch();
+                    }}
+                  />
+                ) : packages.isPending || payments.isPending ? (
+                  <LoadingState label="Загружаем пакеты и оплаты…" />
+                ) : (
+                  <>
+                    {!focusedPackages?.length && !focusedPayments.length && (
+                      <p className="muted">Пакетов и оплат пока нет.</p>
+                    )}
+                    {focusedPayments.map((item) => {
+                      const pkg = item.package_id ? packagesById.get(item.package_id) : undefined;
+                      const cancelled = item.status === 'cancelled';
+                      const known =
+                        Number.isSafeInteger(item.paid_amount_minor) &&
+                        Number.isSafeInteger(item.expected_amount_minor) &&
+                        item.expected_amount_minor > 0;
+                      return (
+                        <article className="payment-record" key={item.id}>
+                          <div>
+                            <strong>{recipients.get(item.client_id) ?? item.client_name}</strong>
+                            <p>
+                              {item.period_id
+                                ? 'Сопровождение'
+                                : item.package_id
+                                  ? (pkg?.name ?? 'Пакет №' + item.package_id)
+                                  : 'Отдельная оплата без пакета'}
+                            </p>
+                            {pkg?.counts_sessions && (
+                              <p>
+                                Осталось занятий · {pkg.balance} из {pkg.included_sessions}
+                              </p>
+                            )}
+                          </div>
+                          <Badge
+                            tone={
+                              item.status === 'paid' ? 'success' : cancelled ? 'neutral' : 'warning'
+                            }
+                          >
+                            {paymentStatusLabels[item.status]}
+                          </Badge>
+                          {known ? (
+                            <>
+                              <div className="practice-row">
+                                <b>{money(item.paid_amount_minor, item.currency)}</b>
+                                <span>из {money(item.expected_amount_minor, item.currency)}</span>
+                              </div>
+                              {!cancelled && (
+                                <>
+                                  <progress
+                                    aria-label={item.package_id ? 'Оплачено за пакет' : 'Оплачено'}
+                                    value={item.paid_amount_minor}
+                                    max={item.expected_amount_minor}
+                                  />
+                                  <div className="practice-row">
+                                    <span>
+                                      {item.period_id
+                                        ? 'Остаток по периоду'
+                                        : item.package_id
+                                          ? 'Остаток по пакету'
+                                          : 'Осталось оплатить'}
+                                    </span>
+                                    <b>
+                                      {money(
+                                        item.expected_amount_minor - item.paid_amount_minor,
+                                        item.currency,
+                                      )}
+                                    </b>
+                                  </div>
+                                </>
+                              )}
+                            </>
+                          ) : (
+                            <p>Сумма неизвестна</p>
+                          )}
+                          {!item.period_id && (
+                            <div className="practice-row">
+                              <span>Дата платежа</span>
+                              <b>
+                                {item.payment_date
+                                  ? item.payment_date.split('-').reverse().join('.')
+                                  : 'Не указана'}
+                              </b>
+                            </div>
+                          )}
+                          {cancelled ? (
+                            <p>Отменённая запись не входит в поступления.</p>
+                          ) : item.period_id ? (
+                            <Button
+                              onClick={() => onPeriod?.(item.period_id!)}
+                              type="button"
+                              variant="secondary"
+                            >
+                              История оплаты
+                            </Button>
+                          ) : (
+                            clientsWithId.some((c) => c.id === item.client_id) && (
+                              <Button
+                                onClick={() => editPayment(item)}
+                                type="button"
+                                variant="secondary"
+                              >
+                                Изменить
+                              </Button>
+                            )
+                          )}
+                        </article>
+                      );
+                    })}
+                    {!!focusedPackages?.length && <h3>Занятия и списания</h3>}
+                    {(focusedPackages ?? []).map((item) => (
+                      <div className="coach-operations__fact-row" key={`package-${item.id}`}>
+                        <div>
+                          <strong>{recipients.get(item.client_id) ?? item.client_name}</strong>
+                          <span>
+                            {item.name}
+                            {item.counts_sessions
+                              ? ' · осталось ' + item.balance + ' из ' + item.included_sessions
+                              : ' · без списания занятий'}
+                          </span>
+                        </div>
+                        <PackageHistory item={item} />
+                      </div>
+                    ))}
+                  </>
+                )}
               </div>
             </section>
           )}
@@ -1304,7 +1631,7 @@ export function CoachOperationsPanel({
           {formError}
         </p>
       )}
-      {renderComposer()}
+      {composer !== 'session' && renderComposer()}
     </section>
   );
 }
@@ -1382,7 +1709,11 @@ export function CoachClientOperationsCard({
       {data?.sessions?.slice(0, 3).map((item) => (
         <div className="coach-client-operations__row" key={`session-${item.id}`}>
           <div>
-            <strong>{sessionDate(item.starts_at) + ' · ' + sessionTime(item.starts_at)}</strong>
+            <strong>
+              <time dateTime={item.starts_at_utc}>
+                {appointmentLabel(item.starts_at_utc, item.timezone)}
+              </time>
+            </strong>
             <span>
               {statusLabels[item.status]} · {formatLabels[item.format]}
             </span>

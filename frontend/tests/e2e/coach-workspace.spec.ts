@@ -1484,7 +1484,7 @@ async function openCoach(page: Page) {
   await page.goto('/coach');
   await page.getByRole('button', { name: 'Тренер' }).click();
   await trainerDestination(page, 'Клиенты').click();
-  await expect(page.getByRole('heading', { name: 'Кабинет тренера' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Клиенты' })).toBeVisible();
 }
 
 for (const surface of ['desktop', 'mobile', 'tma'] as const) {
@@ -1548,11 +1548,10 @@ for (const surface of ['desktop', 'mobile', 'tma'] as const) {
     await page.goto('/coach');
     if (surface !== 'tma') await page.getByRole('button', { name: 'Тренер' }).click();
     await trainerDestination(page, 'Клиенты').click();
-    if (surface !== 'desktop')
-      await page
-        .getByRole('button', { name: /Анна Петрова/ })
-        .first()
-        .click();
+    await page
+      .getByRole('button', { name: /Анна Петрова/ })
+      .first()
+      .click();
     await page.locator('#coach-client-nutrition > summary').click();
     await page.getByRole('button', { name: 'Открыть питание клиента' }).click();
     if (evidence) await expect(page.locator('html')).toHaveAttribute('data-color-scheme', theme);
@@ -1706,6 +1705,9 @@ test('desktop Coach OS uses workspace tabs and preserves trainer return on perso
     'true',
   );
   const nav = page.getByRole('navigation', { name: 'Основная навигация' });
+  const personal = nav.getByRole('button', { name: 'Личные разделы' });
+  await expect(personal).toHaveAttribute('aria-expanded', 'false');
+  await personal.click();
   await expect(nav.getByRole('link', { name: 'Тренер', exact: true })).toHaveAttribute(
     'aria-current',
     'page',
@@ -1729,6 +1731,7 @@ test('desktop Coach OS uses workspace tabs and preserves trainer return on perso
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(invite).toBeFocused();
   await page.setViewportSize({ width: 1280, height: 900 });
+  await personal.click();
   await nav.getByRole('link', { name: 'Питание', exact: true }).focus();
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(nav.getByRole('link', { name: 'Программы', exact: true })).toBeFocused();
@@ -1772,6 +1775,7 @@ test('Issue 954: отзыв убирает ранее загруженные д�
   await page.goto('/coach');
   await page.getByRole('button', { name: 'Тренер' }).click();
   await trainerDestination(page, 'Клиенты').click();
+  await page.locator('.coach-client-row__main').filter({ hasText: 'Анна Петрова' }).click();
   await page.locator('#coach-client-nutrition > summary').click();
   await page.getByRole('button', { name: 'Открыть питание клиента' }).click();
   await expect(page.locator('.coach-nutrition-assigned')).toContainText('1900');
@@ -1803,11 +1807,10 @@ for (const surface of ['desktop', 'mobile', 'tma'] as const) {
     await page.goto('/coach');
     if (surface !== 'tma') await page.getByRole('button', { name: 'Тренер' }).click();
     await trainerDestination(page, 'Клиенты').click();
-    if (surface !== 'desktop')
-      await page
-        .getByRole('button', { name: /Анна Петрова/ })
-        .first()
-        .click();
+    await page
+      .getByRole('button', { name: /Анна Петрова/ })
+      .first()
+      .click();
     await page.locator('#coach-client-nutrition > summary').click();
     await page.getByRole('button', { name: 'Открыть питание клиента' }).click();
     if (evidence) await expect(page.locator('html')).toHaveAttribute('data-color-scheme', theme);
@@ -1900,11 +1903,10 @@ for (const scenario of ['empty', 'program', 'error', 'loading'] as const) {
       await page.goto('/coach');
       if (surface !== 'tma') await page.getByRole('button', { name: 'Тренер' }).click();
       await trainerDestination(page, 'Клиенты').click();
-      if (surface !== 'desktop')
-        await page
-          .getByRole('button', { name: /Анна Петрова/ })
-          .first()
-          .click();
+      await page
+        .getByRole('button', { name: /Анна Петрова/ })
+        .first()
+        .click();
       await page.locator('#coach-client-nutrition > summary').click();
       await page.getByRole('button', { name: 'Открыть питание клиента' }).click();
       if (evidence) await expect(page.locator('html')).toHaveAttribute('data-color-scheme', theme);
@@ -2104,10 +2106,13 @@ test('операционный roster даёт факты и не загружа
 
   await expect(page.getByText('Состояние клиентской базы')).toHaveCount(0);
   await expect(page.getByText('Борис Александрович С Очень Длинной Фамилией')).toBeVisible();
-  await expect(page.getByText('Сейчас открыт клиент')).toBeVisible();
+  await expect(page.getByText('Выберите клиента', { exact: true })).toBeVisible();
+  await page.locator('.coach-client-row__main').filter({ hasText: 'Анна Петрова' }).click();
   await expect(page.getByRole('heading', { name: 'Анна Петрова', exact: true })).toBeVisible();
   await page.locator('#coach-client-profile > summary').click();
   await expect(page.getByLabel('Вес, кг')).toHaveValue('78.4');
+  await page.locator('#coach-client-nutrition > summary').click();
+  await expect(page.locator('#coach-client-profile')).toHaveJSProperty('open', false);
   await expect(page.getByText('16 учтённых дней питания за период')).toBeVisible();
   await page.locator('#coach-client-program > summary').click();
   await expect(page.locator('.coach-client-program > .ui-badge--success')).toHaveCSS(
@@ -2145,9 +2150,8 @@ test('операционный roster даёт факты и не загружа
   await page.getByRole('button', { name: 'Включить тёмную тему' }).click();
   await expectSelectedChoice(trainerDestination(page, 'Клиенты'));
   await expect(page.getByLabel('Найти клиента')).toHaveCSS('background-color', 'rgb(20, 23, 23)');
-  await expect(page.getByRole('button', { name: 'Пригласить клиента', exact: true })).toHaveCSS(
-    'background-color',
-    'rgb(178, 245, 32)',
+  await expect(page.getByRole('button', { name: 'Пригласить клиента', exact: true })).toHaveClass(
+    /ui-button--secondary/,
   );
   if (captureAudit) {
     await page.screenshot({
@@ -2194,6 +2198,7 @@ test('trainer loads the canonical workload contract only on request', async ({ p
   });
   await openCoach(page);
 
+  await page.locator('.coach-client-row__main').filter({ hasText: 'Анна Петрова' }).click();
   await page.locator('#coach-client-progress > summary').click();
   await expect(page.getByRole('button', { name: 'Показать данные' })).toBeVisible();
   expect(trainingRequests).toEqual([]);
@@ -2300,6 +2305,7 @@ test('Task 755 keeps client groups organizational and explains meaningful change
     .getByRole('button', { name: /Анна Петрова/ })
     .first()
     .click();
+  await page.locator('.client-extras > summary').click();
   await expect(page.getByRole('heading', { name: 'Группы клиента', exact: true })).toBeVisible();
   await page.getByLabel('Метки через запятую').fill('Утро, онлайн');
   await page.getByRole('button', { name: 'Сохранить группы', exact: true }).click();
@@ -2552,7 +2558,7 @@ test('Task 291 показывает action-first Today и ленивый кон�
   await page.goto('/coach');
   await page.getByRole('button', { name: 'Тренер' }).click();
 
-  await expect(page.getByRole('heading', { name: 'Что требует действия?' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Очередь' })).toBeVisible();
   await expect(page.getByTestId('coach-capacity')).toBeVisible();
   await expect(page.getByText('До 10 клиентов')).toBeVisible();
   await expect(page.getByText('Нужно назначить программу')).toBeVisible();
@@ -2593,6 +2599,7 @@ test('Task 291 показывает action-first Today и ленивый кон�
   await page.getByRole('button', { name: /Анна Петрова/ }).click();
   await expect(page.getByRole('heading', { name: 'Анна Петрова', exact: true })).toBeVisible();
   expect(contextRequests).toEqual([]);
+  await page.locator('.client-extras > summary').click();
   await expect(page.getByText(/Талия: 86 cm/)).toBeVisible();
   const clientQuickActions = page.getByLabel('Данные клиента');
   await expect(clientQuickActions.getByRole('link', { name: 'Последние события' })).toBeVisible();
@@ -2645,7 +2652,7 @@ test('Task 291 показывает все четыре trainer destinations н�
   await mockCoachWorkspace(page, { attention: 'actionable' });
   await page.goto('/coach');
   await page.getByRole('button', { name: 'Тренер' }).click();
-  await expect(page.getByRole('heading', { name: 'Что требует действия?' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Очередь' })).toBeVisible();
 
   for (const width of [320, 360, 390, 430]) {
     await assertCoachNavigationFits(page, width);
@@ -2847,7 +2854,9 @@ test('Stage 1 сохраняет trainer-first entry и явное перекл�
 
   await primaryNavigation.getByRole('link', { name: 'Программы', exact: true }).click();
   await expect(page).toHaveURL('/coach?tab=programs');
-  await expect(page.getByRole('heading', { name: 'Кабинет тренера', exact: true })).toBeVisible();
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Программы', exact: true }),
+  ).toBeVisible();
   await expect(page.getByRole('navigation', { name: 'Разделы тренера' })).toHaveCount(0);
   await expect(
     primaryNavigation.getByRole('link', { name: 'Программы', exact: true }),
@@ -2879,7 +2888,9 @@ test('Stage 1 сохраняет trainer-first entry и явное перекл�
   await page.getByRole('button', { name: 'Включить тёмную тему' }).click();
   await page.keyboard.press('Escape');
   await expect(page.locator('#appMorePanel')).toBeHidden();
-  await expect(page.getByRole('heading', { name: 'Кабинет тренера', exact: true })).toBeVisible();
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Программы', exact: true }),
+  ).toBeVisible();
   await captureTask387Evidence(page, '390-dark-trainer');
 
   await page.getByRole('button', { name: 'Открыть профиль и настройки', exact: true }).click();
@@ -2921,9 +2932,15 @@ test('Issue 388 оставляет Today компактным и ведёт CRM-
   const todayInviteCta = page.getByRole('button', { name: 'Пригласить клиента', exact: true });
   await expect(todayInviteCta).toBeVisible();
   const todayInviteCtaBox = await todayInviteCta.boundingBox();
-  const todayHeroBox = await page.locator('.coach-today__hero').boundingBox();
+  const firstAction = page.locator('.coach-day-list > li:first-child > a');
+  const rowBox = await page.locator('.coach-day-list > li:first-child').boundingBox();
   expect(todayInviteCtaBox?.height ?? 0).toBeGreaterThanOrEqual(44);
-  expect(todayInviteCtaBox?.width ?? 0).toBeGreaterThanOrEqual((todayHeroBox?.width ?? 0) - 48);
+  expect(todayInviteCtaBox?.width ?? 0).toBeGreaterThanOrEqual(44);
+  expect((await firstAction.boundingBox())?.width ?? 0).toBeGreaterThanOrEqual(
+    (rowBox?.width ?? 0) - 2,
+  );
+  await firstAction.scrollIntoViewIfNeeded();
+  await assertAboveMobileDock(page, firstAction);
   await todayInviteCta.scrollIntoViewIfNeeded();
   await assertAboveMobileDock(page, todayInviteCta);
   await captureTask388ViewportEvidence(page, '390-today-invite-cta');
@@ -2975,7 +2992,14 @@ test('Issue 388 оставляет Today компактным и ведёт CRM-
   await page.getByRole('button', { name: 'Пакеты и оплаты' }).click();
   await expect(page).toHaveURL('/coach?tab=tools&tool=finance');
   await expect(page.getByRole('heading', { name: 'Пакеты и оплаты', exact: true })).toBeVisible();
-  await expect(page.getByText(/Сопровождение · август/)).toBeVisible();
+  const record = page.locator('.payment-record');
+  await expect(record.getByText('Сопровождение · август', { exact: true })).toBeVisible();
+  await expect(record.getByText('Остаток по пакету')).toBeVisible();
+  await expect(record.getByRole('progressbar', { name: 'Оплачено за пакет' })).toHaveAttribute(
+    'value',
+    '150000',
+  );
+  await expect(page.getByText(/Сопровождение · август · осталось 2 из 10/)).toBeVisible();
   await expect(page.getByText('Частично оплачено', { exact: true })).toBeVisible();
   const newPackageCta = page.getByRole('button', { name: 'Новый пакет', exact: true });
   const recordPaymentCta = page.getByRole('button', { name: 'Учесть оплату', exact: true });
@@ -3021,7 +3045,7 @@ test('Issue 388 оставляет Today компактным и ведёт CRM-
 
   await primaryNavigation.getByRole('link', { name: 'Сегодня', exact: true }).click();
   await page.setViewportSize({ width: 1440, height: 900 });
-  await expect(page.getByRole('heading', { name: 'Кабинет тренера', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Сегодня', exact: true })).toBeVisible();
   await expect(trainerDestination(page, 'Сегодня')).toHaveAttribute('aria-selected', 'true');
   await expect(page.locator('.coach-operations__agenda')).toHaveCount(0);
   await captureTask388Evidence(page, '1440-today-light');
@@ -3033,7 +3057,7 @@ test('Task 291 сохраняет плотную desktop-композицию и
   await mockCoachWorkspace(page, { attention: 'actionable' });
   await page.goto('/coach');
   await page.getByRole('button', { name: 'Тренер' }).click();
-  await expect(page.getByRole('heading', { name: 'Что требует действия?' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Очередь' })).toBeVisible();
   await captureTask291Evidence(page, 'today-actionable-desktop-light');
   await page.setViewportSize({ width: 1280, height: 900 });
   await captureTask291Evidence(page, 'today-actionable-desktop-1280-light');
@@ -3044,6 +3068,7 @@ test('Task 291 сохраняет плотную desktop-композицию и
   await page.getByRole('button', { name: 'Включить светлую тему' }).click();
 
   await trainerDestination(page, 'Клиенты').click();
+  await page.locator('.coach-client-row__main').filter({ hasText: 'Анна Петрова' }).click();
   await expect(page.getByRole('heading', { name: 'Анна Петрова', exact: true })).toBeVisible();
   await captureTask291Evidence(page, 'client-workspace-desktop-light');
   await page.getByLabel('Данные клиента').getByRole('link', { name: 'Последние события' }).click();
@@ -3064,7 +3089,7 @@ test('Task 291 спокойно показывает отсутствие сро
   await mockCoachWorkspace(page, { review: 'empty' });
   await page.goto('/coach');
   await page.getByRole('button', { name: 'Тренер' }).click();
-  await expect(page.getByRole('heading', { name: 'Что требует действия?' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Очередь' })).toBeVisible();
   await expect(page.getByText('Новых действий нет')).toBeVisible();
   await expect(
     page.getByText('Здесь появится только следующий шаг, выведенный из текущих данных кабинета.'),
@@ -3130,15 +3155,12 @@ test('mobile использует список и отдельный конте�
       exact: true,
     }),
   ).toBeVisible();
-  await expect(page.getByText('Сейчас открыт клиент')).toBeVisible();
-  await expect(page.getByText('Цель: Набор мышц')).toBeVisible();
+  await expect(page.locator('.coach-os-header')).toBeHidden();
   await expect(page.getByRole('button', { name: 'К списку клиентов' })).toBeVisible();
   await expect(page.getByRole('navigation', { name: 'Разделы тренера' })).toHaveCount(0);
-  const headerBox = await page.locator('.coach-os-header').boundingBox();
-  const detailHeaderBox = await page.locator('.coach-client-detail__header').boundingBox();
-  expect(
-    (detailHeaderBox?.y ?? 0) - ((headerBox?.y ?? 0) + (headerBox?.height ?? 0)),
-  ).toBeGreaterThanOrEqual(0);
+  await expect(page.locator('.coach-client-detail__header')).toBeInViewport({ ratio: 0.99 });
+  await page.locator('.client-extras > summary').click();
+  await expect(page.getByText('Цель: Набор мышц')).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
 
   await page.locator('#coach-client-program > summary').click();
@@ -3254,6 +3276,7 @@ test('trainer leaves contextual workout and exercise feedback without messenger 
   await page.getByRole('button', { name: 'Тренер' }).click();
   await trainerDestination(page, 'Клиенты').click();
 
+  await page.locator('.coach-client-row__main').filter({ hasText: 'Анна Петрова' }).click();
   const rosterBox = await page.locator('.coach-client-roster').boundingBox();
   const detailBox = await page.locator('.coach-client-detail').boundingBox();
   expect(Math.abs((rosterBox?.y ?? 0) - (detailBox?.y ?? 0))).toBeLessThan(2);
@@ -3299,12 +3322,10 @@ test('trainer leaves contextual workout and exercise feedback without messenger 
       fullPage: false,
     });
   }
-
   await page.setViewportSize({ width: 390, height: 844 });
-  await page
-    .getByRole('button', { name: /Анна Петрова/ })
-    .first()
-    .click();
+  await expect(page.locator('#coach-client-detail-title')).toHaveText('Анна Петрова');
+  await expect(progress).toHaveJSProperty('open', true);
+  await expect(page.locator('.coach-client-roster')).toBeHidden();
   await page.getByRole('button', { name: 'Открыть профиль и настройки', exact: true }).click();
   await page.getByRole('button', { name: 'Включить тёмную тему' }).click();
   await page.keyboard.press('Escape');
@@ -3738,7 +3759,7 @@ test('task 525 visual package covers operational workspace states', async ({ pag
     .getByRole('button', { name: /Анна Петрова/ })
     .first()
     .click();
-  await expect(page.getByText('Профиль клиента 360', { exact: true })).toBeVisible();
+  await expect(page.locator('#coach-client-detail-title')).toHaveText('Анна Петрова');
   await page.screenshot({ path: `${task525VisualDir}/client-360.png`, fullPage: true });
 
   await trainerDestination(page, 'Программы').click();
@@ -3962,4 +3983,64 @@ test('Ещё разделяет инструменты тренера и эле�
     await hub.getByRole('button', { name: title }).click();
     for (const selector of selectors) await checkSpacing(selector);
   }
+});
+
+test('фильтр не подменяет получателя и возврат восстанавливает выбранную строку', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await openCoach(page);
+  const search = page.getByRole('searchbox', { name: 'Найти клиента' });
+  const anna = page.locator('.coach-client-row__main').filter({ hasText: 'Анна Петрова' });
+  const identity = page.locator('#coach-client-detail-title');
+  await anna.click();
+  await expect(anna).toHaveAttribute('aria-pressed', 'true');
+  await search.fill('Борис');
+  await expect(page.getByText('Карточка закрыта')).toBeVisible();
+  await expect(identity).toHaveCount(0);
+  await expect(page.locator('.coach-client-row__main[aria-pressed=true]')).toHaveCount(0);
+  await search.fill('Отсутствующее имя');
+  await expect(page.getByText('Клиенты не найдены')).toBeVisible();
+  await expect(page.locator('#coach-client-profile')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Сбросить фильтры' }).click();
+  await expect(identity).toHaveText('Анна Петрова');
+  await search.fill('Анна');
+  await page.setViewportSize({ width: 393, height: 852 });
+  await expect(identity).toBeVisible();
+  await page.getByRole('button', { name: 'К списку клиентов' }).click();
+  await expect(anna).toBeFocused();
+  await expect(search).toHaveValue('Анна');
+  await anna.press('Enter');
+  await expect(identity).toHaveText('Анна Петрова');
+  await page.goBack();
+  await expect(anna).toBeFocused();
+  await page.goForward();
+  await expect(identity).toHaveText('Анна Петрова');
+});
+
+test('быстрый переход к программе сохраняет фокус после открытия карточки', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await openCoach(page);
+  const row = page.locator('.coach-client-row__main').filter({ hasText: 'Анна Петрова' });
+  await expect(row).toBeVisible();
+  // Place focus as soon as the new card mounts, before its first animation frame.
+  const stayed = await row.evaluate(
+    (button: HTMLElement) =>
+      new Promise<boolean>((resolve) => {
+        const observer = new MutationObserver(() => {
+          const summary = document.querySelector<HTMLElement>('#coach-client-program > summary');
+          if (!summary) return;
+          observer.disconnect();
+          summary.focus();
+          requestAnimationFrame(() =>
+            requestAnimationFrame(() => resolve(document.activeElement === summary)),
+          );
+        });
+        observer.observe(document.body, { childList: true, subtree: true });
+        button.click();
+      }),
+  );
+  expect(stayed).toBe(true);
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#coach-client-program')).toHaveJSProperty('open', true);
 });

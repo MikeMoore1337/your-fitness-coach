@@ -238,7 +238,9 @@ export function AppShell({
   narrow = false,
   section,
   progressDestination,
+  trainerTabs,
 }: {
+  trainerTabs?: React.ReactNode;
   children: React.ReactNode;
   demo?: DemoAppShellConfig;
   narrow?: boolean;
@@ -303,6 +305,7 @@ export function AppShell({
   const desktopTrainerNavigation =
     trainerWorkspace && !mobileNavigation && (!isMiniApp || Boolean(demo?.trainerNavigation));
   const demoTrainerWorkspace = Boolean(demo?.trainerNavigation);
+  const [personalLinks, setPersonalLinks] = useState(false);
   const preserveTrainerFocus = trainerWorkspace && (!isMiniApp || demoTrainerWorkspace);
   const currentTrainerTab = useRef(coachTabFromSearch(search));
   useLayoutEffect(() => {
@@ -786,6 +789,7 @@ export function AppShell({
                 <BrandLockup markClassName="app-bottom-nav__brand-mark" />
               </AppLink>
 
+              {trainerTabs}
               {(!demo || (!demo.minimalUtility && demo.accountTo)) && (
                 <div className="app-bottom-nav__profile-slot">
                   <AppLink
@@ -832,7 +836,20 @@ export function AppShell({
                 </div>
               )}
 
+              {desktopTrainerNavigation && trainerTabs && (
+                <button
+                  type="button"
+                  className="app-bottom-nav__btn coach-personal-links"
+                  aria-expanded={personalLinks}
+                  aria-controls="personal-nav workspace-nav"
+                  onClick={() => setPersonalLinks((open) => !open)}
+                >
+                  <AppNavigationIcon name="profile" />
+                  Личные разделы
+                </button>
+              )}
               <div
+                id="personal-nav"
                 className="app-bottom-nav__primary"
                 {...(embeddedQuickAddVisible ? glassProps('regular') : {})}
               >
@@ -897,6 +914,7 @@ export function AppShell({
 
               {!demo && (
                 <div
+                  id="workspace-nav"
                   className="app-bottom-nav__secondary"
                   role="group"
                   aria-label="Дополнительные разделы"
