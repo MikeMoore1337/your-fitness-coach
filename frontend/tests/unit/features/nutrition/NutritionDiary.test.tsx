@@ -242,6 +242,10 @@ describe('NutritionDiary', () => {
     expect(button).toBeDisabled();
     expect(button).toHaveAccessibleDescription('В этом дне нет записей для копирования.');
     expect(screen.getAllByText('Пока без записей')).toHaveLength(4);
+    const summary = screen.getByRole('complementary', { name: 'КБЖУ' });
+    expect(summary).toHaveTextContent('Нет записей о еде');
+    expect(within(summary).getAllByText('Нет данных')).toHaveLength(4);
+    expect(within(summary).queryByRole('progressbar')).not.toBeInTheDocument();
   });
 
   it('shows the existing goal when a macro total is unknown', async () => {
@@ -275,6 +279,10 @@ describe('NutritionDiary', () => {
     expect(summary).not.toHaveTextContent(/только калории/i);
     expect(screen.getAllByText(message)).toHaveLength(1);
     fireEvent.click(screen.getByRole('button', { name: 'Перекусы' }));
+    fireEvent.click(within(summary).getByRole('button', { name: message }));
+    expect(document.activeElement).toHaveClass('nutrition-entry');
+    fireEvent.click(screen.getByRole('button', { name: 'К полноте дня' }));
+    expect(within(summary).getByRole('button', { name: /Изменить статус/ })).toHaveFocus();
     const details = within(screen.getByLabelText('Пищевая ценность записи'));
     for (const value of ['Б 24', 'Ж —', 'У —']) expect(details.getByText(value)).toBeVisible();
   });
@@ -295,7 +303,11 @@ describe('NutritionDiary', () => {
         apiMock.mockResolvedValue(snackDay(protein, fat, carbs, withTarget));
         renderDiary();
         const summary = await screen.findByRole('complementary', { name: 'КБЖУ' });
-        expect(summary).not.toHaveTextContent(/только калории/i);
+        if (protein === null && fat === null && carbs === null) {
+          expect(summary).toHaveTextContent('Подтвердите день, чтобы учесть только калории.');
+        } else {
+          expect(summary).not.toHaveTextContent(/только калории/i);
+        }
         if (missing) {
           expect(within(summary).getByText(`В перекусе не указаны ${missing}`)).toBeVisible();
         } else {
@@ -366,6 +378,8 @@ describe('NutritionDiary', () => {
 
   it('preserves a zero goal and zero consumption', async () => {
     const day = makeDay([]);
+    day.status = 'fasted';
+    day.status_is_explicit = true;
     day.targets!.energy_kcal = '0';
     day.remaining!.energy_kcal = '0';
     apiMock.mockResolvedValue(day);
@@ -426,22 +440,16 @@ describe('NutritionDiary', () => {
     expect(
       screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent),
     ).toEqual(
-      expect.arrayContaining([
-        'Проверка дневника',
-        'Еда',
-        'Завтрак',
-        'Обед',
-        'Ужин',
-        'Перекусы',
-        'КБЖУ',
-        'Напитки',
-      ]),
+      expect.arrayContaining(['Еда', 'Завтрак', 'Обед', 'Ужин', 'Перекусы', 'КБЖУ', 'Напитки']),
     );
     const sectionOrder = screen
       .getAllByRole('heading', { level: 2 })
       .map((heading) => heading.textContent)
-      .filter((heading) => ['Проверка дневника', 'Еда', 'КБЖУ', 'Напитки'].includes(heading ?? ''));
-    expect(sectionOrder).toEqual(['КБЖУ', 'Еда', 'Напитки', 'Проверка дневника']);
+      .filter((heading) => ['Еда', 'КБЖУ', 'Напитки'].includes(heading ?? ''));
+    expect(sectionOrder).toEqual(['КБЖУ', 'Еда', 'Напитки']);
+    expect(screen.getByRole('complementary', { name: 'КБЖУ' })).toContainElement(
+      screen.getByRole('button', { name: /Изменить статус/ }),
+    );
     expect(screen.getByRole('progressbar', { name: /Калории: 420 из 2.+000 ккал/ })).toBeVisible();
     expect(screen.getByText('Б 18,5')).not.toBeVisible();
 
@@ -790,7 +798,7 @@ describe('NutritionDiary', () => {
     });
     renderDiary();
 
-    expect(await screen.findByText('День без приёмов пищи', { selector: 'strong' })).toBeVisible();
+    expect(await screen.findByText('Без приёмов пищи', { selector: 'strong' })).toBeVisible();
     fireEvent.click(screen.getByRole('button', { name: /Изменить статус/ }));
     expect(screen.getByText(/только если сознательно не ели весь день/i)).toBeVisible();
     expect(screen.queryByText(/пост/i)).not.toBeInTheDocument();
@@ -1036,7 +1044,7 @@ describe('NutritionDiary', () => {
     expect(screen.queryByRole('button', { name: 'День заполнен' })).not.toBeInTheDocument();
     fireEvent.click(toggle);
     expect(toggle).toHaveAttribute('aria-expanded', 'true');
-    expect(screen.getByText('Заполнен частично', { selector: 'strong' })).toBeVisible();
+    expect(screen.getByText('День не подтверждён', { selector: 'strong' })).toBeVisible();
 
     fireEvent.click(screen.getByRole('button', { name: 'День заполнен' }));
 
@@ -1046,7 +1054,7 @@ describe('NutritionDiary', () => {
         body: { diary_date: '2026-08-19', status: 'complete' },
       }),
     );
-    expect(await screen.findByText('Подтверждено')).toBeVisible();
+    expect(await screen.findByText('День подтверждён')).toBeVisible();
   });
 
   it('keeps a failed status action available for retry without claiming success', async () => {
@@ -1073,9 +1081,9 @@ describe('NutritionDiary', () => {
     );
     fireEvent.click(screen.getByRole('button', { name: 'День заполнен' }));
     expect(await screen.findByText('Нет соединения')).toBeVisible();
-    expect(screen.getByText('Не подтверждено')).toBeVisible();
+    expect(screen.getByText('День не подтверждён')).toBeVisible();
     fireEvent.click(screen.getByRole('button', { name: 'Повторить' }));
-    expect(await screen.findByText('Подтверждено')).toBeVisible();
+    expect(await screen.findByText('День подтверждён')).toBeVisible();
     const requests = apiMock.mock.calls.filter(
       ([path]) => path === '/api/v1/nutrition/diary/status',
     );
@@ -1099,24 +1107,30 @@ describe('NutritionDiary', () => {
     });
     renderDiary();
     fireEvent.click(await screen.findByRole('button', { name: /Изменить статус/ }));
-    expect(screen.getByRole('button', { name: 'Отметить день без приёмов пищи' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Без приёмов пищи' })).toBeDisabled();
     fireEvent.click(screen.getByRole('button', { name: 'День заполнен' }));
     fireEvent.click(screen.getByRole('button', { name: /четверг, 20 августа/i }));
     await waitFor(() => expect(screen.getByText('Гидратация за 2026-08-20')).toBeVisible());
     await act(async () => finish({ ...makeDay(), status: 'complete', status_is_explicit: true }));
-    expect(screen.getByText('Не подтверждено')).toBeVisible();
-    expect(screen.queryByText('Подтверждено')).not.toBeInTheDocument();
+    expect(screen.getByText('День не подтверждён')).toBeVisible();
+    expect(screen.queryByText('День подтверждён')).not.toBeInTheDocument();
   });
 
   it.each([
-    ['complete', true, 'День заполнен', 'Подтверждено'],
-    ['incomplete', false, 'Заполнен частично', 'Не подтверждено'],
-    ['fasted', true, 'День без приёмов пищи', 'Подтверждено'],
-    ['unlogged', false, 'Не подтверждено', 'Не подтверждено'],
+    ['complete', true, 'День подтверждён', 'Изменить'],
+    ['incomplete', false, 'День не подтверждён', 'Отметить'],
+    ['incomplete', true, 'Отмечен как частичный', 'Изменить'],
+    ['fasted', true, 'Без приёмов пищи', 'Изменить'],
+    ['unlogged', false, 'Нет записей о еде', 'Отметить'],
   ] as const)(
     'shows %s status with explicitness',
     async (status, explicit, label, confirmation) => {
-      apiMock.mockResolvedValue({ ...makeDay(), status, status_is_explicit: explicit });
+      apiMock.mockResolvedValue({
+        ...makeDay(),
+        ...(status === 'unlogged' || status === 'fasted' ? { meals: [] } : {}),
+        status,
+        status_is_explicit: explicit,
+      });
       renderDiary();
       const toggle = await screen.findByRole('button', { name: /Изменить статус/ });
       expect(toggle).toHaveTextContent(label);
@@ -1128,10 +1142,10 @@ describe('NutritionDiary', () => {
   it('keeps status actions disabled in read-only mode', async () => {
     apiMock.mockResolvedValue(makeDay());
     renderDiary({ readOnlyEntries: true });
-    fireEvent.click(await screen.findByRole('button', { name: /Изменить статус/ }));
+    fireEvent.click(await screen.findByRole('button', { name: /Подробнее/ }));
     expect(screen.getByRole('button', { name: 'День заполнен' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Заполнен частично' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Отметить день без приёмов пищи' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Без приёмов пищи' })).toBeDisabled();
     expect(apiMock.mock.calls.some(([path]) => path === '/api/v1/nutrition/diary/status')).toBe(
       false,
     );
@@ -1140,7 +1154,7 @@ describe('NutritionDiary', () => {
   it('does not permit status changes in demo mode even when entries are editable', async () => {
     apiMock.mockResolvedValue(makeDay());
     renderDiary({ demoSafeMode: true });
-    fireEvent.click(await screen.findByRole('button', { name: /Изменить статус/ }));
+    fireEvent.click(await screen.findByRole('button', { name: /Подробнее/ }));
     expect(screen.getByRole('button', { name: 'День заполнен' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Заполнен частично' })).toBeDisabled();
   });
@@ -1161,7 +1175,7 @@ describe('NutritionDiary', () => {
 
     renderDiary();
     fireEvent.click(await screen.findByRole('button', { name: /Изменить статус/ }));
-    expect(screen.getByText('Заполнен частично', { selector: 'strong' })).toBeVisible();
+    expect(screen.getByText('День не подтверждён', { selector: 'strong' })).toBeVisible();
     fireEvent.click(screen.getByRole('button', { name: 'Заполнен частично' }));
 
     await waitFor(() =>

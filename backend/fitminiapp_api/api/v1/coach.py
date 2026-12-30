@@ -212,7 +212,11 @@ from fitminiapp_api.services.nutrition_reports import (
     build_nutrition_report,
     nutrition_report_csv,
 )
-from fitminiapp_api.services.period_bounds import PeriodBoundsError, resolve_progress_bounds
+from fitminiapp_api.services.period_bounds import (
+    PeriodBoundsError,
+    resolve_progress_bounds,
+    resolve_report_bounds,
+)
 from fitminiapp_api.services.profile import ProfileError, update_profile
 from fitminiapp_api.services.program_common import ProgramError, assignment_error_status
 from fitminiapp_api.services.program_versioning import upsert_future_program_exercise
@@ -233,6 +237,7 @@ from fitminiapp_api.services.report_handoffs import (
     list_trainer_report_handoffs,
 )
 from fitminiapp_api.services.weekly_check_ins import list_weekly_check_ins
+from fitminiapp_api.services.weekly_work import WeeklyWork
 from fitminiapp_api.services.workout_comments import (
     WorkoutCommentError,
     create_workout_comment,
@@ -1122,6 +1127,38 @@ def coach_client_analytics(
 ):
     client = _managed_client(db, current_user, client_id)
     return build_user_progress(db, client)
+
+
+@router.get("/clients/{client_id}/access", status_code=status.HTTP_204_NO_CONTENT)
+def coach_client_access(
+    client_id: int,
+    current_user: User = Depends(require_coach),
+    db: Session = Depends(get_db),
+) -> Response:
+    """Check the current relationship without returning a roster or personal data."""
+    _managed_client(db, current_user, client_id)
+    return Response(status_code=204, headers={"Cache-Control": "no-store"})
+
+
+@router.get("/clients/{client_id}/weekly-work", response_model=WeeklyWork)
+def coach_client_weekly_work(
+    client_id: int,
+    response: Response,
+    current_user: User = Depends(require_coach),
+    db: Session = Depends(get_db),
+):
+    client = _managed_client(db, current_user, client_id)
+    bounds = resolve_report_bounds(client, NutritionReportPeriod.CURRENT_WEEK)
+    response.headers["Cache-Control"] = "no-store"
+    summary = build_progress_summary_for_range(
+        db,
+        client,
+        bounds.start,
+        bounds.end,
+        nutrition_visible=False,
+        include_weekly_work=True,
+    )
+    return summary["weekly_work"]
 
 
 @router.get(

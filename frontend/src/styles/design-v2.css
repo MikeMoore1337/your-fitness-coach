@@ -1877,10 +1877,17 @@ body:has(.app-shell--design-v2) {
 
 .nutrition-diary--design-v2 .nutrition-completeness {
   border-color: var(--v2-border);
-  border-radius: var(--v2-control-radius);
-  background: var(--v2-surface);
 }
-
+.nutrition-diary--design-v2 .nutrition-completeness > p {
+  margin: 0;
+  color: var(--v2-text-secondary);
+}
+.nutrition-diary--design-v2 .nutrition-completeness > p strong {
+  color: var(--v2-text-primary);
+}
+.nutrition-diary--design-v2 .nutrition-targets--unset ~ .nutrition-day-summary__totals {
+  display: grid;
+}
 .nutrition-diary--design-v2 .nutrition-completeness .nutrition-completeness__toggle:focus-visible {
   outline: 1px solid var(--v2-focus);
   outline-offset: 2px;
@@ -2035,8 +2042,8 @@ body:has(.app-shell--design-v2) {
 
 .nutrition-diary--design-v2 .nutrition-day-summary {
   top: var(--v2-space-4);
-  gap: var(--v2-space-5);
-  padding: var(--v2-space-5);
+  gap: var(--v2-space-3);
+  padding: var(--v2-space-4);
   border: 1px solid var(--v2-border);
   border-radius: var(--v2-region-radius);
   background: var(--v2-surface);

@@ -1,7 +1,7 @@
 import { repeatMealBody, previewMeal, confirmMeal } from './repeatMeal';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { skipToken, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../shared/api/client';
 import { addCalendarDays, calendarWeek, dateInputValue } from '../../shared/dateTime';
 import { invalidateNutritionSummaries, queryKeys } from '../../shared/queryKeys';
@@ -11,6 +11,7 @@ import { Icon } from '../../shared/ui/Icon';
 import { useSemanticMotion } from '../../shared/ui/useSemanticMotion';
 import type {
   FoodDiaryDay,
+  HydrationDay,
   NutritionPlanDay,
   FoodDiaryEntry,
   FoodDiaryMeal,
@@ -205,9 +206,11 @@ function MacroProgress({
     <div className={`nutrition-target${meaningfullyOver ? ' is-over' : ''}`}>
       <div className="nutrition-target__summary" aria-hidden="true">
         <span>{label}</span>
-        <strong>{formatNumber(totalNumber, unit === 'г' ? 1 : 0)}</strong>
+        <strong>
+          {formatNumber(totalNumber, unit === 'г' ? 1 : 0)} {unit}
+        </strong>
         <small>
-          / {formatNumber(targetNumber, unit === 'г' ? 1 : 0)} {unit}
+          из {formatNumber(targetNumber, unit === 'г' ? 1 : 0)} {unit}
         </small>
       </div>
       <QuantitativeProgress label={label} maximum={targetNumber} unit={unit} value={totalNumber} />
@@ -217,6 +220,7 @@ function MacroProgress({
 }
 
 function DaySummary({
+  children,
   day,
   selectedDate,
   today,
@@ -234,8 +238,18 @@ function DaySummary({
     dayType: components['schemas']['NutritionResolvedTargetResponse']['day_type'],
   ) => void;
   readOnlyTargets: boolean;
+  children: ReactNode;
 }) {
-  const { totals, targets, remaining } = day;
+  const { targets, remaining } = day;
+  // Empty diaries have additive zero totals, but no observed consumption.
+  const empty =
+    day.status === 'unlogged' ||
+    (day.status === 'incomplete' &&
+      day.status_is_explicit &&
+      !day.meals.some((meal) => meal.entries.length));
+  const totals = empty
+    ? { energy_kcal: null, protein_g: null, fat_g: null, carbs_g: null }
+    : day.totals;
   const resolved = useQuery({
     queryKey: ['nutrition', 'targets', 'resolved', selectedDate],
     queryFn: () =>
@@ -301,6 +315,7 @@ function DaySummary({
           retry={() => void resolved.refetch()}
         />
       )}
+      {children}
       {targets && remaining ? (
         <div className="nutrition-targets">
           <MacroProgress
@@ -336,7 +351,7 @@ function DaySummary({
         </div>
       ) : (
         <div className="nutrition-targets nutrition-targets--unset">
-          <strong>{formatNumber(totals.energy_kcal)} ккал записано</strong>
+          {!empty && <strong>{formatNumber(totals.energy_kcal)} ккал записано</strong>}
           <p>Настройте ориентиры КБЖУ, чтобы видеть остаток на день.</p>
           {onOpenSettings ? (
             <Button
@@ -366,16 +381,6 @@ function DaySummary({
           <dd>{formatNumber(totals.carbs_g, 1)} г</dd>
         </div>
       </dl>
-      {day.meals.map((meal) => {
-        const note = mealMacroNote(meal);
-        return (
-          note && (
-            <p key={meal.meal_type} className="nutrition-goal-day-meta">
-              {note}
-            </p>
-          )
-        );
-      })}
       {onOpenSettings &&
         onOverride &&
         !readOnlyTargets &&
@@ -459,6 +464,8 @@ function EntryRow({
   return (
     <li
       className="nutrition-entry"
+      data-nutrition-entry={entry.id}
+      tabIndex={-1}
       id={motion.elementId}
       data-motion-phase={motion.motionPhase}
       data-motion-revision={motion.motionRevision}
@@ -610,6 +617,7 @@ function EntryRow({
 function MealSection({
   meal,
   newEntryIds,
+  returnToSummary,
   expanded,
   onExpandedChange,
   onAdd,
@@ -623,6 +631,7 @@ function MealSection({
 }: {
   meal: FoodDiaryMeal;
   newEntryIds: ReadonlySet<number>;
+  returnToSummary?: ReactNode;
   expanded: boolean;
   onExpandedChange: (expanded: boolean) => void;
   onAdd: () => void;
@@ -709,6 +718,7 @@ function MealSection({
         ) : (
           <p className="nutrition-meal__empty">Добавьте продукт — недавние будут под рукой.</p>
         )}
+        {returnToSummary}
         {personalNotes}
       </div>
     </section>
@@ -726,27 +736,62 @@ function normalizeMeals(meals: FoodDiaryMeal[]): FoodDiaryMeal[] {
   );
 }
 
-const completenessCopy: Record<FoodDiaryDay['status'], { label: string; description: string }> = {
-  complete: {
-    label: 'День заполнен',
-    description: 'Эти данные можно использовать в средних значениях и калибровке.',
-  },
-  incomplete: {
-    label: 'Заполнен частично',
-    description: 'Записи сохранены, но день не участвует в средних до подтверждения.',
-  },
-  unlogged: {
-    label: 'Нет записей',
-    description: 'Отсутствующий день не считается как 0 ккал.',
-  },
-  fasted: {
-    label: 'День без приёмов пищи',
-    description:
-      'Используйте эту отметку, только если сознательно не ели весь день. Записи еды будут недоступны, пока вы не снимете отметку.',
-  },
-};
+function completenessCopy(day: FoodDiaryDay, hasEntries: boolean, hasWater: boolean) {
+  if (day.status === 'fasted') {
+    return {
+      label: 'Без приёмов пищи',
+      description: 'В средние войдут нулевые значения КБЖУ. Чтобы добавить еду, снимите отметку.',
+    };
+  }
+  const manual = day.status === 'incomplete' && day.status_is_explicit;
+  if (!hasEntries) {
+    return {
+      label: manual ? 'Отмечен как частичный' : 'Нет записей о еде',
+      description: hasWater
+        ? 'День не влияет на средние. Вода записана отдельно.'
+        : 'День не влияет на средние. Пропуск не считается нулём.',
+    };
+  }
+  // The API returns null when at least one entry lacks this nutrient. Zero is valid.
+  const metrics = ['калории'];
+  if (day.totals.protein_g !== null) metrics.push('белки');
+  if (day.totals.fat_g !== null) metrics.push('жиры');
+  if (day.totals.carbs_g !== null) metrics.push('углеводы');
+  const included =
+    metrics.length === 4
+      ? 'все четыре показателя'
+      : metrics.length === 1
+        ? 'только калории'
+        : macroList.format(metrics);
+  return day.status === 'complete'
+    ? {
+        label: 'День подтверждён',
+        description: (
+          <>
+            В средних за неделю учтены <strong>{included}</strong>.
+          </>
+        ),
+      }
+    : {
+        label: manual ? 'Отмечен как частичный' : 'День не подтверждён',
+        description: (
+          <>
+            Пока не входит в средние. Подтвердите день, чтобы учесть <strong>{included}</strong>.
+          </>
+        ),
+      };
+}
 
-function DayCompleteness({ day, readOnly = false }: { day: FoodDiaryDay; readOnly?: boolean }) {
+function DayCompleteness({
+  day,
+  readOnly,
+  onOpenEntry,
+}: {
+  day: FoodDiaryDay;
+  readOnly: boolean;
+  onOpenEntry: (meal: FoodDiaryMeal, entry: FoodDiaryEntry) => void;
+}) {
+  const toggle = useRef<HTMLButtonElement>(null);
   const queryClient = useQueryClient();
   const { toast } = useFeedback();
   const [expanded, setExpanded] = useState(false);
@@ -769,12 +814,26 @@ function DayCompleteness({ day, readOnly = false }: { day: FoodDiaryDay; readOnl
         status,
       });
       queryClient.setQueryData(queryKeys.nutrition.diaryDate(updated.diary_date), updated);
+      setExpanded(false);
+      toggle.current?.focus({ preventScroll: true });
       await invalidateNutritionSummaries(queryClient);
       toast('Полнота дня обновлена');
     },
   });
   const hasEntries = day.meals.some((meal) => meal.entries.length > 0);
-  const copy = completenessCopy[day.status];
+  // Observe the existing tracker without making another hydration request.
+  const water = useQuery<HydrationDay>({
+    queryKey: queryKeys.nutrition.hydrationDate(day.diary_date),
+    queryFn: skipToken,
+  });
+  const copy = completenessCopy(day, hasEntries, (water.data?.total_ml ?? 0) > 0);
+  const action = expanded
+    ? 'Свернуть'
+    : readOnly
+      ? 'Подробнее'
+      : day.status_is_explicit
+        ? 'Изменить'
+        : 'Отметить';
   const motion = useSemanticMotion<HTMLElement>(`${day.status}|${day.status_is_explicit}`, {
     animateInitial: false,
   });
@@ -787,29 +846,45 @@ function DayCompleteness({ day, readOnly = false }: { day: FoodDiaryDay; readOnl
       data-motion-revision={motion.motionRevision}
       onAnimationEnd={motion.onMotionAnimationEnd}
     >
-      <h2 id="nutrition-completeness-title" className="eyebrow">
-        Проверка дневника
-      </h2>
       <button
+        ref={toggle}
         type="button"
         className="nutrition-completeness__toggle"
+        aria-label={`${copy.label}. ${action}. ${readOnly ? 'Статус дня' : 'Изменить статус дня'}`}
         aria-expanded={expanded}
         aria-controls="nutrition-completeness-actions"
         onClick={() => setExpanded((value) => !value)}
       >
-        <span className="nutrition-completeness__summary">
-          <strong className="nutrition-completeness__status">
-            {day.status_is_explicit || day.status !== 'unlogged' ? copy.label : 'Не подтверждено'}
-          </strong>
-          {(day.status_is_explicit || day.status !== 'unlogged') && (
-            <span>{day.status_is_explicit ? 'Подтверждено' : 'Не подтверждено'}</span>
-          )}
-          <span>Изменить статус</span>
+        <strong id="nutrition-completeness-title" className="nutrition-completeness__status">
+          {copy.label}
+        </strong>
+        <span>
+          {action}
+          <Icon name={expanded ? 'chevron-up' : 'chevron-down'} size={16} />
         </span>
-        <Icon name={expanded ? 'chevron-up' : 'chevron-down'} size={16} />
       </button>
+      <p aria-live="polite" aria-atomic="true">
+        {copy.description}
+      </p>
+      {day.meals.map((meal) => {
+        const note = mealMacroNote(meal);
+        const entry = meal.entries.find((item) => missingMacros(item.nutrition).length > 0);
+        return note && entry ? (
+          <button
+            type="button"
+            className="nutrition-completeness__link"
+            key={meal.meal_type}
+            onClick={() => onOpenEntry(meal, entry)}
+          >
+            {note}
+            <Icon name="disclosure-closed" size={16} />
+          </button>
+        ) : null;
+      })}
       <div id="nutrition-completeness-actions" hidden={!expanded}>
-        <p>{copy.description}</p>
+        {!hasEntries && !readOnly && (
+          <p>Выберите «Без приёмов пищи», только если сознательно не ели весь день.</p>
+        )}
         {readOnly && (
           <p className="muted demo-capability-notice" role="status">
             Изменение статуса дневника доступно после входа.
@@ -845,7 +920,7 @@ function DayCompleteness({ day, readOnly = false }: { day: FoodDiaryDay; readOnl
               disabled={hasEntries || update.isPending}
               onClick={() => update.mutate('fasted')}
             >
-              Отметить день без приёмов пищи
+              Без приёмов пищи
             </Button>
             {day.status_is_explicit && (
               <button
@@ -1007,6 +1082,15 @@ export function NutritionDiary({
   const [copySubject, setCopySubject] = useState<CopySubject | null>(null);
   const [hydrationQuickAddRequest, setHydrationQuickAddRequest] = useState(0);
   const [lastAddedEntryId, setLastAddedEntryId] = useState<number | null>(null);
+  const [jump, setJump] = useState<{ date: string; id: number } | null>(null);
+  if (jump && jump.date !== selectedDate) setJump(null);
+  useEffect(() => {
+    if (!jump || jump.date !== selectedDate) return;
+    const row = document.querySelector<HTMLElement>(`[data-nutrition-entry="${jump.id}"]`);
+    row?.focus({ preventScroll: true });
+    row?.scrollIntoView?.({ block: 'center' });
+  }, [jump, selectedDate]);
+
   const [mealExpansion, setMealExpansion] = useState<Partial<Record<MealType, boolean>>>(
     initialMealExpansion ?? {},
   );
@@ -1244,7 +1328,19 @@ export function NutritionDiary({
             onOpenSettings={onOpenSettings}
             onOverride={onOverride}
             readOnlyTargets={readOnlyTargets}
-          />
+          >
+            <DayCompleteness
+              key={diary.data.diary_date}
+              day={diary.data}
+              readOnly={readOnlyEntries || demoSafeMode}
+              onOpenEntry={(meal, entry) => {
+                const next = { ...mealExpansion, [meal.meal_type]: true };
+                setMealExpansion(next);
+                onMealExpansionChange?.(next);
+                setJump({ date: selectedDate, id: entry.id });
+              }}
+            />
+          </DaySummary>
           <section
             className="nutrition-section-card nutrition-food-card"
             aria-labelledby="nutrition-food-title"
@@ -1296,6 +1392,26 @@ export function NutritionDiary({
             <div className="nutrition-meals">
               {meals.map((meal) => (
                 <MealSection
+                  returnToSummary={
+                    jump?.date === selectedDate &&
+                    meal.entries.some((entry) => entry.id === jump.id) ? (
+                      <button
+                        type="button"
+                        className="nutrition-completeness__link"
+                        onClick={() => {
+                          const toggle = document.querySelector<HTMLButtonElement>(
+                            '.nutrition-completeness__toggle',
+                          );
+                          toggle?.focus({ preventScroll: true });
+                          toggle?.scrollIntoView?.({ block: 'center' });
+                          setJump(null);
+                        }}
+                      >
+                        К полноте дня
+                        <Icon name="chevron-up" size={16} />
+                      </button>
+                    ) : null
+                  }
                   key={meal.meal_type}
                   meal={meal}
                   personalNotes={
@@ -1439,11 +1555,6 @@ export function NutritionDiary({
 
       {diary.data && (
         <>
-          <DayCompleteness
-            key={diary.data.diary_date}
-            day={diary.data}
-            readOnly={readOnlyEntries || demoSafeMode}
-          />
           <NutritionSuggestions
             diaryDate={selectedDate}
             initialMealType={initialMealType ?? defaultMealType(timeZone)}

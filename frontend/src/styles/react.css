@@ -9539,34 +9539,42 @@ html[data-yfc-measurement-pwa='true'] .measurement-diary__form {
 .nutrition-completeness {
   display: grid;
   min-width: 0;
-  gap: 10px;
-  padding: 14px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-control);
-  background: var(--surface-subtle);
-  box-shadow: var(--shadow-sm);
+  border-top: 1px solid var(--border);
 }
-.nutrition-completeness__toggle {
+.nutrition-completeness__toggle,
+.nutrition-completeness__link {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 8px;
   width: 100%;
+  min-width: 0;
   min-height: 44px;
   padding: 0;
   background: transparent;
   color: inherit;
   text-align: left;
+  overflow-wrap: anywhere;
 }
-.nutrition-completeness__summary {
-  display: grid;
+.nutrition-completeness__toggle > span,
+.nutrition-completeness__link {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-medium);
+}
+.nutrition-completeness__toggle > span {
   min-width: 0;
-  gap: 3px;
 }
-.nutrition-completeness__summary > span:last-child,
-.nutrition-completeness > div > p {
-  color: var(--muted);
-  font-size: 0.8rem;
+.nutrition-completeness__toggle svg,
+.nutrition-completeness__link svg {
+  flex-shrink: 0;
+}
+.nutrition-entry:focus,
+.nutrition-completeness__link:focus-visible {
+  outline: 2px solid var(--v2-focus);
+  outline-offset: 2px;
 }
 .nutrition-completeness > div:not([hidden]) {
   display: grid;
@@ -9575,32 +9583,21 @@ html[data-yfc-measurement-pwa='true'] .measurement-diary__form {
 .nutrition-completeness .demo-capability-notice {
   border-inline-start-width: 1px;
 }
-.nutrition-completeness__copy {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
+.nutrition-completeness__toggle > span,
+.nutrition-completeness__link svg {
+  color: var(--v2-accent-text);
 }
-.nutrition-completeness__copy > div,
-.nutrition-completeness > fieldset {
-  min-width: 0;
-}
-.nutrition-completeness__copy .ui-badge {
-  max-width: 100%;
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
-.nutrition-completeness__copy h2 {
-  margin-top: 3px;
-  font-size: 1rem;
+.nutrition-completeness__link {
+  text-decoration: underline;
+  text-decoration-color: var(--v2-border);
+  text-underline-offset: 4px;
 }
 .nutrition-completeness__status {
-  font-size: 0.9rem;
+  font-size: var(--font-size-body-lg);
 }
 .nutrition-completeness > p {
   color: var(--muted);
-  font-size: 0.8rem;
+  font-size: var(--font-size-body);
   line-height: 1.45;
 }
 .nutrition-completeness__actions {
@@ -9881,20 +9878,18 @@ html[data-yfc-measurement-pwa='true'] .measurement-diary__form {
   }
 }
 .nutrition-target__heading {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 8px;
+  display: grid;
+  min-width: 0;
+  gap: 2px;
   font-size: 0.78rem;
 }
 .nutrition-target__heading > span {
   color: var(--muted);
 }
 .nutrition-target__heading strong {
-  font-size: 0.9rem;
+  font-size: var(--font-size-body-lg);
   font-variant-numeric: tabular-nums;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 .nutrition-target__heading small {
   color: var(--muted);
