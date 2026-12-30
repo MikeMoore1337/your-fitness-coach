@@ -961,7 +961,7 @@ function DayCompleteness({
   );
 }
 
-function NutritionWeekSelector({
+export function NutritionWeekSelector({
   selectedDate,
   today,
   onSelect,
@@ -970,6 +970,8 @@ function NutritionWeekSelector({
   today: string;
   onSelect: (value: string) => void;
 }) {
+  const week = calendarWeek(selectedDate);
+  const nextDate = addCalendarDays(selectedDate, 7);
   return (
     <WeekStrip
       anchorDate={selectedDate}
@@ -977,13 +979,13 @@ function NutritionWeekSelector({
       isDateDisabled={(date) => date > today}
       mode="picker"
       navigation={{
-        nextDisabled: addCalendarDays(selectedDate, 7) > today,
-        onNext: () => onSelect(addCalendarDays(selectedDate, 7)),
+        nextDisabled: addCalendarDays(week[0] ?? selectedDate, 7) > today,
+        onNext: () => onSelect(nextDate > today ? today : nextDate),
         onPrevious: () => onSelect(addCalendarDays(selectedDate, -7)),
       }}
       onSelect={onSelect}
       selectedDate={selectedDate}
-      title={calendarWeek(selectedDate).includes(today) ? 'Эта неделя' : 'Неделя'}
+      title={week.includes(today) ? 'Эта неделя' : 'Неделя'}
       today={today}
     />
   );
