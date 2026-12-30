@@ -3,7 +3,7 @@ from __future__ import annotations
 from datetime import date, datetime
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from fitminiapp_api.schemas.coach_crm import CoachTaskResponse
 
@@ -20,15 +20,29 @@ class CoachCheckInReviewRequest(BaseModel):
     follow_up_timezone: str | None = Field(default=None, min_length=1, max_length=64)
     fold: int = Field(default=0, ge=0, le=1)
 
+    @field_validator("follow_up_due_at", mode="before")
+    @classmethod
+    def require_local_datetime(cls, value: object) -> object:
+        # Pydantic also accepts a bare date as midnight and numbers as Unix timestamps.
+        if (
+            value is not None
+            and not isinstance(value, datetime)
+            and (not isinstance(value, str) or ":" not in value)
+        ):
+            raise ValueError("Укажите дату и время задачи")
+        return value
+
     @model_validator(mode="after")
     def validate_follow_up(self) -> CoachCheckInReviewRequest:
         values = (self.follow_up_title, self.follow_up_due_at, self.follow_up_timezone)
         if any(value is not None for value in values) and not all(
             value is not None for value in values
         ):
-            raise ValueError("Для follow-up укажите название, срок и timezone")
+            raise ValueError("Для задачи укажите название, срок и часовой пояс")
         if self.follow_up_title is not None and not self.follow_up_title.strip():
-            raise ValueError("Название follow-up не может быть пустым")
+            raise ValueError("Укажите название задачи")
+        if self.follow_up_due_at is not None and self.follow_up_due_at.tzinfo is not None:
+            raise ValueError("Укажите местное время задачи без смещения")
         return self
 
 

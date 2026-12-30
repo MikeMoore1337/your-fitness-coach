@@ -811,6 +811,7 @@ function CoachClientDetail({
 }) {
   const capabilities = useRuntimeCapabilities();
   const isDemo = useRuntime().kind === 'demo';
+  const { user: coach } = useAuth();
   const focusedWorkoutId = destination?.workoutId ?? null;
   const focusedProgramId = destination?.programId ?? null;
   const queue = useQuery({
@@ -1026,7 +1027,11 @@ function CoachClientDetail({
               ))}
             </select>
           )}
-        <CoachReviewWorkspace clientId={client.id} checkInId={destination?.checkInId} />
+        <CoachReviewWorkspace
+          clientId={client.id}
+          checkInId={destination?.checkInId}
+          timezone={coach?.profile?.timezone}
+        />
       </ClientDataSection>
 
       <ClientDataSection

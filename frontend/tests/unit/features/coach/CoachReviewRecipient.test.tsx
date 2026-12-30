@@ -160,3 +160,80 @@ it.each(['', 'Моя правка'])(
     expect(field).toHaveValue('Другая вкладка');
   },
 );
+
+it.each([
+  ['Проверить технику', '', 'due'],
+  ['', '2030-01-10T12:00', 'title'],
+  ['   ', '2030-01-10T12:00', 'title'],
+])(
+  'focuses the missing follow-up field and requires an explicit skip (%s, %s)',
+  async (text, date, missing) => {
+    const requests = vi
+      .spyOn(globalThis, 'fetch')
+      .mockImplementation(async () => report(1, 11, 'Личная заметка'));
+    mount();
+    const title = await screen.findByPlaceholderText(follow);
+    const due = screen.getByLabelText(/Срок · /);
+    fireEvent.change(title, { target: { value: text } });
+    fireEvent.change(due, { target: { value: date } });
+    fireEvent.click(screen.getByRole('button', { name: submit }));
+    const field = missing === 'title' ? title : due;
+    expect(field.closest('details')).toHaveAttribute('open');
+    expect(field).toHaveFocus();
+    expect(field).toHaveAttribute('aria-invalid', 'true');
+    expect(field).toHaveAccessibleDescription(screen.getByRole('alert').textContent!);
+    expect(title).toHaveValue(text);
+    expect(due).toHaveValue(date);
+    expect(requests).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText('Проверка недельного итога сохранена')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Продолжить без задачи' }));
+    await screen.findByText('Проверка недельного итога сохранена');
+    const posts = requests.mock.calls.filter(([, init]) => init?.method === 'POST');
+    expect(posts).toHaveLength(1);
+    expect(JSON.parse(String(posts[0]?.[1]?.body))).toEqual({ client_id: 1 });
+    expect(screen.getByPlaceholderText(draft)).toHaveValue('Личная заметка');
+    expect(title).toHaveValue('');
+    expect(due).toHaveValue('');
+  },
+);
+
+it('preserves both drafts on invalid local time, then confirms one linked task', async () => {
+  const posts: unknown[] = [];
+  vi.spyOn(globalThis, 'fetch').mockImplementation(async (_, init) => {
+    if (init?.method !== 'POST') return report(1, 11);
+    posts.push(JSON.parse(String(init.body)));
+    return posts.length === 1
+      ? Response.json({ detail: 'Проверьте время' }, { status: 422 })
+      : Response.json({
+          client_id: 1,
+          check_in_id: 11,
+          follow_up: { id: 42, client_id: 1, source_id: 11, source_kind: 'weekly_check_in' },
+        });
+  });
+  mount();
+  const title = await screen.findByPlaceholderText(follow);
+  const due = screen.getByLabelText(/Срок · /);
+  fireEvent.change(screen.getByPlaceholderText(draft), { target: { value: 'Личное' } });
+  fireEvent.change(title, { target: { value: '  Проверить  ' } });
+  fireEvent.change(due, { target: { value: '2030-01-10T12:00' } });
+  const save = screen.getByRole('button', { name: submit });
+  fireEvent.click(save);
+  await waitFor(() => expect(due).toHaveFocus());
+  expect(screen.getByPlaceholderText(draft)).toHaveValue('Личное');
+  expect(title).toHaveValue('  Проверить  ');
+  expect(due).toHaveValue('2030-01-10T12:00');
+  fireEvent.change(due, { target: { value: '2030-01-11T13:00' } });
+  fireEvent.click(save);
+  fireEvent.click(save);
+  await waitFor(() => expect(title).toHaveValue(''));
+  expect(due).toHaveValue('');
+  expect(posts).toHaveLength(2);
+  expect(posts[1]).toEqual({
+    client_id: 1,
+    response: 'Личное',
+    expected_reviewed_at: null,
+    follow_up_title: 'Проверить',
+    follow_up_due_at: '2030-01-11T13:00',
+    follow_up_timezone: 'Europe/Moscow',
+  });
+});
