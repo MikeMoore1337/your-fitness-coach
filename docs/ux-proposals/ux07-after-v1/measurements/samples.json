@@ -1,0 +1,1208 @@
+[
+  {
+    "id": "chromium-393-dark",
+    "checks": [
+      "Калории 1 945 → 1 922,5 ккал · -22,5 ккал (-1,16 %) В среднем · А — 6 из 7 дней · Б — 4 из 5 дней",
+      "Белок 90,6 → 61,5 г · -29,1 г (-32,12 %) В среднем · А — 5 из 7 дней · Б — 2 из 5 дней",
+      "Жиры 45,333 → 0 г · -45,333 г (-100 %) В среднем · А — 3 из 7 дней · Б — 1 из 5 дней",
+      "Углеводы 212 г → — В среднем · А — 1 из 7 дней · Б — 0 из 5 дней"
+    ],
+    "log": [
+      {
+        "name": "summary",
+        "page": 0,
+        "width": 367,
+        "overflow": 0,
+        "clipped": []
+      },
+      {
+        "name": "week",
+        "page": 0,
+        "width": 367,
+        "overflow": 0,
+        "clipped": []
+      },
+      {
+        "name": "report",
+        "page": 0,
+        "width": 367,
+        "overflow": 0,
+        "clipped": []
+      },
+      {
+        "name": "food",
+        "page": 0,
+        "width": 367,
+        "overflow": 0,
+        "clipped": []
+      },
+      {
+        "name": "insights",
+        "page": 0,
+        "width": 367,
+        "overflow": 0,
+        "clipped": []
+      },
+      {
+        "name": "nutrition",
+        "page": 0,
+        "width": 369,
+        "overflow": 0,
+        "clipped": []
+      },
+      {
+        "name": "nutrients",
+        "page": 0,
+        "width": 369,
+        "overflow": 0,
+        "clipped": []
+      },
+      {
+        "name": "print",
+        "page": 0,
+        "width": 345,
+        "overflow": 0,
+        "clipped": []
+      }
+    ]
+  },
+  {
+    "id": "chromium-393-light",
+    "checks": [
+      "Калории 1 945 → 1 922,5 ккал · -22,5 ккал (-1,16 %) В среднем · А — 6 из 7 дней · Б — 4 из 5 дней",
+      "Белок 90,6 → 61,5 г · -29,1 г (-32,12 %) В среднем · А — 5 из 7 дней · Б — 2 из 5 дней",
+      "Жиры 45,333 → 0 г · -45,333 г (-100 %) В среднем · А — 3 из 7 дней · Б — 1 из 5 дней",
+      "Углеводы 212 г → — В среднем · А — 1 из 7 дней · Б — 0 из 5 дней"
+    ],
+    "log": [
+      {
+        "name": "summary",
+        "page": 0,
+        "width": 367,
+        "overflow": 0,
+        "clipped": []
+      },
+      {
+        "name": "week",
+        "page": 0,
+        "width": 367,
+        "overflow": 0,
+        "clipped": []
+      },
+      {
+        "name": "report",
+        "page": 0,
+        "width": 367,
+        "overflow": 0,
+        "clipped": []
+      },
+      {
+        "name": "food",
+        "page": 0,
+        "width": 367,
+        "overflow": 0,
+        "clipped": []
+      },
+      {
+        "name": "insights",
+        "page": 0,
+        "width": 367,
+        "overflow": 0,
+        "clipped": []
+      },
+      {
+        "name": "nutrition",
+        "page": 0,
+        "width": 369,
+        "overflow": 0,
+        "clipped": []
+      },
+      {
+        "name": "nutrients",
+        "page": 0,
+        "width": 369,
+        "overflow": 0,
+        "clipped": []
+      },
+      {
+        "name": "print",
+        "page": 0,
+        "width": 345,
+        "overflow": 0,
+        "clipped": []
+      }
+    ]
+  },
+  {
+    "id": "chromium-1440-dark",
+    "checks": [
+      "Калории 1 945 → 1 922,5 ккал · -22,5 ккал (-1,16 %) В среднем · А — 6 из 7 дней · Б — 4 из 5 дней",
+      "Белок 90,6 → 61,5 г · -29,1 г (-32,12 %) В среднем · А — 5 из 7 дней · Б — 2 из 5 дней",
+      "Жиры 45,333 → 0 г · -45,333 г (-100 %) В среднем · А — 3 из 7 дней · Б — 1 из 5 дней",
+      "Углеводы 212 г → — В среднем · А — 1 из 7 дней · Б — 0 из 5 дней"
+    ],
+    "log": [
+      {
+        "name": "summary",
+        "page": 0,
+        "width": 705,
+        "overflow": 0,
+        "clipped": []
+      },
+      {
+        "name": "week",
+        "page": 0,
+        "width": 705,
+        "overflow": 0,
+        "clipped": []
+      },
+      {
+        "name": "report",
+        "page": 0,
+        "width": 705,
+        "overflow": 0,
+        "clipped": []
+      },
+      {
+        "name": "food",
+        "page": 0,
+        "width": 705,
+        "overflow": 0,
+        "clipped": []
+      },
+      {
+        "name": "insights",
+        "page": 0,
+        "width": 705,
+        "overflow": 0,
+        "clipped": []
+      },
+      {
+        "name": "nutrition",
+        "page": 0,
+        "width": 1160,
+        "overflow": 0,
+        "clipped": []
+      },
+      {
+        "name": "nutrients",
+        "page": 0,
+        "width": 1160,
+        "overflow": 0,
+        "clipped": []
+      },
+      {
+        "name": "print",
+        "page": 0,
+        "width": 1122,
+        "overflow": 0,
+        "clipped": []
+      }
+    ]
+  },
+  {
+    "id": "chromium-1440-light",
+    "checks": [
+      "Калории 1 945 → 1 922,5 ккал · -22,5 ккал (-1,16 %) В среднем · А — 6 из 7 дней · Б — 4 из 5 дней",
+      "Белок 90,6 → 61,5 г · -29,1 г (-32,12 %) В среднем · А — 5 из 7 дней · Б — 2 из 5 дней",
+      "Жиры 45,333 → 0 г · -45,333 г (-100 %) В среднем · А — 3 из 7 дней · Б — 1 из 5 дней",
+      "Углеводы 212 г → — В среднем · А — 1 из 7 дней · Б — 0 из 5 дней"
+    ],
+    "log": [
+      {
+        "name": "summary",
+        "page": 0,
+        "width": 705,
+        "overflow": 0,
+        "clipped": []
+      },
+      {
+        "name": "week",
+        "page": 0,
+        "width": 705,
+        "overflow": 0,
+        "clipped": []
+      },
+      {
+        "name": "report",
+        "page": 0,
+        "width": 705,
+        "overflow": 0,
+        "clipped": []
+      },
+      {
+        "name": "food",
+        "page": 0,
+        "width": 705,
+        "overflow": 0,
+        "clipped": []
+      },
+      {
+        "name": "insights",
+        "page": 0,
+        "width": 705,
+        "overflow": 0,
+        "clipped": []
+      },
+      {
+        "name": "nutrition",
+        "page": 0,
+        "width": 1160,
+        "overflow": 0,
+        "clipped": []
+      },
+      {
+        "name": "nutrients",
+        "page": 0,
+        "width": 1160,
+        "overflow": 0,
+        "clipped": []
+      },
+      {
+        "name": "print",
+        "page": 0,
+        "width": 1122,
+        "overflow": 0,
+        "clipped": []
+      }
+    ]
+  },
+  {
+    "id": "chromium-360-dark",
+    "checks": [
+      "Калории 1 945 → 1 922,5 ккал · -22,5 ккал (-1,16 %) В среднем · А — 6 из 7 дней · Б — 4 из 5 дней",
+      "Белок 90,6 → 61,5 г · -29,1 г (-32,12 %) В среднем · А — 5 из 7 дней · Б — 2 из 5 дней",
+      "Жиры 45,333 → 0 г · -45,333 г (-100 %) В среднем · А — 3 из 7 дней · Б — 1 из 5 дней",
+      "Углеводы 212 г → — В среднем · А — 1 из 7 дней · Б — 0 из 5 дней"
+    ],
+    "log": [
+      {
+        "name": "summary",
+        "page": 0,
+        "width": 334,
+        "overflow": 0,
+        "clipped": []
+      },
+      {
+        "name": "week",
+        "page": 0,
+        "width": 334,
+        "overflow": 0,
+        "clipped": []
+      },
+      {
+        "name": "report",
+        "page": 0,
+        "width": 334,
+        "overflow": 0,
+        "clipped": []
+      },
+      {
+        "name": "food",
+        "page": 0,
+        "width": 334,
+        "overflow": 0,
+        "clipped": []
+      },
+      {
+        "name": "insights",
+        "page": 0,
+        "width": 334,
+        "overflow": 0,
+        "clipped": []
+      },
+      {
+        "name": "nutrition",
+        "page": 0,
+        "width": 336,
+        "overflow": 0,
+        "clipped": []
+      },
+      {
+        "name": "nutrients",
+        "page": 0,
+        "width": 336,
+        "overflow": 0,
+        "clipped": []
+      },
+      {
+        "name": "print",
+        "page": 0,
+        "width": 312,
+        "overflow": 0,
+        "clipped": []
+      }
+    ]
+  },
+  {
+    "id": "chromium-360-light",
+    "checks": [
+      "Калории 1 945 → 1 922,5 ккал · -22,5 ккал (-1,16 %) В среднем · А — 6 из 7 дней · Б — 4 из 5 дней",
+      "Белок 90,6 → 61,5 г · -29,1 г (-32,12 %) В среднем · А — 5 из 7 дней · Б — 2 из 5 дней",
+      "Жиры 45,333 → 0 г · -45,333 г (-100 %) В среднем · А — 3 из 7 дней · Б — 1 из 5 дней",
+      "Углеводы 212 г → — В среднем · А — 1 из 7 дней · Б — 0 из 5 дней"
+    ],
+    "log": [
+      {
+        "name": "summary",
+        "page": 0,
+        "width": 334,
+        "overflow": 0,
+        "clipped": []
+      },
+      {
+        "name": "week",
+        "page": 0,
+        "width": 334,
+        "overflow": 0,
+        "clipped": []
+      },
+      {
+        "name": "report",
+        "page": 0,
+        "width": 334,
+        "overflow": 0,
+        "clipped": []
+      },
+      {
+        "name": "food",
+        "page": 0,
+        "width": 334,
+        "overflow": 0,
+        "clipped": []
+      },
+      {
+        "name": "insights",
+        "page": 0,
+        "width": 334,
+        "overflow": 0,
+        "clipped": []
+      },
+      {
+        "name": "nutrition",
+        "page": 0,
+        "width": 336,
+        "overflow": 0,
+        "clipped": []
+      },
+      {
+        "name": "nutrients",
+        "page": 0,
+        "width": 336,
+        "overflow": 0,
+        "clipped": []
+      },
+      {
+        "name": "print",
+        "page": 0,
+        "width": 312,
+        "overflow": 0,
+        "clipped": []
+      }
+    ]
+  },
+  {
+    "id": "chromium-430-dark",
+    "checks": [
+      "Калории 1 945 → 1 922,5 ккал · -22,5 ккал (-1,16 %) В среднем · А — 6 из 7 дней · Б — 4 из 5 дней",
+      "Белок 90,6 → 61,5 г · -29,1 г (-32,12 %) В среднем · А — 5 из 7 дней · Б — 2 из 5 дней",
+      "Жиры 45,333 → 0 г · -45,333 г (-100 %) В среднем · А — 3 из 7 дней · Б — 1 из 5 дней",
+      "Углеводы 212 г → — В среднем · А — 1 из 7 дней · Б — 0 из 5 дней"
+    ],
+    "log": [
+      {
+        "name": "summary",
+        "page": 0,
+        "width": 404,
+        "overflow": 0,
+        "clipped": []
+      },
+      {
+        "name": "week",
+        "page": 0,
+        "width": 404,
+        "overflow": 0,
+        "clipped": []
+      },
+      {
+        "name": "report",
+        "page": 0,
+        "width": 404,
+        "overflow": 0,
+        "clipped": []
+      },
+      {
+        "name": "food",
+        "page": 0,
+        "width": 404,
+        "overflow": 0,
+        "clipped": []
+      },
+      {
+        "name": "insights",
+        "page": 0,
+        "width": 404,
+        "overflow": 0,
+        "clipped": []
+      },
+      {
+        "name": "nutrition",
+        "page": 0,
+        "width": 406,
+        "overflow": 0,
+        "clipped": []
+      },
+      {
+        "name": "nutrients",
+        "page": 0,
+        "width": 406,
+        "overflow": 0,
+        "clipped": []
+      },
+      {
+        "name": "print",
+        "page": 0,
+        "width": 382,
+        "overflow": 0,
+        "clipped": []
+      }
+    ]
+  },
+  {
+    "id": "chromium-430-light",
+    "checks": [
+      "Калории 1 945 → 1 922,5 ккал · -22,5 ккал (-1,16 %) В среднем · А — 6 из 7 дней · Б — 4 из 5 дней",
+      "Белок 90,6 → 61,5 г · -29,1 г (-32,12 %) В среднем · А — 5 из 7 дней · Б — 2 из 5 дней",
+      "Жиры 45,333 → 0 г · -45,333 г (-100 %) В среднем · А — 3 из 7 дней · Б — 1 из 5 дней",
+      "Углеводы 212 г → — В среднем · А — 1 из 7 дней · Б — 0 из 5 дней"
+    ],
+    "log": [
+      {
+        "name": "summary",
+        "page": 0,
+        "width": 404,
+        "overflow": 0,
+        "clipped": []
+      },
+      {
+        "name": "week",
+        "page": 0,
+        "width": 404,
+        "overflow": 0,
+        "clipped": []
+      },
+      {
+        "name": "report",
+        "page": 0,
+        "width": 404,
+        "overflow": 0,
+        "clipped": []
+      },
+      {
+        "name": "food",
+        "page": 0,
+        "width": 404,
+        "overflow": 0,
+        "clipped": []
+      },
+      {
+        "name": "insights",
+        "page": 0,
+        "width": 404,
+        "overflow": 0,
+        "clipped": []
+      },
+      {
+        "name": "nutrition",
+        "page": 0,
+        "width": 406,
+        "overflow": 0,
+        "clipped": []
+      },
+      {
+        "name": "nutrients",
+        "page": 0,
+        "width": 406,
+        "overflow": 0,
+        "clipped": []
+      },
+      {
+        "name": "print",
+        "page": 0,
+        "width": 382,
+        "overflow": 0,
+        "clipped": []
+      }
+    ]
+  },
+  {
+    "id": "webkit-393-dark",
+    "checks": [
+      "Калории 1 945 → 1 922,5 ккал · -22,5 ккал (-1,16 %) В среднем · А — 6 из 7 дней · Б — 4 из 5 дней",
+      "Белок 90,6 → 61,5 г · -29,1 г (-32,12 %) В среднем · А — 5 из 7 дней · Б — 2 из 5 дней",
+      "Жиры 45,333 → 0 г · -45,333 г (-100 %) В среднем · А — 3 из 7 дней · Б — 1 из 5 дней",
+      "Углеводы 212 г → — В среднем · А — 1 из 7 дней · Б — 0 из 5 дней"
+    ],
+    "log": [
+      {
+        "name": "summary",
+        "page": 0,
+        "width": 367,
+        "overflow": 0,
+        "clipped": []
+      },
+      {
+        "name": "week",
+        "page": 0,
+        "width": 367,
+        "overflow": 0,
+        "clipped": []
+      },
+      {
+        "name": "report",
+        "page": 0,
+        "width": 367,
+        "overflow": 0,
+        "clipped": []
+      },
+      {
+        "name": "food",
+        "page": 0,
+        "width": 367,
+        "overflow": 0,
+        "clipped": []
+      },
+      {
+        "name": "insights",
+        "page": 0,
+        "width": 367,
+        "overflow": 0,
+        "clipped": []
+      },
+      {
+        "name": "nutrition",
+        "page": 0,
+        "width": 369,
+        "overflow": 0,
+        "clipped": []
+      },
+      {
+        "name": "nutrients",
+        "page": 0,
+        "width": 369,
+        "overflow": 0,
+        "clipped": []
+      },
+      {
+        "name": "print",
+        "page": 0,
+        "width": 345,
+        "overflow": 0,
+        "clipped": []
+      }
+    ]
+  },
+  {
+    "id": "webkit-393-light",
+    "checks": [
+      "Калории 1 945 → 1 922,5 ккал · -22,5 ккал (-1,16 %) В среднем · А — 6 из 7 дней · Б — 4 из 5 дней",
+      "Белок 90,6 → 61,5 г · -29,1 г (-32,12 %) В среднем · А — 5 из 7 дней · Б — 2 из 5 дней",
+      "Жиры 45,333 → 0 г · -45,333 г (-100 %) В среднем · А — 3 из 7 дней · Б — 1 из 5 дней",
+      "Углеводы 212 г → — В среднем · А — 1 из 7 дней · Б — 0 из 5 дней"
+    ],
+    "log": [
+      {
+        "name": "summary",
+        "page": 0,
+        "width": 367,
+        "overflow": 0,
+        "clipped": []
+      },
+      {
+        "name": "week",
+        "page": 0,
+        "width": 367,
+        "overflow": 0,
+        "clipped": []
+      },
+      {
+        "name": "report",
+        "page": 0,
+        "width": 367,
+        "overflow": 0,
+        "clipped": []
+      },
+      {
+        "name": "food",
+        "page": 0,
+        "width": 367,
+        "overflow": 0,
+        "clipped": []
+      },
+      {
+        "name": "insights",
+        "page": 0,
+        "width": 367,
+        "overflow": 0,
+        "clipped": []
+      },
+      {
+        "name": "nutrition",
+        "page": 0,
+        "width": 369,
+        "overflow": 0,
+        "clipped": []
+      },
+      {
+        "name": "nutrients",
+        "page": 0,
+        "width": 369,
+        "overflow": 0,
+        "clipped": []
+      },
+      {
+        "name": "print",
+        "page": 0,
+        "width": 345,
+        "overflow": 0,
+        "clipped": []
+      }
+    ]
+  },
+  {
+    "id": "webkit-1440-dark",
+    "checks": [
+      "Калории 1 945 → 1 922,5 ккал · -22,5 ккал (-1,16 %) В среднем · А — 6 из 7 дней · Б — 4 из 5 дней",
+      "Белок 90,6 → 61,5 г · -29,1 г (-32,12 %) В среднем · А — 5 из 7 дней · Б — 2 из 5 дней",
+      "Жиры 45,333 → 0 г · -45,333 г (-100 %) В среднем · А — 3 из 7 дней · Б — 1 из 5 дней",
+      "Углеводы 212 г → — В среднем · А — 1 из 7 дней · Б — 0 из 5 дней"
+    ],
+    "log": [
+      {
+        "name": "summary",
+        "page": 0,
+        "width": 705,
+        "overflow": 0,
+        "clipped": []
+      },
+      {
+        "name": "week",
+        "page": 0,
+        "width": 705,
+        "overflow": 0,
+        "clipped": []
+      },
+      {
+        "name": "report",
+        "page": 0,
+        "width": 705,
+        "overflow": 0,
+        "clipped": []
+      },
+      {
+        "name": "food",
+        "page": 0,
+        "width": 705,
+        "overflow": 0,
+        "clipped": []
+      },
+      {
+        "name": "insights",
+        "page": 0,
+        "width": 705,
+        "overflow": 0,
+        "clipped": []
+      },
+      {
+        "name": "nutrition",
+        "page": 0,
+        "width": 1160,
+        "overflow": 0,
+        "clipped": []
+      },
+      {
+        "name": "nutrients",
+        "page": 0,
+        "width": 1160,
+        "overflow": 0,
+        "clipped": []
+      },
+      {
+        "name": "print",
+        "page": 0,
+        "width": 1122,
+        "overflow": 0,
+        "clipped": []
+      }
+    ]
+  },
+  {
+    "id": "webkit-1440-light",
+    "checks": [
+      "Калории 1 945 → 1 922,5 ккал · -22,5 ккал (-1,16 %) В среднем · А — 6 из 7 дней · Б — 4 из 5 дней",
+      "Белок 90,6 → 61,5 г · -29,1 г (-32,12 %) В среднем · А — 5 из 7 дней · Б — 2 из 5 дней",
+      "Жиры 45,333 → 0 г · -45,333 г (-100 %) В среднем · А — 3 из 7 дней · Б — 1 из 5 дней",
+      "Углеводы 212 г → — В среднем · А — 1 из 7 дней · Б — 0 из 5 дней"
+    ],
+    "log": [
+      {
+        "name": "summary",
+        "page": 0,
+        "width": 705,
+        "overflow": 0,
+        "clipped": []
+      },
+      {
+        "name": "week",
+        "page": 0,
+        "width": 705,
+        "overflow": 0,
+        "clipped": []
+      },
+      {
+        "name": "report",
+        "page": 0,
+        "width": 705,
+        "overflow": 0,
+        "clipped": []
+      },
+      {
+        "name": "food",
+        "page": 0,
+        "width": 705,
+        "overflow": 0,
+        "clipped": []
+      },
+      {
+        "name": "insights",
+        "page": 0,
+        "width": 705,
+        "overflow": 0,
+        "clipped": []
+      },
+      {
+        "name": "nutrition",
+        "page": 0,
+        "width": 1160,
+        "overflow": 0,
+        "clipped": []
+      },
+      {
+        "name": "nutrients",
+        "page": 0,
+        "width": 1160,
+        "overflow": 0,
+        "clipped": []
+      },
+      {
+        "name": "print",
+        "page": 0,
+        "width": 1122,
+        "overflow": 0,
+        "clipped": []
+      }
+    ]
+  },
+  {
+    "id": "webkit-360-dark",
+    "checks": [
+      "Калории 1 945 → 1 922,5 ккал · -22,5 ккал (-1,16 %) В среднем · А — 6 из 7 дней · Б — 4 из 5 дней",
+      "Белок 90,6 → 61,5 г · -29,1 г (-32,12 %) В среднем · А — 5 из 7 дней · Б — 2 из 5 дней",
+      "Жиры 45,333 → 0 г · -45,333 г (-100 %) В среднем · А — 3 из 7 дней · Б — 1 из 5 дней",
+      "Углеводы 212 г → — В среднем · А — 1 из 7 дней · Б — 0 из 5 дней"
+    ],
+    "log": [
+      {
+        "name": "summary",
+        "page": 0,
+        "width": 334,
+        "overflow": 0,
+        "clipped": []
+      },
+      {
+        "name": "week",
+        "page": 0,
+        "width": 334,
+        "overflow": 0,
+        "clipped": []
+      },
+      {
+        "name": "report",
+        "page": 0,
+        "width": 334,
+        "overflow": 0,
+        "clipped": []
+      },
+      {
+        "name": "food",
+        "page": 0,
+        "width": 334,
+        "overflow": 0,
+        "clipped": []
+      },
+      {
+        "name": "insights",
+        "page": 0,
+        "width": 334,
+        "overflow": 0,
+        "clipped": []
+      },
+      {
+        "name": "nutrition",
+        "page": 0,
+        "width": 336,
+        "overflow": 0,
+        "clipped": []
+      },
+      {
+        "name": "nutrients",
+        "page": 0,
+        "width": 336,
+        "overflow": 0,
+        "clipped": []
+      },
+      {
+        "name": "print",
+        "page": 0,
+        "width": 312,
+        "overflow": 0,
+        "clipped": []
+      }
+    ]
+  },
+  {
+    "id": "webkit-360-light",
+    "checks": [
+      "Калории 1 945 → 1 922,5 ккал · -22,5 ккал (-1,16 %) В среднем · А — 6 из 7 дней · Б — 4 из 5 дней",
+      "Белок 90,6 → 61,5 г · -29,1 г (-32,12 %) В среднем · А — 5 из 7 дней · Б — 2 из 5 дней",
+      "Жиры 45,333 → 0 г · -45,333 г (-100 %) В среднем · А — 3 из 7 дней · Б — 1 из 5 дней",
+      "Углеводы 212 г → — В среднем · А — 1 из 7 дней · Б — 0 из 5 дней"
+    ],
+    "log": [
+      {
+        "name": "summary",
+        "page": 0,
+        "width": 334,
+        "overflow": 0,
+        "clipped": []
+      },
+      {
+        "name": "week",
+        "page": 0,
+        "width": 334,
+        "overflow": 0,
+        "clipped": []
+      },
+      {
+        "name": "report",
+        "page": 0,
+        "width": 334,
+        "overflow": 0,
+        "clipped": []
+      },
+      {
+        "name": "food",
+        "page": 0,
+        "width": 334,
+        "overflow": 0,
+        "clipped": []
+      },
+      {
+        "name": "insights",
+        "page": 0,
+        "width": 334,
+        "overflow": 0,
+        "clipped": []
+      },
+      {
+        "name": "nutrition",
+        "page": 0,
+        "width": 336,
+        "overflow": 0,
+        "clipped": []
+      },
+      {
+        "name": "nutrients",
+        "page": 0,
+        "width": 336,
+        "overflow": 0,
+        "clipped": []
+      },
+      {
+        "name": "print",
+        "page": 0,
+        "width": 312,
+        "overflow": 0,
+        "clipped": []
+      }
+    ]
+  },
+  {
+    "id": "webkit-430-dark",
+    "checks": [
+      "Калории 1 945 → 1 922,5 ккал · -22,5 ккал (-1,16 %) В среднем · А — 6 из 7 дней · Б — 4 из 5 дней",
+      "Белок 90,6 → 61,5 г · -29,1 г (-32,12 %) В среднем · А — 5 из 7 дней · Б — 2 из 5 дней",
+      "Жиры 45,333 → 0 г · -45,333 г (-100 %) В среднем · А — 3 из 7 дней · Б — 1 из 5 дней",
+      "Углеводы 212 г → — В среднем · А — 1 из 7 дней · Б — 0 из 5 дней"
+    ],
+    "log": [
+      {
+        "name": "summary",
+        "page": 0,
+        "width": 404,
+        "overflow": 0,
+        "clipped": []
+      },
+      {
+        "name": "week",
+        "page": 0,
+        "width": 404,
+        "overflow": 0,
+        "clipped": []
+      },
+      {
+        "name": "report",
+        "page": 0,
+        "width": 404,
+        "overflow": 0,
+        "clipped": []
+      },
+      {
+        "name": "food",
+        "page": 0,
+        "width": 404,
+        "overflow": 0,
+        "clipped": []
+      },
+      {
+        "name": "insights",
+        "page": 0,
+        "width": 404,
+        "overflow": 0,
+        "clipped": []
+      },
+      {
+        "name": "nutrition",
+        "page": 0,
+        "width": 406,
+        "overflow": 0,
+        "clipped": []
+      },
+      {
+        "name": "nutrients",
+        "page": 0,
+        "width": 406,
+        "overflow": 0,
+        "clipped": []
+      },
+      {
+        "name": "print",
+        "page": 0,
+        "width": 382,
+        "overflow": 0,
+        "clipped": []
+      }
+    ]
+  },
+  {
+    "id": "webkit-430-light",
+    "checks": [
+      "Калории 1 945 → 1 922,5 ккал · -22,5 ккал (-1,16 %) В среднем · А — 6 из 7 дней · Б — 4 из 5 дней",
+      "Белок 90,6 → 61,5 г · -29,1 г (-32,12 %) В среднем · А — 5 из 7 дней · Б — 2 из 5 дней",
+      "Жиры 45,333 → 0 г · -45,333 г (-100 %) В среднем · А — 3 из 7 дней · Б — 1 из 5 дней",
+      "Углеводы 212 г → — В среднем · А — 1 из 7 дней · Б — 0 из 5 дней"
+    ],
+    "log": [
+      {
+        "name": "summary",
+        "page": 0,
+        "width": 404,
+        "overflow": 0,
+        "clipped": []
+      },
+      {
+        "name": "week",
+        "page": 0,
+        "width": 404,
+        "overflow": 0,
+        "clipped": []
+      },
+      {
+        "name": "report",
+        "page": 0,
+        "width": 404,
+        "overflow": 0,
+        "clipped": []
+      },
+      {
+        "name": "food",
+        "page": 0,
+        "width": 404,
+        "overflow": 0,
+        "clipped": []
+      },
+      {
+        "name": "insights",
+        "page": 0,
+        "width": 404,
+        "overflow": 0,
+        "clipped": []
+      },
+      {
+        "name": "nutrition",
+        "page": 0,
+        "width": 406,
+        "overflow": 0,
+        "clipped": []
+      },
+      {
+        "name": "nutrients",
+        "page": 0,
+        "width": 406,
+        "overflow": 0,
+        "clipped": []
+      },
+      {
+        "name": "print",
+        "page": 0,
+        "width": 382,
+        "overflow": 0,
+        "clipped": []
+      }
+    ]
+  },
+  {
+    "id": "chromium-zoom-dark",
+    "checks": [
+      "Калории 1 945 → 1 922,5 ккал · -22,5 ккал (-1,16 %) В среднем · А — 6 из 7 дней · Б — 4 из 5 дней",
+      "Белок 90,6 → 61,5 г · -29,1 г (-32,12 %) В среднем · А — 5 из 7 дней · Б — 2 из 5 дней",
+      "Жиры 45,333 → 0 г · -45,333 г (-100 %) В среднем · А — 3 из 7 дней · Б — 1 из 5 дней",
+      "Углеводы 212 г → — В среднем · А — 1 из 7 дней · Б — 0 из 5 дней"
+    ],
+    "log": [
+      {
+        "name": "summary",
+        "page": 0,
+        "width": 690,
+        "overflow": 0,
+        "clipped": []
+      },
+      {
+        "name": "week",
+        "page": 0,
+        "width": 690,
+        "overflow": 0,
+        "clipped": []
+      },
+      {
+        "name": "report",
+        "page": 0,
+        "width": 690,
+        "overflow": 0,
+        "clipped": []
+      },
+      {
+        "name": "food",
+        "page": 0,
+        "width": 690,
+        "overflow": 0,
+        "clipped": []
+      },
+      {
+        "name": "insights",
+        "page": 0,
+        "width": 690,
+        "overflow": 0,
+        "clipped": []
+      },
+      {
+        "name": "nutrition",
+        "page": 0,
+        "width": 692,
+        "overflow": 0,
+        "clipped": []
+      },
+      {
+        "name": "nutrients",
+        "page": 0,
+        "width": 692,
+        "overflow": 0,
+        "clipped": []
+      },
+      {
+        "name": "print",
+        "page": 0,
+        "width": 660,
+        "overflow": 0,
+        "clipped": []
+      }
+    ]
+  },
+  {
+    "id": "chromium-zoom-light",
+    "checks": [
+      "Калории 1 945 → 1 922,5 ккал · -22,5 ккал (-1,16 %) В среднем · А — 6 из 7 дней · Б — 4 из 5 дней",
+      "Белок 90,6 → 61,5 г · -29,1 г (-32,12 %) В среднем · А — 5 из 7 дней · Б — 2 из 5 дней",
+      "Жиры 45,333 → 0 г · -45,333 г (-100 %) В среднем · А — 3 из 7 дней · Б — 1 из 5 дней",
+      "Углеводы 212 г → — В среднем · А — 1 из 7 дней · Б — 0 из 5 дней"
+    ],
+    "log": [
+      {
+        "name": "summary",
+        "page": 0,
+        "width": 690,
+        "overflow": 0,
+        "clipped": []
+      },
+      {
+        "name": "week",
+        "page": 0,
+        "width": 690,
+        "overflow": 0,
+        "clipped": []
+      },
+      {
+        "name": "report",
+        "page": 0,
+        "width": 690,
+        "overflow": 0,
+        "clipped": []
+      },
+      {
+        "name": "food",
+        "page": 0,
+        "width": 690,
+        "overflow": 0,
+        "clipped": []
+      },
+      {
+        "name": "insights",
+        "page": 0,
+        "width": 690,
+        "overflow": 0,
+        "clipped": []
+      },
+      {
+        "name": "nutrition",
+        "page": 0,
+        "width": 692,
+        "overflow": 0,
+        "clipped": []
+      },
+      {
+        "name": "nutrients",
+        "page": 0,
+        "width": 692,
+        "overflow": 0,
+        "clipped": []
+      },
+      {
+        "name": "print",
+        "page": 0,
+        "width": 660,
+        "overflow": 0,
+        "clipped": []
+      }
+    ]
+  }
+]
