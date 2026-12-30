@@ -463,3 +463,70 @@ def test_review_workspace_composes_bounded_facts_and_trainer_private_notes(clien
         == 404
     )
     assert client.get("/api/v1/coach/check-ins/review", headers=coach_headers).json()["total"] == 0
+
+
+def test_private_review_uses_the_version_seen_by_the_author(client) -> None:
+    from fitminiapp_api.models.notification import Notification
+    from fitminiapp_api.services.account_export import build_account_export
+
+    headers = _login(client, 985_260, is_coach=True)
+    athlete = _login(client, 985_261, is_coach=False)
+    with get_session_context() as db:
+        coach, user = _user(db, 985_260), _user(db, 985_261)
+        link = CoachClient(coach_user_id=coach.id, client_user_id=user.id, nutrition_access=True)
+        end = today_msk() - timedelta(days=1)
+        report = WeeklyCheckIn(
+            user_id=user.id,
+            week_start=end - timedelta(days=6),
+            week_end=end,
+            submitted_on=end,
+            timezone="Europe/Moscow",
+            status="completed",
+            summary_version="test-v1",
+            summary={},
+        )
+        db.add_all([link, report])
+        db.flush()
+        user_id, check_in_id, relation = user.id, report.id, link.id
+
+    path = f"/api/v1/coach/check-ins/{check_in_id}/review"
+    workspace = f"/api/v1/coach/clients/{user_id}/review-workspace?check_in_id={check_in_id}"
+
+    def save(**fields):
+        return client.post(path, headers=headers, json={"client_id": user_id, **fields})
+
+    note = "Проверить технику"
+    first = save(response=note)
+    assert first.status_code == 200
+    version = first.json()["reviewed_at"]
+    assert save().json()["review_response"] == note
+    assert save(response=None).status_code == 409
+    assert save(response="Устаревшая вкладка", expected_reviewed_at=version).status_code == 409
+    actions = client.get(workspace, headers=headers).json()["actions"]
+    assert actions["review_response"] == note
+    changed = save(response="Личная правка", expected_reviewed_at=actions["reviewed_at"])
+    assert changed.status_code == 200
+    assert save(response=None, expected_reviewed_at=actions["reviewed_at"]).status_code == 409
+    assert (
+        save(response="Для клиента", publish_to_relationship_id=relation).json()["review_response"]
+        == "Личная правка"
+    )
+    feedback = client.get("/api/v1/check-ins/trainer-feedback", headers=athlete).json()
+    assert [row["response"] for row in feedback] == ["Для клиента"]
+    with get_session_context() as db:
+        assert db.query(CoachCheckInReview).one().response == "Личная правка"
+        assert "Личная правка" not in str(build_account_export(db, _user(db, 985_261)))
+        assert (
+            "Личная правка"
+            not in db.query(Notification).filter_by(category="coach_feedback").one().body
+        )
+    current = client.get(workspace, headers=headers).json()["actions"]
+    assert (
+        save(response=None, expected_reviewed_at=current["reviewed_at"]).json()["review_response"]
+        is None
+    )
+    with get_session_context() as db:
+        assert db.query(CoachCheckInReview).one().response is None
+        db.query(CoachClient).filter_by(id=relation).one().status = "ended"
+    assert client.get(workspace, headers=headers).status_code == 404
+    assert save(response=note).status_code == 404

@@ -198,7 +198,8 @@ function ReviewContent({
   }, []);
   const queryClient = useQueryClient();
   const { toast } = useFeedback();
-  const [response, setDraft] = useState('');
+  const [draft, setDraft] = useState<{ text: string; reviewedAt: string | null } | null>(null);
+  const response = draft?.text ?? data.actions.review_response ?? '';
   const [followUpTitle, setFollowUpTitle] = useState('');
   const [followUpDueAt, setFollowUpDueAt] = useState('');
   const [proposalReason, setProposalReason] = useState('');
@@ -212,7 +213,7 @@ function ReviewContent({
   const currentId = data.current_check_in?.id;
   const setResponse = (text: string) => {
     editVersion.current++;
-    setDraft(text);
+    setDraft({ text, reviewedAt: draft ? draft.reviewedAt : (data.actions.reviewed_at ?? null) });
   };
   const reviewMutation = useMutation({
     mutationFn: async () => {
@@ -240,7 +241,14 @@ function ReviewContent({
           : {};
       return api(`/api/v1/coach/check-ins/${checkIn.id}/review`, {
         method: 'POST',
-        body: { client_id: clientId, response: response.trim() || null, ...followUp },
+        body: {
+          client_id: clientId,
+          ...(draft && {
+            response: draft.text.trim() || null,
+            expected_reviewed_at: draft.reviewedAt,
+          }),
+          ...followUp,
+        },
       });
     },
     onSuccess: async () => {
@@ -260,10 +268,14 @@ function ReviewContent({
         queryClient.invalidateQueries({ queryKey: queryKeys.trainer.inbox }),
         queryClient.invalidateQueries({ queryKey: queryKeys.trainer.tasks }),
       ]);
-      if (active.current) toast('Проверка недельного итога сохранена');
+      if (active.current) {
+        setDraft(null);
+        toast('Проверка недельного итога сохранена');
+      }
     },
     onError: (error) => {
       if (!active.current) return;
+      if (error instanceof ApiError && error.status === 409) void workspace.refetch();
       if (error instanceof ApiError && [403, 404].includes(error.status)) {
         void queryClient.resetQueries({
           queryKey: queryKeys.trainer.clientReviewWorkspace(clientId),
@@ -431,7 +443,7 @@ function ReviewContent({
                       facts.client_id !== clientId ||
                       facts.current_check_in?.id !== current.id
                     ) {
-                      setDraft('');
+                      setDraft(null);
                       toast('Недельный итог изменился или доступ отозван', 'error');
                       return;
                     }
@@ -456,14 +468,16 @@ function ReviewContent({
                 <textarea
                   className="ui-input"
                   maxLength={2000}
+                  readOnly={reviewMutation.isPending}
                   onChange={(event) => setResponse(event.target.value)}
                   placeholder="Зафиксируйте следующий шаг…"
                   rows={3}
                   value={response}
                 />
               </label>
-              {response && (
+              {draft && (
                 <Button
+                  disabled={reviewMutation.isPending}
                   type="button"
                   variant="ghost"
                   onClick={() => {
@@ -473,11 +487,18 @@ function ReviewContent({
                     )
                       observeAssistance('report', 'cancelled');
                     generated.current = null;
-                    setResponse('');
+                    editVersion.current++;
+                    setDraft(null);
                   }}
                 >
                   Отклонить черновик
                 </Button>
+              )}
+              {draft && draft.reviewedAt !== (data.actions.reviewed_at ?? null) && (
+                <p role="alert">
+                  Проверка обновлена. Ваш черновик остался в поле. Чтобы увидеть сохранённый текст,
+                  отклоните черновик.
+                </p>
               )}
               <div className="coach-review-card__follow-up">
                 <label className="field">
