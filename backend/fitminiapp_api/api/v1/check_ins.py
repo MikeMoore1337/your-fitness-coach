@@ -12,6 +12,7 @@ from fitminiapp_api.schemas.check_in import (
     WeeklyCheckInHistoryResponse,
     WeeklyCheckInResponse,
     WeeklyCheckInSubmitRequest,
+    WeeklyNutritionSelection,
     WeeklyPlanningReviewConfirmRequest,
     WeeklyPlanningReviewConfirmResponse,
 )
@@ -40,6 +41,7 @@ from fitminiapp_api.services.daily_wellbeing import (
     save_daily_wellbeing,
     serialize_daily_wellbeing,
 )
+from fitminiapp_api.services.progress_weekly_action import choose_nutrition_date
 from fitminiapp_api.services.weekly_check_ins import (
     WeeklyCheckInConflictError,
     confirm_weekly_planning_review,
@@ -145,6 +147,18 @@ def confirm_weekly_planning_review_action(
         return confirm_weekly_planning_review(db, current_user, payload)
     except WeeklyCheckInConflictError as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
+
+
+@router.put("/weekly/nutrition-date", response_model=WeeklyCheckInCurrentResponse)
+def select_weekly_nutrition_date(
+    payload: WeeklyNutritionSelection,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_user),
+) -> dict:
+    if not choose_nutrition_date(db, current_user, payload.check_in_id, payload.diary_date):
+        raise HTTPException(status_code=409, detail="Выбранный день недоступен. Обновите обзор.")
+    db.commit()
+    return get_current_weekly_check_in(db, current_user)
 
 
 @router.get("/weekly", response_model=WeeklyCheckInHistoryResponse)

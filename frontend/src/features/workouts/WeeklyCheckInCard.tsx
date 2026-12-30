@@ -12,14 +12,22 @@ import type {
   WeeklyPlanningReviewConfirmResponse,
 } from '../../shared/api/types';
 import { formatCalendarDate } from '../../shared/dateTime';
-import { invalidateNutritionSummaries } from '../../shared/queryKeys';
+import { invalidateNutritionSummaries, queryKeys } from '../../shared/queryKeys';
 import { usePersistentState } from '../../shared/storage';
 import { weeklyReviewDraftStorageKey } from '../../shared/userScopedStorage';
-import { Badge, Card, DisclosureIcon, ErrorState, LoadingState } from '../../shared/ui/common';
+import {
+  Badge,
+  Button,
+  Card,
+  DisclosureIcon,
+  ErrorState,
+  LoadingState,
+} from '../../shared/ui/common';
 import { DataConfidence } from '../../shared/ui/DataConfidence';
 import { useFeedback } from '../../shared/ui/FeedbackProvider';
 import { Icon } from '../../shared/ui/Icon';
-import { AppLink } from '../../shared/navigation/router';
+import { AppLink, useNavigation } from '../../shared/navigation/router';
+import { weeklyNutritionPath } from './progressPeriods';
 import {
   productEventSurface,
   trackCoreProductEvent,
@@ -129,7 +137,7 @@ function progressWeeklyActionHref(action: ProgressWeeklyAction): string | null {
     case 'today':
       return '/app?section=today';
     case 'nutrition':
-      return '/app?section=nutrition';
+      return action.diary_date ? weeklyNutritionPath(action.diary_date) : null;
     case 'body':
       return '/app?section=progress&progress_view=body';
     case 'progress':
@@ -137,6 +145,53 @@ function progressWeeklyActionHref(action: ProgressWeeklyAction): string | null {
     case 'weekly_review':
       return '/app?section=progress&progress_view=wellbeing';
   }
+}
+
+function NutritionDateChoices({ checkInId, dates }: { checkInId: number; dates: string[] }) {
+  const { navigate } = useNavigation();
+  const queryClient = useQueryClient();
+  const selection = useMutation({
+    mutationFn: (date: string) =>
+      api<WeeklyCheckInCurrent>('/api/v1/check-ins/weekly/nutrition-date', {
+        method: 'PUT',
+        body: { check_in_id: checkInId, diary_date: date },
+      }),
+    onSettled: () => {
+      void Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['weekly-check-ins', 'current'] }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.progress.summaries }),
+      ]);
+    },
+  });
+  return (
+    <div className="button-row" role="group" aria-label="Пропущенные дни">
+      {dates.map((day) => (
+        <Button
+          key={day}
+          type="button"
+          variant="secondary"
+          disabled={selection.isPending}
+          onClick={() =>
+            selection.mutate(day, {
+              onSuccess: (result) => {
+                if (
+                  result.existing?.id === checkInId &&
+                  result.progress_action.diary_date === day
+                ) {
+                  navigate(weeklyNutritionPath(day));
+                }
+              },
+            })
+          }
+        >
+          {formatCalendarDate(day, { weekday: 'short', day: 'numeric', month: 'long' })}
+        </Button>
+      ))}
+      {selection.error && (
+        <p role="alert">Не удалось выбрать день. Проверьте доступные даты и повторите попытку.</p>
+      )}
+    </div>
+  );
 }
 
 function questionFields(current: WeeklyCheckInCurrent): Array<{
@@ -435,6 +490,17 @@ export function WeeklyCheckInCard({
                 <div>
                   <strong>{progressAction.title}</strong>
                   <p className="muted">{progressAction.detail}</p>
+                  {progressAction.status === 'available' &&
+                    progressAction.kind === 'nutrition' &&
+                    !progressAction.diary_date &&
+                    (progressAction.missing_dates?.length ? (
+                      <NutritionDateChoices
+                        checkInId={existing.id}
+                        dates={progressAction.missing_dates}
+                      />
+                    ) : (
+                      <p>Нет доступных дат. Обновите обзор.</p>
+                    ))}
                   {progressAction.status === 'available' &&
                     progressWeeklyActionHref(progressAction) && (
                       <AppLink

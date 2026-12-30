@@ -35,6 +35,35 @@ def test_utc_completion_migration_preserves_existing_and_blocks_data_loss():
     engine.dispose()
 
 
+def test_nutrition_target_migration_preserves_existing_and_blocks_data_loss():
+    path = Path(__file__).resolve().parents[1] / "alembic/versions/0173_weekly_diary_date.py"
+    spec = importlib.util.spec_from_file_location("weekly_diary_migration", path)
+    assert spec and spec.loader
+    migration = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(migration)
+    engine = sa.create_engine("sqlite:///:memory:")
+    with engine.begin() as connection:
+        connection.execute(sa.text("CREATE TABLE weekly_check_ins (id INTEGER PRIMARY KEY)"))
+        connection.execute(sa.text("INSERT INTO weekly_check_ins (id) VALUES (1)"))
+        migration.op = Operations(MigrationContext.configure(connection))
+        migration.upgrade()
+        assert (
+            connection.execute(
+                sa.text("SELECT progress_action_diary_date FROM weekly_check_ins")
+            ).scalar()
+            is None
+        )
+        connection.execute(
+            sa.text("UPDATE weekly_check_ins SET progress_action_diary_date = '2026-03-08'")
+        )
+        with pytest.raises(RuntimeError, match="Cannot discard"):
+            migration.downgrade()
+        assert connection.execute(
+            sa.text("SELECT progress_action_diary_date FROM weekly_check_ins")
+        ).scalar()
+    engine.dispose()
+
+
 @pytest.mark.parametrize(
     "starting_revision", ["0134_workout_completed_at_utc", "0136_program_week_unbounded"]
 )
@@ -45,6 +74,8 @@ def test_activity_and_cycle_migrations_converge_without_rewriting_facts(starting
     request.addfinalizer(engine.dispose)
     with engine.connect() as connection:
         for statement in (
+            "CREATE TABLE weekly_check_ins (id INTEGER PRIMARY KEY, summary TEXT NOT NULL)",
+            "INSERT INTO weekly_check_ins VALUES (1, 'frozen')",
             "CREATE TABLE grocery_lists (id INTEGER PRIMARY KEY)",
             "CREATE TABLE recipes (id INTEGER PRIMARY KEY, final_weight_g NUMERIC)",
             "INSERT INTO recipes VALUES (1, 840)",
@@ -91,8 +122,11 @@ def test_activity_and_cycle_migrations_converge_without_rewriting_facts(starting
         command.upgrade(config, "head")
         connection.commit()
         assert connection.exec_driver_sql("SELECT version_num FROM alembic_version").all() == [
-            ("0172_hold_assistance",)
+            ("0173_weekly_diary_date",)
         ]
+        assert connection.exec_driver_sql(
+            "SELECT summary, progress_action_diary_date FROM weekly_check_ins"
+        ).one() == ("frozen", None)
         assert connection.exec_driver_sql(
             "SELECT final_weight_g, batch_basis FROM recipes"
         ).one() == (840, None)
