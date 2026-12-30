@@ -63,7 +63,7 @@ import {
   type ProgressView,
   type ProgressSelection,
 } from './progressPeriods';
-import { formatDate, formatNumber, plural } from './progressFormat';
+import { formatDate, formatNumber, plural, sampleCoverage } from './progressFormat';
 import { TrainingFacts, ExerciseHistory } from './TrainingHistory';
 type BodyTrend = ProgressSummary['body']['trends'][number];
 type AdherenceComponent = ProgressSummary['adherence']['workouts'];
@@ -609,7 +609,6 @@ function SummaryOverview({
   summary: ProgressSummary;
 }) {
   const weight = summary.body.trends.find((trend) => trend.metric === 'weight_kg');
-  const confirmedNutritionDays = summary.nutrition.complete_days + summary.nutrition.fasted_days;
   const latestWeight = weight ? `${formatNumber(weight.latest_value, 2)} кг` : 'Мало данных';
   const bodyState = weight ? 'populated' : 'sparse';
   const trainingState =
@@ -662,7 +661,7 @@ function SummaryOverview({
             <ProgressMetricCard
               detail={
                 summary.nutrition.visible
-                  ? `${confirmedNutritionDays} подтверждённых дней · ${progressPercent(summary.adherence.protein)} белок`
+                  ? `В среднем · ${sampleCoverage(summary.nutrition.sample_days?.calories, summary.period_days)} · ${progressPercent(summary.adherence.protein)} белок`
                   : 'Недоступно для этой роли'
               }
               label="Питание"
@@ -1197,7 +1196,7 @@ function NutritionSection({ isStale, summary }: { isStale?: boolean; summary: Pr
             <h3>{coverageLabel}</h3>
             <p>
               {nutrition.visible
-                ? `${confirmedDays} из ${summary.period_days} дней отмечены завершёнными или без приёмов пищи`
+                ? `${sampleCoverage(confirmedDays, summary.period_days)} ${plural(confirmedDays, 'отмечен завершённым', 'отмечены завершёнными', 'отмечены завершёнными')} или без приёмов пищи`
                 : 'Эти данные недоступны для текущей роли'}
             </p>
           </div>
@@ -1270,6 +1269,7 @@ function NutritionSection({ isStale, summary }: { isStale?: boolean; summary: Pr
                   : `${formatNumber(nutrition.average_calories, 2)} ккал`}
               </strong>
               <small>
+                {sampleCoverage(nutrition.sample_days?.calories, summary.period_days)} ·{' '}
                 {nutrition.target_calories == null
                   ? 'Цель не задана'
                   : `цель ${formatNumber(nutrition.target_calories, 2)} ккал`}
@@ -1283,17 +1283,20 @@ function NutritionSection({ isStale, summary }: { isStale?: boolean; summary: Pr
                   : `${formatNumber(nutrition.average_protein_g, 2)} г`}
               </strong>
               <small>
+                {sampleCoverage(nutrition.sample_days?.protein_g, summary.period_days)} ·{' '}
                 {nutrition.target_protein_g == null
                   ? 'Цель не задана'
                   : `цель ${formatNumber(nutrition.target_protein_g, 2)} г`}
               </small>
             </div>
             <div>
-              <span>Дни с данными для средних</span>
-              <strong>{nutrition.logged_days} дней</strong>
+              <span>Дни с данными о калориях</span>
+              <strong>
+                {nutrition.logged_days} {plural(nutrition.logged_days, 'день', 'дня', 'дней')}
+              </strong>
               <small>
-                {confirmedDays} подтверждённых статуса · {nutrition.incomplete_days} частичных ·{' '}
-                {nutrition.unlogged_days} без записей
+                Подтверждено — {confirmedDays} · Частично — {nutrition.incomplete_days} · Без
+                записей — {nutrition.unlogged_days}
               </small>
             </div>
           </div>

@@ -298,6 +298,7 @@ def test_user_progress_summary_handles_periods_current_day_and_isolation(client)
         "fasted_days": 0,
         "unlogged_days": 5,
         "adherence_evaluated_days": 1,
+        "sample_days": {"calories": 1, "protein_g": 1},
         "average_calories": 2000.0,
         "target_calories": 2000,
         "average_protein_g": 150.0,
@@ -382,6 +383,7 @@ def test_progress_counts_fasted_as_logged_and_excludes_incomplete_days(client) -
         "fasted_days": 1,
         "unlogged_days": 4,
         "adherence_evaluated_days": 1,
+        "sample_days": {"calories": 1, "protein_g": 1},
         "average_calories": 0.0,
         "target_calories": 2000,
         "average_protein_g": 0.0,
@@ -431,6 +433,7 @@ def test_progress_uses_calories_only_quick_add_without_inventing_protein(client)
     payload = response.json()
     assert payload["nutrition"]["average_calories"] == 2000.0
     assert payload["nutrition"]["average_protein_g"] is None
+    assert payload["nutrition"]["sample_days"] == {"calories": 1, "protein_g": 0}
     assert payload["nutrition"]["exact_entry_count"] == 0
     assert payload["nutrition"]["approximate_entry_count"] == 0
     assert payload["nutrition"]["partial_entry_count"] == 1

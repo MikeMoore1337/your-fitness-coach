@@ -1142,6 +1142,11 @@ def build_progress_summaries(
                 "adherence_evaluated_days": (
                     len(adherence_target_days) if nutrition_visible else 0
                 ),
+                "sample_days": (
+                    {"calories": len(complete_diary_days), "protein_g": len(protein_days)}
+                    if nutrition_visible
+                    else {}
+                ),
                 "average_calories": average_calories if nutrition_visible else None,
                 "target_calories": target.calories if target and nutrition_visible else None,
                 "average_protein_g": average_protein if nutrition_visible else None,

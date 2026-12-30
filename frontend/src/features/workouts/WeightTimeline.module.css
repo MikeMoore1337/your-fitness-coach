@@ -1,0 +1,404 @@
+.timeline {
+  margin-bottom: 20px;
+  min-width: 0;
+  container-type: inline-size;
+}
+.timeline p,
+.records p {
+  margin: 10px 0;
+}
+.range {
+  color: var(--sub);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.range b {
+  color: var(--ink);
+  font-weight: 650;
+}
+.readout,
+.pager,
+.records.records button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.readout {
+  margin: 14px 0 6px;
+  min-height: 70px;
+  flex-wrap: wrap;
+}
+.readout time {
+  font-size: 15px;
+  margin-top: 3px;
+  display: block;
+}
+.value,
+.missing,
+.averages h3,
+.records summary {
+  font-family: Oswald, Arial, sans-serif;
+  font-weight: 600;
+  line-height: 1.2;
+}
+.value,
+.missing {
+  display: block;
+  font-size: 42px;
+  line-height: 1.15;
+  letter-spacing: -0.7px;
+}
+.value span {
+  font-size: 22px;
+  letter-spacing: 0;
+}
+.missing {
+  font-size: 25px;
+}
+.pager {
+  gap: 7px;
+}
+.timeline .pager button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  min-height: 44px;
+  padding: 0;
+}
+.pager button:disabled {
+  opacity: 0.42;
+  cursor: default;
+}
+.chart {
+  margin-top: 8px;
+  touch-action: pan-y pinch-zoom;
+  border-radius: 10px;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.chart[role='slider'] {
+  cursor: crosshair;
+}
+.chart svg {
+  display: block;
+  width: 100%;
+  height: 230px;
+  /* Keep touch hit testing on the slider. Snapping to an SVG line can shift a tap by a day. */
+  pointer-events: none;
+}
+.chart[role='img'] svg {
+  height: 147px;
+}
+.chart text {
+  fill: var(--sub);
+  font-size: 13px;
+  font-weight: 500;
+}
+.chart .tick {
+  fill: var(--ink);
+  font-weight: 600;
+}
+.chart line {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+.chart .guide {
+  stroke: var(--sub);
+  stroke-width: 1.3;
+  stroke-dasharray: 4 4;
+}
+.chart .segment {
+  stroke: var(--accent);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+.dot,
+.dense {
+  fill: var(--accent);
+}
+.dot {
+  stroke: var(--panel);
+  stroke-width: 1.7;
+}
+.ring {
+  fill: var(--panel);
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+.timeline .hint {
+  font-size: 14px;
+  margin: 5px 0 0;
+}
+.hint b {
+  color: var(--ink);
+  font-weight: 560;
+}
+.week {
+  margin: 8px 0 14px;
+}
+.week :global(.week-strip) {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.week :global(.week-strip__days) {
+  gap: 2px;
+  grid-template-columns: repeat(7, minmax(44px, 1fr));
+  padding: 0;
+  overflow: visible;
+}
+.timeline .week :global(.week-strip__day) {
+  padding: 5px 0;
+  grid-template-rows: auto auto 6px;
+  min-height: 62px;
+  border-color: transparent;
+}
+.timeline .week :global(.week-strip__day) strong {
+  font:
+    700 15px/1.3 Inter,
+    Arial,
+    sans-serif;
+  margin: 0;
+}
+.week [aria-pressed='true'] strong {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.week :global(.week-strip__markers) {
+  min-height: 0;
+  height: 6px;
+}
+.marker {
+  display: block;
+  height: 5px;
+  width: 5px;
+  border-radius: 50%;
+  background: currentColor;
+}
+@container (max-width:319px) {
+  .week {
+    margin-inline: -13px;
+  }
+  .week :global(.week-strip__days) {
+    gap: 1px;
+  }
+}
+@container (max-width:287px) {
+  .week {
+    margin-inline: 0;
+  }
+  .week :global(.week-strip__days) {
+    grid-template-columns: repeat(4, minmax(44px, 1fr));
+  }
+}
+.records {
+  min-width: 0;
+  margin: 14px 0 0;
+  padding: 24px 20px 14px;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  background: var(--panel);
+}
+.records summary {
+  font-size: 22px;
+  padding: 0 6px;
+  gap: 8px;
+  min-height: 44px;
+}
+.records summary svg {
+  margin-left: auto;
+}
+.records[open] summary svg {
+  transform: rotate(180deg);
+}
+.records summary span {
+  color: var(--sub);
+  font:
+    500 14px Inter,
+    Arial,
+    sans-serif;
+}
+.records ol {
+  margin: 8px -6px 0;
+  padding: 5px 6px;
+  max-height: 490px;
+  overflow-y: auto;
+  scrollbar-color: var(--sub) var(--panel);
+  list-style: none;
+}
+.records li {
+  padding: 2px 0;
+}
+.records.records button {
+  width: 100%;
+  border: 1px solid transparent;
+  text-align: left;
+  background: transparent;
+  min-height: 54px;
+  padding: 10px 9px;
+  gap: 8px;
+  font: inherit;
+  font-size: 14px;
+  border-radius: 13px;
+  cursor: pointer;
+  color: inherit;
+}
+.records time {
+  flex: 1;
+}
+.records button b {
+  white-space: nowrap;
+  font-size: 15px;
+}
+.records button[aria-pressed='false'] svg {
+  visibility: hidden;
+}
+.records.records p {
+  font-size: 13px;
+  line-height: 1.5;
+  margin: 12px 6px 4px;
+}
+.averages {
+  border-top: 1px solid var(--line);
+  margin-top: 20px;
+  padding-top: 18px;
+}
+.averages h3 {
+  margin: 0;
+  font-size: 22px;
+}
+.sides {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-top: 15px;
+  column-gap: 14px;
+}
+.sides > div {
+  display: grid;
+  grid-template-rows: subgrid;
+  grid-row: span 3;
+}
+.sides > div + div {
+  border-left: 1px solid var(--line);
+  padding-left: 16px;
+}
+.sides b,
+.sides small {
+  display: block;
+}
+.sides b {
+  font-size: 20px;
+  margin-top: 3px;
+}
+.averages p {
+  margin: 13px 0 0;
+}
+.averages p b {
+  font-weight: 600;
+  color: var(--ink);
+}
+.timeline .chart:focus-visible,
+.records.records :focus-visible {
+  outline: 3px solid var(--v2-focus, var(--ink));
+  outline-offset: 3px;
+}
+@media (hover: hover) {
+  .records button:hover:not(:disabled) {
+    border-color: var(--accent);
+  }
+}
+@media (max-width: 799px) {
+  .chart svg {
+    height: 193px;
+  }
+  .records {
+    padding: 6px 12px;
+    border-radius: 14px;
+  }
+  .records summary {
+    font:
+      620 15px Inter,
+      Arial,
+      sans-serif;
+    padding: 4px 2px;
+  }
+  .records ol {
+    max-height: 330px;
+  }
+  .records.records p {
+    margin: 9px 0 6px;
+  }
+  .averages h3 {
+    font-size: 21px;
+  }
+  .value {
+    font-size: 37px;
+  }
+  .readout time {
+    font-size: 14px;
+  }
+  .timeline .hint {
+    font-size: 13px;
+  }
+  .sides {
+    column-gap: 9px;
+  }
+  .sides > div + div {
+    padding-left: 10px;
+  }
+  .sides b {
+    font-size: 18px;
+  }
+  .sides.sides small {
+    font-size: 13px;
+    text-wrap: balance;
+  }
+  .readout {
+    margin: 8px 0 0;
+  }
+}
+@media (max-width: 382px) {
+  .value {
+    font-size: 34px;
+  }
+}
+@media (max-width: 349px) {
+  .records.records button {
+    padding-inline: 6px;
+    font-size: 13px;
+  }
+  .records button b {
+    font-size: 14px;
+  }
+  .sides {
+    grid-template-columns: 1fr;
+    row-gap: 6px;
+  }
+  .sides > div + div {
+    border: 0;
+    padding: 0;
+  }
+}
+@media (forced-colors: active) {
+  .chart text,
+  .chart .tick {
+    fill: CanvasText;
+  }
+  .chart line,
+  .chart .guide,
+  .ring {
+    stroke: CanvasText;
+  }
+  .dot,
+  .dense {
+    fill: Highlight;
+  }
+  .chart .segment {
+    stroke: Highlight;
+  }
+  .ring {
+    fill: Canvas;
+  }
+}

@@ -1113,6 +1113,102 @@ test('migrated PostgreSQL serves a real browser nutrition transaction and idempo
   expect(apiRequests).toContain('POST /api/v1/nutrition/diary/entries');
 });
 
+test('#1873 compares each daily average with its own samples on migrated PostgreSQL', async ({
+  page,
+}) => {
+  const userId = Date.now() * 10 + 1873;
+  const login = await page.request.post('/api/v1/auth/dev-login', {
+    data: { telegram_user_id: userId, full_name: 'Тест прогресса' },
+  });
+  expect(login.status()).toBe(200);
+  const token = (await login.json()).access_token as string;
+  const headers = { Authorization: `Bearer ${token}` };
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Moscow' }).format(new Date());
+  const ago = (days: number) =>
+    new Date(Date.parse(today) - days * 86400000).toISOString().slice(0, 10);
+  const macros = [
+    {},
+    { protein_g: 900, fat_g: 100, carbs_g: 100 },
+    { protein_g: 0 },
+    { protein_g: 123, fat_g: 0 },
+    {},
+    { protein_g: 0 },
+    { protein_g: 150, fat_g: 70 },
+    { protein_g: 180, fat_g: 66, carbs_g: 212 },
+  ];
+  for (const [index, amounts] of macros.entries()) {
+    const diary_date = ago(index + 1);
+    const entry = await page.request.post('/api/v1/nutrition/diary/entries', {
+      headers: { ...headers, 'Idempotency-Key': `progress-${userId}-${index}` },
+      data: {
+        diary_date,
+        meal_type: 'lunch',
+        amount: '1',
+        amount_unit: 'serving',
+        quick_add: { name: 'Обед', energy_kcal: 1900 + index * 10, ...amounts },
+      },
+    });
+    expect(entry.ok()).toBeTruthy();
+    if (index === 1) continue; // An incomplete day with known values contributes to none of the means.
+    const confirmed = await page.request.put('/api/v1/nutrition/diary/status', {
+      headers,
+      data: { diary_date, status: 'complete' },
+    });
+    expect(confirmed.status()).toBe(200);
+  }
+  await page.addInitScript((value) => sessionStorage.setItem('fit_access_token', value), token);
+  await page.goto('/app?section=progress');
+  const article = page.locator('article').filter({ hasText: 'Личный прогресс' });
+  await page.getByText('Сравнить', { exact: true }).first().click();
+  const dates = [ago(8), ago(2), ago(5), ago(1)];
+  for (const [index, date] of dates.entries())
+    await article.locator('input[type=date]').nth(index).fill(date);
+  const response = page.waitForResponse((r) => r.url().includes('/progress/comparison?'));
+  await article.getByRole('button', { name: 'Сравнить', exact: true }).click();
+  const result = await (await response).json();
+  expect(result.overlaps).toBe(true);
+  expect(result.previous).toMatchObject({
+    days: 7,
+    nutrition_samples: { calories: 6, protein_g: 5, fat_g: 3, carbs_g: 1 },
+  });
+  expect(result.current).toMatchObject({
+    days: 5,
+    nutrition_samples: { calories: 4, protein_g: 2, fat_g: 1, carbs_g: 0 },
+  });
+  expect(result.metrics.protein_g.current).toBe(61.5);
+  expect(result.metrics.fat_g.previous).toBe(45.333);
+  expect(result.metrics.fat_g.current).toBe(0);
+  expect(result.metrics.carbs_g.current).toBeNull();
+  await page.locator('aside').getByRole('button', { name: 'Питание', exact: true }).click();
+  await expect(article.getByText('Периоды пересекаются.', { exact: false })).toBeVisible();
+  const value = (n: number | null) =>
+    n == null ? '—' : n.toLocaleString('ru-RU', { maximumFractionDigits: 3 });
+  for (const [key, label, unit] of [
+    ['calories', 'Калории', 'ккал'],
+    ['protein_g', 'Белок', 'г'],
+    ['fat_g', 'Жиры', 'г'],
+    ['carbs_g', 'Углеводы', 'г'],
+  ] as const) {
+    const row = article.getByText(label, { exact: true }).locator('..');
+    const fact = result.metrics[key];
+    await expect(row).toContainText(
+      fact.current == null
+        ? `${value(fact.previous)} ${unit} → —`
+        : `${value(fact.previous)} → ${value(fact.current)} ${unit}`,
+    );
+    for (const [period, range] of [
+      ['А', result.previous],
+      ['Б', result.current],
+    ] as const) {
+      await expect(row).toContainText(
+        `${period} — ${range.nutrition_samples[key]} из ${range.days} дней`,
+      );
+    }
+  }
+  await page.locator('aside').getByRole('button', { name: 'Вес и замеры', exact: true }).click();
+  await expect(article.getByText('За период Б нет замеров веса.')).toBeVisible();
+});
+
 test('#952 real browser saves a dated goal on migrated PostgreSQL', async ({ page }) => {
   const userId = Date.now() * 10 + 952;
   const login = await page.request.post('/api/v1/auth/dev-login', {
@@ -2195,3 +2291,117 @@ testWithoutServiceWorker(
     await emptyPage.close();
   },
 );
+
+test('#1872 places weight readings by calendar date and keeps exact measurements in sync', async ({
+  page,
+}) => {
+  const login = await page.request.post('/api/v1/auth/dev-login', {
+    data: { telegram_user_id: Date.now() * 10 + 872, full_name: 'Тест замеров' },
+  });
+  expect(login.status()).toBe(200);
+  const token = (await login.json()).access_token as string;
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Moscow' }).format(new Date());
+  const ago = (days: number) =>
+    new Date(Date.parse(today) - days * 86400000).toISOString().slice(0, 10);
+  const entries = [
+    { measured_on: ago(85), weight_kg: 78.76 },
+    { measured_on: ago(78), weight_kg: 78.59 },
+    { measured_on: ago(71), weight_kg: 78.42 },
+    { measured_on: ago(64), weight_kg: 78.25 },
+    { measured_on: ago(63), weight_kg: 100.25 },
+  ];
+  for (const data of entries) {
+    const saved = await page.request.post('/api/v1/workouts/diary', {
+      headers: { Authorization: 'Bearer ' + token },
+      data,
+    });
+    expect(saved.status()).toBe(200);
+  }
+  await page.addInitScript((value) => sessionStorage.setItem('fit_access_token', value), token);
+  await page.setViewportSize({ width: 393, height: 852 });
+  await page.goto('/app?section=progress');
+  const article = page.locator('article').filter({ hasText: 'Личный прогресс' });
+  await expect(article.getByText('Средний вес')).toBeVisible();
+  await page.getByRole('tab', { name: 'Сравнить', exact: true }).click();
+  await article.getByLabel('Быстрый выбор').selectOption('90');
+  const report = page.waitForResponse((r) =>
+    r.url().includes('/progress/report?period=custom&date_from=' + ago(89) + '&date_to=' + today),
+  );
+  await article.getByRole('button', { name: 'Сравнить', exact: true }).click();
+  const data = await (await report).json();
+  const points = data.body.trends.find((t: { metric: string }) => t.metric === 'weight_kg').points;
+  expect(points).toEqual(
+    entries.map((row) => ({ measured_on: row.measured_on, value: row.weight_kg })),
+  );
+  const chart = article.getByRole('slider', { name: /Вес по дням за период Б/ });
+  const marks = chart.locator('circle[data-date]');
+  await expect(marks).toHaveCount(5);
+  const checkFit = async () => {
+    await expect
+      .poll(() =>
+        chart.evaluate((el) => {
+          const rect = el.getBoundingClientRect();
+          const inside = Array.from(el.querySelectorAll('svg text,svg circle')).every((node) => {
+            const box = node.getBoundingClientRect();
+            return (
+              box.left >= rect.left - 0.5 &&
+              box.right <= rect.right + 0.5 &&
+              box.top >= rect.top - 0.5 &&
+              box.bottom <= rect.bottom + 0.5
+            );
+          });
+          return (
+            inside &&
+            el.clientWidth > 0 &&
+            el.clientWidth === el.scrollWidth &&
+            document.documentElement.scrollWidth <= innerWidth
+          );
+        }),
+      )
+      .toBe(true);
+  };
+  await checkFit();
+  await chart.scrollIntoViewIfNeeded();
+  const point = await marks.nth(1).boundingBox();
+  if (!point) throw new Error('Second measurement missing');
+  // Chromium can adjust a touch to an adjacent SVG segment on dense charts.
+  await expect(chart.locator('svg')).toHaveCSS('pointer-events', 'none');
+  await page.mouse.click(point.x + point.width / 2, point.y + point.height / 2);
+  await expect(chart).toHaveAttribute('aria-valuenow', '12');
+  const details = article.locator('details').filter({ hasText: 'Все замеры' });
+  await details.locator('summary').click();
+  const records = page.getByRole('list', { name: 'Замеры по дате' });
+  await expect(records.getByRole('button', { pressed: true })).toContainText('78,59 кг');
+  for (const { measured_on, value } of points) {
+    const button = records
+      .getByRole('button')
+      .filter({ hasText: measured_on.split('-').reverse().join('.') });
+    await expect(button).toContainText(value.toLocaleString('ru-RU') + ' кг');
+  }
+  await records.getByRole('button', { pressed: true }).press('ArrowDown');
+  await expect(chart).toHaveAttribute('aria-valuetext', /78,42 кг/);
+  await chart.press('Home');
+  await expect(chart).toHaveAttribute('aria-valuetext', /нет замера/);
+  await expect(records.getByRole('button', { pressed: true })).toHaveCount(0);
+  await chart.press('End');
+  await expect(chart).toHaveAttribute('aria-valuenow', '90');
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await expect(page.getByRole('list', { name: 'Замеры по дате' })).toBeVisible();
+  await checkFit();
+  await article.getByRole('tab', { name: '30 дней' }).click();
+  await expect(article.getByText('За период Б нет замеров веса.')).toBeVisible();
+  await expect(chart).toHaveCount(0);
+  await article.getByRole('tab', { name: '7 дней' }).click();
+  const week = article.getByRole('navigation', { name: 'Дни выбранной недели' });
+  await expect(week.getByRole('button')).toHaveCount(7);
+  await week.getByRole('button').first().click();
+  await expect(article.getByText('Нет замера', { exact: true })).toBeVisible();
+  await article.getByRole('tab', { name: 'Свой' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Свои периоды' });
+  await expect(dialog).toBeVisible();
+  for (const [i, d] of [ago(179), ago(90), ago(89), today].entries())
+    await dialog.locator('input[type=date]').nth(i).fill(d);
+  await dialog.getByRole('button', { name: 'Сравнить' }).click();
+  await expect(marks).toHaveCount(5);
+  await expect(chart).toHaveAttribute('aria-valuetext', /100,25 кг/);
+});

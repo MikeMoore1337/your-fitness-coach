@@ -5,6 +5,7 @@ import type { NutritionReport, NutritionReportPeriod } from '../../shared/api/ty
 import { dateInputValue, formatCalendarDate } from '../../shared/dateTime';
 import { AppLink } from '../../shared/navigation/router';
 import { queryKeys } from '../../shared/queryKeys';
+import { sampleCoverage } from './progressFormat';
 import { DateInput } from '../../shared/ui/PickerInput';
 import { QuantitativeProgress, TimeSeriesChart } from '../../shared/ui/DataViz';
 import { Icon } from '../../shared/ui/Icon';
@@ -169,9 +170,7 @@ function CoverageSummary({ report }: { report: NutritionReport }) {
     <div className="nutrition-report-coverage">
       <div>
         <span>Полнота дневника</span>
-        <strong>
-          Заполнено {summary.logged_days} из {summary.eligible_days} дней
-        </strong>
+        <strong>Заполнено {sampleCoverage(summary.logged_days, summary.eligible_days)}</strong>
         <p>Средние значения рассчитаны только по заполненным дням.</p>
       </div>
       <QuantitativeProgress
@@ -193,11 +192,13 @@ function CoverageSummary({ report }: { report: NutritionReport }) {
 }
 
 function MetricRow({
+  days,
   comparison,
   label,
   metric,
   unit,
 }: {
+  days: number;
   comparison: TargetComparison;
   label: string;
   metric: MetricSummary;
@@ -210,12 +211,12 @@ function MetricRow({
       <dt>{label}</dt>
       <dd>
         <strong>
-          {formatNumber(metric.average, digits)} <span>{unit}</span>
+          {formatNumber(metric.average, digits)} {metric.average != null && <span>{unit}</span>}
         </strong>
         <small>
-          {metric.sample_days
-            ? `минимум ${formatNumber(metric.minimum, digits)} · максимум ${formatNumber(metric.maximum, digits)} · по ${metric.sample_days} дн.`
-            : 'Нет данных по показателю'}
+          {sampleCoverage(metric.sample_days, days)}
+          {metric.sample_days > 0 &&
+            ` · минимум ${formatNumber(metric.minimum, digits)} · максимум ${formatNumber(metric.maximum, digits)}`}
         </small>
       </dd>
       <dd>
@@ -226,7 +227,7 @@ function MetricRow({
         </strong>
         <small>
           {comparison.evaluated_days
-            ? `сравнено ${comparison.evaluated_days} дн.`
+            ? `сравнено за ${sampleCoverage(comparison.evaluated_days, days)}`
             : 'Нет сопоставимых дней'}
         </small>
       </dd>
@@ -246,19 +247,28 @@ function ReportMetrics({ report }: { report: NutritionReport }) {
   return (
     <dl className="nutrition-report-metrics" aria-label="Средние КБЖУ и ориентиры">
       <MetricRow
+        days={summary.eligible_days}
         label="Калории"
         metric={summary.calories}
         comparison={summary.calorie_comparison}
         unit="ккал"
       />
       <MetricRow
+        days={summary.eligible_days}
         label="Белок"
         metric={summary.protein_g}
         comparison={summary.protein_comparison}
         unit="г"
       />
-      <MetricRow label="Жиры" metric={summary.fat_g} comparison={summary.fat_comparison} unit="г" />
       <MetricRow
+        days={summary.eligible_days}
+        label="Жиры"
+        metric={summary.fat_g}
+        comparison={summary.fat_comparison}
+        unit="г"
+      />
+      <MetricRow
+        days={summary.eligible_days}
         label="Углеводы"
         metric={summary.carbs_g}
         comparison={summary.carbs_comparison}
@@ -269,13 +279,10 @@ function ReportMetrics({ report }: { report: NutritionReport }) {
           <dt>Клетчатка</dt>
           <dd>
             <strong>
-              {formatNumber(summary.fiber_g.average, 3)} <span>г</span>
+              {formatNumber(summary.fiber_g.average, 3)}{' '}
+              {summary.fiber_g.average != null && <span>г</span>}
             </strong>
-            <small>
-              {summary.fiber_g.sample_days
-                ? `по ${summary.fiber_g.sample_days} дн. с известными данными`
-                : 'Данных о клетчатке недостаточно'}
-            </small>
+            <small>{sampleCoverage(summary.fiber_g.sample_days, summary.eligible_days)}</small>
           </dd>
           <dd>
             <span>Ориентир</span>
@@ -717,7 +724,10 @@ export function NutritionPeriodReport({
                   <div key={label}>
                     <dt>{label} · в среднем</dt>
                     <dd>
-                      {formatNumber(metric.average)} {metric.average == null ? '' : unit}
+                      {formatNumber(metric.average, unit === 'г' ? 3 : 2)}{' '}
+                      {metric.average == null ? '' : unit}
+                      {' · '}
+                      {sampleCoverage(metric.sample_days, report.data.summary.eligible_days)}
                     </dd>
                   </div>
                 ))}
@@ -850,8 +860,15 @@ export function NutritionPeriodReport({
                 <span className="progress-section__eyebrow">Фактические напитки</span>
                 <h3 id="hydration-report-title">Гидратация</h3>
                 <p>
-                  В среднем <strong>{report.data.hydration.average_ml ?? 0} мл</strong> в записанный
-                  день · покрытие {report.data.hydration.coverage_percent}%.
+                  {report.data.hydration.average_ml == null ? (
+                    'Нет данных о среднем объёме.'
+                  ) : (
+                    <>
+                      В среднем{' '}
+                      <strong>{formatNumber(report.data.hydration.average_ml, 1)} мл</strong> в
+                      записанный день · покрытие {report.data.hydration.coverage_percent}%.
+                    </>
+                  )}
                 </p>
               </div>
               <dl>

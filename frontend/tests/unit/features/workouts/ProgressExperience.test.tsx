@@ -50,6 +50,7 @@ function makeSummary(): ProgressSummary {
       fasted_days: 0,
       unlogged_days: 9,
       adherence_evaluated_days: 18,
+      sample_days: { calories: 20, protein_g: 13 },
       average_calories: 1980,
       target_calories: 2100,
       average_protein_g: 132,
@@ -394,6 +395,16 @@ afterEach(() => {
 });
 
 describe('ProgressExperience', () => {
+  it('uses the summary samples for each average even when adherence and status counts differ', async () => {
+    installApi();
+    renderExperience('?section=progress&progress_view=nutrition');
+    expect((await screen.findByText('Белок в среднем')).parentElement).toHaveTextContent(
+      /132 г.*13 из 30 дней/,
+    );
+    expect(screen.getByText('В среднем за день').parentElement).toHaveTextContent(
+      /1\s?980 ккал.*20 из 30 дней/,
+    );
+  });
   it('shows separate side facts instead of an empty scalar load', async () => {
     const analytics = makeAnalytics();
     const set = analytics.exercises[0]!.sessions[0]!.sets[0]!;
