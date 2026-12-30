@@ -1,3 +1,4 @@
+import { FeedbackProvider } from '../../../../src/shared/ui/FeedbackProvider';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -82,7 +83,9 @@ it('pairs each average with its own samples after a period switch and a refresh'
   render(
     <NavigationProvider>
       <QueryClientProvider client={client}>
-        <PersonalProgress details={() => undefined} />
+        <FeedbackProvider>
+          <PersonalProgress details={() => undefined} />
+        </FeedbackProvider>
       </QueryClientProvider>
     </NavigationProvider>,
   );
@@ -140,7 +143,9 @@ it('keeps absent values distinct from zero and gates private uploads', async () 
   render(
     <NavigationProvider>
       <QueryClientProvider client={new QueryClient()}>
-        <PersonalProgress details={() => undefined} />
+        <FeedbackProvider>
+          <PersonalProgress details={() => undefined} />
+        </FeedbackProvider>
       </QueryClientProvider>
     </NavigationProvider>,
   );
@@ -152,3 +157,73 @@ it('keeps absent values distinct from zero and gates private uploads', async () 
   expect(await screen.findByText('Хранилище фотографий недоступно.')).toBeTruthy();
   expect(screen.getByText('Сохранить фото')).toHaveProperty('disabled', true);
 });
+it.each(['list', 'shortcut', 'history'])(
+  'starts a new goal from %s without carrying over the edit',
+  async (entry) => {
+    const goal = {
+      goal_id: 'a',
+      title: 'Цель А',
+      metric: 'weight_kg',
+      version: 3,
+      baseline: 85,
+      target: 78,
+      deadline: '2027-03-01',
+      started_on: '2026-12-01',
+    };
+    const writes: RequestInit[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url, init: RequestInit = {}) => {
+        if (init.method === 'POST' || init.method === 'PUT') {
+          writes.push(init);
+          return Response.json({ detail: 'Проверьте срок' }, { status: 422 });
+        }
+        if (String(url).endsWith('/versions')) return Response.json([goal]);
+        if (String(url).endsWith('/me/goals'))
+          return Response.json([{ goal, unit: 'kg', status: 'active' }]);
+        return new Response(null, { status: 503 });
+      }),
+    );
+    render(
+      <NavigationProvider>
+        <QueryClientProvider
+          client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+        >
+          <FeedbackProvider>
+            <PersonalProgress details={() => undefined} />
+          </FeedbackProvider>
+        </QueryClientProvider>
+      </NavigationProvider>,
+    );
+    const shortcut = () => within(screen.getByRole('complementary'));
+    fireEvent.click(screen.getByText('Цели'));
+    fireEvent.click(await screen.findByText('Изменить'));
+    expect(screen.getByRole('heading', { name: 'Изменение цели' })).toBeVisible();
+    fireEvent.change(screen.getByLabelText('Название'), { target: { value: 'Мой черновик' } });
+    fireEvent.click(shortcut().getByText('Мои цели'));
+    fireEvent.click(screen.getByText('Отмена'));
+    expect(screen.getByLabelText('Название')).toHaveValue('Мой черновик');
+    fireEvent.click(shortcut().getByText(entry === 'history' ? 'История цели' : 'Мои цели'));
+    fireEvent.click(screen.getByText('Выйти без сохранения'));
+    await screen.findByRole('heading', { name: entry === 'history' ? 'История цели' : 'Мои цели' });
+    fireEvent.click(
+      (entry === 'list' ? within(screen.getByRole('article')) : shortcut()).getByText('Новая цель'),
+    );
+    expect(screen.getByRole('heading', { name: 'Новая цель' })).toBeVisible();
+    expect(screen.getByLabelText('Название')).toHaveValue('');
+    fireEvent.change(screen.getByLabelText('Показатель'), { target: { value: 'waist_cm' } });
+    fireEvent.change(screen.getByLabelText('Название'), { target: { value: 'Цель Б' } });
+    fireEvent.change(screen.getByLabelText('Сейчас'), { target: { value: '85' } });
+    fireEvent.change(screen.getByLabelText('Цель'), { target: { value: '81' } });
+    fireEvent.change(screen.getByLabelText('Срок'), { target: { value: '2027-07-01' } });
+    fireEvent.submit(screen.getByText('Сохранить цель').closest('form')!);
+    await screen.findByRole('alert');
+    expect(screen.getByLabelText('Название')).toHaveValue('Цель Б');
+    expect(writes).toHaveLength(1);
+    expect(writes[0]?.method).toBe('POST');
+    const body = JSON.parse(String(writes[0]?.body));
+    expect(body).toMatchObject({ title: 'Цель Б', metric: 'waist_cm' });
+    expect(body).not.toHaveProperty('version');
+    expect(body).not.toHaveProperty('goal_id');
+  },
+);
