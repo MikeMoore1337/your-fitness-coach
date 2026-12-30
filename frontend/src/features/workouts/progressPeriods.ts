@@ -1,5 +1,11 @@
 import { addCalendarDays } from '../../shared/dateTime';
 
+export function weeklyNutritionPath(diaryDate?: string | null): string {
+  return diaryDate
+    ? `/app?section=nutrition&date=${encodeURIComponent(diaryDate)}`
+    : '/app?section=progress&progress_view=wellbeing&weekly_review=1';
+}
+
 export const PROGRESS_PERIODS = [7, 30, 90] as const;
 export type ProgressPeriodDays = (typeof PROGRESS_PERIODS)[number];
 export type ProgressSelection =

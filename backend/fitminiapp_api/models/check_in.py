@@ -67,5 +67,6 @@ class WeeklyCheckIn(Base):
     adherence_difficulty: Mapped[int | None] = mapped_column(Integer, nullable=True)
     note: Mapped[str | None] = mapped_column(Text, nullable=True)
     progress_action_kind: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    progress_action_diary_date: Mapped[date | None] = mapped_column(Date, nullable=True)
     progress_action_completed_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=now_msk_naive)
