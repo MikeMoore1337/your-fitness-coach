@@ -14461,6 +14461,8 @@ export interface components {
              * @enum {string}
              */
             status: "complete" | "incomplete" | "unlogged" | "fasted";
+            /** Expected Explicit Status */
+            expected_explicit_status?: ("complete" | "incomplete" | "fasted") | null;
         };
         /** FoodDiaryEntryCreate */
         FoodDiaryEntryCreate: {

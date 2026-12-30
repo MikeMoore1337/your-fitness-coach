@@ -376,6 +376,42 @@ describe('NutritionDiary', () => {
     expect(screen.getByLabelText('Сумма макронутриентов')).toHaveTextContent('Жиры12 г');
   });
 
+  it('keeps the mark on cancel and restores the same quick entry after explicit removal', async () => {
+    let marked = true;
+    const day = () => ({
+      ...makeDay([]),
+      status: marked ? 'fasted' : 'unlogged',
+      status_is_explicit: marked,
+    });
+    apiMock.mockImplementation(async (path, options) => {
+      if (path === '/api/v1/nutrition/diary/status' && options?.method === 'PUT') marked = false;
+      if (path.startsWith('/api/v1/nutrition/diary')) return day();
+      throw new Error(`Unexpected API call: ${path}`);
+    });
+    const first = renderDiary({ initialFoodQuickAdd: true });
+    const notice = await screen.findByRole('dialog', { name: 'Изменить отметку' });
+    expect(notice).toHaveTextContent('Без приёмов пищи');
+    expect(notice).toHaveTextContent('19 августа 2026');
+    expect(screen.queryByLabelText('Калории')).not.toBeInTheDocument();
+    fireEvent.click(within(notice).getByRole('button', { name: 'Отмена' }));
+    expect(marked).toBe(true);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    first.unmount();
+
+    renderDiary({ initialFoodQuickAdd: true });
+    const reopen = await screen.findByRole('dialog', { name: 'Изменить отметку' });
+    const reset = within(reopen).getByRole('button', { name: 'Снять отметку' });
+    reset.closest<HTMLElement>('.modal__panel')!.focus();
+    fireEvent.click(reset);
+    const form = await screen.findByRole('dialog', { name: 'Быстрый ввод' });
+    expect(form).toHaveTextContent('2026-08-19');
+    await waitFor(() => expect(within(form).getByLabelText('Калории')).toHaveFocus());
+    expect(apiMock).toHaveBeenCalledWith('/api/v1/nutrition/diary/status', {
+      method: 'PUT',
+      body: { diary_date: '2026-08-19', status: 'unlogged', expected_explicit_status: 'fasted' },
+    });
+  });
+
   it('preserves a zero goal and zero consumption', async () => {
     const day = makeDay([]);
     day.status = 'fasted';
@@ -1186,7 +1222,7 @@ describe('NutritionDiary', () => {
     ['complete', true, 'День подтверждён', 'Изменить'],
     ['incomplete', false, 'День не подтверждён', 'Отметить'],
     ['incomplete', true, 'Отмечен как частичный', 'Изменить'],
-    ['fasted', true, 'Без приёмов пищи', 'Изменить'],
+    ['fasted', true, 'Без приёмов пищи', 'Изменить отметку'],
     ['unlogged', false, 'Нет записей о еде', 'Отметить'],
   ] as const)(
     'shows %s status with explicitness',

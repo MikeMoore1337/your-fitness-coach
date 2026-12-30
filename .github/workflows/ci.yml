@@ -285,8 +285,8 @@ jobs:
 
           root = Path(os.environ['ALLURE_RESULTS_DIR'])
           results = list(root.glob('*-result.json'))
-          if len(results) != 42 or any(json.loads(path.read_text(encoding='utf-8')).get('status') != 'passed' for path in results):
-              raise SystemExit('scheduled Allure reporter did not record all 42 successful tests')
+          if len(results) != 43 or any(json.loads(path.read_text(encoding='utf-8')).get('status') != 'passed' for path in results):
+              raise SystemExit('scheduled Allure reporter did not record all 43 successful tests')
           (root / 'synthetic-attachment.png').write_bytes(base64.b64decode(
               'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGNgYGAAAAAEAAH2FzhVAAAAAElFTkSuQmCC'
           ))
@@ -326,8 +326,8 @@ jobs:
           source = Path('.artifacts/runtime/tests/allure-results/pr-vitest-smoke')
           target = Path('.artifacts/runtime/tests/pr-vitest-smoke-decrypted')
           results = list(target.glob('*-result.json'))
-          if len(results) != 42 or any(json.loads(path.read_text(encoding='utf-8')).get('status') != 'passed' for path in results):
-              raise SystemExit('encrypted reporter bundle did not preserve all 42 successful tests')
+          if len(results) != 43 or any(json.loads(path.read_text(encoding='utf-8')).get('status') != 'passed' for path in results):
+              raise SystemExit('encrypted reporter bundle did not preserve all 43 successful tests')
           for name in ('synthetic-attachment.png', 'synthetic-attachment.zip'):
               if hashlib.sha256((source / name).read_bytes()).digest() != hashlib.sha256((target / name).read_bytes()).digest():
                   raise SystemExit('encrypted reporter bundle did not preserve a synthetic attachment')

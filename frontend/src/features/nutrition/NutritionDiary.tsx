@@ -28,6 +28,7 @@ import {
   Select,
 } from '../../shared/ui/common';
 import { useFeedback } from '../../shared/ui/FeedbackProvider';
+import { useDiaryStatusUpdate } from './useDiaryStatusUpdate';
 import { FoodPickerDialog, type MealType } from './FoodPickerDialog';
 import { QuickAddEditor } from './QuickAddEditor';
 import { CopyDiaryDialog, type CopySubject } from './CopyDiaryDialog';
@@ -808,33 +809,10 @@ function DayCompleteness({
   onOpenEntry: (meal: FoodDiaryMeal, entry: FoodDiaryEntry) => void;
 }) {
   const toggle = useRef<HTMLButtonElement>(null);
-  const queryClient = useQueryClient();
-  const { toast } = useFeedback();
   const [expanded, setExpanded] = useState(false);
-  const update = useMutation({
-    mutationFn: (status: FoodDiaryDay['status']) =>
-      api<FoodDiaryDay>('/api/v1/nutrition/diary/status', {
-        method: 'PUT',
-        body: { diary_date: day.diary_date, status },
-      }),
-    onSuccess: async (updated, status) => {
-      if (status === 'incomplete') {
-        trackProductEvent({
-          name: 'nutrition_incomplete_day_confirmed',
-          surface: productEventSurface(),
-        });
-      }
-      trackProductEvent({
-        name: 'nutrition_food_completeness_set',
-        surface: productEventSurface(),
-        status,
-      });
-      queryClient.setQueryData(queryKeys.nutrition.diaryDate(updated.diary_date), updated);
-      setExpanded(false);
-      toggle.current?.focus({ preventScroll: true });
-      await invalidateNutritionSummaries(queryClient);
-      toast('Полнота дня обновлена');
-    },
+  const update = useDiaryStatusUpdate(day.diary_date, day.status, () => {
+    setExpanded(false);
+    toggle.current?.focus({ preventScroll: true });
   });
   const hasEntries = day.meals.some((meal) => meal.entries.length > 0);
   // Observe the existing tracker without making another hydration request.
@@ -848,7 +826,7 @@ function DayCompleteness({
     : readOnly
       ? 'Подробнее'
       : day.status_is_explicit
-        ? 'Изменить'
+        ? 'Изменить отметку'
         : 'Отметить';
   const motion = useSemanticMotion<HTMLElement>(`${day.status}|${day.status_is_explicit}`, {
     animateInitial: false,
@@ -1582,8 +1560,10 @@ export function NutritionDiary({
         </>
       )}
 
-      {addingTo && (
+      {addingTo && diary.data && (
         <FoodPickerDialog
+          key={selectedDate}
+          canChangeStatus={!demoSafeMode && !readOnlyEntries}
           today={today}
           diaryDate={selectedDate}
           mealType={addingTo.mealType}
@@ -1591,7 +1571,7 @@ export function NutritionDiary({
             diary.data?.meals.find((meal) => meal.meal_type === addingTo.mealType)?.entries ?? []
           }
           initialView={addingTo.initialView}
-          disabled={diary.data?.status === 'fasted'}
+          disabled={diary.data.status === 'fasted'}
           demoSafeMode={demoSafeMode}
           demoGeneration={diary.data?.demo_generation}
           onAdded={(entry) => {
