@@ -152,6 +152,11 @@ class WeeklyCheckInResponse(BaseModel):
     created_at: datetime
 
 
+class WeeklyNutritionSelection(BaseModel):
+    check_in_id: int = Field(gt=0)
+    diary_date: date
+
+
 class ProgressWeeklyActionResponse(BaseModel):
     kind: Literal["weekly_review", "workout", "nutrition", "measurement", "none"]
     status: Literal["available", "completed", "unavailable"]
@@ -166,6 +171,8 @@ class ProgressWeeklyActionResponse(BaseModel):
     title: str
     detail: str
     completed_at: datetime | None = None
+    diary_date: date | None = None
+    missing_dates: list[date] = Field(default_factory=list)
 
 
 class WeeklyCheckInCurrentResponse(BaseModel):

@@ -57,6 +57,7 @@ import {
   progressReportPath,
   progressSelectionKey,
   progressViewPath,
+  weeklyNutritionPath,
   parseProgressView,
   selectionDateRange,
   validateCustomProgressRange,
@@ -453,7 +454,7 @@ function progressWeeklyActionHref(search: string, action: ProgressWeeklyAction):
     case 'today':
       return '/app?section=today';
     case 'nutrition':
-      return '/app?section=nutrition';
+      return weeklyNutritionPath(action.diary_date);
     case 'body':
       return progressViewPath(search, 'body');
     case 'weekly_review':

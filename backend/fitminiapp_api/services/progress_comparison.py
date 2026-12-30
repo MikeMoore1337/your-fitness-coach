@@ -171,7 +171,7 @@ def build_comparison(db: Session, user: User, dates: tuple[date | None, ...]) ->
         or right.get("cardio_minutes")
     ):
         existing = db.query(WeeklyCheckIn).filter_by(user_id=user.id, week_start=b.start).first()
-        candidate = build_progress_weekly_action(second["summary"], existing=existing)
+        candidate = build_progress_weekly_action(db, user, existing=existing)
         if candidate["status"] == "available" and candidate["kind"] != "none":
             action = ProgressWeeklyActionResponse.model_validate(candidate)
     keys = sorted(

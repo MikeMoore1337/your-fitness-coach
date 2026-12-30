@@ -38,6 +38,7 @@ from fitminiapp_api.services.nutrition_import_validation import (
     validate_csv_upload,
     validate_pdf_upload,
 )
+from fitminiapp_api.services.progress_weekly_action import record_progress_weekly_action_completion
 
 DRAFT_TTL = timedelta(hours=24)
 MAX_ACTIVE_DRAFTS = 3
@@ -491,6 +492,10 @@ def confirm_nutrition_import_draft(
         db.add(entry)
         entries.append(entry)
     db.flush()
+    if entries:
+        record_progress_weekly_action_completion(
+            db, user, "nutrition", diary_dates=frozenset(entry.diary_date for entry in entries)
+        )
     receipt = {"entry_ids": [entry.id for entry in entries], "preview_signature": preview_signature}
     draft.status = "confirmed"
     draft.confirm_key_hash = key_hash

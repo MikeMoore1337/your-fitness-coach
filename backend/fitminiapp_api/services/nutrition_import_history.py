@@ -29,6 +29,7 @@ from fitminiapp_api.services.nutrition_import_drafts import (
     _lock_user,
     get_nutrition_import_draft,
 )
+from fitminiapp_api.services.progress_weekly_action import record_progress_weekly_action_completion
 
 
 def _coordinates(value: SourceCoordinates) -> tuple:
@@ -483,6 +484,10 @@ def confirm_history(db: Session, user: User, draft_id: str, request: HistoryConf
         db.add(entry)
         created.append(entry)
     db.flush()
+    if created:
+        record_progress_weekly_action_completion(
+            db, user, "nutrition", diary_dates=frozenset(entry.diary_date for entry in created)
+        )
     receipt = {
         "added": len(created),
         "skipped": sum(

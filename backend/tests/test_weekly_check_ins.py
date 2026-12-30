@@ -3,6 +3,7 @@ from __future__ import annotations
 from datetime import date, datetime, timedelta
 from decimal import Decimal
 
+from fitminiapp_api.core import timezone as timezone_module
 from fitminiapp_api.db.session import get_session_context
 from fitminiapp_api.models.check_in import WeeklyCheckIn
 from fitminiapp_api.models.food import Food
@@ -33,6 +34,220 @@ def _user_id(telegram_user_id: int) -> int:
         return db.query(User.id).filter(User.telegram_user_id == telegram_user_id).scalar()
 
 
+def test_nutrition_action_requires_the_missing_wednesday_in_the_saved_cycle(client, monkeypatch):
+    headers = _auth(client, 192601)
+    friday = date(2026, 12, 25)
+    monkeypatch.setattr(timezone_module, "today_in_timezone", lambda _zone: friday)
+    weekly = "/api/v1/check-ins/weekly"
+    diary = "/api/v1/nutrition/diary"
+    wednesday = "2026-12-23"
+    for day in ("2026-12-21", "2026-12-22"):
+        assert (
+            client.put(
+                diary + "/status", headers=headers, json={"diary_date": day, "status": "fasted"}
+            ).status_code
+            == 200
+        )
+    snack = {
+        "meal_type": "snacks",
+        "amount": 1,
+        "amount_unit": "serving",
+        "quick_add": {"energy_kcal": 320},
+    }
+    thursday = client.post(
+        diary + "/entries", headers=headers, json={**snack, "diary_date": "2026-12-24"}
+    ).json()
+    saved = client.post(weekly, headers=headers, json={"status": "completed"})
+    assert saved.status_code == 201, saved.text
+    snapshot = saved.json()["summary"]
+    assert snapshot["nutrition"]["missing_weekdays"] == [2]
+
+    def action():
+        return client.get(weekly + "/current", headers=headers).json()["progress_action"]
+
+    assert action()["diary_date"] == wednesday
+    assert (
+        client.patch(
+            diary + f"/entries/{thursday['id']}", headers=headers, json={"logged_at": "10:00"}
+        ).status_code
+        == 200
+    )
+    assert (
+        client.post(
+            "/api/v1/nutrition/hydration/entries/v2",
+            headers={
+                **headers,
+                "X-YFC-Hydration-Protocol": "2",
+                "Idempotency-Key": "ux10-water-wednesday",
+            },
+            json={
+                "volume_ml": 250,
+                "diary_date": wednesday,
+                "source": "quick_preset",
+                "beverage_type": "water",
+            },
+        ).status_code
+        == 201
+    )
+    assert (
+        client.post(
+            "/api/v1/workouts/diary",
+            headers=headers,
+            json={"measured_on": wednesday, "weight_kg": 75},
+        ).status_code
+        == 200
+    )
+    assert (
+        client.put(
+            diary + "/status", headers=headers, json={"diary_date": wednesday, "status": "unlogged"}
+        ).status_code
+        == 200
+    )
+    assert action()["status"] == "available"
+    with get_session_context() as db:
+        user = db.get(User, saved.json()["user_id"])
+        assert not progress_action_service.record_progress_weekly_action_completion(
+            db, user, "nutrition", diary_dates=frozenset({date.fromisoformat(wednesday)})
+        )
+        user.profile.timezone = "America/Los_Angeles"
+        db.commit()
+    assert action()["diary_date"] == wednesday
+    for _ in range(2):
+        assert (
+            client.put(
+                diary + "/status",
+                headers=headers,
+                json={"diary_date": wednesday, "status": "fasted"},
+            ).status_code
+            == 200
+        )
+    assert action()["status"] == "completed"
+    with get_session_context() as db:
+        row = db.get(WeeklyCheckIn, saved.json()["id"])
+        assert row.summary == snapshot
+        assert (
+            db.query(LifecycleMilestone)
+            .filter_by(user_id=row.user_id, milestone_type="progress_next_action_completed")
+            .count()
+            == 1
+        )
+    monkeypatch.setattr(
+        timezone_module, "today_in_timezone", lambda _zone: friday + timedelta(days=7)
+    )
+    assert action()["kind"] == "weekly_review"
+    assert client.post(weekly, headers=headers, json={"status": "completed"}).status_code == 201
+    assert (
+        client.put(
+            diary + "/status", headers=headers, json={"diary_date": wednesday, "status": "fasted"}
+        ).status_code
+        == 200
+    )
+    assert action()["status"] == "available"
+
+
+def test_choose_one_missing_day_and_confirm_partial_coverage_without_confirming_averages(
+    client, monkeypatch
+):
+    monkeypatch.setattr(timezone_module, "today_in_timezone", lambda _zone: date(2026, 12, 25))
+    headers = _auth(client, 192602)
+    weekly = "/api/v1/check-ins/weekly"
+    saved = client.post(weekly, headers=headers, json={"status": "completed"}).json()
+    choose = weekly + "/nutrition-date"
+    payload = {"check_in_id": saved["id"], "diary_date": "2026-12-23"}
+
+    def action():
+        return client.get(weekly + "/current", headers=headers).json()["progress_action"]
+
+    assert action()["diary_date"] is None
+    assert len(action()["missing_dates"]) == 4
+    assert client.put(choose, headers=_auth(client, 192603), json=payload).status_code == 409
+    assert (
+        client.put(
+            choose, headers=headers, json={**payload, "diary_date": "2026-12-25"}
+        ).status_code
+        == 409
+    )
+
+    def add(day):
+        return client.post(
+            "/api/v1/nutrition/diary/entries",
+            headers={**headers, "Idempotency-Key": "ux10-snack-" + day},
+            json={
+                "diary_date": day,
+                "meal_type": "snacks",
+                "amount": 1,
+                "amount_unit": "serving",
+                "quick_add": {"energy_kcal": 320},
+            },
+        )
+
+    assert add("2026-12-21").status_code == 201
+    assert action()["status"] == "available"
+    assert "2026-12-21" not in action()["missing_dates"]
+    assert (
+        client.put(
+            choose, headers=headers, json={**payload, "diary_date": "2026-12-21"}
+        ).status_code
+        == 409
+    )
+    for _ in range(2):
+        assert (
+            client.put(choose, headers=headers, json=payload).json()["progress_action"][
+                "diary_date"
+            ]
+            == "2026-12-23"
+        )
+    assert (
+        client.put(
+            choose, headers=headers, json={**payload, "diary_date": "2026-12-22"}
+        ).status_code
+        == 409
+    )
+    assert add("2026-12-24").status_code == 201
+    assert action()["status"] == "available"
+    first = add("2026-12-23")
+    assert first.status_code == 201, first.text
+    assert add("2026-12-23").json()["id"] == first.json()["id"]
+    assert action()["status"] == "completed"
+    assert (
+        client.get("/api/v1/nutrition/diary?diary_date=2026-12-23", headers=headers).json()[
+            "status"
+        ]
+        == "incomplete"
+    )
+    assert (
+        client.get(weekly + "/current", headers=headers).json()["existing"]["summary"]
+        == saved["summary"]
+    )
+
+
+def test_legacy_nutrition_action_without_weekdays_requires_a_real_choice(client, monkeypatch):
+    monkeypatch.setattr(timezone_module, "today_in_timezone", lambda _zone: date(2026, 12, 25))
+    headers = _auth(client, 192604)
+    weekly = "/api/v1/check-ins/weekly"
+    saved = client.post(weekly, headers=headers, json={"status": "completed"}).json()
+    with get_session_context() as db:
+        row = db.get(WeeklyCheckIn, saved["id"])
+        row.progress_action_kind = None
+        summary = saved["summary"]
+        summary["nutrition"].pop("missing_weekdays")
+        row.summary = summary
+        db.commit()
+
+    def action():
+        return client.get(weekly + "/current", headers=headers).json()["progress_action"]
+
+    assert action()["diary_date"] is None
+    assert "2026-12-23" in action()["missing_dates"]
+    monkeypatch.setattr(timezone_module, "today_in_timezone", lambda _zone: date(2026, 12, 21))
+    assert action()["status"] == "unavailable"
+    payload = {"check_in_id": saved["id"], "diary_date": "2026-12-23"}
+    assert client.put(weekly + "/nutrition-date", headers=headers, json=payload).status_code == 409
+    monkeypatch.setattr(timezone_module, "today_in_timezone", lambda _zone: date(2026, 12, 25))
+    assert client.put(weekly + "/nutrition-date", headers=headers, json=payload).status_code == 200
+    assert action()["diary_date"] == "2026-12-23"
+
+
 def test_weekly_action_is_tied_to_the_saved_cycle_and_measurement_completion_is_idempotent(
     client, monkeypatch
 ) -> None:
@@ -53,6 +268,8 @@ def test_weekly_action_is_tied_to_the_saved_cycle_and_measurement_completion_is_
         "title": "Пройти недельный обзор",
         "detail": "Сверьте факты недели и зафиксируйте следующий шаг.",
         "completed_at": None,
+        "diary_date": None,
+        "missing_dates": [],
     }
 
     with get_session_context() as db:
