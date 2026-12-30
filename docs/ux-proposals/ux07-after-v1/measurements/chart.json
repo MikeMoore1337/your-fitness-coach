@@ -1,0 +1,6238 @@
+[
+  {
+    "id": "chromium-1440-dark",
+    "revision": "bc9ab498",
+    "engine": "151.0.7922.34",
+    "timezoneId": "Europe/Moscow",
+    "all": [
+      {
+        "id": "dev-chromium-1440-dark",
+        "pageWidth": 1440,
+        "chartWidth": 653,
+        "svg": 653,
+        "contentWidth": 653,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "1 окт",
+          "1 ноя",
+          "1 дек",
+          "29 дек",
+          "С 28 окт",
+          "нет замеров"
+        ],
+        "segments": 1,
+        "tabStops": 1,
+        "picked": [
+          "2026-10-27"
+        ],
+        "spoken": "27 октября 2026, 100,25 кг",
+        "period": "Вес по дням за период Б, 1 окт — 29 дек 2026",
+        "exactMatches": 5,
+        "start": "2026-10-01",
+        "end": "2026-12-29",
+        "previousDays": 9
+      },
+      {
+        "id": "dev30-chromium-1440-dark",
+        "pageWidth": 1440,
+        "chartWidth": 653,
+        "svg": 653,
+        "contentWidth": 653,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "30 ноя",
+          "15 дек",
+          "29 дек"
+        ],
+        "segments": 0,
+        "tabStops": 0,
+        "picked": [],
+        "spoken": null,
+        "period": "Вес по дням за период Б, 30 ноя — 29 дек 2026. За период Б нет замеров веса.",
+        "exactMatches": 0,
+        "start": "2026-11-30",
+        "end": "2026-12-29",
+        "previousDays": 0
+      },
+      {
+        "id": "dev7-chromium-1440-dark",
+        "pageWidth": 1440,
+        "chartWidth": 653,
+        "svg": 653,
+        "contentWidth": 653,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "23 дек",
+          "29 дек"
+        ],
+        "segments": 0,
+        "tabStops": 0,
+        "picked": [],
+        "spoken": null,
+        "period": "Вес по дням за период Б, 23 дек — 29 дек 2026. За период Б нет замеров веса.",
+        "exactMatches": 0,
+        "start": "2026-12-23",
+        "end": "2026-12-29",
+        "previousDays": 0
+      },
+      {
+        "id": "return-chromium-1440-dark",
+        "pageWidth": 1440,
+        "chartWidth": 653,
+        "svg": 653,
+        "contentWidth": 653,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "1 окт",
+          "1 ноя",
+          "1 дек",
+          "29 дек",
+          "С 28 окт",
+          "нет замеров"
+        ],
+        "segments": 1,
+        "tabStops": 1,
+        "picked": [
+          "2026-10-27"
+        ],
+        "spoken": "27 октября 2026, 100,25 кг",
+        "period": "Вес по дням за период Б, 1 окт — 29 дек 2026",
+        "exactMatches": 5,
+        "start": "2026-10-01",
+        "end": "2026-12-29",
+        "previousDays": 9
+      },
+      {
+        "id": "sparse-chromium-1440-dark",
+        "pageWidth": 1440,
+        "chartWidth": 653,
+        "svg": 653,
+        "contentWidth": 653,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "1 окт",
+          "1 ноя",
+          "1 дек",
+          "29 дек"
+        ],
+        "segments": 0,
+        "tabStops": 1,
+        "picked": [
+          "2026-12-28"
+        ],
+        "spoken": "28 декабря 2026, 80,75 кг",
+        "period": "Вес по дням за период Б, 1 окт — 29 дек 2026",
+        "exactMatches": 5,
+        "start": "2026-10-01",
+        "end": "2026-12-29",
+        "previousDays": 6
+      },
+      {
+        "id": "week-chromium-1440-dark",
+        "pageWidth": 1440,
+        "chartWidth": 653,
+        "svg": 653,
+        "contentWidth": 653,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "23 дек",
+          "29 дек"
+        ],
+        "segments": 0,
+        "tabStops": 1,
+        "picked": [
+          "2026-12-24"
+        ],
+        "spoken": "24 декабря 2026, 81,3 кг",
+        "period": "Вес по дням за период Б, 23 дек — 29 дек 2026",
+        "exactMatches": 2,
+        "start": "2026-12-23",
+        "end": "2026-12-29",
+        "previousDays": 0
+      },
+      {
+        "id": "sparse30-chromium-1440-dark",
+        "pageWidth": 1440,
+        "chartWidth": 653,
+        "svg": 653,
+        "contentWidth": 653,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "30 ноя",
+          "15 дек",
+          "29 дек"
+        ],
+        "segments": 0,
+        "tabStops": 1,
+        "picked": [
+          "2026-12-24"
+        ],
+        "spoken": "24 декабря 2026, 81,3 кг",
+        "period": "Вес по дням за период Б, 30 ноя — 29 дек 2026",
+        "exactMatches": 3,
+        "start": "2026-11-30",
+        "end": "2026-12-29",
+        "previousDays": 1
+      },
+      {
+        "id": "leap-chromium-1440-dark",
+        "pageWidth": 1440,
+        "chartWidth": 653,
+        "svg": 653,
+        "contentWidth": 653,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "10 фев",
+          "1 мар",
+          "10 мар"
+        ],
+        "segments": 1,
+        "tabStops": 1,
+        "picked": [
+          "2024-02-29"
+        ],
+        "spoken": "29 февраля 2024, 82,65 кг",
+        "period": "Вес по дням за период Б, 10 фев — 10 мар 2024",
+        "exactMatches": 5,
+        "start": "2024-02-10",
+        "end": "2024-03-10",
+        "previousDays": 0
+      },
+      {
+        "id": "year-chromium-1440-dark",
+        "pageWidth": 1440,
+        "chartWidth": 653,
+        "svg": 653,
+        "contentWidth": 653,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "17 ноя",
+          "2024",
+          "1 дек",
+          "1 янв",
+          "2025",
+          "1 фев",
+          "14 фев",
+          "2025"
+        ],
+        "segments": 1,
+        "tabStops": 1,
+        "picked": [
+          "2025-01-25"
+        ],
+        "spoken": "25 января 2025, 80,75 кг",
+        "period": "Вес по дням за период Б, 17 ноя 2024 — 14 фев 2025",
+        "exactMatches": 5,
+        "start": "2024-11-17",
+        "end": "2025-02-14",
+        "previousDays": 0
+      },
+      {
+        "id": "dense-chromium-1440-dark",
+        "pageWidth": 1440,
+        "chartWidth": 653,
+        "svg": 653,
+        "contentWidth": 653,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "1 окт",
+          "1 ноя",
+          "1 дек",
+          "29 дек"
+        ],
+        "segments": 89,
+        "tabStops": 1,
+        "picked": [
+          "2026-12-29"
+        ],
+        "spoken": "29 декабря 2026, 80,74 кг",
+        "period": "Вес по дням за период Б, 1 окт — 29 дек 2026",
+        "exactMatches": 90,
+        "start": "2026-10-01",
+        "end": "2026-12-29",
+        "previousDays": 6
+      },
+      {
+        "id": "month-chromium-1440-dark",
+        "pageWidth": 1440,
+        "chartWidth": 653,
+        "svg": 653,
+        "contentWidth": 653,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "30 ноя",
+          "15 дек",
+          "29 дек"
+        ],
+        "segments": 29,
+        "tabStops": 1,
+        "picked": [
+          "2026-12-29"
+        ],
+        "spoken": "29 декабря 2026, 80,74 кг",
+        "period": "Вес по дням за период Б, 30 ноя — 29 дек 2026",
+        "exactMatches": 30,
+        "start": "2026-11-30",
+        "end": "2026-12-29",
+        "previousDays": 30
+      },
+      {
+        "id": "dense7-chromium-1440-dark",
+        "pageWidth": 1440,
+        "chartWidth": 653,
+        "svg": 653,
+        "contentWidth": 653,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "23 дек",
+          "29 дек"
+        ],
+        "segments": 6,
+        "tabStops": 1,
+        "picked": [
+          "2026-12-29"
+        ],
+        "spoken": "29 декабря 2026, 80,74 кг",
+        "period": "Вес по дням за период Б, 23 дек — 29 дек 2026",
+        "exactMatches": 7,
+        "start": "2026-12-23",
+        "end": "2026-12-29",
+        "previousDays": 7
+      },
+      {
+        "id": "empty-chromium-1440-dark",
+        "pageWidth": 1440,
+        "chartWidth": 653,
+        "svg": 653,
+        "contentWidth": 653,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "1 окт",
+          "1 ноя",
+          "1 дек",
+          "29 дек"
+        ],
+        "segments": 0,
+        "tabStops": 0,
+        "picked": [],
+        "spoken": null,
+        "period": "Вес по дням за период Б, 1 окт — 29 дек 2026. За период Б нет замеров веса.",
+        "exactMatches": 0,
+        "start": "2026-10-01",
+        "end": "2026-12-29",
+        "previousDays": 0
+      },
+      {
+        "id": "one-chromium-1440-dark",
+        "pageWidth": 1440,
+        "chartWidth": 653,
+        "svg": 653,
+        "contentWidth": 653,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "1 окт",
+          "1 ноя",
+          "1 дек",
+          "29 дек"
+        ],
+        "segments": 0,
+        "tabStops": 1,
+        "picked": [
+          "2026-12-26"
+        ],
+        "spoken": "26 декабря 2026, 81,35 кг",
+        "period": "Вес по дням за период Б, 1 окт — 29 дек 2026",
+        "exactMatches": 1,
+        "start": "2026-10-01",
+        "end": "2026-12-29",
+        "previousDays": 0
+      },
+      {
+        "id": "equal-chromium-1440-dark",
+        "pageWidth": 1440,
+        "chartWidth": 653,
+        "svg": 653,
+        "contentWidth": 653,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "1 окт",
+          "1 ноя",
+          "1 дек",
+          "29 дек"
+        ],
+        "segments": 89,
+        "tabStops": 1,
+        "picked": [
+          "2026-12-29"
+        ],
+        "spoken": "29 декабря 2026, 81,6 кг",
+        "period": "Вес по дням за период Б, 1 окт — 29 дек 2026",
+        "exactMatches": 90,
+        "start": "2026-10-01",
+        "end": "2026-12-29",
+        "previousDays": 0
+      }
+    ]
+  },
+  {
+    "id": "chromium-1440-light",
+    "revision": "bc9ab498",
+    "engine": "151.0.7922.34",
+    "timezoneId": "Europe/Moscow",
+    "all": [
+      {
+        "id": "dev-chromium-1440-light",
+        "pageWidth": 1440,
+        "chartWidth": 653,
+        "svg": 653,
+        "contentWidth": 653,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "1 окт",
+          "1 ноя",
+          "1 дек",
+          "29 дек",
+          "С 28 окт",
+          "нет замеров"
+        ],
+        "segments": 1,
+        "tabStops": 1,
+        "picked": [
+          "2026-10-27"
+        ],
+        "spoken": "27 октября 2026, 100,25 кг",
+        "period": "Вес по дням за период Б, 1 окт — 29 дек 2026",
+        "exactMatches": 5,
+        "start": "2026-10-01",
+        "end": "2026-12-29",
+        "previousDays": 9
+      },
+      {
+        "id": "dev30-chromium-1440-light",
+        "pageWidth": 1440,
+        "chartWidth": 653,
+        "svg": 653,
+        "contentWidth": 653,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "30 ноя",
+          "15 дек",
+          "29 дек"
+        ],
+        "segments": 0,
+        "tabStops": 0,
+        "picked": [],
+        "spoken": null,
+        "period": "Вес по дням за период Б, 30 ноя — 29 дек 2026. За период Б нет замеров веса.",
+        "exactMatches": 0,
+        "start": "2026-11-30",
+        "end": "2026-12-29",
+        "previousDays": 0
+      },
+      {
+        "id": "dev7-chromium-1440-light",
+        "pageWidth": 1440,
+        "chartWidth": 653,
+        "svg": 653,
+        "contentWidth": 653,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "23 дек",
+          "29 дек"
+        ],
+        "segments": 0,
+        "tabStops": 0,
+        "picked": [],
+        "spoken": null,
+        "period": "Вес по дням за период Б, 23 дек — 29 дек 2026. За период Б нет замеров веса.",
+        "exactMatches": 0,
+        "start": "2026-12-23",
+        "end": "2026-12-29",
+        "previousDays": 0
+      },
+      {
+        "id": "return-chromium-1440-light",
+        "pageWidth": 1440,
+        "chartWidth": 653,
+        "svg": 653,
+        "contentWidth": 653,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "1 окт",
+          "1 ноя",
+          "1 дек",
+          "29 дек",
+          "С 28 окт",
+          "нет замеров"
+        ],
+        "segments": 1,
+        "tabStops": 1,
+        "picked": [
+          "2026-10-27"
+        ],
+        "spoken": "27 октября 2026, 100,25 кг",
+        "period": "Вес по дням за период Б, 1 окт — 29 дек 2026",
+        "exactMatches": 5,
+        "start": "2026-10-01",
+        "end": "2026-12-29",
+        "previousDays": 9
+      },
+      {
+        "id": "sparse-chromium-1440-light",
+        "pageWidth": 1440,
+        "chartWidth": 653,
+        "svg": 653,
+        "contentWidth": 653,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "1 окт",
+          "1 ноя",
+          "1 дек",
+          "29 дек"
+        ],
+        "segments": 0,
+        "tabStops": 1,
+        "picked": [
+          "2026-12-28"
+        ],
+        "spoken": "28 декабря 2026, 80,75 кг",
+        "period": "Вес по дням за период Б, 1 окт — 29 дек 2026",
+        "exactMatches": 5,
+        "start": "2026-10-01",
+        "end": "2026-12-29",
+        "previousDays": 6
+      },
+      {
+        "id": "week-chromium-1440-light",
+        "pageWidth": 1440,
+        "chartWidth": 653,
+        "svg": 653,
+        "contentWidth": 653,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "23 дек",
+          "29 дек"
+        ],
+        "segments": 0,
+        "tabStops": 1,
+        "picked": [
+          "2026-12-24"
+        ],
+        "spoken": "24 декабря 2026, 81,3 кг",
+        "period": "Вес по дням за период Б, 23 дек — 29 дек 2026",
+        "exactMatches": 2,
+        "start": "2026-12-23",
+        "end": "2026-12-29",
+        "previousDays": 0
+      },
+      {
+        "id": "sparse30-chromium-1440-light",
+        "pageWidth": 1440,
+        "chartWidth": 653,
+        "svg": 653,
+        "contentWidth": 653,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "30 ноя",
+          "15 дек",
+          "29 дек"
+        ],
+        "segments": 0,
+        "tabStops": 1,
+        "picked": [
+          "2026-12-24"
+        ],
+        "spoken": "24 декабря 2026, 81,3 кг",
+        "period": "Вес по дням за период Б, 30 ноя — 29 дек 2026",
+        "exactMatches": 3,
+        "start": "2026-11-30",
+        "end": "2026-12-29",
+        "previousDays": 1
+      },
+      {
+        "id": "leap-chromium-1440-light",
+        "pageWidth": 1440,
+        "chartWidth": 653,
+        "svg": 653,
+        "contentWidth": 653,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "10 фев",
+          "1 мар",
+          "10 мар"
+        ],
+        "segments": 1,
+        "tabStops": 1,
+        "picked": [
+          "2024-02-29"
+        ],
+        "spoken": "29 февраля 2024, 82,65 кг",
+        "period": "Вес по дням за период Б, 10 фев — 10 мар 2024",
+        "exactMatches": 5,
+        "start": "2024-02-10",
+        "end": "2024-03-10",
+        "previousDays": 0
+      },
+      {
+        "id": "year-chromium-1440-light",
+        "pageWidth": 1440,
+        "chartWidth": 653,
+        "svg": 653,
+        "contentWidth": 653,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "17 ноя",
+          "2024",
+          "1 дек",
+          "1 янв",
+          "2025",
+          "1 фев",
+          "14 фев",
+          "2025"
+        ],
+        "segments": 1,
+        "tabStops": 1,
+        "picked": [
+          "2025-01-25"
+        ],
+        "spoken": "25 января 2025, 80,75 кг",
+        "period": "Вес по дням за период Б, 17 ноя 2024 — 14 фев 2025",
+        "exactMatches": 5,
+        "start": "2024-11-17",
+        "end": "2025-02-14",
+        "previousDays": 0
+      },
+      {
+        "id": "dense-chromium-1440-light",
+        "pageWidth": 1440,
+        "chartWidth": 653,
+        "svg": 653,
+        "contentWidth": 653,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "1 окт",
+          "1 ноя",
+          "1 дек",
+          "29 дек"
+        ],
+        "segments": 89,
+        "tabStops": 1,
+        "picked": [
+          "2026-12-29"
+        ],
+        "spoken": "29 декабря 2026, 80,74 кг",
+        "period": "Вес по дням за период Б, 1 окт — 29 дек 2026",
+        "exactMatches": 90,
+        "start": "2026-10-01",
+        "end": "2026-12-29",
+        "previousDays": 6
+      },
+      {
+        "id": "month-chromium-1440-light",
+        "pageWidth": 1440,
+        "chartWidth": 653,
+        "svg": 653,
+        "contentWidth": 653,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "30 ноя",
+          "15 дек",
+          "29 дек"
+        ],
+        "segments": 29,
+        "tabStops": 1,
+        "picked": [
+          "2026-12-29"
+        ],
+        "spoken": "29 декабря 2026, 80,74 кг",
+        "period": "Вес по дням за период Б, 30 ноя — 29 дек 2026",
+        "exactMatches": 30,
+        "start": "2026-11-30",
+        "end": "2026-12-29",
+        "previousDays": 30
+      },
+      {
+        "id": "dense7-chromium-1440-light",
+        "pageWidth": 1440,
+        "chartWidth": 653,
+        "svg": 653,
+        "contentWidth": 653,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "23 дек",
+          "29 дек"
+        ],
+        "segments": 6,
+        "tabStops": 1,
+        "picked": [
+          "2026-12-29"
+        ],
+        "spoken": "29 декабря 2026, 80,74 кг",
+        "period": "Вес по дням за период Б, 23 дек — 29 дек 2026",
+        "exactMatches": 7,
+        "start": "2026-12-23",
+        "end": "2026-12-29",
+        "previousDays": 7
+      },
+      {
+        "id": "empty-chromium-1440-light",
+        "pageWidth": 1440,
+        "chartWidth": 653,
+        "svg": 653,
+        "contentWidth": 653,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "1 окт",
+          "1 ноя",
+          "1 дек",
+          "29 дек"
+        ],
+        "segments": 0,
+        "tabStops": 0,
+        "picked": [],
+        "spoken": null,
+        "period": "Вес по дням за период Б, 1 окт — 29 дек 2026. За период Б нет замеров веса.",
+        "exactMatches": 0,
+        "start": "2026-10-01",
+        "end": "2026-12-29",
+        "previousDays": 0
+      },
+      {
+        "id": "one-chromium-1440-light",
+        "pageWidth": 1440,
+        "chartWidth": 653,
+        "svg": 653,
+        "contentWidth": 653,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "1 окт",
+          "1 ноя",
+          "1 дек",
+          "29 дек"
+        ],
+        "segments": 0,
+        "tabStops": 1,
+        "picked": [
+          "2026-12-26"
+        ],
+        "spoken": "26 декабря 2026, 81,35 кг",
+        "period": "Вес по дням за период Б, 1 окт — 29 дек 2026",
+        "exactMatches": 1,
+        "start": "2026-10-01",
+        "end": "2026-12-29",
+        "previousDays": 0
+      },
+      {
+        "id": "equal-chromium-1440-light",
+        "pageWidth": 1440,
+        "chartWidth": 653,
+        "svg": 653,
+        "contentWidth": 653,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "1 окт",
+          "1 ноя",
+          "1 дек",
+          "29 дек"
+        ],
+        "segments": 89,
+        "tabStops": 1,
+        "picked": [
+          "2026-12-29"
+        ],
+        "spoken": "29 декабря 2026, 81,6 кг",
+        "period": "Вес по дням за период Б, 1 окт — 29 дек 2026",
+        "exactMatches": 90,
+        "start": "2026-10-01",
+        "end": "2026-12-29",
+        "previousDays": 0
+      }
+    ]
+  },
+  {
+    "id": "chromium-360-dark",
+    "revision": "bc9ab498",
+    "engine": "151.0.7922.34",
+    "timezoneId": "America/Los_Angeles",
+    "all": [
+      {
+        "id": "dev-chromium-360-dark",
+        "pageWidth": 360,
+        "chartWidth": 298,
+        "svg": 298,
+        "contentWidth": 298,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "1 окт",
+          "1 ноя",
+          "1 дек",
+          "29 дек",
+          "С 28 окт",
+          "нет замеров"
+        ],
+        "segments": 1,
+        "tabStops": 1,
+        "picked": [
+          "2026-10-27"
+        ],
+        "spoken": "27 октября 2026, 100,25 кг",
+        "period": "Вес по дням за период Б, 1 окт — 29 дек 2026",
+        "exactMatches": 5,
+        "start": "2026-10-01",
+        "end": "2026-12-29",
+        "previousDays": 9
+      },
+      {
+        "id": "dev30-chromium-360-dark",
+        "pageWidth": 360,
+        "chartWidth": 298,
+        "svg": 298,
+        "contentWidth": 298,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "30 ноя",
+          "15 дек",
+          "29 дек"
+        ],
+        "segments": 0,
+        "tabStops": 0,
+        "picked": [],
+        "spoken": null,
+        "period": "Вес по дням за период Б, 30 ноя — 29 дек 2026. За период Б нет замеров веса.",
+        "exactMatches": 0,
+        "start": "2026-11-30",
+        "end": "2026-12-29",
+        "previousDays": 0
+      },
+      {
+        "id": "dev7-chromium-360-dark",
+        "pageWidth": 360,
+        "chartWidth": 298,
+        "svg": 298,
+        "contentWidth": 298,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "23 дек",
+          "29 дек"
+        ],
+        "segments": 0,
+        "tabStops": 0,
+        "picked": [],
+        "spoken": null,
+        "period": "Вес по дням за период Б, 23 дек — 29 дек 2026. За период Б нет замеров веса.",
+        "exactMatches": 0,
+        "start": "2026-12-23",
+        "end": "2026-12-29",
+        "previousDays": 0
+      },
+      {
+        "id": "return-chromium-360-dark",
+        "pageWidth": 360,
+        "chartWidth": 298,
+        "svg": 298,
+        "contentWidth": 298,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "1 окт",
+          "1 ноя",
+          "1 дек",
+          "29 дек",
+          "С 28 окт",
+          "нет замеров"
+        ],
+        "segments": 1,
+        "tabStops": 1,
+        "picked": [
+          "2026-10-27"
+        ],
+        "spoken": "27 октября 2026, 100,25 кг",
+        "period": "Вес по дням за период Б, 1 окт — 29 дек 2026",
+        "exactMatches": 5,
+        "start": "2026-10-01",
+        "end": "2026-12-29",
+        "previousDays": 9
+      },
+      {
+        "id": "sparse-chromium-360-dark",
+        "pageWidth": 360,
+        "chartWidth": 298,
+        "svg": 298,
+        "contentWidth": 298,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "1 окт",
+          "1 ноя",
+          "1 дек",
+          "29 дек"
+        ],
+        "segments": 0,
+        "tabStops": 1,
+        "picked": [
+          "2026-12-28"
+        ],
+        "spoken": "28 декабря 2026, 80,75 кг",
+        "period": "Вес по дням за период Б, 1 окт — 29 дек 2026",
+        "exactMatches": 5,
+        "start": "2026-10-01",
+        "end": "2026-12-29",
+        "previousDays": 6
+      },
+      {
+        "id": "week-chromium-360-dark",
+        "pageWidth": 360,
+        "chartWidth": 298,
+        "svg": 298,
+        "contentWidth": 298,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "23 дек",
+          "29 дек"
+        ],
+        "segments": 0,
+        "tabStops": 1,
+        "picked": [
+          "2026-12-24"
+        ],
+        "spoken": "24 декабря 2026, 81,3 кг",
+        "period": "Вес по дням за период Б, 23 дек — 29 дек 2026",
+        "exactMatches": 2,
+        "start": "2026-12-23",
+        "end": "2026-12-29",
+        "previousDays": 0
+      },
+      {
+        "id": "sparse30-chromium-360-dark",
+        "pageWidth": 360,
+        "chartWidth": 298,
+        "svg": 298,
+        "contentWidth": 298,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "30 ноя",
+          "15 дек",
+          "29 дек"
+        ],
+        "segments": 0,
+        "tabStops": 1,
+        "picked": [
+          "2026-12-24"
+        ],
+        "spoken": "24 декабря 2026, 81,3 кг",
+        "period": "Вес по дням за период Б, 30 ноя — 29 дек 2026",
+        "exactMatches": 3,
+        "start": "2026-11-30",
+        "end": "2026-12-29",
+        "previousDays": 1
+      },
+      {
+        "id": "leap-chromium-360-dark",
+        "pageWidth": 360,
+        "chartWidth": 298,
+        "svg": 298,
+        "contentWidth": 298,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "10 фев",
+          "1 мар",
+          "10 мар"
+        ],
+        "segments": 1,
+        "tabStops": 1,
+        "picked": [
+          "2024-02-29"
+        ],
+        "spoken": "29 февраля 2024, 82,65 кг",
+        "period": "Вес по дням за период Б, 10 фев — 10 мар 2024",
+        "exactMatches": 5,
+        "start": "2024-02-10",
+        "end": "2024-03-10",
+        "previousDays": 0
+      },
+      {
+        "id": "year-chromium-360-dark",
+        "pageWidth": 360,
+        "chartWidth": 298,
+        "svg": 298,
+        "contentWidth": 298,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "17 ноя",
+          "2024",
+          "1 янв",
+          "2025",
+          "14 фев",
+          "2025"
+        ],
+        "segments": 1,
+        "tabStops": 1,
+        "picked": [
+          "2025-01-25"
+        ],
+        "spoken": "25 января 2025, 80,75 кг",
+        "period": "Вес по дням за период Б, 17 ноя 2024 — 14 фев 2025",
+        "exactMatches": 5,
+        "start": "2024-11-17",
+        "end": "2025-02-14",
+        "previousDays": 0
+      },
+      {
+        "id": "dense-chromium-360-dark",
+        "pageWidth": 360,
+        "chartWidth": 298,
+        "svg": 298,
+        "contentWidth": 298,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "1 окт",
+          "1 ноя",
+          "1 дек",
+          "29 дек"
+        ],
+        "segments": 89,
+        "tabStops": 1,
+        "picked": [
+          "2026-12-29"
+        ],
+        "spoken": "29 декабря 2026, 80,74 кг",
+        "period": "Вес по дням за период Б, 1 окт — 29 дек 2026",
+        "exactMatches": 90,
+        "start": "2026-10-01",
+        "end": "2026-12-29",
+        "previousDays": 6
+      },
+      {
+        "id": "month-chromium-360-dark",
+        "pageWidth": 360,
+        "chartWidth": 298,
+        "svg": 298,
+        "contentWidth": 298,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "30 ноя",
+          "15 дек",
+          "29 дек"
+        ],
+        "segments": 29,
+        "tabStops": 1,
+        "picked": [
+          "2026-12-29"
+        ],
+        "spoken": "29 декабря 2026, 80,74 кг",
+        "period": "Вес по дням за период Б, 30 ноя — 29 дек 2026",
+        "exactMatches": 30,
+        "start": "2026-11-30",
+        "end": "2026-12-29",
+        "previousDays": 30
+      },
+      {
+        "id": "dense7-chromium-360-dark",
+        "pageWidth": 360,
+        "chartWidth": 298,
+        "svg": 298,
+        "contentWidth": 298,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "23 дек",
+          "29 дек"
+        ],
+        "segments": 6,
+        "tabStops": 1,
+        "picked": [
+          "2026-12-29"
+        ],
+        "spoken": "29 декабря 2026, 80,74 кг",
+        "period": "Вес по дням за период Б, 23 дек — 29 дек 2026",
+        "exactMatches": 7,
+        "start": "2026-12-23",
+        "end": "2026-12-29",
+        "previousDays": 7
+      }
+    ]
+  },
+  {
+    "id": "chromium-360-light",
+    "revision": "bc9ab498",
+    "engine": "151.0.7922.34",
+    "timezoneId": "America/Los_Angeles",
+    "all": [
+      {
+        "id": "dev-chromium-360-light",
+        "pageWidth": 360,
+        "chartWidth": 298,
+        "svg": 298,
+        "contentWidth": 298,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "1 окт",
+          "1 ноя",
+          "1 дек",
+          "29 дек",
+          "С 28 окт",
+          "нет замеров"
+        ],
+        "segments": 1,
+        "tabStops": 1,
+        "picked": [
+          "2026-10-27"
+        ],
+        "spoken": "27 октября 2026, 100,25 кг",
+        "period": "Вес по дням за период Б, 1 окт — 29 дек 2026",
+        "exactMatches": 5,
+        "start": "2026-10-01",
+        "end": "2026-12-29",
+        "previousDays": 9
+      },
+      {
+        "id": "dev30-chromium-360-light",
+        "pageWidth": 360,
+        "chartWidth": 298,
+        "svg": 298,
+        "contentWidth": 298,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "30 ноя",
+          "15 дек",
+          "29 дек"
+        ],
+        "segments": 0,
+        "tabStops": 0,
+        "picked": [],
+        "spoken": null,
+        "period": "Вес по дням за период Б, 30 ноя — 29 дек 2026. За период Б нет замеров веса.",
+        "exactMatches": 0,
+        "start": "2026-11-30",
+        "end": "2026-12-29",
+        "previousDays": 0
+      },
+      {
+        "id": "dev7-chromium-360-light",
+        "pageWidth": 360,
+        "chartWidth": 298,
+        "svg": 298,
+        "contentWidth": 298,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "23 дек",
+          "29 дек"
+        ],
+        "segments": 0,
+        "tabStops": 0,
+        "picked": [],
+        "spoken": null,
+        "period": "Вес по дням за период Б, 23 дек — 29 дек 2026. За период Б нет замеров веса.",
+        "exactMatches": 0,
+        "start": "2026-12-23",
+        "end": "2026-12-29",
+        "previousDays": 0
+      },
+      {
+        "id": "return-chromium-360-light",
+        "pageWidth": 360,
+        "chartWidth": 298,
+        "svg": 298,
+        "contentWidth": 298,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "1 окт",
+          "1 ноя",
+          "1 дек",
+          "29 дек",
+          "С 28 окт",
+          "нет замеров"
+        ],
+        "segments": 1,
+        "tabStops": 1,
+        "picked": [
+          "2026-10-27"
+        ],
+        "spoken": "27 октября 2026, 100,25 кг",
+        "period": "Вес по дням за период Б, 1 окт — 29 дек 2026",
+        "exactMatches": 5,
+        "start": "2026-10-01",
+        "end": "2026-12-29",
+        "previousDays": 9
+      },
+      {
+        "id": "sparse-chromium-360-light",
+        "pageWidth": 360,
+        "chartWidth": 298,
+        "svg": 298,
+        "contentWidth": 298,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "1 окт",
+          "1 ноя",
+          "1 дек",
+          "29 дек"
+        ],
+        "segments": 0,
+        "tabStops": 1,
+        "picked": [
+          "2026-12-28"
+        ],
+        "spoken": "28 декабря 2026, 80,75 кг",
+        "period": "Вес по дням за период Б, 1 окт — 29 дек 2026",
+        "exactMatches": 5,
+        "start": "2026-10-01",
+        "end": "2026-12-29",
+        "previousDays": 6
+      },
+      {
+        "id": "week-chromium-360-light",
+        "pageWidth": 360,
+        "chartWidth": 298,
+        "svg": 298,
+        "contentWidth": 298,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "23 дек",
+          "29 дек"
+        ],
+        "segments": 0,
+        "tabStops": 1,
+        "picked": [
+          "2026-12-24"
+        ],
+        "spoken": "24 декабря 2026, 81,3 кг",
+        "period": "Вес по дням за период Б, 23 дек — 29 дек 2026",
+        "exactMatches": 2,
+        "start": "2026-12-23",
+        "end": "2026-12-29",
+        "previousDays": 0
+      },
+      {
+        "id": "sparse30-chromium-360-light",
+        "pageWidth": 360,
+        "chartWidth": 298,
+        "svg": 298,
+        "contentWidth": 298,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "30 ноя",
+          "15 дек",
+          "29 дек"
+        ],
+        "segments": 0,
+        "tabStops": 1,
+        "picked": [
+          "2026-12-24"
+        ],
+        "spoken": "24 декабря 2026, 81,3 кг",
+        "period": "Вес по дням за период Б, 30 ноя — 29 дек 2026",
+        "exactMatches": 3,
+        "start": "2026-11-30",
+        "end": "2026-12-29",
+        "previousDays": 1
+      },
+      {
+        "id": "leap-chromium-360-light",
+        "pageWidth": 360,
+        "chartWidth": 298,
+        "svg": 298,
+        "contentWidth": 298,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "10 фев",
+          "1 мар",
+          "10 мар"
+        ],
+        "segments": 1,
+        "tabStops": 1,
+        "picked": [
+          "2024-02-29"
+        ],
+        "spoken": "29 февраля 2024, 82,65 кг",
+        "period": "Вес по дням за период Б, 10 фев — 10 мар 2024",
+        "exactMatches": 5,
+        "start": "2024-02-10",
+        "end": "2024-03-10",
+        "previousDays": 0
+      },
+      {
+        "id": "year-chromium-360-light",
+        "pageWidth": 360,
+        "chartWidth": 298,
+        "svg": 298,
+        "contentWidth": 298,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "17 ноя",
+          "2024",
+          "1 янв",
+          "2025",
+          "14 фев",
+          "2025"
+        ],
+        "segments": 1,
+        "tabStops": 1,
+        "picked": [
+          "2025-01-25"
+        ],
+        "spoken": "25 января 2025, 80,75 кг",
+        "period": "Вес по дням за период Б, 17 ноя 2024 — 14 фев 2025",
+        "exactMatches": 5,
+        "start": "2024-11-17",
+        "end": "2025-02-14",
+        "previousDays": 0
+      },
+      {
+        "id": "dense-chromium-360-light",
+        "pageWidth": 360,
+        "chartWidth": 298,
+        "svg": 298,
+        "contentWidth": 298,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "1 окт",
+          "1 ноя",
+          "1 дек",
+          "29 дек"
+        ],
+        "segments": 89,
+        "tabStops": 1,
+        "picked": [
+          "2026-12-29"
+        ],
+        "spoken": "29 декабря 2026, 80,74 кг",
+        "period": "Вес по дням за период Б, 1 окт — 29 дек 2026",
+        "exactMatches": 90,
+        "start": "2026-10-01",
+        "end": "2026-12-29",
+        "previousDays": 6
+      },
+      {
+        "id": "month-chromium-360-light",
+        "pageWidth": 360,
+        "chartWidth": 298,
+        "svg": 298,
+        "contentWidth": 298,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "30 ноя",
+          "15 дек",
+          "29 дек"
+        ],
+        "segments": 29,
+        "tabStops": 1,
+        "picked": [
+          "2026-12-29"
+        ],
+        "spoken": "29 декабря 2026, 80,74 кг",
+        "period": "Вес по дням за период Б, 30 ноя — 29 дек 2026",
+        "exactMatches": 30,
+        "start": "2026-11-30",
+        "end": "2026-12-29",
+        "previousDays": 30
+      },
+      {
+        "id": "dense7-chromium-360-light",
+        "pageWidth": 360,
+        "chartWidth": 298,
+        "svg": 298,
+        "contentWidth": 298,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "23 дек",
+          "29 дек"
+        ],
+        "segments": 6,
+        "tabStops": 1,
+        "picked": [
+          "2026-12-29"
+        ],
+        "spoken": "29 декабря 2026, 80,74 кг",
+        "period": "Вес по дням за период Б, 23 дек — 29 дек 2026",
+        "exactMatches": 7,
+        "start": "2026-12-23",
+        "end": "2026-12-29",
+        "previousDays": 7
+      }
+    ]
+  },
+  {
+    "id": "chromium-393-dark",
+    "revision": "bc9ab498",
+    "engine": "151.0.7922.34",
+    "timezoneId": "Europe/Moscow",
+    "all": [
+      {
+        "id": "dev-chromium-393-dark",
+        "pageWidth": 393,
+        "chartWidth": 331,
+        "svg": 331,
+        "contentWidth": 331,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "1 окт",
+          "1 ноя",
+          "1 дек",
+          "29 дек",
+          "С 28 окт",
+          "нет замеров"
+        ],
+        "segments": 1,
+        "tabStops": 1,
+        "picked": [
+          "2026-10-27"
+        ],
+        "spoken": "27 октября 2026, 100,25 кг",
+        "period": "Вес по дням за период Б, 1 окт — 29 дек 2026",
+        "exactMatches": 5,
+        "start": "2026-10-01",
+        "end": "2026-12-29",
+        "previousDays": 9
+      },
+      {
+        "id": "dev30-chromium-393-dark",
+        "pageWidth": 393,
+        "chartWidth": 331,
+        "svg": 331,
+        "contentWidth": 331,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "30 ноя",
+          "15 дек",
+          "29 дек"
+        ],
+        "segments": 0,
+        "tabStops": 0,
+        "picked": [],
+        "spoken": null,
+        "period": "Вес по дням за период Б, 30 ноя — 29 дек 2026. За период Б нет замеров веса.",
+        "exactMatches": 0,
+        "start": "2026-11-30",
+        "end": "2026-12-29",
+        "previousDays": 0
+      },
+      {
+        "id": "dev7-chromium-393-dark",
+        "pageWidth": 393,
+        "chartWidth": 331,
+        "svg": 331,
+        "contentWidth": 331,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "23 дек",
+          "29 дек"
+        ],
+        "segments": 0,
+        "tabStops": 0,
+        "picked": [],
+        "spoken": null,
+        "period": "Вес по дням за период Б, 23 дек — 29 дек 2026. За период Б нет замеров веса.",
+        "exactMatches": 0,
+        "start": "2026-12-23",
+        "end": "2026-12-29",
+        "previousDays": 0
+      },
+      {
+        "id": "return-chromium-393-dark",
+        "pageWidth": 393,
+        "chartWidth": 331,
+        "svg": 331,
+        "contentWidth": 331,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "1 окт",
+          "1 ноя",
+          "1 дек",
+          "29 дек",
+          "С 28 окт",
+          "нет замеров"
+        ],
+        "segments": 1,
+        "tabStops": 1,
+        "picked": [
+          "2026-10-27"
+        ],
+        "spoken": "27 октября 2026, 100,25 кг",
+        "period": "Вес по дням за период Б, 1 окт — 29 дек 2026",
+        "exactMatches": 5,
+        "start": "2026-10-01",
+        "end": "2026-12-29",
+        "previousDays": 9
+      },
+      {
+        "id": "sparse-chromium-393-dark",
+        "pageWidth": 393,
+        "chartWidth": 331,
+        "svg": 331,
+        "contentWidth": 331,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "1 окт",
+          "1 ноя",
+          "1 дек",
+          "29 дек"
+        ],
+        "segments": 0,
+        "tabStops": 1,
+        "picked": [
+          "2026-12-28"
+        ],
+        "spoken": "28 декабря 2026, 80,75 кг",
+        "period": "Вес по дням за период Б, 1 окт — 29 дек 2026",
+        "exactMatches": 5,
+        "start": "2026-10-01",
+        "end": "2026-12-29",
+        "previousDays": 6
+      },
+      {
+        "id": "week-chromium-393-dark",
+        "pageWidth": 393,
+        "chartWidth": 331,
+        "svg": 331,
+        "contentWidth": 331,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "23 дек",
+          "29 дек"
+        ],
+        "segments": 0,
+        "tabStops": 1,
+        "picked": [
+          "2026-12-24"
+        ],
+        "spoken": "24 декабря 2026, 81,3 кг",
+        "period": "Вес по дням за период Б, 23 дек — 29 дек 2026",
+        "exactMatches": 2,
+        "start": "2026-12-23",
+        "end": "2026-12-29",
+        "previousDays": 0
+      },
+      {
+        "id": "sparse30-chromium-393-dark",
+        "pageWidth": 393,
+        "chartWidth": 331,
+        "svg": 331,
+        "contentWidth": 331,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "30 ноя",
+          "15 дек",
+          "29 дек"
+        ],
+        "segments": 0,
+        "tabStops": 1,
+        "picked": [
+          "2026-12-24"
+        ],
+        "spoken": "24 декабря 2026, 81,3 кг",
+        "period": "Вес по дням за период Б, 30 ноя — 29 дек 2026",
+        "exactMatches": 3,
+        "start": "2026-11-30",
+        "end": "2026-12-29",
+        "previousDays": 1
+      },
+      {
+        "id": "leap-chromium-393-dark",
+        "pageWidth": 393,
+        "chartWidth": 331,
+        "svg": 331,
+        "contentWidth": 331,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "10 фев",
+          "1 мар",
+          "10 мар"
+        ],
+        "segments": 1,
+        "tabStops": 1,
+        "picked": [
+          "2024-02-29"
+        ],
+        "spoken": "29 февраля 2024, 82,65 кг",
+        "period": "Вес по дням за период Б, 10 фев — 10 мар 2024",
+        "exactMatches": 5,
+        "start": "2024-02-10",
+        "end": "2024-03-10",
+        "previousDays": 0
+      },
+      {
+        "id": "year-chromium-393-dark",
+        "pageWidth": 393,
+        "chartWidth": 331,
+        "svg": 331,
+        "contentWidth": 331,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "17 ноя",
+          "2024",
+          "1 янв",
+          "2025",
+          "14 фев",
+          "2025"
+        ],
+        "segments": 1,
+        "tabStops": 1,
+        "picked": [
+          "2025-01-25"
+        ],
+        "spoken": "25 января 2025, 80,75 кг",
+        "period": "Вес по дням за период Б, 17 ноя 2024 — 14 фев 2025",
+        "exactMatches": 5,
+        "start": "2024-11-17",
+        "end": "2025-02-14",
+        "previousDays": 0
+      },
+      {
+        "id": "dense-chromium-393-dark",
+        "pageWidth": 393,
+        "chartWidth": 331,
+        "svg": 331,
+        "contentWidth": 331,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "1 окт",
+          "1 ноя",
+          "1 дек",
+          "29 дек"
+        ],
+        "segments": 89,
+        "tabStops": 1,
+        "picked": [
+          "2026-12-29"
+        ],
+        "spoken": "29 декабря 2026, 80,74 кг",
+        "period": "Вес по дням за период Б, 1 окт — 29 дек 2026",
+        "exactMatches": 90,
+        "start": "2026-10-01",
+        "end": "2026-12-29",
+        "previousDays": 6
+      },
+      {
+        "id": "month-chromium-393-dark",
+        "pageWidth": 393,
+        "chartWidth": 331,
+        "svg": 331,
+        "contentWidth": 331,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "30 ноя",
+          "15 дек",
+          "29 дек"
+        ],
+        "segments": 29,
+        "tabStops": 1,
+        "picked": [
+          "2026-12-29"
+        ],
+        "spoken": "29 декабря 2026, 80,74 кг",
+        "period": "Вес по дням за период Б, 30 ноя — 29 дек 2026",
+        "exactMatches": 30,
+        "start": "2026-11-30",
+        "end": "2026-12-29",
+        "previousDays": 30
+      },
+      {
+        "id": "dense7-chromium-393-dark",
+        "pageWidth": 393,
+        "chartWidth": 331,
+        "svg": 331,
+        "contentWidth": 331,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "23 дек",
+          "29 дек"
+        ],
+        "segments": 6,
+        "tabStops": 1,
+        "picked": [
+          "2026-12-29"
+        ],
+        "spoken": "29 декабря 2026, 80,74 кг",
+        "period": "Вес по дням за период Б, 23 дек — 29 дек 2026",
+        "exactMatches": 7,
+        "start": "2026-12-23",
+        "end": "2026-12-29",
+        "previousDays": 7
+      },
+      {
+        "id": "empty-chromium-393-dark",
+        "pageWidth": 393,
+        "chartWidth": 331,
+        "svg": 331,
+        "contentWidth": 331,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "1 окт",
+          "1 ноя",
+          "1 дек",
+          "29 дек"
+        ],
+        "segments": 0,
+        "tabStops": 0,
+        "picked": [],
+        "spoken": null,
+        "period": "Вес по дням за период Б, 1 окт — 29 дек 2026. За период Б нет замеров веса.",
+        "exactMatches": 0,
+        "start": "2026-10-01",
+        "end": "2026-12-29",
+        "previousDays": 0
+      },
+      {
+        "id": "one-chromium-393-dark",
+        "pageWidth": 393,
+        "chartWidth": 331,
+        "svg": 331,
+        "contentWidth": 331,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "1 окт",
+          "1 ноя",
+          "1 дек",
+          "29 дек"
+        ],
+        "segments": 0,
+        "tabStops": 1,
+        "picked": [
+          "2026-12-26"
+        ],
+        "spoken": "26 декабря 2026, 81,35 кг",
+        "period": "Вес по дням за период Б, 1 окт — 29 дек 2026",
+        "exactMatches": 1,
+        "start": "2026-10-01",
+        "end": "2026-12-29",
+        "previousDays": 0
+      },
+      {
+        "id": "equal-chromium-393-dark",
+        "pageWidth": 393,
+        "chartWidth": 331,
+        "svg": 331,
+        "contentWidth": 331,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "1 окт",
+          "1 ноя",
+          "1 дек",
+          "29 дек"
+        ],
+        "segments": 89,
+        "tabStops": 1,
+        "picked": [
+          "2026-12-29"
+        ],
+        "spoken": "29 декабря 2026, 81,6 кг",
+        "period": "Вес по дням за период Б, 1 окт — 29 дек 2026",
+        "exactMatches": 90,
+        "start": "2026-10-01",
+        "end": "2026-12-29",
+        "previousDays": 0
+      }
+    ]
+  },
+  {
+    "id": "chromium-393-light",
+    "revision": "bc9ab498",
+    "engine": "151.0.7922.34",
+    "timezoneId": "Europe/Moscow",
+    "all": [
+      {
+        "id": "dev-chromium-393-light",
+        "pageWidth": 393,
+        "chartWidth": 331,
+        "svg": 331,
+        "contentWidth": 331,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "1 окт",
+          "1 ноя",
+          "1 дек",
+          "29 дек",
+          "С 28 окт",
+          "нет замеров"
+        ],
+        "segments": 1,
+        "tabStops": 1,
+        "picked": [
+          "2026-10-27"
+        ],
+        "spoken": "27 октября 2026, 100,25 кг",
+        "period": "Вес по дням за период Б, 1 окт — 29 дек 2026",
+        "exactMatches": 5,
+        "start": "2026-10-01",
+        "end": "2026-12-29",
+        "previousDays": 9
+      },
+      {
+        "id": "dev30-chromium-393-light",
+        "pageWidth": 393,
+        "chartWidth": 331,
+        "svg": 331,
+        "contentWidth": 331,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "30 ноя",
+          "15 дек",
+          "29 дек"
+        ],
+        "segments": 0,
+        "tabStops": 0,
+        "picked": [],
+        "spoken": null,
+        "period": "Вес по дням за период Б, 30 ноя — 29 дек 2026. За период Б нет замеров веса.",
+        "exactMatches": 0,
+        "start": "2026-11-30",
+        "end": "2026-12-29",
+        "previousDays": 0
+      },
+      {
+        "id": "dev7-chromium-393-light",
+        "pageWidth": 393,
+        "chartWidth": 331,
+        "svg": 331,
+        "contentWidth": 331,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "23 дек",
+          "29 дек"
+        ],
+        "segments": 0,
+        "tabStops": 0,
+        "picked": [],
+        "spoken": null,
+        "period": "Вес по дням за период Б, 23 дек — 29 дек 2026. За период Б нет замеров веса.",
+        "exactMatches": 0,
+        "start": "2026-12-23",
+        "end": "2026-12-29",
+        "previousDays": 0
+      },
+      {
+        "id": "return-chromium-393-light",
+        "pageWidth": 393,
+        "chartWidth": 331,
+        "svg": 331,
+        "contentWidth": 331,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "1 окт",
+          "1 ноя",
+          "1 дек",
+          "29 дек",
+          "С 28 окт",
+          "нет замеров"
+        ],
+        "segments": 1,
+        "tabStops": 1,
+        "picked": [
+          "2026-10-27"
+        ],
+        "spoken": "27 октября 2026, 100,25 кг",
+        "period": "Вес по дням за период Б, 1 окт — 29 дек 2026",
+        "exactMatches": 5,
+        "start": "2026-10-01",
+        "end": "2026-12-29",
+        "previousDays": 9
+      },
+      {
+        "id": "sparse-chromium-393-light",
+        "pageWidth": 393,
+        "chartWidth": 331,
+        "svg": 331,
+        "contentWidth": 331,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "1 окт",
+          "1 ноя",
+          "1 дек",
+          "29 дек"
+        ],
+        "segments": 0,
+        "tabStops": 1,
+        "picked": [
+          "2026-12-28"
+        ],
+        "spoken": "28 декабря 2026, 80,75 кг",
+        "period": "Вес по дням за период Б, 1 окт — 29 дек 2026",
+        "exactMatches": 5,
+        "start": "2026-10-01",
+        "end": "2026-12-29",
+        "previousDays": 6
+      },
+      {
+        "id": "week-chromium-393-light",
+        "pageWidth": 393,
+        "chartWidth": 331,
+        "svg": 331,
+        "contentWidth": 331,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "23 дек",
+          "29 дек"
+        ],
+        "segments": 0,
+        "tabStops": 1,
+        "picked": [
+          "2026-12-24"
+        ],
+        "spoken": "24 декабря 2026, 81,3 кг",
+        "period": "Вес по дням за период Б, 23 дек — 29 дек 2026",
+        "exactMatches": 2,
+        "start": "2026-12-23",
+        "end": "2026-12-29",
+        "previousDays": 0
+      },
+      {
+        "id": "sparse30-chromium-393-light",
+        "pageWidth": 393,
+        "chartWidth": 331,
+        "svg": 331,
+        "contentWidth": 331,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "30 ноя",
+          "15 дек",
+          "29 дек"
+        ],
+        "segments": 0,
+        "tabStops": 1,
+        "picked": [
+          "2026-12-24"
+        ],
+        "spoken": "24 декабря 2026, 81,3 кг",
+        "period": "Вес по дням за период Б, 30 ноя — 29 дек 2026",
+        "exactMatches": 3,
+        "start": "2026-11-30",
+        "end": "2026-12-29",
+        "previousDays": 1
+      },
+      {
+        "id": "leap-chromium-393-light",
+        "pageWidth": 393,
+        "chartWidth": 331,
+        "svg": 331,
+        "contentWidth": 331,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "10 фев",
+          "1 мар",
+          "10 мар"
+        ],
+        "segments": 1,
+        "tabStops": 1,
+        "picked": [
+          "2024-02-29"
+        ],
+        "spoken": "29 февраля 2024, 82,65 кг",
+        "period": "Вес по дням за период Б, 10 фев — 10 мар 2024",
+        "exactMatches": 5,
+        "start": "2024-02-10",
+        "end": "2024-03-10",
+        "previousDays": 0
+      },
+      {
+        "id": "year-chromium-393-light",
+        "pageWidth": 393,
+        "chartWidth": 331,
+        "svg": 331,
+        "contentWidth": 331,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "17 ноя",
+          "2024",
+          "1 янв",
+          "2025",
+          "14 фев",
+          "2025"
+        ],
+        "segments": 1,
+        "tabStops": 1,
+        "picked": [
+          "2025-01-25"
+        ],
+        "spoken": "25 января 2025, 80,75 кг",
+        "period": "Вес по дням за период Б, 17 ноя 2024 — 14 фев 2025",
+        "exactMatches": 5,
+        "start": "2024-11-17",
+        "end": "2025-02-14",
+        "previousDays": 0
+      },
+      {
+        "id": "dense-chromium-393-light",
+        "pageWidth": 393,
+        "chartWidth": 331,
+        "svg": 331,
+        "contentWidth": 331,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "1 окт",
+          "1 ноя",
+          "1 дек",
+          "29 дек"
+        ],
+        "segments": 89,
+        "tabStops": 1,
+        "picked": [
+          "2026-12-29"
+        ],
+        "spoken": "29 декабря 2026, 80,74 кг",
+        "period": "Вес по дням за период Б, 1 окт — 29 дек 2026",
+        "exactMatches": 90,
+        "start": "2026-10-01",
+        "end": "2026-12-29",
+        "previousDays": 6
+      },
+      {
+        "id": "month-chromium-393-light",
+        "pageWidth": 393,
+        "chartWidth": 331,
+        "svg": 331,
+        "contentWidth": 331,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "30 ноя",
+          "15 дек",
+          "29 дек"
+        ],
+        "segments": 29,
+        "tabStops": 1,
+        "picked": [
+          "2026-12-29"
+        ],
+        "spoken": "29 декабря 2026, 80,74 кг",
+        "period": "Вес по дням за период Б, 30 ноя — 29 дек 2026",
+        "exactMatches": 30,
+        "start": "2026-11-30",
+        "end": "2026-12-29",
+        "previousDays": 30
+      },
+      {
+        "id": "dense7-chromium-393-light",
+        "pageWidth": 393,
+        "chartWidth": 331,
+        "svg": 331,
+        "contentWidth": 331,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "23 дек",
+          "29 дек"
+        ],
+        "segments": 6,
+        "tabStops": 1,
+        "picked": [
+          "2026-12-29"
+        ],
+        "spoken": "29 декабря 2026, 80,74 кг",
+        "period": "Вес по дням за период Б, 23 дек — 29 дек 2026",
+        "exactMatches": 7,
+        "start": "2026-12-23",
+        "end": "2026-12-29",
+        "previousDays": 7
+      },
+      {
+        "id": "empty-chromium-393-light",
+        "pageWidth": 393,
+        "chartWidth": 331,
+        "svg": 331,
+        "contentWidth": 331,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "1 окт",
+          "1 ноя",
+          "1 дек",
+          "29 дек"
+        ],
+        "segments": 0,
+        "tabStops": 0,
+        "picked": [],
+        "spoken": null,
+        "period": "Вес по дням за период Б, 1 окт — 29 дек 2026. За период Б нет замеров веса.",
+        "exactMatches": 0,
+        "start": "2026-10-01",
+        "end": "2026-12-29",
+        "previousDays": 0
+      },
+      {
+        "id": "one-chromium-393-light",
+        "pageWidth": 393,
+        "chartWidth": 331,
+        "svg": 331,
+        "contentWidth": 331,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "1 окт",
+          "1 ноя",
+          "1 дек",
+          "29 дек"
+        ],
+        "segments": 0,
+        "tabStops": 1,
+        "picked": [
+          "2026-12-26"
+        ],
+        "spoken": "26 декабря 2026, 81,35 кг",
+        "period": "Вес по дням за период Б, 1 окт — 29 дек 2026",
+        "exactMatches": 1,
+        "start": "2026-10-01",
+        "end": "2026-12-29",
+        "previousDays": 0
+      },
+      {
+        "id": "equal-chromium-393-light",
+        "pageWidth": 393,
+        "chartWidth": 331,
+        "svg": 331,
+        "contentWidth": 331,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "1 окт",
+          "1 ноя",
+          "1 дек",
+          "29 дек"
+        ],
+        "segments": 89,
+        "tabStops": 1,
+        "picked": [
+          "2026-12-29"
+        ],
+        "spoken": "29 декабря 2026, 81,6 кг",
+        "period": "Вес по дням за период Б, 1 окт — 29 дек 2026",
+        "exactMatches": 90,
+        "start": "2026-10-01",
+        "end": "2026-12-29",
+        "previousDays": 0
+      }
+    ]
+  },
+  {
+    "id": "chromium-430-dark",
+    "revision": "bc9ab498",
+    "engine": "151.0.7922.34",
+    "timezoneId": "Asia/Tokyo",
+    "all": [
+      {
+        "id": "dev-chromium-430-dark",
+        "pageWidth": 430,
+        "chartWidth": 368,
+        "svg": 368,
+        "contentWidth": 368,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "1 окт",
+          "1 ноя",
+          "1 дек",
+          "29 дек",
+          "С 28 окт",
+          "нет замеров"
+        ],
+        "segments": 1,
+        "tabStops": 1,
+        "picked": [
+          "2026-10-27"
+        ],
+        "spoken": "27 октября 2026, 100,25 кг",
+        "period": "Вес по дням за период Б, 1 окт — 29 дек 2026",
+        "exactMatches": 5,
+        "start": "2026-10-01",
+        "end": "2026-12-29",
+        "previousDays": 9
+      },
+      {
+        "id": "dev30-chromium-430-dark",
+        "pageWidth": 430,
+        "chartWidth": 368,
+        "svg": 368,
+        "contentWidth": 368,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "30 ноя",
+          "15 дек",
+          "29 дек"
+        ],
+        "segments": 0,
+        "tabStops": 0,
+        "picked": [],
+        "spoken": null,
+        "period": "Вес по дням за период Б, 30 ноя — 29 дек 2026. За период Б нет замеров веса.",
+        "exactMatches": 0,
+        "start": "2026-11-30",
+        "end": "2026-12-29",
+        "previousDays": 0
+      },
+      {
+        "id": "dev7-chromium-430-dark",
+        "pageWidth": 430,
+        "chartWidth": 368,
+        "svg": 368,
+        "contentWidth": 368,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "23 дек",
+          "29 дек"
+        ],
+        "segments": 0,
+        "tabStops": 0,
+        "picked": [],
+        "spoken": null,
+        "period": "Вес по дням за период Б, 23 дек — 29 дек 2026. За период Б нет замеров веса.",
+        "exactMatches": 0,
+        "start": "2026-12-23",
+        "end": "2026-12-29",
+        "previousDays": 0
+      },
+      {
+        "id": "return-chromium-430-dark",
+        "pageWidth": 430,
+        "chartWidth": 368,
+        "svg": 368,
+        "contentWidth": 368,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "1 окт",
+          "1 ноя",
+          "1 дек",
+          "29 дек",
+          "С 28 окт",
+          "нет замеров"
+        ],
+        "segments": 1,
+        "tabStops": 1,
+        "picked": [
+          "2026-10-27"
+        ],
+        "spoken": "27 октября 2026, 100,25 кг",
+        "period": "Вес по дням за период Б, 1 окт — 29 дек 2026",
+        "exactMatches": 5,
+        "start": "2026-10-01",
+        "end": "2026-12-29",
+        "previousDays": 9
+      },
+      {
+        "id": "sparse-chromium-430-dark",
+        "pageWidth": 430,
+        "chartWidth": 368,
+        "svg": 368,
+        "contentWidth": 368,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "1 окт",
+          "1 ноя",
+          "1 дек",
+          "29 дек"
+        ],
+        "segments": 0,
+        "tabStops": 1,
+        "picked": [
+          "2026-12-28"
+        ],
+        "spoken": "28 декабря 2026, 80,75 кг",
+        "period": "Вес по дням за период Б, 1 окт — 29 дек 2026",
+        "exactMatches": 5,
+        "start": "2026-10-01",
+        "end": "2026-12-29",
+        "previousDays": 6
+      },
+      {
+        "id": "week-chromium-430-dark",
+        "pageWidth": 430,
+        "chartWidth": 368,
+        "svg": 368,
+        "contentWidth": 368,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "23 дек",
+          "29 дек"
+        ],
+        "segments": 0,
+        "tabStops": 1,
+        "picked": [
+          "2026-12-24"
+        ],
+        "spoken": "24 декабря 2026, 81,3 кг",
+        "period": "Вес по дням за период Б, 23 дек — 29 дек 2026",
+        "exactMatches": 2,
+        "start": "2026-12-23",
+        "end": "2026-12-29",
+        "previousDays": 0
+      },
+      {
+        "id": "sparse30-chromium-430-dark",
+        "pageWidth": 430,
+        "chartWidth": 368,
+        "svg": 368,
+        "contentWidth": 368,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "30 ноя",
+          "15 дек",
+          "29 дек"
+        ],
+        "segments": 0,
+        "tabStops": 1,
+        "picked": [
+          "2026-12-24"
+        ],
+        "spoken": "24 декабря 2026, 81,3 кг",
+        "period": "Вес по дням за период Б, 30 ноя — 29 дек 2026",
+        "exactMatches": 3,
+        "start": "2026-11-30",
+        "end": "2026-12-29",
+        "previousDays": 1
+      },
+      {
+        "id": "leap-chromium-430-dark",
+        "pageWidth": 430,
+        "chartWidth": 368,
+        "svg": 368,
+        "contentWidth": 368,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "10 фев",
+          "1 мар",
+          "10 мар"
+        ],
+        "segments": 1,
+        "tabStops": 1,
+        "picked": [
+          "2024-02-29"
+        ],
+        "spoken": "29 февраля 2024, 82,65 кг",
+        "period": "Вес по дням за период Б, 10 фев — 10 мар 2024",
+        "exactMatches": 5,
+        "start": "2024-02-10",
+        "end": "2024-03-10",
+        "previousDays": 0
+      },
+      {
+        "id": "year-chromium-430-dark",
+        "pageWidth": 430,
+        "chartWidth": 368,
+        "svg": 368,
+        "contentWidth": 368,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "17 ноя",
+          "2024",
+          "1 янв",
+          "2025",
+          "14 фев",
+          "2025"
+        ],
+        "segments": 1,
+        "tabStops": 1,
+        "picked": [
+          "2025-01-25"
+        ],
+        "spoken": "25 января 2025, 80,75 кг",
+        "period": "Вес по дням за период Б, 17 ноя 2024 — 14 фев 2025",
+        "exactMatches": 5,
+        "start": "2024-11-17",
+        "end": "2025-02-14",
+        "previousDays": 0
+      },
+      {
+        "id": "dense-chromium-430-dark",
+        "pageWidth": 430,
+        "chartWidth": 368,
+        "svg": 368,
+        "contentWidth": 368,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "1 окт",
+          "1 ноя",
+          "1 дек",
+          "29 дек"
+        ],
+        "segments": 89,
+        "tabStops": 1,
+        "picked": [
+          "2026-12-29"
+        ],
+        "spoken": "29 декабря 2026, 80,74 кг",
+        "period": "Вес по дням за период Б, 1 окт — 29 дек 2026",
+        "exactMatches": 90,
+        "start": "2026-10-01",
+        "end": "2026-12-29",
+        "previousDays": 6
+      },
+      {
+        "id": "month-chromium-430-dark",
+        "pageWidth": 430,
+        "chartWidth": 368,
+        "svg": 368,
+        "contentWidth": 368,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "30 ноя",
+          "15 дек",
+          "29 дек"
+        ],
+        "segments": 29,
+        "tabStops": 1,
+        "picked": [
+          "2026-12-29"
+        ],
+        "spoken": "29 декабря 2026, 80,74 кг",
+        "period": "Вес по дням за период Б, 30 ноя — 29 дек 2026",
+        "exactMatches": 30,
+        "start": "2026-11-30",
+        "end": "2026-12-29",
+        "previousDays": 30
+      },
+      {
+        "id": "dense7-chromium-430-dark",
+        "pageWidth": 430,
+        "chartWidth": 368,
+        "svg": 368,
+        "contentWidth": 368,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "23 дек",
+          "29 дек"
+        ],
+        "segments": 6,
+        "tabStops": 1,
+        "picked": [
+          "2026-12-29"
+        ],
+        "spoken": "29 декабря 2026, 80,74 кг",
+        "period": "Вес по дням за период Б, 23 дек — 29 дек 2026",
+        "exactMatches": 7,
+        "start": "2026-12-23",
+        "end": "2026-12-29",
+        "previousDays": 7
+      }
+    ]
+  },
+  {
+    "id": "chromium-430-light",
+    "revision": "bc9ab498",
+    "engine": "151.0.7922.34",
+    "timezoneId": "Asia/Tokyo",
+    "all": [
+      {
+        "id": "dev-chromium-430-light",
+        "pageWidth": 430,
+        "chartWidth": 368,
+        "svg": 368,
+        "contentWidth": 368,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "1 окт",
+          "1 ноя",
+          "1 дек",
+          "29 дек",
+          "С 28 окт",
+          "нет замеров"
+        ],
+        "segments": 1,
+        "tabStops": 1,
+        "picked": [
+          "2026-10-27"
+        ],
+        "spoken": "27 октября 2026, 100,25 кг",
+        "period": "Вес по дням за период Б, 1 окт — 29 дек 2026",
+        "exactMatches": 5,
+        "start": "2026-10-01",
+        "end": "2026-12-29",
+        "previousDays": 9
+      },
+      {
+        "id": "dev30-chromium-430-light",
+        "pageWidth": 430,
+        "chartWidth": 368,
+        "svg": 368,
+        "contentWidth": 368,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "30 ноя",
+          "15 дек",
+          "29 дек"
+        ],
+        "segments": 0,
+        "tabStops": 0,
+        "picked": [],
+        "spoken": null,
+        "period": "Вес по дням за период Б, 30 ноя — 29 дек 2026. За период Б нет замеров веса.",
+        "exactMatches": 0,
+        "start": "2026-11-30",
+        "end": "2026-12-29",
+        "previousDays": 0
+      },
+      {
+        "id": "dev7-chromium-430-light",
+        "pageWidth": 430,
+        "chartWidth": 368,
+        "svg": 368,
+        "contentWidth": 368,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "23 дек",
+          "29 дек"
+        ],
+        "segments": 0,
+        "tabStops": 0,
+        "picked": [],
+        "spoken": null,
+        "period": "Вес по дням за период Б, 23 дек — 29 дек 2026. За период Б нет замеров веса.",
+        "exactMatches": 0,
+        "start": "2026-12-23",
+        "end": "2026-12-29",
+        "previousDays": 0
+      },
+      {
+        "id": "return-chromium-430-light",
+        "pageWidth": 430,
+        "chartWidth": 368,
+        "svg": 368,
+        "contentWidth": 368,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "1 окт",
+          "1 ноя",
+          "1 дек",
+          "29 дек",
+          "С 28 окт",
+          "нет замеров"
+        ],
+        "segments": 1,
+        "tabStops": 1,
+        "picked": [
+          "2026-10-27"
+        ],
+        "spoken": "27 октября 2026, 100,25 кг",
+        "period": "Вес по дням за период Б, 1 окт — 29 дек 2026",
+        "exactMatches": 5,
+        "start": "2026-10-01",
+        "end": "2026-12-29",
+        "previousDays": 9
+      },
+      {
+        "id": "sparse-chromium-430-light",
+        "pageWidth": 430,
+        "chartWidth": 368,
+        "svg": 368,
+        "contentWidth": 368,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "1 окт",
+          "1 ноя",
+          "1 дек",
+          "29 дек"
+        ],
+        "segments": 0,
+        "tabStops": 1,
+        "picked": [
+          "2026-12-28"
+        ],
+        "spoken": "28 декабря 2026, 80,75 кг",
+        "period": "Вес по дням за период Б, 1 окт — 29 дек 2026",
+        "exactMatches": 5,
+        "start": "2026-10-01",
+        "end": "2026-12-29",
+        "previousDays": 6
+      },
+      {
+        "id": "week-chromium-430-light",
+        "pageWidth": 430,
+        "chartWidth": 368,
+        "svg": 368,
+        "contentWidth": 368,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "23 дек",
+          "29 дек"
+        ],
+        "segments": 0,
+        "tabStops": 1,
+        "picked": [
+          "2026-12-24"
+        ],
+        "spoken": "24 декабря 2026, 81,3 кг",
+        "period": "Вес по дням за период Б, 23 дек — 29 дек 2026",
+        "exactMatches": 2,
+        "start": "2026-12-23",
+        "end": "2026-12-29",
+        "previousDays": 0
+      },
+      {
+        "id": "sparse30-chromium-430-light",
+        "pageWidth": 430,
+        "chartWidth": 368,
+        "svg": 368,
+        "contentWidth": 368,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "30 ноя",
+          "15 дек",
+          "29 дек"
+        ],
+        "segments": 0,
+        "tabStops": 1,
+        "picked": [
+          "2026-12-24"
+        ],
+        "spoken": "24 декабря 2026, 81,3 кг",
+        "period": "Вес по дням за период Б, 30 ноя — 29 дек 2026",
+        "exactMatches": 3,
+        "start": "2026-11-30",
+        "end": "2026-12-29",
+        "previousDays": 1
+      },
+      {
+        "id": "leap-chromium-430-light",
+        "pageWidth": 430,
+        "chartWidth": 368,
+        "svg": 368,
+        "contentWidth": 368,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "10 фев",
+          "1 мар",
+          "10 мар"
+        ],
+        "segments": 1,
+        "tabStops": 1,
+        "picked": [
+          "2024-02-29"
+        ],
+        "spoken": "29 февраля 2024, 82,65 кг",
+        "period": "Вес по дням за период Б, 10 фев — 10 мар 2024",
+        "exactMatches": 5,
+        "start": "2024-02-10",
+        "end": "2024-03-10",
+        "previousDays": 0
+      },
+      {
+        "id": "year-chromium-430-light",
+        "pageWidth": 430,
+        "chartWidth": 368,
+        "svg": 368,
+        "contentWidth": 368,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "17 ноя",
+          "2024",
+          "1 янв",
+          "2025",
+          "14 фев",
+          "2025"
+        ],
+        "segments": 1,
+        "tabStops": 1,
+        "picked": [
+          "2025-01-25"
+        ],
+        "spoken": "25 января 2025, 80,75 кг",
+        "period": "Вес по дням за период Б, 17 ноя 2024 — 14 фев 2025",
+        "exactMatches": 5,
+        "start": "2024-11-17",
+        "end": "2025-02-14",
+        "previousDays": 0
+      },
+      {
+        "id": "dense-chromium-430-light",
+        "pageWidth": 430,
+        "chartWidth": 368,
+        "svg": 368,
+        "contentWidth": 368,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "1 окт",
+          "1 ноя",
+          "1 дек",
+          "29 дек"
+        ],
+        "segments": 89,
+        "tabStops": 1,
+        "picked": [
+          "2026-12-29"
+        ],
+        "spoken": "29 декабря 2026, 80,74 кг",
+        "period": "Вес по дням за период Б, 1 окт — 29 дек 2026",
+        "exactMatches": 90,
+        "start": "2026-10-01",
+        "end": "2026-12-29",
+        "previousDays": 6
+      },
+      {
+        "id": "month-chromium-430-light",
+        "pageWidth": 430,
+        "chartWidth": 368,
+        "svg": 368,
+        "contentWidth": 368,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "30 ноя",
+          "15 дек",
+          "29 дек"
+        ],
+        "segments": 29,
+        "tabStops": 1,
+        "picked": [
+          "2026-12-29"
+        ],
+        "spoken": "29 декабря 2026, 80,74 кг",
+        "period": "Вес по дням за период Б, 30 ноя — 29 дек 2026",
+        "exactMatches": 30,
+        "start": "2026-11-30",
+        "end": "2026-12-29",
+        "previousDays": 30
+      },
+      {
+        "id": "dense7-chromium-430-light",
+        "pageWidth": 430,
+        "chartWidth": 368,
+        "svg": 368,
+        "contentWidth": 368,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "23 дек",
+          "29 дек"
+        ],
+        "segments": 6,
+        "tabStops": 1,
+        "picked": [
+          "2026-12-29"
+        ],
+        "spoken": "29 декабря 2026, 80,74 кг",
+        "period": "Вес по дням за период Б, 23 дек — 29 дек 2026",
+        "exactMatches": 7,
+        "start": "2026-12-23",
+        "end": "2026-12-29",
+        "previousDays": 7
+      }
+    ]
+  },
+  {
+    "id": "chromium-zoom-dark",
+    "timezoneId": "Europe/Moscow",
+    "revision": "bc9ab498",
+    "zoom": 2,
+    "all": [
+      {
+        "id": "dev-chromium-zoom-dark",
+        "pageWidth": 720,
+        "chartWidth": 654,
+        "svg": 654,
+        "contentWidth": 654,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "1 окт",
+          "1 ноя",
+          "1 дек",
+          "29 дек",
+          "С 28 окт",
+          "нет замеров"
+        ],
+        "segments": 1,
+        "tabStops": 1,
+        "picked": [
+          "2026-10-27"
+        ],
+        "spoken": "27 октября 2026, 100,25 кг",
+        "period": "Вес по дням за период Б, 1 окт — 29 дек 2026",
+        "exactMatches": 5,
+        "start": "2026-10-01",
+        "end": "2026-12-29",
+        "previousDays": 9
+      },
+      {
+        "id": "dev30-chromium-zoom-dark",
+        "pageWidth": 720,
+        "chartWidth": 654,
+        "svg": 654,
+        "contentWidth": 654,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "30 ноя",
+          "15 дек",
+          "29 дек"
+        ],
+        "segments": 0,
+        "tabStops": 0,
+        "picked": [],
+        "spoken": null,
+        "period": "Вес по дням за период Б, 30 ноя — 29 дек 2026. За период Б нет замеров веса.",
+        "exactMatches": 0,
+        "start": "2026-11-30",
+        "end": "2026-12-29",
+        "previousDays": 0
+      },
+      {
+        "id": "dev7-chromium-zoom-dark",
+        "pageWidth": 720,
+        "chartWidth": 654,
+        "svg": 654,
+        "contentWidth": 654,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "23 дек",
+          "29 дек"
+        ],
+        "segments": 0,
+        "tabStops": 0,
+        "picked": [],
+        "spoken": null,
+        "period": "Вес по дням за период Б, 23 дек — 29 дек 2026. За период Б нет замеров веса.",
+        "exactMatches": 0,
+        "start": "2026-12-23",
+        "end": "2026-12-29",
+        "previousDays": 0
+      },
+      {
+        "id": "return-chromium-zoom-dark",
+        "pageWidth": 720,
+        "chartWidth": 654,
+        "svg": 654,
+        "contentWidth": 654,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "1 окт",
+          "1 ноя",
+          "1 дек",
+          "29 дек",
+          "С 28 окт",
+          "нет замеров"
+        ],
+        "segments": 1,
+        "tabStops": 1,
+        "picked": [
+          "2026-10-27"
+        ],
+        "spoken": "27 октября 2026, 100,25 кг",
+        "period": "Вес по дням за период Б, 1 окт — 29 дек 2026",
+        "exactMatches": 5,
+        "start": "2026-10-01",
+        "end": "2026-12-29",
+        "previousDays": 9
+      },
+      {
+        "id": "sparse-chromium-zoom-dark",
+        "pageWidth": 720,
+        "chartWidth": 654,
+        "svg": 654,
+        "contentWidth": 654,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "1 окт",
+          "1 ноя",
+          "1 дек",
+          "29 дек"
+        ],
+        "segments": 0,
+        "tabStops": 1,
+        "picked": [
+          "2026-12-28"
+        ],
+        "spoken": "28 декабря 2026, 80,75 кг",
+        "period": "Вес по дням за период Б, 1 окт — 29 дек 2026",
+        "exactMatches": 5,
+        "start": "2026-10-01",
+        "end": "2026-12-29",
+        "previousDays": 6
+      },
+      {
+        "id": "week-chromium-zoom-dark",
+        "pageWidth": 720,
+        "chartWidth": 654,
+        "svg": 654,
+        "contentWidth": 654,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "23 дек",
+          "29 дек"
+        ],
+        "segments": 0,
+        "tabStops": 1,
+        "picked": [
+          "2026-12-24"
+        ],
+        "spoken": "24 декабря 2026, 81,3 кг",
+        "period": "Вес по дням за период Б, 23 дек — 29 дек 2026",
+        "exactMatches": 2,
+        "start": "2026-12-23",
+        "end": "2026-12-29",
+        "previousDays": 0
+      },
+      {
+        "id": "sparse30-chromium-zoom-dark",
+        "pageWidth": 720,
+        "chartWidth": 654,
+        "svg": 654,
+        "contentWidth": 654,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "30 ноя",
+          "15 дек",
+          "29 дек"
+        ],
+        "segments": 0,
+        "tabStops": 1,
+        "picked": [
+          "2026-12-24"
+        ],
+        "spoken": "24 декабря 2026, 81,3 кг",
+        "period": "Вес по дням за период Б, 30 ноя — 29 дек 2026",
+        "exactMatches": 3,
+        "start": "2026-11-30",
+        "end": "2026-12-29",
+        "previousDays": 1
+      },
+      {
+        "id": "leap-chromium-zoom-dark",
+        "pageWidth": 720,
+        "chartWidth": 654,
+        "svg": 654,
+        "contentWidth": 654,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "10 фев",
+          "1 мар",
+          "10 мар"
+        ],
+        "segments": 1,
+        "tabStops": 1,
+        "picked": [
+          "2024-02-29"
+        ],
+        "spoken": "29 февраля 2024, 82,65 кг",
+        "period": "Вес по дням за период Б, 10 фев — 10 мар 2024",
+        "exactMatches": 5,
+        "start": "2024-02-10",
+        "end": "2024-03-10",
+        "previousDays": 0
+      },
+      {
+        "id": "year-chromium-zoom-dark",
+        "pageWidth": 720,
+        "chartWidth": 654,
+        "svg": 654,
+        "contentWidth": 654,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "17 ноя",
+          "2024",
+          "1 дек",
+          "1 янв",
+          "2025",
+          "1 фев",
+          "14 фев",
+          "2025"
+        ],
+        "segments": 1,
+        "tabStops": 1,
+        "picked": [
+          "2025-01-25"
+        ],
+        "spoken": "25 января 2025, 80,75 кг",
+        "period": "Вес по дням за период Б, 17 ноя 2024 — 14 фев 2025",
+        "exactMatches": 5,
+        "start": "2024-11-17",
+        "end": "2025-02-14",
+        "previousDays": 0
+      },
+      {
+        "id": "dense-chromium-zoom-dark",
+        "pageWidth": 720,
+        "chartWidth": 654,
+        "svg": 654,
+        "contentWidth": 654,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "1 окт",
+          "1 ноя",
+          "1 дек",
+          "29 дек"
+        ],
+        "segments": 89,
+        "tabStops": 1,
+        "picked": [
+          "2026-12-29"
+        ],
+        "spoken": "29 декабря 2026, 80,74 кг",
+        "period": "Вес по дням за период Б, 1 окт — 29 дек 2026",
+        "exactMatches": 90,
+        "start": "2026-10-01",
+        "end": "2026-12-29",
+        "previousDays": 6
+      },
+      {
+        "id": "month-chromium-zoom-dark",
+        "pageWidth": 720,
+        "chartWidth": 654,
+        "svg": 654,
+        "contentWidth": 654,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "30 ноя",
+          "15 дек",
+          "29 дек"
+        ],
+        "segments": 29,
+        "tabStops": 1,
+        "picked": [
+          "2026-12-29"
+        ],
+        "spoken": "29 декабря 2026, 80,74 кг",
+        "period": "Вес по дням за период Б, 30 ноя — 29 дек 2026",
+        "exactMatches": 30,
+        "start": "2026-11-30",
+        "end": "2026-12-29",
+        "previousDays": 30
+      },
+      {
+        "id": "dense7-chromium-zoom-dark",
+        "pageWidth": 720,
+        "chartWidth": 654,
+        "svg": 654,
+        "contentWidth": 654,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "23 дек",
+          "29 дек"
+        ],
+        "segments": 6,
+        "tabStops": 1,
+        "picked": [
+          "2026-12-29"
+        ],
+        "spoken": "29 декабря 2026, 80,74 кг",
+        "period": "Вес по дням за период Б, 23 дек — 29 дек 2026",
+        "exactMatches": 7,
+        "start": "2026-12-23",
+        "end": "2026-12-29",
+        "previousDays": 7
+      }
+    ]
+  },
+  {
+    "id": "chromium-zoom-light",
+    "timezoneId": "Europe/Moscow",
+    "revision": "bc9ab498",
+    "zoom": 2,
+    "all": [
+      {
+        "id": "dev-chromium-zoom-light",
+        "pageWidth": 720,
+        "chartWidth": 654,
+        "svg": 654,
+        "contentWidth": 654,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "1 окт",
+          "1 ноя",
+          "1 дек",
+          "29 дек",
+          "С 28 окт",
+          "нет замеров"
+        ],
+        "segments": 1,
+        "tabStops": 1,
+        "picked": [
+          "2026-10-27"
+        ],
+        "spoken": "27 октября 2026, 100,25 кг",
+        "period": "Вес по дням за период Б, 1 окт — 29 дек 2026",
+        "exactMatches": 5,
+        "start": "2026-10-01",
+        "end": "2026-12-29",
+        "previousDays": 9
+      },
+      {
+        "id": "dev30-chromium-zoom-light",
+        "pageWidth": 720,
+        "chartWidth": 654,
+        "svg": 654,
+        "contentWidth": 654,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "30 ноя",
+          "15 дек",
+          "29 дек"
+        ],
+        "segments": 0,
+        "tabStops": 0,
+        "picked": [],
+        "spoken": null,
+        "period": "Вес по дням за период Б, 30 ноя — 29 дек 2026. За период Б нет замеров веса.",
+        "exactMatches": 0,
+        "start": "2026-11-30",
+        "end": "2026-12-29",
+        "previousDays": 0
+      },
+      {
+        "id": "dev7-chromium-zoom-light",
+        "pageWidth": 720,
+        "chartWidth": 654,
+        "svg": 654,
+        "contentWidth": 654,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "23 дек",
+          "29 дек"
+        ],
+        "segments": 0,
+        "tabStops": 0,
+        "picked": [],
+        "spoken": null,
+        "period": "Вес по дням за период Б, 23 дек — 29 дек 2026. За период Б нет замеров веса.",
+        "exactMatches": 0,
+        "start": "2026-12-23",
+        "end": "2026-12-29",
+        "previousDays": 0
+      },
+      {
+        "id": "return-chromium-zoom-light",
+        "pageWidth": 720,
+        "chartWidth": 654,
+        "svg": 654,
+        "contentWidth": 654,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "1 окт",
+          "1 ноя",
+          "1 дек",
+          "29 дек",
+          "С 28 окт",
+          "нет замеров"
+        ],
+        "segments": 1,
+        "tabStops": 1,
+        "picked": [
+          "2026-10-27"
+        ],
+        "spoken": "27 октября 2026, 100,25 кг",
+        "period": "Вес по дням за период Б, 1 окт — 29 дек 2026",
+        "exactMatches": 5,
+        "start": "2026-10-01",
+        "end": "2026-12-29",
+        "previousDays": 9
+      },
+      {
+        "id": "sparse-chromium-zoom-light",
+        "pageWidth": 720,
+        "chartWidth": 654,
+        "svg": 654,
+        "contentWidth": 654,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "1 окт",
+          "1 ноя",
+          "1 дек",
+          "29 дек"
+        ],
+        "segments": 0,
+        "tabStops": 1,
+        "picked": [
+          "2026-12-28"
+        ],
+        "spoken": "28 декабря 2026, 80,75 кг",
+        "period": "Вес по дням за период Б, 1 окт — 29 дек 2026",
+        "exactMatches": 5,
+        "start": "2026-10-01",
+        "end": "2026-12-29",
+        "previousDays": 6
+      },
+      {
+        "id": "week-chromium-zoom-light",
+        "pageWidth": 720,
+        "chartWidth": 654,
+        "svg": 654,
+        "contentWidth": 654,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "23 дек",
+          "29 дек"
+        ],
+        "segments": 0,
+        "tabStops": 1,
+        "picked": [
+          "2026-12-24"
+        ],
+        "spoken": "24 декабря 2026, 81,3 кг",
+        "period": "Вес по дням за период Б, 23 дек — 29 дек 2026",
+        "exactMatches": 2,
+        "start": "2026-12-23",
+        "end": "2026-12-29",
+        "previousDays": 0
+      },
+      {
+        "id": "sparse30-chromium-zoom-light",
+        "pageWidth": 720,
+        "chartWidth": 654,
+        "svg": 654,
+        "contentWidth": 654,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "30 ноя",
+          "15 дек",
+          "29 дек"
+        ],
+        "segments": 0,
+        "tabStops": 1,
+        "picked": [
+          "2026-12-24"
+        ],
+        "spoken": "24 декабря 2026, 81,3 кг",
+        "period": "Вес по дням за период Б, 30 ноя — 29 дек 2026",
+        "exactMatches": 3,
+        "start": "2026-11-30",
+        "end": "2026-12-29",
+        "previousDays": 1
+      },
+      {
+        "id": "leap-chromium-zoom-light",
+        "pageWidth": 720,
+        "chartWidth": 654,
+        "svg": 654,
+        "contentWidth": 654,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "10 фев",
+          "1 мар",
+          "10 мар"
+        ],
+        "segments": 1,
+        "tabStops": 1,
+        "picked": [
+          "2024-02-29"
+        ],
+        "spoken": "29 февраля 2024, 82,65 кг",
+        "period": "Вес по дням за период Б, 10 фев — 10 мар 2024",
+        "exactMatches": 5,
+        "start": "2024-02-10",
+        "end": "2024-03-10",
+        "previousDays": 0
+      },
+      {
+        "id": "year-chromium-zoom-light",
+        "pageWidth": 720,
+        "chartWidth": 654,
+        "svg": 654,
+        "contentWidth": 654,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "17 ноя",
+          "2024",
+          "1 дек",
+          "1 янв",
+          "2025",
+          "1 фев",
+          "14 фев",
+          "2025"
+        ],
+        "segments": 1,
+        "tabStops": 1,
+        "picked": [
+          "2025-01-25"
+        ],
+        "spoken": "25 января 2025, 80,75 кг",
+        "period": "Вес по дням за период Б, 17 ноя 2024 — 14 фев 2025",
+        "exactMatches": 5,
+        "start": "2024-11-17",
+        "end": "2025-02-14",
+        "previousDays": 0
+      },
+      {
+        "id": "dense-chromium-zoom-light",
+        "pageWidth": 720,
+        "chartWidth": 654,
+        "svg": 654,
+        "contentWidth": 654,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "1 окт",
+          "1 ноя",
+          "1 дек",
+          "29 дек"
+        ],
+        "segments": 89,
+        "tabStops": 1,
+        "picked": [
+          "2026-12-29"
+        ],
+        "spoken": "29 декабря 2026, 80,74 кг",
+        "period": "Вес по дням за период Б, 1 окт — 29 дек 2026",
+        "exactMatches": 90,
+        "start": "2026-10-01",
+        "end": "2026-12-29",
+        "previousDays": 6
+      },
+      {
+        "id": "month-chromium-zoom-light",
+        "pageWidth": 720,
+        "chartWidth": 654,
+        "svg": 654,
+        "contentWidth": 654,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "30 ноя",
+          "15 дек",
+          "29 дек"
+        ],
+        "segments": 29,
+        "tabStops": 1,
+        "picked": [
+          "2026-12-29"
+        ],
+        "spoken": "29 декабря 2026, 80,74 кг",
+        "period": "Вес по дням за период Б, 30 ноя — 29 дек 2026",
+        "exactMatches": 30,
+        "start": "2026-11-30",
+        "end": "2026-12-29",
+        "previousDays": 30
+      },
+      {
+        "id": "dense7-chromium-zoom-light",
+        "pageWidth": 720,
+        "chartWidth": 654,
+        "svg": 654,
+        "contentWidth": 654,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "23 дек",
+          "29 дек"
+        ],
+        "segments": 6,
+        "tabStops": 1,
+        "picked": [
+          "2026-12-29"
+        ],
+        "spoken": "29 декабря 2026, 80,74 кг",
+        "period": "Вес по дням за период Б, 23 дек — 29 дек 2026",
+        "exactMatches": 7,
+        "start": "2026-12-23",
+        "end": "2026-12-29",
+        "previousDays": 7
+      }
+    ]
+  },
+  {
+    "id": "webkit-1440-dark",
+    "revision": "bc9ab498",
+    "engine": "26.5",
+    "timezoneId": "Europe/Moscow",
+    "all": [
+      {
+        "id": "dev-webkit-1440-dark",
+        "pageWidth": 1440,
+        "chartWidth": 653,
+        "svg": 653,
+        "contentWidth": 653,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "1 окт",
+          "1 ноя",
+          "1 дек",
+          "29 дек",
+          "С 28 окт",
+          "нет замеров"
+        ],
+        "segments": 1,
+        "tabStops": 1,
+        "picked": [
+          "2026-10-27"
+        ],
+        "spoken": "27 октября 2026, 100,25 кг",
+        "period": "Вес по дням за период Б, 1 окт — 29 дек 2026",
+        "exactMatches": 5,
+        "start": "2026-10-01",
+        "end": "2026-12-29",
+        "previousDays": 9
+      },
+      {
+        "id": "dev30-webkit-1440-dark",
+        "pageWidth": 1440,
+        "chartWidth": 653,
+        "svg": 653,
+        "contentWidth": 653,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "30 ноя",
+          "15 дек",
+          "29 дек"
+        ],
+        "segments": 0,
+        "tabStops": 0,
+        "picked": [],
+        "spoken": null,
+        "period": "Вес по дням за период Б, 30 ноя — 29 дек 2026. За период Б нет замеров веса.",
+        "exactMatches": 0,
+        "start": "2026-11-30",
+        "end": "2026-12-29",
+        "previousDays": 0
+      },
+      {
+        "id": "dev7-webkit-1440-dark",
+        "pageWidth": 1440,
+        "chartWidth": 653,
+        "svg": 653,
+        "contentWidth": 653,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "23 дек",
+          "29 дек"
+        ],
+        "segments": 0,
+        "tabStops": 0,
+        "picked": [],
+        "spoken": null,
+        "period": "Вес по дням за период Б, 23 дек — 29 дек 2026. За период Б нет замеров веса.",
+        "exactMatches": 0,
+        "start": "2026-12-23",
+        "end": "2026-12-29",
+        "previousDays": 0
+      },
+      {
+        "id": "return-webkit-1440-dark",
+        "pageWidth": 1440,
+        "chartWidth": 653,
+        "svg": 653,
+        "contentWidth": 653,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "1 окт",
+          "1 ноя",
+          "1 дек",
+          "29 дек",
+          "С 28 окт",
+          "нет замеров"
+        ],
+        "segments": 1,
+        "tabStops": 1,
+        "picked": [
+          "2026-10-27"
+        ],
+        "spoken": "27 октября 2026, 100,25 кг",
+        "period": "Вес по дням за период Б, 1 окт — 29 дек 2026",
+        "exactMatches": 5,
+        "start": "2026-10-01",
+        "end": "2026-12-29",
+        "previousDays": 9
+      },
+      {
+        "id": "sparse-webkit-1440-dark",
+        "pageWidth": 1440,
+        "chartWidth": 653,
+        "svg": 653,
+        "contentWidth": 653,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "1 окт",
+          "1 ноя",
+          "1 дек",
+          "29 дек"
+        ],
+        "segments": 0,
+        "tabStops": 1,
+        "picked": [
+          "2026-12-28"
+        ],
+        "spoken": "28 декабря 2026, 80,75 кг",
+        "period": "Вес по дням за период Б, 1 окт — 29 дек 2026",
+        "exactMatches": 5,
+        "start": "2026-10-01",
+        "end": "2026-12-29",
+        "previousDays": 6
+      },
+      {
+        "id": "week-webkit-1440-dark",
+        "pageWidth": 1440,
+        "chartWidth": 653,
+        "svg": 653,
+        "contentWidth": 653,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "23 дек",
+          "29 дек"
+        ],
+        "segments": 0,
+        "tabStops": 1,
+        "picked": [
+          "2026-12-24"
+        ],
+        "spoken": "24 декабря 2026, 81,3 кг",
+        "period": "Вес по дням за период Б, 23 дек — 29 дек 2026",
+        "exactMatches": 2,
+        "start": "2026-12-23",
+        "end": "2026-12-29",
+        "previousDays": 0
+      },
+      {
+        "id": "sparse30-webkit-1440-dark",
+        "pageWidth": 1440,
+        "chartWidth": 653,
+        "svg": 653,
+        "contentWidth": 653,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "30 ноя",
+          "15 дек",
+          "29 дек"
+        ],
+        "segments": 0,
+        "tabStops": 1,
+        "picked": [
+          "2026-12-24"
+        ],
+        "spoken": "24 декабря 2026, 81,3 кг",
+        "period": "Вес по дням за период Б, 30 ноя — 29 дек 2026",
+        "exactMatches": 3,
+        "start": "2026-11-30",
+        "end": "2026-12-29",
+        "previousDays": 1
+      },
+      {
+        "id": "leap-webkit-1440-dark",
+        "pageWidth": 1440,
+        "chartWidth": 653,
+        "svg": 653,
+        "contentWidth": 653,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "10 фев",
+          "1 мар",
+          "10 мар"
+        ],
+        "segments": 1,
+        "tabStops": 1,
+        "picked": [
+          "2024-02-29"
+        ],
+        "spoken": "29 февраля 2024, 82,65 кг",
+        "period": "Вес по дням за период Б, 10 фев — 10 мар 2024",
+        "exactMatches": 5,
+        "start": "2024-02-10",
+        "end": "2024-03-10",
+        "previousDays": 0
+      },
+      {
+        "id": "year-webkit-1440-dark",
+        "pageWidth": 1440,
+        "chartWidth": 653,
+        "svg": 653,
+        "contentWidth": 653,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "17 ноя",
+          "2024",
+          "1 дек",
+          "1 янв",
+          "2025",
+          "1 фев",
+          "14 фев",
+          "2025"
+        ],
+        "segments": 1,
+        "tabStops": 1,
+        "picked": [
+          "2025-01-25"
+        ],
+        "spoken": "25 января 2025, 80,75 кг",
+        "period": "Вес по дням за период Б, 17 ноя 2024 — 14 фев 2025",
+        "exactMatches": 5,
+        "start": "2024-11-17",
+        "end": "2025-02-14",
+        "previousDays": 0
+      },
+      {
+        "id": "dense-webkit-1440-dark",
+        "pageWidth": 1440,
+        "chartWidth": 653,
+        "svg": 653,
+        "contentWidth": 653,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "1 окт",
+          "1 ноя",
+          "1 дек",
+          "29 дек"
+        ],
+        "segments": 89,
+        "tabStops": 1,
+        "picked": [
+          "2026-12-29"
+        ],
+        "spoken": "29 декабря 2026, 80,74 кг",
+        "period": "Вес по дням за период Б, 1 окт — 29 дек 2026",
+        "exactMatches": 90,
+        "start": "2026-10-01",
+        "end": "2026-12-29",
+        "previousDays": 6
+      },
+      {
+        "id": "month-webkit-1440-dark",
+        "pageWidth": 1440,
+        "chartWidth": 653,
+        "svg": 653,
+        "contentWidth": 653,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "30 ноя",
+          "15 дек",
+          "29 дек"
+        ],
+        "segments": 29,
+        "tabStops": 1,
+        "picked": [
+          "2026-12-29"
+        ],
+        "spoken": "29 декабря 2026, 80,74 кг",
+        "period": "Вес по дням за период Б, 30 ноя — 29 дек 2026",
+        "exactMatches": 30,
+        "start": "2026-11-30",
+        "end": "2026-12-29",
+        "previousDays": 30
+      },
+      {
+        "id": "dense7-webkit-1440-dark",
+        "pageWidth": 1440,
+        "chartWidth": 653,
+        "svg": 653,
+        "contentWidth": 653,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "23 дек",
+          "29 дек"
+        ],
+        "segments": 6,
+        "tabStops": 1,
+        "picked": [
+          "2026-12-29"
+        ],
+        "spoken": "29 декабря 2026, 80,74 кг",
+        "period": "Вес по дням за период Б, 23 дек — 29 дек 2026",
+        "exactMatches": 7,
+        "start": "2026-12-23",
+        "end": "2026-12-29",
+        "previousDays": 7
+      },
+      {
+        "id": "empty-webkit-1440-dark",
+        "pageWidth": 1440,
+        "chartWidth": 653,
+        "svg": 653,
+        "contentWidth": 653,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "1 окт",
+          "1 ноя",
+          "1 дек",
+          "29 дек"
+        ],
+        "segments": 0,
+        "tabStops": 0,
+        "picked": [],
+        "spoken": null,
+        "period": "Вес по дням за период Б, 1 окт — 29 дек 2026. За период Б нет замеров веса.",
+        "exactMatches": 0,
+        "start": "2026-10-01",
+        "end": "2026-12-29",
+        "previousDays": 0
+      },
+      {
+        "id": "one-webkit-1440-dark",
+        "pageWidth": 1440,
+        "chartWidth": 653,
+        "svg": 653,
+        "contentWidth": 653,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "1 окт",
+          "1 ноя",
+          "1 дек",
+          "29 дек"
+        ],
+        "segments": 0,
+        "tabStops": 1,
+        "picked": [
+          "2026-12-26"
+        ],
+        "spoken": "26 декабря 2026, 81,35 кг",
+        "period": "Вес по дням за период Б, 1 окт — 29 дек 2026",
+        "exactMatches": 1,
+        "start": "2026-10-01",
+        "end": "2026-12-29",
+        "previousDays": 0
+      },
+      {
+        "id": "equal-webkit-1440-dark",
+        "pageWidth": 1440,
+        "chartWidth": 653,
+        "svg": 653,
+        "contentWidth": 653,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "1 окт",
+          "1 ноя",
+          "1 дек",
+          "29 дек"
+        ],
+        "segments": 89,
+        "tabStops": 1,
+        "picked": [
+          "2026-12-29"
+        ],
+        "spoken": "29 декабря 2026, 81,6 кг",
+        "period": "Вес по дням за период Б, 1 окт — 29 дек 2026",
+        "exactMatches": 90,
+        "start": "2026-10-01",
+        "end": "2026-12-29",
+        "previousDays": 0
+      }
+    ]
+  },
+  {
+    "id": "webkit-1440-light",
+    "revision": "bc9ab498",
+    "engine": "26.5",
+    "timezoneId": "Europe/Moscow",
+    "all": [
+      {
+        "id": "dev-webkit-1440-light",
+        "pageWidth": 1440,
+        "chartWidth": 653,
+        "svg": 653,
+        "contentWidth": 653,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "1 окт",
+          "1 ноя",
+          "1 дек",
+          "29 дек",
+          "С 28 окт",
+          "нет замеров"
+        ],
+        "segments": 1,
+        "tabStops": 1,
+        "picked": [
+          "2026-10-27"
+        ],
+        "spoken": "27 октября 2026, 100,25 кг",
+        "period": "Вес по дням за период Б, 1 окт — 29 дек 2026",
+        "exactMatches": 5,
+        "start": "2026-10-01",
+        "end": "2026-12-29",
+        "previousDays": 9
+      },
+      {
+        "id": "dev30-webkit-1440-light",
+        "pageWidth": 1440,
+        "chartWidth": 653,
+        "svg": 653,
+        "contentWidth": 653,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "30 ноя",
+          "15 дек",
+          "29 дек"
+        ],
+        "segments": 0,
+        "tabStops": 0,
+        "picked": [],
+        "spoken": null,
+        "period": "Вес по дням за период Б, 30 ноя — 29 дек 2026. За период Б нет замеров веса.",
+        "exactMatches": 0,
+        "start": "2026-11-30",
+        "end": "2026-12-29",
+        "previousDays": 0
+      },
+      {
+        "id": "dev7-webkit-1440-light",
+        "pageWidth": 1440,
+        "chartWidth": 653,
+        "svg": 653,
+        "contentWidth": 653,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "23 дек",
+          "29 дек"
+        ],
+        "segments": 0,
+        "tabStops": 0,
+        "picked": [],
+        "spoken": null,
+        "period": "Вес по дням за период Б, 23 дек — 29 дек 2026. За период Б нет замеров веса.",
+        "exactMatches": 0,
+        "start": "2026-12-23",
+        "end": "2026-12-29",
+        "previousDays": 0
+      },
+      {
+        "id": "return-webkit-1440-light",
+        "pageWidth": 1440,
+        "chartWidth": 653,
+        "svg": 653,
+        "contentWidth": 653,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "1 окт",
+          "1 ноя",
+          "1 дек",
+          "29 дек",
+          "С 28 окт",
+          "нет замеров"
+        ],
+        "segments": 1,
+        "tabStops": 1,
+        "picked": [
+          "2026-10-27"
+        ],
+        "spoken": "27 октября 2026, 100,25 кг",
+        "period": "Вес по дням за период Б, 1 окт — 29 дек 2026",
+        "exactMatches": 5,
+        "start": "2026-10-01",
+        "end": "2026-12-29",
+        "previousDays": 9
+      },
+      {
+        "id": "sparse-webkit-1440-light",
+        "pageWidth": 1440,
+        "chartWidth": 653,
+        "svg": 653,
+        "contentWidth": 653,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "1 окт",
+          "1 ноя",
+          "1 дек",
+          "29 дек"
+        ],
+        "segments": 0,
+        "tabStops": 1,
+        "picked": [
+          "2026-12-28"
+        ],
+        "spoken": "28 декабря 2026, 80,75 кг",
+        "period": "Вес по дням за период Б, 1 окт — 29 дек 2026",
+        "exactMatches": 5,
+        "start": "2026-10-01",
+        "end": "2026-12-29",
+        "previousDays": 6
+      },
+      {
+        "id": "week-webkit-1440-light",
+        "pageWidth": 1440,
+        "chartWidth": 653,
+        "svg": 653,
+        "contentWidth": 653,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "23 дек",
+          "29 дек"
+        ],
+        "segments": 0,
+        "tabStops": 1,
+        "picked": [
+          "2026-12-24"
+        ],
+        "spoken": "24 декабря 2026, 81,3 кг",
+        "period": "Вес по дням за период Б, 23 дек — 29 дек 2026",
+        "exactMatches": 2,
+        "start": "2026-12-23",
+        "end": "2026-12-29",
+        "previousDays": 0
+      },
+      {
+        "id": "sparse30-webkit-1440-light",
+        "pageWidth": 1440,
+        "chartWidth": 653,
+        "svg": 653,
+        "contentWidth": 653,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "30 ноя",
+          "15 дек",
+          "29 дек"
+        ],
+        "segments": 0,
+        "tabStops": 1,
+        "picked": [
+          "2026-12-24"
+        ],
+        "spoken": "24 декабря 2026, 81,3 кг",
+        "period": "Вес по дням за период Б, 30 ноя — 29 дек 2026",
+        "exactMatches": 3,
+        "start": "2026-11-30",
+        "end": "2026-12-29",
+        "previousDays": 1
+      },
+      {
+        "id": "leap-webkit-1440-light",
+        "pageWidth": 1440,
+        "chartWidth": 653,
+        "svg": 653,
+        "contentWidth": 653,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "10 фев",
+          "1 мар",
+          "10 мар"
+        ],
+        "segments": 1,
+        "tabStops": 1,
+        "picked": [
+          "2024-02-29"
+        ],
+        "spoken": "29 февраля 2024, 82,65 кг",
+        "period": "Вес по дням за период Б, 10 фев — 10 мар 2024",
+        "exactMatches": 5,
+        "start": "2024-02-10",
+        "end": "2024-03-10",
+        "previousDays": 0
+      },
+      {
+        "id": "year-webkit-1440-light",
+        "pageWidth": 1440,
+        "chartWidth": 653,
+        "svg": 653,
+        "contentWidth": 653,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "17 ноя",
+          "2024",
+          "1 дек",
+          "1 янв",
+          "2025",
+          "1 фев",
+          "14 фев",
+          "2025"
+        ],
+        "segments": 1,
+        "tabStops": 1,
+        "picked": [
+          "2025-01-25"
+        ],
+        "spoken": "25 января 2025, 80,75 кг",
+        "period": "Вес по дням за период Б, 17 ноя 2024 — 14 фев 2025",
+        "exactMatches": 5,
+        "start": "2024-11-17",
+        "end": "2025-02-14",
+        "previousDays": 0
+      },
+      {
+        "id": "dense-webkit-1440-light",
+        "pageWidth": 1440,
+        "chartWidth": 653,
+        "svg": 653,
+        "contentWidth": 653,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "1 окт",
+          "1 ноя",
+          "1 дек",
+          "29 дек"
+        ],
+        "segments": 89,
+        "tabStops": 1,
+        "picked": [
+          "2026-12-29"
+        ],
+        "spoken": "29 декабря 2026, 80,74 кг",
+        "period": "Вес по дням за период Б, 1 окт — 29 дек 2026",
+        "exactMatches": 90,
+        "start": "2026-10-01",
+        "end": "2026-12-29",
+        "previousDays": 6
+      },
+      {
+        "id": "month-webkit-1440-light",
+        "pageWidth": 1440,
+        "chartWidth": 653,
+        "svg": 653,
+        "contentWidth": 653,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "30 ноя",
+          "15 дек",
+          "29 дек"
+        ],
+        "segments": 29,
+        "tabStops": 1,
+        "picked": [
+          "2026-12-29"
+        ],
+        "spoken": "29 декабря 2026, 80,74 кг",
+        "period": "Вес по дням за период Б, 30 ноя — 29 дек 2026",
+        "exactMatches": 30,
+        "start": "2026-11-30",
+        "end": "2026-12-29",
+        "previousDays": 30
+      },
+      {
+        "id": "dense7-webkit-1440-light",
+        "pageWidth": 1440,
+        "chartWidth": 653,
+        "svg": 653,
+        "contentWidth": 653,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "23 дек",
+          "29 дек"
+        ],
+        "segments": 6,
+        "tabStops": 1,
+        "picked": [
+          "2026-12-29"
+        ],
+        "spoken": "29 декабря 2026, 80,74 кг",
+        "period": "Вес по дням за период Б, 23 дек — 29 дек 2026",
+        "exactMatches": 7,
+        "start": "2026-12-23",
+        "end": "2026-12-29",
+        "previousDays": 7
+      },
+      {
+        "id": "empty-webkit-1440-light",
+        "pageWidth": 1440,
+        "chartWidth": 653,
+        "svg": 653,
+        "contentWidth": 653,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "1 окт",
+          "1 ноя",
+          "1 дек",
+          "29 дек"
+        ],
+        "segments": 0,
+        "tabStops": 0,
+        "picked": [],
+        "spoken": null,
+        "period": "Вес по дням за период Б, 1 окт — 29 дек 2026. За период Б нет замеров веса.",
+        "exactMatches": 0,
+        "start": "2026-10-01",
+        "end": "2026-12-29",
+        "previousDays": 0
+      },
+      {
+        "id": "one-webkit-1440-light",
+        "pageWidth": 1440,
+        "chartWidth": 653,
+        "svg": 653,
+        "contentWidth": 653,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "1 окт",
+          "1 ноя",
+          "1 дек",
+          "29 дек"
+        ],
+        "segments": 0,
+        "tabStops": 1,
+        "picked": [
+          "2026-12-26"
+        ],
+        "spoken": "26 декабря 2026, 81,35 кг",
+        "period": "Вес по дням за период Б, 1 окт — 29 дек 2026",
+        "exactMatches": 1,
+        "start": "2026-10-01",
+        "end": "2026-12-29",
+        "previousDays": 0
+      },
+      {
+        "id": "equal-webkit-1440-light",
+        "pageWidth": 1440,
+        "chartWidth": 653,
+        "svg": 653,
+        "contentWidth": 653,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "1 окт",
+          "1 ноя",
+          "1 дек",
+          "29 дек"
+        ],
+        "segments": 89,
+        "tabStops": 1,
+        "picked": [
+          "2026-12-29"
+        ],
+        "spoken": "29 декабря 2026, 81,6 кг",
+        "period": "Вес по дням за период Б, 1 окт — 29 дек 2026",
+        "exactMatches": 90,
+        "start": "2026-10-01",
+        "end": "2026-12-29",
+        "previousDays": 0
+      }
+    ]
+  },
+  {
+    "id": "webkit-360-dark",
+    "revision": "bc9ab498",
+    "engine": "26.5",
+    "timezoneId": "America/Los_Angeles",
+    "all": [
+      {
+        "id": "dev-webkit-360-dark",
+        "pageWidth": 360,
+        "chartWidth": 298,
+        "svg": 298,
+        "contentWidth": 298,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "1 окт",
+          "1 ноя",
+          "1 дек",
+          "29 дек",
+          "С 28 окт",
+          "нет замеров"
+        ],
+        "segments": 1,
+        "tabStops": 1,
+        "picked": [
+          "2026-10-27"
+        ],
+        "spoken": "27 октября 2026, 100,25 кг",
+        "period": "Вес по дням за период Б, 1 окт — 29 дек 2026",
+        "exactMatches": 5,
+        "start": "2026-10-01",
+        "end": "2026-12-29",
+        "previousDays": 9
+      },
+      {
+        "id": "dev30-webkit-360-dark",
+        "pageWidth": 360,
+        "chartWidth": 298,
+        "svg": 298,
+        "contentWidth": 298,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "30 ноя",
+          "15 дек",
+          "29 дек"
+        ],
+        "segments": 0,
+        "tabStops": 0,
+        "picked": [],
+        "spoken": null,
+        "period": "Вес по дням за период Б, 30 ноя — 29 дек 2026. За период Б нет замеров веса.",
+        "exactMatches": 0,
+        "start": "2026-11-30",
+        "end": "2026-12-29",
+        "previousDays": 0
+      },
+      {
+        "id": "dev7-webkit-360-dark",
+        "pageWidth": 360,
+        "chartWidth": 298,
+        "svg": 298,
+        "contentWidth": 298,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "23 дек",
+          "29 дек"
+        ],
+        "segments": 0,
+        "tabStops": 0,
+        "picked": [],
+        "spoken": null,
+        "period": "Вес по дням за период Б, 23 дек — 29 дек 2026. За период Б нет замеров веса.",
+        "exactMatches": 0,
+        "start": "2026-12-23",
+        "end": "2026-12-29",
+        "previousDays": 0
+      },
+      {
+        "id": "return-webkit-360-dark",
+        "pageWidth": 360,
+        "chartWidth": 298,
+        "svg": 298,
+        "contentWidth": 298,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "1 окт",
+          "1 ноя",
+          "1 дек",
+          "29 дек",
+          "С 28 окт",
+          "нет замеров"
+        ],
+        "segments": 1,
+        "tabStops": 1,
+        "picked": [
+          "2026-10-27"
+        ],
+        "spoken": "27 октября 2026, 100,25 кг",
+        "period": "Вес по дням за период Б, 1 окт — 29 дек 2026",
+        "exactMatches": 5,
+        "start": "2026-10-01",
+        "end": "2026-12-29",
+        "previousDays": 9
+      },
+      {
+        "id": "sparse-webkit-360-dark",
+        "pageWidth": 360,
+        "chartWidth": 298,
+        "svg": 298,
+        "contentWidth": 298,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "1 окт",
+          "1 ноя",
+          "1 дек",
+          "29 дек"
+        ],
+        "segments": 0,
+        "tabStops": 1,
+        "picked": [
+          "2026-12-28"
+        ],
+        "spoken": "28 декабря 2026, 80,75 кг",
+        "period": "Вес по дням за период Б, 1 окт — 29 дек 2026",
+        "exactMatches": 5,
+        "start": "2026-10-01",
+        "end": "2026-12-29",
+        "previousDays": 6
+      },
+      {
+        "id": "week-webkit-360-dark",
+        "pageWidth": 360,
+        "chartWidth": 298,
+        "svg": 298,
+        "contentWidth": 298,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "23 дек",
+          "29 дек"
+        ],
+        "segments": 0,
+        "tabStops": 1,
+        "picked": [
+          "2026-12-24"
+        ],
+        "spoken": "24 декабря 2026, 81,3 кг",
+        "period": "Вес по дням за период Б, 23 дек — 29 дек 2026",
+        "exactMatches": 2,
+        "start": "2026-12-23",
+        "end": "2026-12-29",
+        "previousDays": 0
+      },
+      {
+        "id": "sparse30-webkit-360-dark",
+        "pageWidth": 360,
+        "chartWidth": 298,
+        "svg": 298,
+        "contentWidth": 298,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "30 ноя",
+          "15 дек",
+          "29 дек"
+        ],
+        "segments": 0,
+        "tabStops": 1,
+        "picked": [
+          "2026-12-24"
+        ],
+        "spoken": "24 декабря 2026, 81,3 кг",
+        "period": "Вес по дням за период Б, 30 ноя — 29 дек 2026",
+        "exactMatches": 3,
+        "start": "2026-11-30",
+        "end": "2026-12-29",
+        "previousDays": 1
+      },
+      {
+        "id": "leap-webkit-360-dark",
+        "pageWidth": 360,
+        "chartWidth": 298,
+        "svg": 298,
+        "contentWidth": 298,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "10 фев",
+          "1 мар",
+          "10 мар"
+        ],
+        "segments": 1,
+        "tabStops": 1,
+        "picked": [
+          "2024-02-29"
+        ],
+        "spoken": "29 февраля 2024, 82,65 кг",
+        "period": "Вес по дням за период Б, 10 фев — 10 мар 2024",
+        "exactMatches": 5,
+        "start": "2024-02-10",
+        "end": "2024-03-10",
+        "previousDays": 0
+      },
+      {
+        "id": "year-webkit-360-dark",
+        "pageWidth": 360,
+        "chartWidth": 298,
+        "svg": 298,
+        "contentWidth": 298,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "17 ноя",
+          "2024",
+          "1 янв",
+          "2025",
+          "14 фев",
+          "2025"
+        ],
+        "segments": 1,
+        "tabStops": 1,
+        "picked": [
+          "2025-01-25"
+        ],
+        "spoken": "25 января 2025, 80,75 кг",
+        "period": "Вес по дням за период Б, 17 ноя 2024 — 14 фев 2025",
+        "exactMatches": 5,
+        "start": "2024-11-17",
+        "end": "2025-02-14",
+        "previousDays": 0
+      },
+      {
+        "id": "dense-webkit-360-dark",
+        "pageWidth": 360,
+        "chartWidth": 298,
+        "svg": 298,
+        "contentWidth": 298,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "1 окт",
+          "1 ноя",
+          "1 дек",
+          "29 дек"
+        ],
+        "segments": 89,
+        "tabStops": 1,
+        "picked": [
+          "2026-12-29"
+        ],
+        "spoken": "29 декабря 2026, 80,74 кг",
+        "period": "Вес по дням за период Б, 1 окт — 29 дек 2026",
+        "exactMatches": 90,
+        "start": "2026-10-01",
+        "end": "2026-12-29",
+        "previousDays": 6
+      },
+      {
+        "id": "month-webkit-360-dark",
+        "pageWidth": 360,
+        "chartWidth": 298,
+        "svg": 298,
+        "contentWidth": 298,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "30 ноя",
+          "15 дек",
+          "29 дек"
+        ],
+        "segments": 29,
+        "tabStops": 1,
+        "picked": [
+          "2026-12-29"
+        ],
+        "spoken": "29 декабря 2026, 80,74 кг",
+        "period": "Вес по дням за период Б, 30 ноя — 29 дек 2026",
+        "exactMatches": 30,
+        "start": "2026-11-30",
+        "end": "2026-12-29",
+        "previousDays": 30
+      },
+      {
+        "id": "dense7-webkit-360-dark",
+        "pageWidth": 360,
+        "chartWidth": 298,
+        "svg": 298,
+        "contentWidth": 298,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "23 дек",
+          "29 дек"
+        ],
+        "segments": 6,
+        "tabStops": 1,
+        "picked": [
+          "2026-12-29"
+        ],
+        "spoken": "29 декабря 2026, 80,74 кг",
+        "period": "Вес по дням за период Б, 23 дек — 29 дек 2026",
+        "exactMatches": 7,
+        "start": "2026-12-23",
+        "end": "2026-12-29",
+        "previousDays": 7
+      }
+    ]
+  },
+  {
+    "id": "webkit-360-light",
+    "revision": "bc9ab498",
+    "engine": "26.5",
+    "timezoneId": "America/Los_Angeles",
+    "all": [
+      {
+        "id": "dev-webkit-360-light",
+        "pageWidth": 360,
+        "chartWidth": 298,
+        "svg": 298,
+        "contentWidth": 298,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "1 окт",
+          "1 ноя",
+          "1 дек",
+          "29 дек",
+          "С 28 окт",
+          "нет замеров"
+        ],
+        "segments": 1,
+        "tabStops": 1,
+        "picked": [
+          "2026-10-27"
+        ],
+        "spoken": "27 октября 2026, 100,25 кг",
+        "period": "Вес по дням за период Б, 1 окт — 29 дек 2026",
+        "exactMatches": 5,
+        "start": "2026-10-01",
+        "end": "2026-12-29",
+        "previousDays": 9
+      },
+      {
+        "id": "dev30-webkit-360-light",
+        "pageWidth": 360,
+        "chartWidth": 298,
+        "svg": 298,
+        "contentWidth": 298,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "30 ноя",
+          "15 дек",
+          "29 дек"
+        ],
+        "segments": 0,
+        "tabStops": 0,
+        "picked": [],
+        "spoken": null,
+        "period": "Вес по дням за период Б, 30 ноя — 29 дек 2026. За период Б нет замеров веса.",
+        "exactMatches": 0,
+        "start": "2026-11-30",
+        "end": "2026-12-29",
+        "previousDays": 0
+      },
+      {
+        "id": "dev7-webkit-360-light",
+        "pageWidth": 360,
+        "chartWidth": 298,
+        "svg": 298,
+        "contentWidth": 298,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "23 дек",
+          "29 дек"
+        ],
+        "segments": 0,
+        "tabStops": 0,
+        "picked": [],
+        "spoken": null,
+        "period": "Вес по дням за период Б, 23 дек — 29 дек 2026. За период Б нет замеров веса.",
+        "exactMatches": 0,
+        "start": "2026-12-23",
+        "end": "2026-12-29",
+        "previousDays": 0
+      },
+      {
+        "id": "return-webkit-360-light",
+        "pageWidth": 360,
+        "chartWidth": 298,
+        "svg": 298,
+        "contentWidth": 298,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "1 окт",
+          "1 ноя",
+          "1 дек",
+          "29 дек",
+          "С 28 окт",
+          "нет замеров"
+        ],
+        "segments": 1,
+        "tabStops": 1,
+        "picked": [
+          "2026-10-27"
+        ],
+        "spoken": "27 октября 2026, 100,25 кг",
+        "period": "Вес по дням за период Б, 1 окт — 29 дек 2026",
+        "exactMatches": 5,
+        "start": "2026-10-01",
+        "end": "2026-12-29",
+        "previousDays": 9
+      },
+      {
+        "id": "sparse-webkit-360-light",
+        "pageWidth": 360,
+        "chartWidth": 298,
+        "svg": 298,
+        "contentWidth": 298,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "1 окт",
+          "1 ноя",
+          "1 дек",
+          "29 дек"
+        ],
+        "segments": 0,
+        "tabStops": 1,
+        "picked": [
+          "2026-12-28"
+        ],
+        "spoken": "28 декабря 2026, 80,75 кг",
+        "period": "Вес по дням за период Б, 1 окт — 29 дек 2026",
+        "exactMatches": 5,
+        "start": "2026-10-01",
+        "end": "2026-12-29",
+        "previousDays": 6
+      },
+      {
+        "id": "week-webkit-360-light",
+        "pageWidth": 360,
+        "chartWidth": 298,
+        "svg": 298,
+        "contentWidth": 298,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "23 дек",
+          "29 дек"
+        ],
+        "segments": 0,
+        "tabStops": 1,
+        "picked": [
+          "2026-12-24"
+        ],
+        "spoken": "24 декабря 2026, 81,3 кг",
+        "period": "Вес по дням за период Б, 23 дек — 29 дек 2026",
+        "exactMatches": 2,
+        "start": "2026-12-23",
+        "end": "2026-12-29",
+        "previousDays": 0
+      },
+      {
+        "id": "sparse30-webkit-360-light",
+        "pageWidth": 360,
+        "chartWidth": 298,
+        "svg": 298,
+        "contentWidth": 298,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "30 ноя",
+          "15 дек",
+          "29 дек"
+        ],
+        "segments": 0,
+        "tabStops": 1,
+        "picked": [
+          "2026-12-24"
+        ],
+        "spoken": "24 декабря 2026, 81,3 кг",
+        "period": "Вес по дням за период Б, 30 ноя — 29 дек 2026",
+        "exactMatches": 3,
+        "start": "2026-11-30",
+        "end": "2026-12-29",
+        "previousDays": 1
+      },
+      {
+        "id": "leap-webkit-360-light",
+        "pageWidth": 360,
+        "chartWidth": 298,
+        "svg": 298,
+        "contentWidth": 298,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "10 фев",
+          "1 мар",
+          "10 мар"
+        ],
+        "segments": 1,
+        "tabStops": 1,
+        "picked": [
+          "2024-02-29"
+        ],
+        "spoken": "29 февраля 2024, 82,65 кг",
+        "period": "Вес по дням за период Б, 10 фев — 10 мар 2024",
+        "exactMatches": 5,
+        "start": "2024-02-10",
+        "end": "2024-03-10",
+        "previousDays": 0
+      },
+      {
+        "id": "year-webkit-360-light",
+        "pageWidth": 360,
+        "chartWidth": 298,
+        "svg": 298,
+        "contentWidth": 298,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "17 ноя",
+          "2024",
+          "1 янв",
+          "2025",
+          "14 фев",
+          "2025"
+        ],
+        "segments": 1,
+        "tabStops": 1,
+        "picked": [
+          "2025-01-25"
+        ],
+        "spoken": "25 января 2025, 80,75 кг",
+        "period": "Вес по дням за период Б, 17 ноя 2024 — 14 фев 2025",
+        "exactMatches": 5,
+        "start": "2024-11-17",
+        "end": "2025-02-14",
+        "previousDays": 0
+      },
+      {
+        "id": "dense-webkit-360-light",
+        "pageWidth": 360,
+        "chartWidth": 298,
+        "svg": 298,
+        "contentWidth": 298,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "1 окт",
+          "1 ноя",
+          "1 дек",
+          "29 дек"
+        ],
+        "segments": 89,
+        "tabStops": 1,
+        "picked": [
+          "2026-12-29"
+        ],
+        "spoken": "29 декабря 2026, 80,74 кг",
+        "period": "Вес по дням за период Б, 1 окт — 29 дек 2026",
+        "exactMatches": 90,
+        "start": "2026-10-01",
+        "end": "2026-12-29",
+        "previousDays": 6
+      },
+      {
+        "id": "month-webkit-360-light",
+        "pageWidth": 360,
+        "chartWidth": 298,
+        "svg": 298,
+        "contentWidth": 298,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "30 ноя",
+          "15 дек",
+          "29 дек"
+        ],
+        "segments": 29,
+        "tabStops": 1,
+        "picked": [
+          "2026-12-29"
+        ],
+        "spoken": "29 декабря 2026, 80,74 кг",
+        "period": "Вес по дням за период Б, 30 ноя — 29 дек 2026",
+        "exactMatches": 30,
+        "start": "2026-11-30",
+        "end": "2026-12-29",
+        "previousDays": 30
+      },
+      {
+        "id": "dense7-webkit-360-light",
+        "pageWidth": 360,
+        "chartWidth": 298,
+        "svg": 298,
+        "contentWidth": 298,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "23 дек",
+          "29 дек"
+        ],
+        "segments": 6,
+        "tabStops": 1,
+        "picked": [
+          "2026-12-29"
+        ],
+        "spoken": "29 декабря 2026, 80,74 кг",
+        "period": "Вес по дням за период Б, 23 дек — 29 дек 2026",
+        "exactMatches": 7,
+        "start": "2026-12-23",
+        "end": "2026-12-29",
+        "previousDays": 7
+      }
+    ]
+  },
+  {
+    "id": "webkit-393-dark",
+    "revision": "bc9ab498",
+    "engine": "26.5",
+    "timezoneId": "Europe/Moscow",
+    "all": [
+      {
+        "id": "dev-webkit-393-dark",
+        "pageWidth": 393,
+        "chartWidth": 331,
+        "svg": 331,
+        "contentWidth": 331,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "1 окт",
+          "1 ноя",
+          "1 дек",
+          "29 дек",
+          "С 28 окт",
+          "нет замеров"
+        ],
+        "segments": 1,
+        "tabStops": 1,
+        "picked": [
+          "2026-10-27"
+        ],
+        "spoken": "27 октября 2026, 100,25 кг",
+        "period": "Вес по дням за период Б, 1 окт — 29 дек 2026",
+        "exactMatches": 5,
+        "start": "2026-10-01",
+        "end": "2026-12-29",
+        "previousDays": 9
+      },
+      {
+        "id": "dev30-webkit-393-dark",
+        "pageWidth": 393,
+        "chartWidth": 331,
+        "svg": 331,
+        "contentWidth": 331,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "30 ноя",
+          "15 дек",
+          "29 дек"
+        ],
+        "segments": 0,
+        "tabStops": 0,
+        "picked": [],
+        "spoken": null,
+        "period": "Вес по дням за период Б, 30 ноя — 29 дек 2026. За период Б нет замеров веса.",
+        "exactMatches": 0,
+        "start": "2026-11-30",
+        "end": "2026-12-29",
+        "previousDays": 0
+      },
+      {
+        "id": "dev7-webkit-393-dark",
+        "pageWidth": 393,
+        "chartWidth": 331,
+        "svg": 331,
+        "contentWidth": 331,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "23 дек",
+          "29 дек"
+        ],
+        "segments": 0,
+        "tabStops": 0,
+        "picked": [],
+        "spoken": null,
+        "period": "Вес по дням за период Б, 23 дек — 29 дек 2026. За период Б нет замеров веса.",
+        "exactMatches": 0,
+        "start": "2026-12-23",
+        "end": "2026-12-29",
+        "previousDays": 0
+      },
+      {
+        "id": "return-webkit-393-dark",
+        "pageWidth": 393,
+        "chartWidth": 331,
+        "svg": 331,
+        "contentWidth": 331,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "1 окт",
+          "1 ноя",
+          "1 дек",
+          "29 дек",
+          "С 28 окт",
+          "нет замеров"
+        ],
+        "segments": 1,
+        "tabStops": 1,
+        "picked": [
+          "2026-10-27"
+        ],
+        "spoken": "27 октября 2026, 100,25 кг",
+        "period": "Вес по дням за период Б, 1 окт — 29 дек 2026",
+        "exactMatches": 5,
+        "start": "2026-10-01",
+        "end": "2026-12-29",
+        "previousDays": 9
+      },
+      {
+        "id": "sparse-webkit-393-dark",
+        "pageWidth": 393,
+        "chartWidth": 331,
+        "svg": 331,
+        "contentWidth": 331,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "1 окт",
+          "1 ноя",
+          "1 дек",
+          "29 дек"
+        ],
+        "segments": 0,
+        "tabStops": 1,
+        "picked": [
+          "2026-12-28"
+        ],
+        "spoken": "28 декабря 2026, 80,75 кг",
+        "period": "Вес по дням за период Б, 1 окт — 29 дек 2026",
+        "exactMatches": 5,
+        "start": "2026-10-01",
+        "end": "2026-12-29",
+        "previousDays": 6
+      },
+      {
+        "id": "week-webkit-393-dark",
+        "pageWidth": 393,
+        "chartWidth": 331,
+        "svg": 331,
+        "contentWidth": 331,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "23 дек",
+          "29 дек"
+        ],
+        "segments": 0,
+        "tabStops": 1,
+        "picked": [
+          "2026-12-24"
+        ],
+        "spoken": "24 декабря 2026, 81,3 кг",
+        "period": "Вес по дням за период Б, 23 дек — 29 дек 2026",
+        "exactMatches": 2,
+        "start": "2026-12-23",
+        "end": "2026-12-29",
+        "previousDays": 0
+      },
+      {
+        "id": "sparse30-webkit-393-dark",
+        "pageWidth": 393,
+        "chartWidth": 331,
+        "svg": 331,
+        "contentWidth": 331,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "30 ноя",
+          "15 дек",
+          "29 дек"
+        ],
+        "segments": 0,
+        "tabStops": 1,
+        "picked": [
+          "2026-12-24"
+        ],
+        "spoken": "24 декабря 2026, 81,3 кг",
+        "period": "Вес по дням за период Б, 30 ноя — 29 дек 2026",
+        "exactMatches": 3,
+        "start": "2026-11-30",
+        "end": "2026-12-29",
+        "previousDays": 1
+      },
+      {
+        "id": "leap-webkit-393-dark",
+        "pageWidth": 393,
+        "chartWidth": 331,
+        "svg": 331,
+        "contentWidth": 331,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "10 фев",
+          "1 мар",
+          "10 мар"
+        ],
+        "segments": 1,
+        "tabStops": 1,
+        "picked": [
+          "2024-02-29"
+        ],
+        "spoken": "29 февраля 2024, 82,65 кг",
+        "period": "Вес по дням за период Б, 10 фев — 10 мар 2024",
+        "exactMatches": 5,
+        "start": "2024-02-10",
+        "end": "2024-03-10",
+        "previousDays": 0
+      },
+      {
+        "id": "year-webkit-393-dark",
+        "pageWidth": 393,
+        "chartWidth": 331,
+        "svg": 331,
+        "contentWidth": 331,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "17 ноя",
+          "2024",
+          "1 янв",
+          "2025",
+          "14 фев",
+          "2025"
+        ],
+        "segments": 1,
+        "tabStops": 1,
+        "picked": [
+          "2025-01-25"
+        ],
+        "spoken": "25 января 2025, 80,75 кг",
+        "period": "Вес по дням за период Б, 17 ноя 2024 — 14 фев 2025",
+        "exactMatches": 5,
+        "start": "2024-11-17",
+        "end": "2025-02-14",
+        "previousDays": 0
+      },
+      {
+        "id": "dense-webkit-393-dark",
+        "pageWidth": 393,
+        "chartWidth": 331,
+        "svg": 331,
+        "contentWidth": 331,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "1 окт",
+          "1 ноя",
+          "1 дек",
+          "29 дек"
+        ],
+        "segments": 89,
+        "tabStops": 1,
+        "picked": [
+          "2026-12-29"
+        ],
+        "spoken": "29 декабря 2026, 80,74 кг",
+        "period": "Вес по дням за период Б, 1 окт — 29 дек 2026",
+        "exactMatches": 90,
+        "start": "2026-10-01",
+        "end": "2026-12-29",
+        "previousDays": 6
+      },
+      {
+        "id": "month-webkit-393-dark",
+        "pageWidth": 393,
+        "chartWidth": 331,
+        "svg": 331,
+        "contentWidth": 331,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "30 ноя",
+          "15 дек",
+          "29 дек"
+        ],
+        "segments": 29,
+        "tabStops": 1,
+        "picked": [
+          "2026-12-29"
+        ],
+        "spoken": "29 декабря 2026, 80,74 кг",
+        "period": "Вес по дням за период Б, 30 ноя — 29 дек 2026",
+        "exactMatches": 30,
+        "start": "2026-11-30",
+        "end": "2026-12-29",
+        "previousDays": 30
+      },
+      {
+        "id": "dense7-webkit-393-dark",
+        "pageWidth": 393,
+        "chartWidth": 331,
+        "svg": 331,
+        "contentWidth": 331,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "23 дек",
+          "29 дек"
+        ],
+        "segments": 6,
+        "tabStops": 1,
+        "picked": [
+          "2026-12-29"
+        ],
+        "spoken": "29 декабря 2026, 80,74 кг",
+        "period": "Вес по дням за период Б, 23 дек — 29 дек 2026",
+        "exactMatches": 7,
+        "start": "2026-12-23",
+        "end": "2026-12-29",
+        "previousDays": 7
+      },
+      {
+        "id": "empty-webkit-393-dark",
+        "pageWidth": 393,
+        "chartWidth": 331,
+        "svg": 331,
+        "contentWidth": 331,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "1 окт",
+          "1 ноя",
+          "1 дек",
+          "29 дек"
+        ],
+        "segments": 0,
+        "tabStops": 0,
+        "picked": [],
+        "spoken": null,
+        "period": "Вес по дням за период Б, 1 окт — 29 дек 2026. За период Б нет замеров веса.",
+        "exactMatches": 0,
+        "start": "2026-10-01",
+        "end": "2026-12-29",
+        "previousDays": 0
+      },
+      {
+        "id": "one-webkit-393-dark",
+        "pageWidth": 393,
+        "chartWidth": 331,
+        "svg": 331,
+        "contentWidth": 331,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "1 окт",
+          "1 ноя",
+          "1 дек",
+          "29 дек"
+        ],
+        "segments": 0,
+        "tabStops": 1,
+        "picked": [
+          "2026-12-26"
+        ],
+        "spoken": "26 декабря 2026, 81,35 кг",
+        "period": "Вес по дням за период Б, 1 окт — 29 дек 2026",
+        "exactMatches": 1,
+        "start": "2026-10-01",
+        "end": "2026-12-29",
+        "previousDays": 0
+      },
+      {
+        "id": "equal-webkit-393-dark",
+        "pageWidth": 393,
+        "chartWidth": 331,
+        "svg": 331,
+        "contentWidth": 331,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "1 окт",
+          "1 ноя",
+          "1 дек",
+          "29 дек"
+        ],
+        "segments": 89,
+        "tabStops": 1,
+        "picked": [
+          "2026-12-29"
+        ],
+        "spoken": "29 декабря 2026, 81,6 кг",
+        "period": "Вес по дням за период Б, 1 окт — 29 дек 2026",
+        "exactMatches": 90,
+        "start": "2026-10-01",
+        "end": "2026-12-29",
+        "previousDays": 0
+      }
+    ]
+  },
+  {
+    "id": "webkit-393-light",
+    "revision": "bc9ab498",
+    "engine": "26.5",
+    "timezoneId": "Europe/Moscow",
+    "all": [
+      {
+        "id": "dev-webkit-393-light",
+        "pageWidth": 393,
+        "chartWidth": 331,
+        "svg": 331,
+        "contentWidth": 331,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "1 окт",
+          "1 ноя",
+          "1 дек",
+          "29 дек",
+          "С 28 окт",
+          "нет замеров"
+        ],
+        "segments": 1,
+        "tabStops": 1,
+        "picked": [
+          "2026-10-27"
+        ],
+        "spoken": "27 октября 2026, 100,25 кг",
+        "period": "Вес по дням за период Б, 1 окт — 29 дек 2026",
+        "exactMatches": 5,
+        "start": "2026-10-01",
+        "end": "2026-12-29",
+        "previousDays": 9
+      },
+      {
+        "id": "dev30-webkit-393-light",
+        "pageWidth": 393,
+        "chartWidth": 331,
+        "svg": 331,
+        "contentWidth": 331,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "30 ноя",
+          "15 дек",
+          "29 дек"
+        ],
+        "segments": 0,
+        "tabStops": 0,
+        "picked": [],
+        "spoken": null,
+        "period": "Вес по дням за период Б, 30 ноя — 29 дек 2026. За период Б нет замеров веса.",
+        "exactMatches": 0,
+        "start": "2026-11-30",
+        "end": "2026-12-29",
+        "previousDays": 0
+      },
+      {
+        "id": "dev7-webkit-393-light",
+        "pageWidth": 393,
+        "chartWidth": 331,
+        "svg": 331,
+        "contentWidth": 331,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "23 дек",
+          "29 дек"
+        ],
+        "segments": 0,
+        "tabStops": 0,
+        "picked": [],
+        "spoken": null,
+        "period": "Вес по дням за период Б, 23 дек — 29 дек 2026. За период Б нет замеров веса.",
+        "exactMatches": 0,
+        "start": "2026-12-23",
+        "end": "2026-12-29",
+        "previousDays": 0
+      },
+      {
+        "id": "return-webkit-393-light",
+        "pageWidth": 393,
+        "chartWidth": 331,
+        "svg": 331,
+        "contentWidth": 331,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "1 окт",
+          "1 ноя",
+          "1 дек",
+          "29 дек",
+          "С 28 окт",
+          "нет замеров"
+        ],
+        "segments": 1,
+        "tabStops": 1,
+        "picked": [
+          "2026-10-27"
+        ],
+        "spoken": "27 октября 2026, 100,25 кг",
+        "period": "Вес по дням за период Б, 1 окт — 29 дек 2026",
+        "exactMatches": 5,
+        "start": "2026-10-01",
+        "end": "2026-12-29",
+        "previousDays": 9
+      },
+      {
+        "id": "sparse-webkit-393-light",
+        "pageWidth": 393,
+        "chartWidth": 331,
+        "svg": 331,
+        "contentWidth": 331,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "1 окт",
+          "1 ноя",
+          "1 дек",
+          "29 дек"
+        ],
+        "segments": 0,
+        "tabStops": 1,
+        "picked": [
+          "2026-12-28"
+        ],
+        "spoken": "28 декабря 2026, 80,75 кг",
+        "period": "Вес по дням за период Б, 1 окт — 29 дек 2026",
+        "exactMatches": 5,
+        "start": "2026-10-01",
+        "end": "2026-12-29",
+        "previousDays": 6
+      },
+      {
+        "id": "week-webkit-393-light",
+        "pageWidth": 393,
+        "chartWidth": 331,
+        "svg": 331,
+        "contentWidth": 331,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "23 дек",
+          "29 дек"
+        ],
+        "segments": 0,
+        "tabStops": 1,
+        "picked": [
+          "2026-12-24"
+        ],
+        "spoken": "24 декабря 2026, 81,3 кг",
+        "period": "Вес по дням за период Б, 23 дек — 29 дек 2026",
+        "exactMatches": 2,
+        "start": "2026-12-23",
+        "end": "2026-12-29",
+        "previousDays": 0
+      },
+      {
+        "id": "sparse30-webkit-393-light",
+        "pageWidth": 393,
+        "chartWidth": 331,
+        "svg": 331,
+        "contentWidth": 331,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "30 ноя",
+          "15 дек",
+          "29 дек"
+        ],
+        "segments": 0,
+        "tabStops": 1,
+        "picked": [
+          "2026-12-24"
+        ],
+        "spoken": "24 декабря 2026, 81,3 кг",
+        "period": "Вес по дням за период Б, 30 ноя — 29 дек 2026",
+        "exactMatches": 3,
+        "start": "2026-11-30",
+        "end": "2026-12-29",
+        "previousDays": 1
+      },
+      {
+        "id": "leap-webkit-393-light",
+        "pageWidth": 393,
+        "chartWidth": 331,
+        "svg": 331,
+        "contentWidth": 331,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "10 фев",
+          "1 мар",
+          "10 мар"
+        ],
+        "segments": 1,
+        "tabStops": 1,
+        "picked": [
+          "2024-02-29"
+        ],
+        "spoken": "29 февраля 2024, 82,65 кг",
+        "period": "Вес по дням за период Б, 10 фев — 10 мар 2024",
+        "exactMatches": 5,
+        "start": "2024-02-10",
+        "end": "2024-03-10",
+        "previousDays": 0
+      },
+      {
+        "id": "year-webkit-393-light",
+        "pageWidth": 393,
+        "chartWidth": 331,
+        "svg": 331,
+        "contentWidth": 331,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "17 ноя",
+          "2024",
+          "1 янв",
+          "2025",
+          "14 фев",
+          "2025"
+        ],
+        "segments": 1,
+        "tabStops": 1,
+        "picked": [
+          "2025-01-25"
+        ],
+        "spoken": "25 января 2025, 80,75 кг",
+        "period": "Вес по дням за период Б, 17 ноя 2024 — 14 фев 2025",
+        "exactMatches": 5,
+        "start": "2024-11-17",
+        "end": "2025-02-14",
+        "previousDays": 0
+      },
+      {
+        "id": "dense-webkit-393-light",
+        "pageWidth": 393,
+        "chartWidth": 331,
+        "svg": 331,
+        "contentWidth": 331,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "1 окт",
+          "1 ноя",
+          "1 дек",
+          "29 дек"
+        ],
+        "segments": 89,
+        "tabStops": 1,
+        "picked": [
+          "2026-12-29"
+        ],
+        "spoken": "29 декабря 2026, 80,74 кг",
+        "period": "Вес по дням за период Б, 1 окт — 29 дек 2026",
+        "exactMatches": 90,
+        "start": "2026-10-01",
+        "end": "2026-12-29",
+        "previousDays": 6
+      },
+      {
+        "id": "month-webkit-393-light",
+        "pageWidth": 393,
+        "chartWidth": 331,
+        "svg": 331,
+        "contentWidth": 331,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "30 ноя",
+          "15 дек",
+          "29 дек"
+        ],
+        "segments": 29,
+        "tabStops": 1,
+        "picked": [
+          "2026-12-29"
+        ],
+        "spoken": "29 декабря 2026, 80,74 кг",
+        "period": "Вес по дням за период Б, 30 ноя — 29 дек 2026",
+        "exactMatches": 30,
+        "start": "2026-11-30",
+        "end": "2026-12-29",
+        "previousDays": 30
+      },
+      {
+        "id": "dense7-webkit-393-light",
+        "pageWidth": 393,
+        "chartWidth": 331,
+        "svg": 331,
+        "contentWidth": 331,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "23 дек",
+          "29 дек"
+        ],
+        "segments": 6,
+        "tabStops": 1,
+        "picked": [
+          "2026-12-29"
+        ],
+        "spoken": "29 декабря 2026, 80,74 кг",
+        "period": "Вес по дням за период Б, 23 дек — 29 дек 2026",
+        "exactMatches": 7,
+        "start": "2026-12-23",
+        "end": "2026-12-29",
+        "previousDays": 7
+      },
+      {
+        "id": "empty-webkit-393-light",
+        "pageWidth": 393,
+        "chartWidth": 331,
+        "svg": 331,
+        "contentWidth": 331,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "1 окт",
+          "1 ноя",
+          "1 дек",
+          "29 дек"
+        ],
+        "segments": 0,
+        "tabStops": 0,
+        "picked": [],
+        "spoken": null,
+        "period": "Вес по дням за период Б, 1 окт — 29 дек 2026. За период Б нет замеров веса.",
+        "exactMatches": 0,
+        "start": "2026-10-01",
+        "end": "2026-12-29",
+        "previousDays": 0
+      },
+      {
+        "id": "one-webkit-393-light",
+        "pageWidth": 393,
+        "chartWidth": 331,
+        "svg": 331,
+        "contentWidth": 331,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "1 окт",
+          "1 ноя",
+          "1 дек",
+          "29 дек"
+        ],
+        "segments": 0,
+        "tabStops": 1,
+        "picked": [
+          "2026-12-26"
+        ],
+        "spoken": "26 декабря 2026, 81,35 кг",
+        "period": "Вес по дням за период Б, 1 окт — 29 дек 2026",
+        "exactMatches": 1,
+        "start": "2026-10-01",
+        "end": "2026-12-29",
+        "previousDays": 0
+      },
+      {
+        "id": "equal-webkit-393-light",
+        "pageWidth": 393,
+        "chartWidth": 331,
+        "svg": 331,
+        "contentWidth": 331,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "1 окт",
+          "1 ноя",
+          "1 дек",
+          "29 дек"
+        ],
+        "segments": 89,
+        "tabStops": 1,
+        "picked": [
+          "2026-12-29"
+        ],
+        "spoken": "29 декабря 2026, 81,6 кг",
+        "period": "Вес по дням за период Б, 1 окт — 29 дек 2026",
+        "exactMatches": 90,
+        "start": "2026-10-01",
+        "end": "2026-12-29",
+        "previousDays": 0
+      }
+    ]
+  },
+  {
+    "id": "webkit-430-dark",
+    "revision": "bc9ab498",
+    "engine": "26.5",
+    "timezoneId": "Asia/Tokyo",
+    "all": [
+      {
+        "id": "dev-webkit-430-dark",
+        "pageWidth": 430,
+        "chartWidth": 368,
+        "svg": 368,
+        "contentWidth": 368,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "1 окт",
+          "1 ноя",
+          "1 дек",
+          "29 дек",
+          "С 28 окт",
+          "нет замеров"
+        ],
+        "segments": 1,
+        "tabStops": 1,
+        "picked": [
+          "2026-10-27"
+        ],
+        "spoken": "27 октября 2026, 100,25 кг",
+        "period": "Вес по дням за период Б, 1 окт — 29 дек 2026",
+        "exactMatches": 5,
+        "start": "2026-10-01",
+        "end": "2026-12-29",
+        "previousDays": 9
+      },
+      {
+        "id": "dev30-webkit-430-dark",
+        "pageWidth": 430,
+        "chartWidth": 368,
+        "svg": 368,
+        "contentWidth": 368,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "30 ноя",
+          "15 дек",
+          "29 дек"
+        ],
+        "segments": 0,
+        "tabStops": 0,
+        "picked": [],
+        "spoken": null,
+        "period": "Вес по дням за период Б, 30 ноя — 29 дек 2026. За период Б нет замеров веса.",
+        "exactMatches": 0,
+        "start": "2026-11-30",
+        "end": "2026-12-29",
+        "previousDays": 0
+      },
+      {
+        "id": "dev7-webkit-430-dark",
+        "pageWidth": 430,
+        "chartWidth": 368,
+        "svg": 368,
+        "contentWidth": 368,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "23 дек",
+          "29 дек"
+        ],
+        "segments": 0,
+        "tabStops": 0,
+        "picked": [],
+        "spoken": null,
+        "period": "Вес по дням за период Б, 23 дек — 29 дек 2026. За период Б нет замеров веса.",
+        "exactMatches": 0,
+        "start": "2026-12-23",
+        "end": "2026-12-29",
+        "previousDays": 0
+      },
+      {
+        "id": "return-webkit-430-dark",
+        "pageWidth": 430,
+        "chartWidth": 368,
+        "svg": 368,
+        "contentWidth": 368,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "1 окт",
+          "1 ноя",
+          "1 дек",
+          "29 дек",
+          "С 28 окт",
+          "нет замеров"
+        ],
+        "segments": 1,
+        "tabStops": 1,
+        "picked": [
+          "2026-10-27"
+        ],
+        "spoken": "27 октября 2026, 100,25 кг",
+        "period": "Вес по дням за период Б, 1 окт — 29 дек 2026",
+        "exactMatches": 5,
+        "start": "2026-10-01",
+        "end": "2026-12-29",
+        "previousDays": 9
+      },
+      {
+        "id": "sparse-webkit-430-dark",
+        "pageWidth": 430,
+        "chartWidth": 368,
+        "svg": 368,
+        "contentWidth": 368,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "1 окт",
+          "1 ноя",
+          "1 дек",
+          "29 дек"
+        ],
+        "segments": 0,
+        "tabStops": 1,
+        "picked": [
+          "2026-12-28"
+        ],
+        "spoken": "28 декабря 2026, 80,75 кг",
+        "period": "Вес по дням за период Б, 1 окт — 29 дек 2026",
+        "exactMatches": 5,
+        "start": "2026-10-01",
+        "end": "2026-12-29",
+        "previousDays": 6
+      },
+      {
+        "id": "week-webkit-430-dark",
+        "pageWidth": 430,
+        "chartWidth": 368,
+        "svg": 368,
+        "contentWidth": 368,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "23 дек",
+          "29 дек"
+        ],
+        "segments": 0,
+        "tabStops": 1,
+        "picked": [
+          "2026-12-24"
+        ],
+        "spoken": "24 декабря 2026, 81,3 кг",
+        "period": "Вес по дням за период Б, 23 дек — 29 дек 2026",
+        "exactMatches": 2,
+        "start": "2026-12-23",
+        "end": "2026-12-29",
+        "previousDays": 0
+      },
+      {
+        "id": "sparse30-webkit-430-dark",
+        "pageWidth": 430,
+        "chartWidth": 368,
+        "svg": 368,
+        "contentWidth": 368,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "30 ноя",
+          "15 дек",
+          "29 дек"
+        ],
+        "segments": 0,
+        "tabStops": 1,
+        "picked": [
+          "2026-12-24"
+        ],
+        "spoken": "24 декабря 2026, 81,3 кг",
+        "period": "Вес по дням за период Б, 30 ноя — 29 дек 2026",
+        "exactMatches": 3,
+        "start": "2026-11-30",
+        "end": "2026-12-29",
+        "previousDays": 1
+      },
+      {
+        "id": "leap-webkit-430-dark",
+        "pageWidth": 430,
+        "chartWidth": 368,
+        "svg": 368,
+        "contentWidth": 368,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "10 фев",
+          "1 мар",
+          "10 мар"
+        ],
+        "segments": 1,
+        "tabStops": 1,
+        "picked": [
+          "2024-02-29"
+        ],
+        "spoken": "29 февраля 2024, 82,65 кг",
+        "period": "Вес по дням за период Б, 10 фев — 10 мар 2024",
+        "exactMatches": 5,
+        "start": "2024-02-10",
+        "end": "2024-03-10",
+        "previousDays": 0
+      },
+      {
+        "id": "year-webkit-430-dark",
+        "pageWidth": 430,
+        "chartWidth": 368,
+        "svg": 368,
+        "contentWidth": 368,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "17 ноя",
+          "2024",
+          "1 янв",
+          "2025",
+          "14 фев",
+          "2025"
+        ],
+        "segments": 1,
+        "tabStops": 1,
+        "picked": [
+          "2025-01-25"
+        ],
+        "spoken": "25 января 2025, 80,75 кг",
+        "period": "Вес по дням за период Б, 17 ноя 2024 — 14 фев 2025",
+        "exactMatches": 5,
+        "start": "2024-11-17",
+        "end": "2025-02-14",
+        "previousDays": 0
+      },
+      {
+        "id": "dense-webkit-430-dark",
+        "pageWidth": 430,
+        "chartWidth": 368,
+        "svg": 368,
+        "contentWidth": 368,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "1 окт",
+          "1 ноя",
+          "1 дек",
+          "29 дек"
+        ],
+        "segments": 89,
+        "tabStops": 1,
+        "picked": [
+          "2026-12-29"
+        ],
+        "spoken": "29 декабря 2026, 80,74 кг",
+        "period": "Вес по дням за период Б, 1 окт — 29 дек 2026",
+        "exactMatches": 90,
+        "start": "2026-10-01",
+        "end": "2026-12-29",
+        "previousDays": 6
+      },
+      {
+        "id": "month-webkit-430-dark",
+        "pageWidth": 430,
+        "chartWidth": 368,
+        "svg": 368,
+        "contentWidth": 368,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "30 ноя",
+          "15 дек",
+          "29 дек"
+        ],
+        "segments": 29,
+        "tabStops": 1,
+        "picked": [
+          "2026-12-29"
+        ],
+        "spoken": "29 декабря 2026, 80,74 кг",
+        "period": "Вес по дням за период Б, 30 ноя — 29 дек 2026",
+        "exactMatches": 30,
+        "start": "2026-11-30",
+        "end": "2026-12-29",
+        "previousDays": 30
+      },
+      {
+        "id": "dense7-webkit-430-dark",
+        "pageWidth": 430,
+        "chartWidth": 368,
+        "svg": 368,
+        "contentWidth": 368,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "23 дек",
+          "29 дек"
+        ],
+        "segments": 6,
+        "tabStops": 1,
+        "picked": [
+          "2026-12-29"
+        ],
+        "spoken": "29 декабря 2026, 80,74 кг",
+        "period": "Вес по дням за период Б, 23 дек — 29 дек 2026",
+        "exactMatches": 7,
+        "start": "2026-12-23",
+        "end": "2026-12-29",
+        "previousDays": 7
+      }
+    ]
+  },
+  {
+    "id": "webkit-430-light",
+    "revision": "bc9ab498",
+    "engine": "26.5",
+    "timezoneId": "Asia/Tokyo",
+    "all": [
+      {
+        "id": "dev-webkit-430-light",
+        "pageWidth": 430,
+        "chartWidth": 368,
+        "svg": 368,
+        "contentWidth": 368,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "1 окт",
+          "1 ноя",
+          "1 дек",
+          "29 дек",
+          "С 28 окт",
+          "нет замеров"
+        ],
+        "segments": 1,
+        "tabStops": 1,
+        "picked": [
+          "2026-10-27"
+        ],
+        "spoken": "27 октября 2026, 100,25 кг",
+        "period": "Вес по дням за период Б, 1 окт — 29 дек 2026",
+        "exactMatches": 5,
+        "start": "2026-10-01",
+        "end": "2026-12-29",
+        "previousDays": 9
+      },
+      {
+        "id": "dev30-webkit-430-light",
+        "pageWidth": 430,
+        "chartWidth": 368,
+        "svg": 368,
+        "contentWidth": 368,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "30 ноя",
+          "15 дек",
+          "29 дек"
+        ],
+        "segments": 0,
+        "tabStops": 0,
+        "picked": [],
+        "spoken": null,
+        "period": "Вес по дням за период Б, 30 ноя — 29 дек 2026. За период Б нет замеров веса.",
+        "exactMatches": 0,
+        "start": "2026-11-30",
+        "end": "2026-12-29",
+        "previousDays": 0
+      },
+      {
+        "id": "dev7-webkit-430-light",
+        "pageWidth": 430,
+        "chartWidth": 368,
+        "svg": 368,
+        "contentWidth": 368,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "23 дек",
+          "29 дек"
+        ],
+        "segments": 0,
+        "tabStops": 0,
+        "picked": [],
+        "spoken": null,
+        "period": "Вес по дням за период Б, 23 дек — 29 дек 2026. За период Б нет замеров веса.",
+        "exactMatches": 0,
+        "start": "2026-12-23",
+        "end": "2026-12-29",
+        "previousDays": 0
+      },
+      {
+        "id": "return-webkit-430-light",
+        "pageWidth": 430,
+        "chartWidth": 368,
+        "svg": 368,
+        "contentWidth": 368,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "1 окт",
+          "1 ноя",
+          "1 дек",
+          "29 дек",
+          "С 28 окт",
+          "нет замеров"
+        ],
+        "segments": 1,
+        "tabStops": 1,
+        "picked": [
+          "2026-10-27"
+        ],
+        "spoken": "27 октября 2026, 100,25 кг",
+        "period": "Вес по дням за период Б, 1 окт — 29 дек 2026",
+        "exactMatches": 5,
+        "start": "2026-10-01",
+        "end": "2026-12-29",
+        "previousDays": 9
+      },
+      {
+        "id": "sparse-webkit-430-light",
+        "pageWidth": 430,
+        "chartWidth": 368,
+        "svg": 368,
+        "contentWidth": 368,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "1 окт",
+          "1 ноя",
+          "1 дек",
+          "29 дек"
+        ],
+        "segments": 0,
+        "tabStops": 1,
+        "picked": [
+          "2026-12-28"
+        ],
+        "spoken": "28 декабря 2026, 80,75 кг",
+        "period": "Вес по дням за период Б, 1 окт — 29 дек 2026",
+        "exactMatches": 5,
+        "start": "2026-10-01",
+        "end": "2026-12-29",
+        "previousDays": 6
+      },
+      {
+        "id": "week-webkit-430-light",
+        "pageWidth": 430,
+        "chartWidth": 368,
+        "svg": 368,
+        "contentWidth": 368,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "23 дек",
+          "29 дек"
+        ],
+        "segments": 0,
+        "tabStops": 1,
+        "picked": [
+          "2026-12-24"
+        ],
+        "spoken": "24 декабря 2026, 81,3 кг",
+        "period": "Вес по дням за период Б, 23 дек — 29 дек 2026",
+        "exactMatches": 2,
+        "start": "2026-12-23",
+        "end": "2026-12-29",
+        "previousDays": 0
+      },
+      {
+        "id": "sparse30-webkit-430-light",
+        "pageWidth": 430,
+        "chartWidth": 368,
+        "svg": 368,
+        "contentWidth": 368,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "30 ноя",
+          "15 дек",
+          "29 дек"
+        ],
+        "segments": 0,
+        "tabStops": 1,
+        "picked": [
+          "2026-12-24"
+        ],
+        "spoken": "24 декабря 2026, 81,3 кг",
+        "period": "Вес по дням за период Б, 30 ноя — 29 дек 2026",
+        "exactMatches": 3,
+        "start": "2026-11-30",
+        "end": "2026-12-29",
+        "previousDays": 1
+      },
+      {
+        "id": "leap-webkit-430-light",
+        "pageWidth": 430,
+        "chartWidth": 368,
+        "svg": 368,
+        "contentWidth": 368,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "10 фев",
+          "1 мар",
+          "10 мар"
+        ],
+        "segments": 1,
+        "tabStops": 1,
+        "picked": [
+          "2024-02-29"
+        ],
+        "spoken": "29 февраля 2024, 82,65 кг",
+        "period": "Вес по дням за период Б, 10 фев — 10 мар 2024",
+        "exactMatches": 5,
+        "start": "2024-02-10",
+        "end": "2024-03-10",
+        "previousDays": 0
+      },
+      {
+        "id": "year-webkit-430-light",
+        "pageWidth": 430,
+        "chartWidth": 368,
+        "svg": 368,
+        "contentWidth": 368,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "17 ноя",
+          "2024",
+          "1 янв",
+          "2025",
+          "14 фев",
+          "2025"
+        ],
+        "segments": 1,
+        "tabStops": 1,
+        "picked": [
+          "2025-01-25"
+        ],
+        "spoken": "25 января 2025, 80,75 кг",
+        "period": "Вес по дням за период Б, 17 ноя 2024 — 14 фев 2025",
+        "exactMatches": 5,
+        "start": "2024-11-17",
+        "end": "2025-02-14",
+        "previousDays": 0
+      },
+      {
+        "id": "dense-webkit-430-light",
+        "pageWidth": 430,
+        "chartWidth": 368,
+        "svg": 368,
+        "contentWidth": 368,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "1 окт",
+          "1 ноя",
+          "1 дек",
+          "29 дек"
+        ],
+        "segments": 89,
+        "tabStops": 1,
+        "picked": [
+          "2026-12-29"
+        ],
+        "spoken": "29 декабря 2026, 80,74 кг",
+        "period": "Вес по дням за период Б, 1 окт — 29 дек 2026",
+        "exactMatches": 90,
+        "start": "2026-10-01",
+        "end": "2026-12-29",
+        "previousDays": 6
+      },
+      {
+        "id": "month-webkit-430-light",
+        "pageWidth": 430,
+        "chartWidth": 368,
+        "svg": 368,
+        "contentWidth": 368,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "30 ноя",
+          "15 дек",
+          "29 дек"
+        ],
+        "segments": 29,
+        "tabStops": 1,
+        "picked": [
+          "2026-12-29"
+        ],
+        "spoken": "29 декабря 2026, 80,74 кг",
+        "period": "Вес по дням за период Б, 30 ноя — 29 дек 2026",
+        "exactMatches": 30,
+        "start": "2026-11-30",
+        "end": "2026-12-29",
+        "previousDays": 30
+      },
+      {
+        "id": "dense7-webkit-430-light",
+        "pageWidth": 430,
+        "chartWidth": 368,
+        "svg": 368,
+        "contentWidth": 368,
+        "pageOverflow": 0,
+        "clipped": [],
+        "ticks": [
+          "23 дек",
+          "29 дек"
+        ],
+        "segments": 6,
+        "tabStops": 1,
+        "picked": [
+          "2026-12-29"
+        ],
+        "spoken": "29 декабря 2026, 80,74 кг",
+        "period": "Вес по дням за период Б, 23 дек — 29 дек 2026",
+        "exactMatches": 7,
+        "start": "2026-12-23",
+        "end": "2026-12-29",
+        "previousDays": 7
+      }
+    ]
+  }
+]

@@ -2291,3 +2291,117 @@ testWithoutServiceWorker(
     await emptyPage.close();
   },
 );
+
+test('#1872 places weight readings by calendar date and keeps exact measurements in sync', async ({
+  page,
+}) => {
+  const login = await page.request.post('/api/v1/auth/dev-login', {
+    data: { telegram_user_id: Date.now() * 10 + 872, full_name: 'Тест замеров' },
+  });
+  expect(login.status()).toBe(200);
+  const token = (await login.json()).access_token as string;
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Moscow' }).format(new Date());
+  const ago = (days: number) =>
+    new Date(Date.parse(today) - days * 86400000).toISOString().slice(0, 10);
+  const entries = [
+    { measured_on: ago(85), weight_kg: 78.76 },
+    { measured_on: ago(78), weight_kg: 78.59 },
+    { measured_on: ago(71), weight_kg: 78.42 },
+    { measured_on: ago(64), weight_kg: 78.25 },
+    { measured_on: ago(63), weight_kg: 100.25 },
+  ];
+  for (const data of entries) {
+    const saved = await page.request.post('/api/v1/workouts/diary', {
+      headers: { Authorization: 'Bearer ' + token },
+      data,
+    });
+    expect(saved.status()).toBe(200);
+  }
+  await page.addInitScript((value) => sessionStorage.setItem('fit_access_token', value), token);
+  await page.setViewportSize({ width: 393, height: 852 });
+  await page.goto('/app?section=progress');
+  const article = page.locator('article').filter({ hasText: 'Личный прогресс' });
+  await expect(article.getByText('Средний вес')).toBeVisible();
+  await page.getByRole('tab', { name: 'Сравнить', exact: true }).click();
+  await article.getByLabel('Быстрый выбор').selectOption('90');
+  const report = page.waitForResponse((r) =>
+    r.url().includes('/progress/report?period=custom&date_from=' + ago(89) + '&date_to=' + today),
+  );
+  await article.getByRole('button', { name: 'Сравнить', exact: true }).click();
+  const data = await (await report).json();
+  const points = data.body.trends.find((t: { metric: string }) => t.metric === 'weight_kg').points;
+  expect(points).toEqual(
+    entries.map((row) => ({ measured_on: row.measured_on, value: row.weight_kg })),
+  );
+  const chart = article.getByRole('slider', { name: /Вес по дням за период Б/ });
+  const marks = chart.locator('circle[data-date]');
+  await expect(marks).toHaveCount(5);
+  const checkFit = async () => {
+    await expect
+      .poll(() =>
+        chart.evaluate((el) => {
+          const rect = el.getBoundingClientRect();
+          const inside = Array.from(el.querySelectorAll('svg text,svg circle')).every((node) => {
+            const box = node.getBoundingClientRect();
+            return (
+              box.left >= rect.left - 0.5 &&
+              box.right <= rect.right + 0.5 &&
+              box.top >= rect.top - 0.5 &&
+              box.bottom <= rect.bottom + 0.5
+            );
+          });
+          return (
+            inside &&
+            el.clientWidth > 0 &&
+            el.clientWidth === el.scrollWidth &&
+            document.documentElement.scrollWidth <= innerWidth
+          );
+        }),
+      )
+      .toBe(true);
+  };
+  await checkFit();
+  await chart.scrollIntoViewIfNeeded();
+  const point = await marks.nth(1).boundingBox();
+  if (!point) throw new Error('Second measurement missing');
+  // Chromium can adjust a touch to an adjacent SVG segment on dense charts.
+  await expect(chart.locator('svg')).toHaveCSS('pointer-events', 'none');
+  await page.mouse.click(point.x + point.width / 2, point.y + point.height / 2);
+  await expect(chart).toHaveAttribute('aria-valuenow', '12');
+  const details = article.locator('details').filter({ hasText: 'Все замеры' });
+  await details.locator('summary').click();
+  const records = page.getByRole('list', { name: 'Замеры по дате' });
+  await expect(records.getByRole('button', { pressed: true })).toContainText('78,59 кг');
+  for (const { measured_on, value } of points) {
+    const button = records
+      .getByRole('button')
+      .filter({ hasText: measured_on.split('-').reverse().join('.') });
+    await expect(button).toContainText(value.toLocaleString('ru-RU') + ' кг');
+  }
+  await records.getByRole('button', { pressed: true }).press('ArrowDown');
+  await expect(chart).toHaveAttribute('aria-valuetext', /78,42 кг/);
+  await chart.press('Home');
+  await expect(chart).toHaveAttribute('aria-valuetext', /нет замера/);
+  await expect(records.getByRole('button', { pressed: true })).toHaveCount(0);
+  await chart.press('End');
+  await expect(chart).toHaveAttribute('aria-valuenow', '90');
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await expect(page.getByRole('list', { name: 'Замеры по дате' })).toBeVisible();
+  await checkFit();
+  await article.getByRole('tab', { name: '30 дней' }).click();
+  await expect(article.getByText('За период Б нет замеров веса.')).toBeVisible();
+  await expect(chart).toHaveCount(0);
+  await article.getByRole('tab', { name: '7 дней' }).click();
+  const week = article.getByRole('navigation', { name: 'Дни выбранной недели' });
+  await expect(week.getByRole('button')).toHaveCount(7);
+  await week.getByRole('button').first().click();
+  await expect(article.getByText('Нет замера', { exact: true })).toBeVisible();
+  await article.getByRole('tab', { name: 'Свой' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Свои периоды' });
+  await expect(dialog).toBeVisible();
+  for (const [i, d] of [ago(179), ago(90), ago(89), today].entries())
+    await dialog.locator('input[type=date]').nth(i).fill(d);
+  await dialog.getByRole('button', { name: 'Сравнить' }).click();
+  await expect(marks).toHaveCount(5);
+  await expect(chart).toHaveAttribute('aria-valuetext', /100,25 кг/);
+});
