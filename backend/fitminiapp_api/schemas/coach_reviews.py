@@ -14,6 +14,7 @@ class CoachCheckInReviewRequest(BaseModel):
     client_id: int | None = Field(default=None, gt=0, le=2_147_483_647, strict=True)
     publish_to_relationship_id: int | None = Field(default=None, gt=0)
     response: str | None = Field(default=None, max_length=2000)
+    expected_reviewed_at: datetime | None = None
     follow_up_title: str | None = Field(default=None, max_length=240)
     follow_up_due_at: datetime | None = None
     follow_up_timezone: str | None = Field(default=None, min_length=1, max_length=64)
