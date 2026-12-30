@@ -1,3 +1,4 @@
+import { WeeklyWork } from './WeeklyWork';
 import { PeriodForm, WeightPeriods } from './ComparisonPeriods';
 import { WeightTimeline } from './WeightTimeline';
 export { periodPreset } from './ComparisonPeriods';
@@ -261,19 +262,26 @@ function Summary({
   return (
     <>
       <small>
-        А · {date(a.start)} – {date(a.end)} · Б · {date(b.start)} – {date(b.end)}
+        А · {date(a.start)} – {date(a.end)}
+        {page === 0 && data.weekly_work ? <br /> : ' · '}Б · {date(b.start)} – {date(b.end)}
       </small>
       {data.overlaps && <p>Периоды пересекаются. Общие дни учтены в обоих.</p>}
       {a.days !== b.days && <p>Периоды разной длины. Сравните средние значения.</p>}
       {page === 0 && (
         <>
-          <strong>
-            {m.completed_workouts?.current == null
-              ? 'Нет тренировок'
-              : fmt(m.completed_workouts?.current) + ' из ' + fmt(m.planned_workouts?.current)}
-          </strong>
+          {data.weekly_work ? (
+            <WeeklyWork work={data.weekly_work} />
+          ) : (
+            <strong>
+              {m.completed_workouts?.current == null
+                ? 'Нет тренировок'
+                : fmt(m.completed_workouts?.current) + ' из ' + fmt(m.planned_workouts?.current)}
+            </strong>
+          )}
           <p>
-            {m.completed_workouts?.current != null && 'Завершено тренировок за неделю. '}
+            {!data.weekly_work &&
+              m.completed_workouts?.current != null &&
+              'Завершено тренировок за неделю. '}
             {m.completed_workouts?.previous == null
               ? 'За те же дни прошлой недели нет данных о тренировках.'
               : 'За те же дни прошлой недели завершено тренировок — ' +

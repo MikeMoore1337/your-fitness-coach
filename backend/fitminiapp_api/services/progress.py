@@ -52,6 +52,7 @@ from fitminiapp_api.services.period_bounds import (
     resolve_progress_bounds,
 )
 from fitminiapp_api.services.profile import serialize_body_priority
+from fitminiapp_api.services.weekly_work import weekly_work
 from fitminiapp_api.services.workout_ownership import workout_owner_id
 from fitminiapp_api.services.workout_sides import SIDE_MODES, sql_completed_set_volume
 from fitminiapp_api.services.workouts import working_volume_set_filter
@@ -409,6 +410,7 @@ def build_progress_summary_for_range(
     period_end: date,
     *,
     nutrition_visible: bool = True,
+    include_weekly_work: bool = False,
 ) -> dict:
     if period_end < period_start:
         raise ValueError("period_end must not be before period_start")
@@ -421,6 +423,7 @@ def build_progress_summary_for_range(
         period_days,
         nutrition_visible_user_ids={user.id} if nutrition_visible else set(),
         period_bounds={user.id: (period_start, period_end)},
+        include_weekly_work=include_weekly_work,
     )[0]
 
 
@@ -431,7 +434,10 @@ def build_progress_summaries(
     *,
     nutrition_visible_user_ids: set[int],
     period_bounds: dict[int, tuple[date, date]] | None = None,
+    include_weekly_work: bool = False,
 ) -> list[dict]:
+    if include_weekly_work and (len(users) != 1 or period_days > 7):
+        raise ValueError("Weekly details require one user and at most seven days")
     if period_days < 1 or period_days > MAX_REPORT_DAYS:
         raise ValueError(f"period_days must be between 1 and {MAX_REPORT_DAYS}")
     if period_bounds is None and period_days not in {1, 7, 30, 90, 365}:
@@ -1091,9 +1097,9 @@ def build_progress_summaries(
             Decimal("0"),
         )
         zone_duration: dict[int, int] = defaultdict(int)
-        for row in completed_cardio:
-            if row.heart_rate_zone is not None:
-                zone_duration[row.heart_rate_zone] += _elapsed_seconds(row)
+        for cardio in completed_cardio:
+            if cardio.heart_rate_zone is not None:
+                zone_duration[cardio.heart_rate_zone] += _elapsed_seconds(cardio)
         summary = {
             "user_id": user.id,
             "period_days": period_days,
@@ -1190,5 +1196,14 @@ def build_progress_summaries(
                 ),
             },
         }
+        if include_weekly_work:
+            summary["weekly_work"] = weekly_work(
+                db,
+                user.id,
+                start_by_user[user.id],
+                current_day,
+                [row.id for row in evaluated_workouts],
+                evaluated_count,
+            )
         summaries.append(summary)
     return summaries

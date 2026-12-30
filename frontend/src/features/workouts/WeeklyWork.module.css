@@ -1,0 +1,79 @@
+.work,
+.report {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--v2-text-primary);
+}
+.report {
+  padding-block: var(--v2-space-4);
+  border-block: 1px solid var(--v2-border);
+}
+.report h3 {
+  margin: 0;
+  font: var(--font-weight-strong) var(--font-size-section)/1.3 var(--font-display);
+}
+.report > p,
+.work > p {
+  margin: 6px 0;
+  color: var(--v2-text-secondary);
+  line-height: 1.45;
+}
+.rows {
+  margin: 8px 0;
+}
+.rows > div,
+.work .open {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  padding: 8px 0;
+  gap: 4px 12px;
+  min-height: 48px;
+  border-bottom: 1px solid var(--v2-border);
+}
+.rows dt,
+.work > p {
+  color: var(--v2-text-primary);
+}
+.rows > div:first-child dd {
+  font-size: var(--font-size-page);
+}
+.rows dt {
+  font-weight: var(--font-weight-medium);
+}
+.history {
+  margin-top: var(--v2-space-4);
+  color: var(--v2-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+.rows dd {
+  margin: 0 0 0 auto;
+  font-size: var(--font-size-section);
+  font-weight: var(--font-weight-strong);
+  font-variant-numeric: tabular-nums;
+}
+.work .open {
+  width: 100%;
+  flex-wrap: nowrap;
+  border: 0;
+  border-bottom: 1px solid var(--v2-border);
+  border-radius: 0;
+  text-align: left;
+  background: transparent;
+  color: var(--v2-accent-text);
+  box-shadow: none;
+  font-weight: 600;
+}
+.open svg {
+  flex-shrink: 0;
+}
+.open:focus-visible {
+  outline: 2px solid var(--v2-focus);
+  outline-offset: 2px;
+}
+.sets {
+  padding-inline-start: 1.5rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.7;
+}

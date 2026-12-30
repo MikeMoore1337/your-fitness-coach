@@ -2881,6 +2881,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/coach/clients/{client_id}/access": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Coach Client Access
+         * @description Check the current relationship without returning a roster or personal data.
+         */
+        get: operations["coach_client_access_api_v1_coach_clients__client_id__access_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/coach/clients/{client_id}/weekly-work": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Coach Client Weekly Work */
+        get: operations["coach_client_weekly_work_api_v1_coach_clients__client_id__weekly_work_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/coach/clients/{client_id}/summary": {
         parameters: {
             query?: never;
@@ -18513,6 +18550,15 @@ export interface components {
             /** Password */
             password: string;
         };
+        /** PerformedSet */
+        PerformedSet: {
+            /** Reps */
+            reps: number | null;
+            /** Weight Kg */
+            weight_kg: number | null;
+            /** Warmup */
+            warmup: boolean;
+        };
         /** PeriodView */
         PeriodView: {
             /** Id */
@@ -20432,6 +20478,7 @@ export interface components {
             metrics: {
                 [key: string]: components["schemas"]["ComparisonMetric"];
             };
+            weekly_work?: components["schemas"]["WeeklyWork"] | null;
         };
         /** ProgressDataSufficiency */
         ProgressDataSufficiency: {
@@ -22181,6 +22228,36 @@ export interface components {
             /** Mutation Id */
             mutation_id: string;
         };
+        /** SessionWork */
+        SessionWork: {
+            /** Performed Sets */
+            performed_sets: number;
+            /** Planned Sets */
+            planned_sets: number | null;
+            /** Additional Sets */
+            additional_sets: number;
+            /** Warmup Sets */
+            warmup_sets: number;
+            /** Repetitions */
+            repetitions: number | null;
+            /** Partial Repetitions */
+            partial_repetitions: boolean;
+            /** Unfinished Sets */
+            unfinished_sets: number;
+            /** Workout Id */
+            workout_id: number;
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Title */
+            title: string;
+            /** Status */
+            status: string;
+            /** Sets */
+            sets: components["schemas"]["PerformedSet"][];
+        };
         /** SideProgressionGuidance */
         SideProgressionGuidance: {
             /**
@@ -23647,6 +23724,39 @@ export interface components {
             target_total?: components["schemas"]["FoodDiaryTargets"] | null;
             /** Proposals */
             proposals?: components["schemas"]["WeeklyPlanningProposal"][];
+        };
+        /** WeeklyWork */
+        WeeklyWork: {
+            /** Performed Sets */
+            performed_sets: number;
+            /** Planned Sets */
+            planned_sets: number | null;
+            /** Additional Sets */
+            additional_sets: number;
+            /** Warmup Sets */
+            warmup_sets: number;
+            /** Repetitions */
+            repetitions: number | null;
+            /** Partial Repetitions */
+            partial_repetitions: boolean;
+            /** Unfinished Sets */
+            unfinished_sets: number;
+            /**
+             * Start
+             * Format: date
+             */
+            start: string;
+            /**
+             * End
+             * Format: date
+             */
+            end: string;
+            /** Completed Workouts */
+            completed_workouts: number;
+            /** Planned Workouts */
+            planned_workouts: number | null;
+            /** Sessions */
+            sessions: components["schemas"]["SessionWork"][];
         };
         /** WeightGuard */
         WeightGuard: {
@@ -30933,6 +31043,66 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WorkoutProgressResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    coach_client_access_api_v1_coach_clients__client_id__access_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                client_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    coach_client_weekly_work_api_v1_coach_clients__client_id__weekly_work_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                client_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WeeklyWork"];
                 };
             };
             /** @description Validation Error */

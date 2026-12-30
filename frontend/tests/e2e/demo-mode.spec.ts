@@ -1584,7 +1584,7 @@ for (const theme of ['light', 'dark'] as const) {
     await installDemoTransport(page);
     await page.goto('/demo?cabinet=1&scenario=nutrition&section=nutrition');
     const card = page.locator('.nutrition-completeness');
-    const toggle = card.getByRole('button', { name: /Изменить статус/ });
+    const toggle = card.getByRole('button', { name: /Подробнее/ });
     await toggle.click();
     await expect(
       card.getByRole('button', { name: 'Заполнен частично', exact: true }),
