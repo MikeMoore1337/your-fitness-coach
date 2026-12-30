@@ -127,6 +127,11 @@
 .progress .row b {
   font-size: 18px;
 }
+.progress .samples {
+  display: block;
+  font-weight: 400;
+  margin-top: 4px;
+}
 .progress .row span {
   flex: 1 1 36%;
 }

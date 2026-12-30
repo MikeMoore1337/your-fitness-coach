@@ -3420,7 +3420,7 @@ test('nutrition separates confirmed day statuses from filled report days', async
   await expect(
     nutrition.getByText('18 из 30 дней отмечены завершёнными или без приёмов пищи'),
   ).toBeVisible();
-  await expect(nutrition.getByText('Дни с данными для средних')).toBeVisible();
+  await expect(nutrition.getByText('Дни с данными о калориях')).toBeVisible();
   await expect(nutrition.getByText('9 дней', { exact: true })).toBeVisible();
   await expect(
     page.locator('#nutrition-period-report').getByText('Заполнено 9 из 30 дней'),
