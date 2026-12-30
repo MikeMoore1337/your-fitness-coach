@@ -40,6 +40,7 @@ import {
   dateInputValue,
   formatCalendarDate,
 } from '../../shared/dateTime';
+import { positiveIntegerParam } from '../../shared/navigation/routeParams';
 import { AppLink, useNavigation } from '../../shared/navigation/router';
 import { queryKeys } from '../../shared/queryKeys';
 import { crossContextCoordinator } from '../../shared/browser/crossContextLock';
@@ -63,6 +64,7 @@ import { useFeedback } from '../../shared/ui/FeedbackProvider';
 import { DailyWellbeingCheckIn } from '../wellbeing/DailyWellbeingCheckIn';
 import {
   nextActionHref,
+  selectMissedWorkout,
   selectNextAction,
   type NextAction,
   type NextActionKind,
@@ -1087,11 +1089,11 @@ export function TodayDashboard({
   const { user } = useAuth();
   const capabilities = useRuntimeCapabilities();
   const { toast } = useFeedback();
-  const { navigate, search } = useNavigation();
+  const { navigate, search, hash } = useNavigation();
   const queryClient = useQueryClient();
   const detailsRef = useRef<HTMLDivElement>(null);
   const [view, setView] = useState<'auto' | 'dashboard' | 'opening' | 'workout'>('auto');
-  const [recoveryOpen, setRecoveryOpen] = useState(false);
+  const [openedRecoveryId, setOpenedRecoveryId] = useState<number>();
   const [showCardioLog, setShowCardioLog] = useState(false);
   const wellbeingRequested = Boolean(initialWellbeingOpen || initialWellbeingDate);
   const quickActionRequested = wellbeingRequested || initialCardioOpen;
@@ -1213,7 +1215,8 @@ export function TodayDashboard({
   const selectedScheduleQuery = selectedWeekStart === currentWeekStart ? week : selectedSchedule;
   const recovery = useQuery({
     queryKey: ['workout', 'recovery'],
-    queryFn: () => api<WorkoutRecoveryState>('/api/v1/workouts/recovery'),
+    queryFn: ({ signal }) => api<WorkoutRecoveryState>('/api/v1/workouts/recovery', { signal }),
+    refetchOnMount: 'always',
     enabled: Boolean(user),
   });
   const rotation = useQuery({
@@ -1355,6 +1358,17 @@ export function TodayDashboard({
   );
   const hasActiveProgram =
     Boolean(user?.has_active_program) && recovery.data?.status !== 'no_active_program';
+  const recoveryParams = new URLSearchParams(search);
+  const linkedRecovery = recoveryParams.has('recovery_workout_id');
+  const recoveryWorkoutId = linkedRecovery
+    ? positiveIntegerParam(recoveryParams, 'recovery_workout_id')
+    : openedRecoveryId;
+  const recoveryOpen = recoveryWorkoutId !== undefined;
+  const recoveryState =
+    !recovery.error && (!linkedRecovery || recovery.isFetchedAfterMount)
+      ? recovery.data
+      : undefined;
+  const missedWorkout = selectMissedWorkout(recoveryState, recoveryWorkoutId);
   const nextActionPlan = selectNextAction({
     appFocus: user?.app_focus,
     today,
@@ -1365,7 +1379,8 @@ export function TodayDashboard({
     weeklyReview: weeklyReview.data,
     lastCompletedWorkoutOn: progress.data?.training.last_completed_workout_on,
     nextWorkout: progress.data?.training.next_workout,
-    recovery: recovery.data,
+    recovery: recoveryState,
+    recoveryWorkoutId,
     profileBlocksRecommendation: profileMissing,
     hasNutritionConfirmation: nutritionConfirmed,
     nutritionDataAvailable,
@@ -1472,20 +1487,13 @@ export function TodayDashboard({
     };
   }, [detailsOpen]);
 
-  const requestedRecoveryWorkoutId = Number(new URLSearchParams(search).get('recovery_workout_id'));
-  const recoveryDeepLinkOpen = Boolean(
-    Number.isInteger(requestedRecoveryWorkoutId) &&
-    requestedRecoveryWorkoutId > 0 &&
-    recovery.data?.status === 'missed' &&
-    recovery.data.missed_workouts.some((item) => item.id === requestedRecoveryWorkoutId),
-  );
   const setRecoveryDialogOpen = (open: boolean) => {
-    setRecoveryOpen(open);
-    if (open || !new URLSearchParams(search).has('recovery_workout_id')) return;
+    setOpenedRecoveryId(open ? missedWorkout?.id : undefined);
+    if (open || !linkedRecovery) return;
     const params = new URLSearchParams(search);
     params.delete('recovery_workout_id');
     const nextSearch = params.toString();
-    navigate(`/app${nextSearch ? `?${nextSearch}` : ''}`, true);
+    navigate(`/app${nextSearch ? `?${nextSearch}` : ''}${hash}`, true, window.history.state);
   };
 
   useEffect(() => {
@@ -1498,7 +1506,7 @@ export function TodayDashboard({
     setView((current) =>
       current === 'workout' && visibleWorkout?.status === 'in_progress' ? current : 'dashboard',
     );
-    setRecoveryOpen(false);
+    setOpenedRecoveryId(undefined);
     void Promise.all([
       queryClient.invalidateQueries({ queryKey: ['workout', 'today'], exact: true }),
       queryClient.invalidateQueries({ queryKey: ['workout', 'week'], exact: true }),
@@ -1749,19 +1757,32 @@ export function TodayDashboard({
             <PreviousWorkoutNote workoutId={previousNoteWorkoutId} />
           )}
 
-          {selectedDate === today &&
-            recovery.data?.status === 'missed' &&
-            recovery.data.missed_workouts[0] && (
-              <WorkoutRecovery
-                key={`${recovery.data.missed_workouts[0].id}:${recoveryOpen || recoveryDeepLinkOpen ? 'open' : 'closed'}`}
-                workout={recovery.data.missed_workouts[0]}
-                timeZone={timeZone}
-                open={recoveryOpen || recoveryDeepLinkOpen}
-                onOpenChange={setRecoveryDialogOpen}
-                hideTrigger
-                onApplied={() => setRecoveryDialogOpen(false)}
-              />
-            )}
+          {selectedDate === today && missedWorkout && (
+            <WorkoutRecovery
+              key={`${missedWorkout.id}:${missedWorkout.scheduled_date}:${missedWorkout.scheduled_time}:${recoveryOpen}`}
+              workout={missedWorkout}
+              timeZone={timeZone}
+              open={recoveryOpen}
+              onOpenChange={setRecoveryDialogOpen}
+              hideTrigger
+            />
+          )}
+          {selectedDate === today && recoveryOpen && !missedWorkout && !recovery.isFetching && (
+            <div className="today-inline-state" role="alert">
+              <p>
+                {recovery.error
+                  ? 'Не удалось проверить расписание.'
+                  : 'Тренировка недоступна для восстановления.'}
+              </p>
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={() => setRecoveryDialogOpen(false)}
+              >
+                Закрыть
+              </Button>
+            </div>
+          )}
 
           {!weekAboveOverview && <div ref={mobileWeekSlot} />}
         </div>

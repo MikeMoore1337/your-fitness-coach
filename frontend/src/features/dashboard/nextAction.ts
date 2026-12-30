@@ -83,6 +83,7 @@ export interface NextActionInputs {
   nutritionDataAvailable?: boolean;
   hasFoodShortcut?: boolean;
   recovery?: WorkoutRecoveryState | null;
+  recoveryWorkoutId?: number | null;
 }
 
 function action(
@@ -177,6 +178,18 @@ function progressWeeklyActionAction(
   });
 }
 
+// Only an ordinary entry (undefined) may choose the first missed workout.
+// A malformed or duplicated explicit parameter is null and must not match.
+export function selectMissedWorkout(
+  recovery: WorkoutRecoveryState | null | undefined,
+  id?: number | null,
+) {
+  if (recovery?.status !== 'missed') return undefined;
+  return id === undefined
+    ? recovery.missed_workouts[0]
+    : recovery.missed_workouts.find((item) => item.id === id);
+}
+
 function recoveryAction(workout: WorkoutRecoveryState['missed_workouts'][number]): NextAction {
   return action(
     'workout_recovery',
@@ -207,6 +220,7 @@ export function selectNextAction({
   nutritionDataAvailable = true,
   hasFoodShortcut = false,
   recovery,
+  recoveryWorkoutId,
 }: NextActionInputs): NextActionPlan {
   const nutritionUnconfirmed = nutritionDataAvailable && !hasNutritionConfirmation;
   const feedback = feedbackAction(
@@ -330,7 +344,7 @@ export function selectNextAction({
     };
   }
 
-  const missedWorkout = recovery?.status === 'missed' ? recovery.missed_workouts[0] : undefined;
+  const missedWorkout = selectMissedWorkout(recovery, recoveryWorkoutId);
   if (missedWorkout) {
     return { primary: recoveryAction(missedWorkout), secondary: secondary([feedback]) };
   }

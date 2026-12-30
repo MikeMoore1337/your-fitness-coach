@@ -77,6 +77,12 @@ export function WorkoutRecovery({
   const [preview, setPreview] = useState<SchedulePreview | null>(null);
   const [otherId, setOtherId] = useState('');
   const session = useRef(0);
+  useEffect(
+    () => () => {
+      session.current += 1;
+    },
+    [],
+  );
   const [error, setError] = useState<string | null>(null);
   const isOpen = controlledOpen ?? internalOpen;
   const canSwap = workout.status === 'planned' && workout.scheduled_date >= minDate;
@@ -137,6 +143,14 @@ export function WorkoutRecovery({
           body: input.request,
         },
       );
+      if (
+        result.workout?.id !== workout.id ||
+        result.action !== input.request.action ||
+        result.workout.scheduled_date !== input.request.expected_scheduled_date ||
+        (result.workout.scheduled_time ?? null) !== (input.request.expected_scheduled_time ?? null)
+      ) {
+        throw new Error('Проверьте тренировку. Данные предпросмотра не совпадают с выбором.');
+      }
       return { ...input, result };
     },
     onSuccess: (result) => {
@@ -146,8 +160,8 @@ export function WorkoutRecovery({
     },
     onError: (reason, input) => {
       if (input.session !== session.current) return;
+      setPreview(null);
       if (input.kind === 'swap' && reason instanceof ApiError && reason.status === 409) {
-        setPreview(null);
         void candidates.refetch();
       }
       setError((reason as Error).message);
@@ -161,30 +175,38 @@ export function WorkoutRecovery({
           body: { ...input.request, preview_token: input.result.preview_token },
         });
       }
-      return api<WorkoutRecoveryApply>(`/api/v1/workouts/${workout.id}/recovery/apply`, {
-        method: 'POST',
-        body: { ...input.request, preview_token: input.result.preview_token },
-      });
+      if (input.result.workout.id !== workout.id) throw new Error('Проверьте тренировку ещё раз.');
+      const result = await api<WorkoutRecoveryApply>(
+        `/api/v1/workouts/${workout.id}/recovery/apply`,
+        {
+          method: 'POST',
+          body: { ...input.request, preview_token: input.result.preview_token },
+        },
+      );
+      if (result.workout?.id !== workout.id)
+        throw new Error('Не удалось подтвердить результат. Проверьте расписание.');
+      return result;
     },
     onSuccess: async (_result, input) => {
+      if (input.session === session.current) {
+        setOpen(false);
+        setPreview(null);
+        setError(null);
+        onApplied?.();
+        toast(
+          input.kind === 'swap'
+            ? 'Обмен выполнен. Расписание обновлено'
+            : input.request.action === 'move'
+              ? 'Тренировка перенесена'
+              : 'Тренировка отмечена пропущенной',
+        );
+      }
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ['workout'] }),
         queryClient.invalidateQueries({ queryKey: ['progress'] }),
         queryClient.invalidateQueries({ queryKey: ['weekly-check-ins'] }),
         queryClient.invalidateQueries({ queryKey: ['assigned-program'] }),
       ]);
-      toast(
-        input.kind === 'swap'
-          ? 'Обмен выполнен. Расписание обновлено'
-          : input.request.action === 'move'
-            ? 'Тренировка перенесена'
-            : 'Тренировка отмечена пропущенной',
-      );
-      if (input.session !== session.current) return;
-      setOpen(false);
-      setPreview(null);
-      setError(null);
-      onApplied?.();
     },
     onError: (reason, input) => {
       if (input.session !== session.current) return;
