@@ -174,6 +174,7 @@ class FoodDiaryDayResponse(BaseModel):
 class FoodDiaryDayStatusUpdate(BaseModel):
     diary_date: date
     status: DiaryDayStatus
+    expected_explicit_status: Literal["complete", "incomplete", "fasted"] | None = None
 
 
 class FoodDiaryCopyProductPreview(BaseModel):

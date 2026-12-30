@@ -538,6 +538,36 @@ def test_quick_add_is_idempotent_and_day_completeness_is_explicit(client) -> Non
     assert reset.json()["status"] == "unlogged"
     assert reset.json()["status_is_explicit"] is False
 
+    endpoint = "/api/v1/nutrition/diary/status"
+    clear = {
+        "diary_date": empty_date.isoformat(),
+        "status": "unlogged",
+        "expected_explicit_status": "fasted",
+    }
+    assert client.put(endpoint, headers=headers, json=clear).status_code == 409
+    for new_status in ("incomplete", "fasted"):
+        changed = client.put(
+            endpoint,
+            headers=headers,
+            json={"diary_date": empty_date.isoformat(), "status": new_status},
+        )
+        assert changed.status_code == 200
+        response = client.put(endpoint, headers=headers, json=clear)
+        if new_status == "incomplete":
+            assert response.status_code == 409
+            current = client.get(
+                "/api/v1/nutrition/diary", headers=headers, params={"diary_date": empty_date}
+            )
+            assert current.json()["status"] == "incomplete"
+            assert current.json()["status_is_explicit"] is True
+        else:
+            assert response.status_code == 200
+            assert response.json()["status"] == "unlogged"
+    other = client.get(
+        "/api/v1/nutrition/diary", headers=headers, params={"diary_date": selected_date}
+    )
+    assert other.json()["status"] == "complete"
+
 
 def test_quick_add_full_macros_remain_available_to_day_totals(client) -> None:
     headers = _auth(client, 16_041)

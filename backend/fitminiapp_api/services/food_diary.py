@@ -960,6 +960,10 @@ def set_food_diary_day_status(
     _lock_diary_user(db, user)
     _validate_diary_date(user, payload.diary_date)
     stored = _stored_day_status(db, user, payload.diary_date)
+    if payload.expected_explicit_status is not None and (
+        stored is None or stored.status != payload.expected_explicit_status
+    ):
+        raise FoodDiaryConflictError("Отметка уже изменилась. Проверьте статус дня.")
     has_entries = (
         db.query(FoodDiaryEntry.id)
         .filter(

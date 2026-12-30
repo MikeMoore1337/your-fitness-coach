@@ -1,3 +1,5 @@
+import { useDiaryStatusUpdate } from './useDiaryStatusUpdate';
+import { formatCalendarDate } from '../../shared/dateTime';
 import { TimeInput } from '../../shared/ui/PickerInput';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -581,6 +583,7 @@ export function FoodPickerDialog({
   mealEntries = [],
   initialView = 'browse',
   disabled = false,
+  canChangeStatus = false,
   demoSafeMode = false,
   demoGeneration,
   onAdded,
@@ -592,6 +595,7 @@ export function FoodPickerDialog({
   mealEntries?: FoodDiaryEntry[];
   initialView?: 'browse' | 'quick-add';
   disabled?: boolean;
+  canChangeStatus?: boolean;
   demoSafeMode?: boolean;
   demoGeneration?: number;
   onAdded?: (entry: FoodDiaryEntry) => void;
@@ -638,18 +642,29 @@ export function FoodPickerDialog({
     { items: [], requestId: newEntryRequestId(), pending: false },
     !demoSafeMode,
   );
+  const reset = useDiaryStatusUpdate(diaryDate, 'fasted');
   const batchInFlight = useRef(false);
   const [batchError, setBatchError] = useState<string | null>(null);
   const [importedExternal, setImportedExternal] = useState<Record<string, Food>>({});
   const handleClose = () => {
-    if (batchInFlight.current) return;
+    if (batchInFlight.current || reset.isPending) return;
     onClose();
   };
+  const firstField =
+    initialView === 'quick-add' ? '#nutrition-quick-calories' : '#nutrition-food-search';
   const panelRef = useModalA11y<HTMLDivElement>(
     true,
     handleClose,
-    initialView === 'quick-add' ? '#nutrition-quick-calories' : '#nutrition-food-search',
+    `#nutrition-keep-mark, ${firstField}`,
   );
+  const wasDisabled = useRef(disabled);
+  useEffect(() => {
+    // WebKit can leave focus on the dialog panel when the reset button disappears.
+    if (wasDisabled.current && !disabled) {
+      panelRef.current?.querySelector<HTMLInputElement>(firstField)?.focus();
+    }
+    wasDisabled.current = disabled;
+  }, [disabled, firstField, panelRef]);
   const quick = useMemo(() => ({ ...emptyQuickAdd, ...(draft.quick ?? {}) }), [draft.quick]);
 
   useEffect(() => {
@@ -1213,14 +1228,16 @@ export function FoodPickerDialog({
         <header data-glass="" data-glass-variant="regular" className="nutrition-picker__header">
           <div>
             <span className="eyebrow">Добавить в {mealLabels[mealType]}</span>
-            <h2 id="nutrition-picker-title">{title}</h2>
+            <h2 id="nutrition-picker-title">
+              {disabled && canChangeStatus ? 'Изменить отметку' : title}
+            </h2>
           </div>
           <Button
             variant="ghost"
             type="button"
             aria-label="Закрыть добавление"
             onClick={handleClose}
-            disabled={commitBatch.isPending}
+            disabled={commitBatch.isPending || reset.isPending}
           >
             <CloseIcon />
           </Button>
@@ -1228,9 +1245,37 @@ export function FoodPickerDialog({
         {disabled ? (
           <div className="nutrition-picker__browse">
             <div className="nutrition-provider-fallback" role="status">
-              <strong>День отмечен без приёмов пищи</strong>
-              <span>Снимите отметку «Без приёмов пищи», чтобы добавить запись.</span>
+              <strong>Без приёмов пищи</strong>
+              <span>
+                {formatCalendarDate(diaryDate, { day: 'numeric', month: 'long', year: 'numeric' })}
+              </span>
+              <span>Чтобы добавить еду, снимите отметку. Записи о воде сохранятся.</span>
             </div>
+            {canChangeStatus && (
+              <div className="toolbar wrap">
+                <Button
+                  id="nutrition-keep-mark"
+                  type="button"
+                  variant="secondary"
+                  disabled={reset.isPending}
+                  onClick={handleClose}
+                >
+                  Отмена
+                </Button>
+                <Button
+                  type="button"
+                  disabled={reset.isPending}
+                  onClick={() => reset.mutate('unlogged')}
+                >
+                  Снять отметку
+                </Button>
+              </div>
+            )}
+            {reset.isError && (
+              <p role="alert">
+                Не удалось снять отметку. Проверьте статус дня и повторите попытку.
+              </p>
+            )}
           </div>
         ) : quantityMode ? (
           <form
