@@ -957,6 +957,71 @@ describe('NutritionDiary', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   });
 
+  it('updates just the missing protein of the original snack and retries without a POST', async () => {
+    const day = snackDay(null, null, null, false);
+    const snack = day.meals[3]!.entries[0]!;
+    snack.nutrition_source = 'manual';
+    let attempts = 0;
+    apiMock.mockImplementation(async (path: string, options?: { method?: string }) => {
+      if (options?.method === 'PATCH') {
+        attempts++;
+        if (attempts === 1) throw new Error('offline');
+        snack.nutrition.protein_g = '24.000';
+        return snack;
+      }
+      return day;
+    });
+    renderDiary();
+    fireEvent.click(await screen.findByRole('button', { name: /В перекусе не указаны/ }));
+    const edit = screen.getByRole('button', { name: 'Изменить Перекус после прогулки' });
+    fireEvent.click(edit);
+    expect(screen.getByLabelText('Калории, ккал')).toHaveValue(320);
+    const protein = screen.getByLabelText('Белки, г');
+    expect(protein).toHaveFocus();
+    expect(protein).toHaveValue(null);
+    fireEvent.change(protein, { target: { value: '24' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Сохранить' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Не удалось сохранить');
+    expect(protein).toHaveValue(24);
+    const form = screen.getByRole('form', { name: /Изменить КБЖУ/ });
+    fireEvent.submit(form);
+    fireEvent.submit(form);
+    await waitFor(() => expect(form).not.toBeInTheDocument());
+    const writes = apiMock.mock.calls.filter(
+      ([, options]) => options?.method === 'PATCH' || options?.method === 'POST',
+    );
+    const request = [
+      '/api/v1/nutrition/diary/entries/41',
+      {
+        method: 'PATCH',
+        body: { quick_add: { expected_version: snack.updated_at, protein_g: '24' } },
+      },
+    ];
+    expect(writes).toEqual([request, request]);
+  });
+
+  it('keeps unknown and zero distinct, cancels cleanly and blocks a stale edit', async () => {
+    let day = snackDay('0.000', null, null, true);
+    day.meals[3]!.entries[0]!.nutrition_source = 'manual';
+    apiMock.mockImplementation(async () => day);
+    const { queryClient } = renderDiary();
+    fireEvent.click(await screen.findByRole('button', { name: /В перекусе не указаны/ }));
+    const edit = () =>
+      fireEvent.click(screen.getByRole('button', { name: 'Изменить Перекус после прогулки' }));
+    edit();
+    expect(screen.getByLabelText('Белки, г')).toHaveValue(0);
+    fireEvent.change(screen.getByLabelText('Жиры, г'), { target: { value: '10' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Отмена' }));
+    edit();
+    expect(screen.getByLabelText('Жиры, г')).toHaveValue(null);
+    day = structuredClone(day);
+    day.meals[3]!.entries[0]!.updated_at = '2026-08-19T08:13:00Z';
+    await act(async () => queryClient.refetchQueries({ queryKey: ['nutrition', 'diary'] }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Запись уже изменилась');
+    expect(screen.getByRole('button', { name: 'Сохранить' })).toBeDisabled();
+    expect(apiMock.mock.calls.some(([, options]) => options?.method === 'PATCH')).toBe(false);
+  });
+
   it('submits a restaurant estimate with partial macros without inventing zeros', async () => {
     apiMock.mockImplementation(
       (

@@ -126,6 +126,8 @@ export async function invalidateNutritionSummaries(
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: queryKeys.progress.summaries }),
       queryClient.invalidateQueries({ queryKey: queryKeys.nutrition.diary }),
+      queryClient.invalidateQueries({ queryKey: ['workout', 'nutrition-report', 'me'] }),
+      queryClient.invalidateQueries({ queryKey: ['nutrition', 'suggestions'] }),
       queryClient.invalidateQueries({ queryKey: ['weekly-check-ins'] }),
     ]);
     return;

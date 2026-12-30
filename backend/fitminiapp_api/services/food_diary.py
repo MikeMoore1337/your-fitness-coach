@@ -43,6 +43,7 @@ from fitminiapp_api.schemas.food_diary import (
     FoodDiaryMeal,
     FoodDiaryNutrition,
     FoodDiaryQuickAdd,
+    FoodDiaryQuickAddUpdate,
     FoodDiaryRepeatCandidate,
     FoodDiaryTargets,
     MealType,
@@ -713,6 +714,23 @@ def create_food_diary_batch(
     return response
 
 
+def _edit_manual_nutrition(entry: FoodDiaryEntry, patch: FoodDiaryQuickAddUpdate) -> None:
+    if entry.entry_kind != "quick_add" or entry.nutrition_source != "manual":
+        raise FoodDiaryError("only a manual quick add supports nutrition edits")
+    if patch.expected_version != entry.updated_at:
+        raise FoodDiaryConflictError("diary entry was changed")
+
+    if patch.energy_kcal is not None:
+        entry.quick_energy_kcal = patch.energy_kcal
+    if "protein_g" in patch.model_fields_set:
+        entry.quick_protein_g = patch.protein_g
+    if "fat_g" in patch.model_fields_set:
+        entry.quick_fat_g = patch.fat_g
+    if "carbs_g" in patch.model_fields_set:
+        entry.quick_carbs_g = patch.carbs_g
+    entry.nutrition_amount = _entry_nutrition(entry).model_dump(mode="json")
+
+
 def update_food_diary_entry(
     db: Session,
     user: User,
@@ -744,6 +762,8 @@ def update_food_diary_entry(
     _validate_diary_date(user, diary_date)
     if diary_date != entry.diary_date:
         _ensure_day_accepts_entries(db, user, diary_date)
+    if payload.quick_add is not None:
+        _edit_manual_nutrition(entry, payload.quick_add)
     food = _visible_food(db, user, payload.food_id) if payload.food_id is not None else None
     recipe = _owned_recipe(db, user, payload.recipe_id) if payload.recipe_id is not None else None
     amount = payload.amount if payload.amount is not None else entry.amount
@@ -784,7 +804,7 @@ def update_food_diary_entry(
             )
         except (ValueError, ArithmeticError) as exc:
             raise FoodDiaryError("invalid recipe snapshot") from exc
-    elif not photo_quick_add and not imported:
+    elif entry.entry_kind != "quick_add" and not imported:
         calculation = _calculate_amount(_entry_snapshot_as_food(entry), amount, amount_unit)
     if imported:
         imported_nutrition = _scale_imported_nutrition(entry, amount)
@@ -806,7 +826,7 @@ def update_food_diary_entry(
     elif imported:
         entry.weight_g = amount if amount_unit == "g" else None
         entry.nutrition_amount = imported_nutrition
-    else:
+    elif entry.entry_kind != "quick_add":
         entry.weight_g = calculation.weight_g
         _set_nutrition_amount(entry, calculation)
     entry.updated_at = max(now_msk_naive(), entry.updated_at + timedelta(microseconds=1))
