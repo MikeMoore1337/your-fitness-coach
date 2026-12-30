@@ -55,6 +55,21 @@ describe('WorkoutRecovery', () => {
     vi.restoreAllMocks();
   });
 
+  it('refuses a preview for a different workout even if it has a token', async () => {
+    const fetch = vi
+      .spyOn(globalThis, 'fetch')
+      .mockImplementation(async () =>
+        Response.json({ ...preview, workout: { ...workout, id: 43 } }),
+      );
+    const user = userEvent.setup();
+    renderRecovery();
+    await user.click(screen.getByRole('button', { name: 'Изменить план' }));
+    await user.click(screen.getByRole('button', { name: 'Показать изменения' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Проверьте тренировку');
+    expect(screen.queryByRole('button', { name: 'Подтвердить' })).toBeNull();
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
   it('requires preview before applying a schedule change', async () => {
     const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
       const path = String(input);

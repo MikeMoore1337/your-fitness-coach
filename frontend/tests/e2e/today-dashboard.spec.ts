@@ -699,6 +699,51 @@ test('surfaces a factual recovery action for a server-derived missed workout', a
   ).toBeVisible();
 });
 
+test('recovery links bind the dialog and preview to the requested row and never a neighbour', async ({
+  page,
+}) => {
+  await mockDashboard(page, { workout: 'none' });
+  await openDashboard(page);
+  const rows = [101, 102, 103, 104, 105].map((id, index) => ({
+    id,
+    title: 'Занятие ' + id,
+    status: 'missed',
+    scheduled_date: addDays(todayInMoscow(), index - 6),
+    scheduled_time: null,
+    day_number: index + 1,
+    week_number: 1,
+  }));
+  await page.route('**/api/v1/workouts/recovery', (route) =>
+    route.fulfill({
+      json: { status: 'missed', missed_workouts: rows, next_workout: null },
+    }),
+  );
+  const requests: string[] = [];
+  await page.route('**/workouts/*/recovery/*', (route) => {
+    requests.push(new URL(route.request().url()).pathname);
+    return route.fulfill({ status: 409, json: { detail: 'Расписание изменилось' } });
+  });
+  const dialog = page.getByRole('dialog', { name: 'Восстановить план' });
+  const link = '/app?section=today&recovery_workout_id=';
+  await page.goto(link + '102#week');
+  await expect(dialog).toContainText('Занятие 102');
+  await dialog.getByRole('button', { name: 'Показать изменения' }).click();
+  await expect(dialog.getByRole('alert')).toBeVisible();
+  await dialog.getByRole('button', { name: 'Отмена' }).click();
+  await expect(page).toHaveURL(/\/app\?section=today#week$/);
+  rows.reverse();
+  await page.goto(link + '105');
+  await expect(dialog).toContainText('Занятие 105');
+  rows.shift();
+  await page.reload();
+  await expect(page.getByText('Тренировка недоступна для восстановления.')).toBeVisible();
+  await expect(dialog).toHaveCount(0);
+  await page.goto(link + '102&recovery_workout_id=101');
+  await expect(page.getByText('Тренировка недоступна для восстановления.')).toBeVisible();
+  await expect(dialog).toHaveCount(0);
+  expect(requests).toEqual(['/api/v1/workouts/102/recovery/preview']);
+});
+
 test('new and incomplete profile states keep profile completion primary', async ({ page }) => {
   await mockDashboard(page, {
     workout: 'none',
