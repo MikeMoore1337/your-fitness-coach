@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Literal, cast
 from zoneinfo import ZoneInfo
 
@@ -218,6 +218,61 @@ def list_coach_check_in_reviews(
     }
 
 
+def _review_task(
+    db: Session,
+    coach_id: int,
+    check_in: WeeklyCheckIn,
+    payload: CoachCheckInReviewRequest,
+    linked_id: int | None,
+) -> CoachTask | None:
+    if payload.follow_up_title is None:
+        return None
+    if payload.follow_up_due_at is None or payload.follow_up_timezone is None:
+        raise CoachReviewError("Для задачи укажите название, срок и часовой пояс", 422)
+    try:
+        due = local_naive_to_utc_naive_strict(
+            payload.follow_up_due_at, payload.follow_up_timezone, fold=payload.fold
+        )
+    except ValueError as exc:
+        raise CoachReviewError("Проверьте время задачи и часовой пояс", 422) from exc
+    title = payload.follow_up_title.strip()
+    if linked_id is not None:
+        # The check-in lock serializes submissions, including a retry after a lost response.
+        linked = (
+            db.query(CoachTask)
+            .filter_by(
+                id=linked_id,
+                coach_user_id=coach_id,
+                client_user_id=check_in.user_id,
+                source_kind="weekly_check_in",
+                source_id=check_in.id,
+            )
+            .with_for_update()
+            .first()
+        )
+        if linked is None or (linked.title, linked.due_at_utc, linked.timezone) != (
+            title,
+            due,
+            payload.follow_up_timezone,
+        ):
+            raise CoachReviewError(
+                "К этому итогу уже привязана другая задача. Проверьте список задач.", 409
+            )
+        return linked
+    return CoachTask(
+        coach_user_id=coach_id,
+        client_user_id=check_in.user_id,
+        idempotency_key=f"coach-review-{coach_id}-{check_in.id}",
+        title=title,
+        due_at_utc=due,
+        timezone=payload.follow_up_timezone,
+        kind="schedule_follow_up",
+        source_kind="weekly_check_in",
+        source_id=check_in.id,
+        reason="Задача создана после проверки недельного итога.",
+    )
+
+
 def review_coach_check_in(
     db: Session,
     coach: User,
@@ -270,7 +325,25 @@ def review_coach_check_in(
         raise CoachReviewError("Запись недоступна", 404)
     if payload.publish_to_relationship_id is not None:
         _publish_feedback(db, client, relation, check_in, payload)
-        payload = CoachCheckInReviewRequest(response=review.response if review else None)
+        # Publication has its own recipient, text and optional assignment.
+        payload = CoachCheckInReviewRequest()
+    previous = review.response if review else None
+    response = previous
+    if "response" in payload.model_fields_set:
+        response = (payload.response or "").strip() or None
+        # Compare under the row lock. Identical retries never replace a newer value.
+        if response != previous and payload.expected_reviewed_at != (
+            review.reviewed_at if review else None
+        ):
+            raise CoachReviewError(
+                "Заметка изменилась в другой вкладке. Ваш черновик сохранён в форме.", 409
+            )
+    linked_id = review.follow_up_task_id if review else None
+    follow_up = _review_task(db, coach.id, check_in, payload, linked_id)
+    created_task = follow_up is not None and linked_id is None
+    if created_task:
+        db.add(follow_up)
+        db.flush()
     now = now_msk_naive()
     if review is None:
         review = CoachCheckInReview(
@@ -278,7 +351,7 @@ def review_coach_check_in(
             client_user_id=client.id,
             check_in_id=check_in.id,
             status="reviewed",
-            response=payload.response.strip() if payload.response else None,
+            response=response,
             reviewed_at=now,
             created_at=now,
             updated_at=now,
@@ -287,36 +360,12 @@ def review_coach_check_in(
         db.flush()
     else:
         review.status = "reviewed"
-        review.response = payload.response.strip() if payload.response else None
-        review.reviewed_at = now
+        review.response = response
+        # reviewed_at is also the optimistic token. Keep it distinct even for rapid saves.
+        review.reviewed_at = max(now, review.reviewed_at + timedelta(microseconds=1))
         review.updated_at = now
 
-    follow_up = None
-    if payload.follow_up_title and review.follow_up_task_id is None:
-        if payload.follow_up_due_at is None or payload.follow_up_timezone is None:
-            raise CoachReviewError("Для задачи укажите название, срок и часовой пояс", 422)
-        try:
-            follow_up_due_at = local_naive_to_utc_naive_strict(
-                payload.follow_up_due_at.replace(tzinfo=None),
-                payload.follow_up_timezone,
-                fold=payload.fold,
-            )
-        except (AttributeError, ValueError) as exc:
-            raise CoachReviewError("Такого времени нет в выбранном часовом поясе", 422) from exc
-        follow_up = CoachTask(
-            coach_user_id=coach.id,
-            client_user_id=client.id,
-            idempotency_key=f"coach-review-{coach.id}-{check_in.id}",
-            title=payload.follow_up_title.strip(),
-            due_at_utc=follow_up_due_at,
-            timezone=payload.follow_up_timezone,
-            kind="schedule_follow_up",
-            source_kind="weekly_check_in",
-            source_id=check_in.id,
-            reason="Задача создана после проверки недельного итога.",
-        )
-        db.add(follow_up)
-        db.flush()
+    if follow_up is not None:
         review.follow_up_task_id = follow_up.id
 
     record_audit_event(
@@ -326,7 +375,7 @@ def review_coach_check_in(
         action="coach.weekly_check_in_reviewed",
         resource_type="weekly_check_in",
         resource_id=check_in.id,
-        details={"follow_up_created": follow_up is not None},
+        details={"follow_up_created": created_task},
     )
     db.commit()
     db.refresh(review)

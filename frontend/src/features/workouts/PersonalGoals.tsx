@@ -41,14 +41,22 @@ export function PersonalGoals({
   page,
   go,
   today,
+  editing,
+  selected,
+  select,
+  onEdit,
+  onChange,
 }: {
   page: number;
   go: (n: number) => void;
   today: string;
+  editing: Goal | null;
+  selected: string;
+  select: (id: string) => void;
+  onEdit: (goal: Goal) => void;
+  onChange: () => void;
 }) {
   const client = useQueryClient();
-  const [selected, select] = useState('');
-  const [editing, edit] = useState<Goal | null>(null);
   const [metric, set] = useState('weight_kg');
   const total = ['active_weeks', 'workouts', 'cardio_minutes'].includes(metric);
   const strength = ['working_kg', 'reps'].includes(metric);
@@ -67,12 +75,7 @@ export function PersonalGoals({
   const save = useMutation({
     mutationFn: ({ item, body }: { item: Goal | null; body: unknown }) =>
       api<Goal>(item ? url + '/' + item.goal_id : url, { method: item ? 'PUT' : 'POST', body }),
-    onSuccess: async (g) => {
-      select(g.goal_id);
-      edit(null);
-      await client.invalidateQueries({ queryKey: queryKeys.progress.summaries });
-      go(10);
-    },
+    onSuccess: () => client.invalidateQueries({ queryKey: queryKeys.progress.summaries }),
   });
   const failure = save.isError && (
     <p role="alert">{getUserFacingErrorMessage(save.error, 'Не удалось сохранить цель.')}</p>
@@ -80,19 +83,29 @@ export function PersonalGoals({
   if (page === 9)
     return (
       <form
+        onChange={onChange}
         onSubmit={(e) => {
           e.preventDefault();
-          save.mutate({
-            item: editing,
-            body: {
-              ...Object.fromEntries(new FormData(e.currentTarget)),
-              ...(editing ? { version: editing.version } : {}),
+          if (save.isPending) return;
+          save.mutate(
+            {
+              item: editing,
+              body: {
+                ...Object.fromEntries(new FormData(e.currentTarget)),
+                ...(editing ? { version: editing.version } : {}),
+              },
             },
-          });
+            {
+              onSuccess: (saved) => {
+                select(saved.goal_id);
+                go(10);
+              },
+            },
+          );
         }}
       >
         {editing ? (
-          <p>Изменение цели · {metrics[editing.metric]}</p>
+          <p>{metrics[editing.metric]}</p>
         ) : (
           <label>
             Показатель
@@ -182,13 +195,7 @@ export function PersonalGoals({
           Сохранить цель
         </button>
         {editing && (
-          <button
-            type="button"
-            onClick={() => {
-              edit(null);
-              go(10);
-            }}
-          >
+          <button type="button" disabled={save.isPending} onClick={() => go(10)}>
             Отменить
           </button>
         )}
@@ -272,14 +279,7 @@ export function PersonalGoals({
           </button>
           {!g.archived && (
             <>
-              <button
-                onClick={() => {
-                  edit(g);
-                  go(9);
-                }}
-              >
-                Изменить
-              </button>
+              <button onClick={() => onEdit(g)}>Изменить</button>
               <button
                 disabled={save.isPending}
                 onClick={() =>
@@ -301,13 +301,7 @@ export function PersonalGoals({
           )}
         </section>
       ))}
-      <button
-        className={s.cta}
-        onClick={() => {
-          edit(null);
-          go(9);
-        }}
-      >
+      <button className={s.cta} onClick={() => go(9)}>
         Новая цель
       </button>
     </>

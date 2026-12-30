@@ -79,7 +79,7 @@ export function CoachCheckInReviews({ timezone = 'Europe/Moscow' }: { timezone?:
         method: 'POST',
         body: {
           client_id: item.client_id,
-          response: draft.response.trim() || null,
+          ...(draft.response.trim() && { response: draft.response.trim() }),
           ...followUp,
           ...(draft.publish ? { publish_to_relationship_id: item.relationship_id } : {}),
         },

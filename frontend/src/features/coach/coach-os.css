@@ -1042,6 +1042,15 @@
   align-items: end;
 }
 
+.coach-review-card__follow-up input[aria-invalid='true'] {
+  border-color: var(--v2-danger);
+}
+
+.coach-review-card__task-error {
+  margin-block: var(--v2-space-3);
+  color: var(--v2-danger);
+}
+
 .coach-review-workspace__actions {
   display: grid;
   gap: var(--v2-space-3);
