@@ -563,7 +563,7 @@ export function WeeklyCheckInCard({
                     <dd>{summary.nutrition.incomplete_days}</dd>
                   </div>
                   <div>
-                    <dt>Без еды</dt>
+                    <dt>Без приёмов пищи</dt>
                     <dd>{summary.nutrition.fasted_days}</dd>
                   </div>
                   <div>

@@ -632,6 +632,29 @@ describe('ProgressSchedule', () => {
     expect(screen.getByRole('button', { name: 'Вернуться к тренировке' })).toBeInTheDocument();
   });
 
+  it('distinguishes no-meal days from missing diary days in weekly facts', async () => {
+    const current = structuredClone(weeklyCheckIn);
+    Object.assign(current.summary.nutrition, {
+      logged_days: 1,
+      complete_days: 0,
+      incomplete_days: 0,
+      fasted_days: 1,
+      unlogged_days: 2,
+      average_calories: 0,
+      average_protein_g: 0,
+    });
+    const previous = vi.mocked(globalThis.fetch).getMockImplementation()!;
+    vi.mocked(globalThis.fetch).mockImplementation(async (input, init) => {
+      if (String(input) === '/api/v1/check-ins/weekly/current') return Response.json(current);
+      return previous(input, init);
+    });
+
+    renderPanel();
+    const facts = within(await screen.findByLabelText('Полнота дневника питания'));
+    expect(facts.getByText('Без приёмов пищи').nextElementSibling).toHaveTextContent(/^1$/);
+    expect(facts.getByText('Без записей').nextElementSibling).toHaveTextContent(/^2$/);
+  });
+
   it('lets the athlete select a missing day and opens only the confirmed date', async () => {
     const current = {
       ...weeklyCheckIn,
