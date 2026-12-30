@@ -1,0 +1,6 @@
+[
+  {"engine": "chromium", "width": 393, "water": 250, "initial": "incomplete", "failure": "aborted-once", "retry": "complete", "reload": "complete", "dateSwitch": true, "samples": {"calories": 1, "protein_g": 1, "fat_g": 0, "carbs_g": 0}, "bad": [["/api/v1/ai-coach/status", 429], ["/api/v1/ai-coach/status", 429]], "errors": []},
+  {"engine": "chromium", "width": 1440, "water": 250, "initial": "incomplete", "failure": "aborted-once", "retry": "complete", "reload": "complete", "dateSwitch": true, "samples": {"calories": 1, "protein_g": 1, "fat_g": 0, "carbs_g": 0}, "bad": [["/api/v1/ai-coach/status", 429], ["/api/v1/ai-coach/status", 429]], "errors": []},
+  {"engine": "webkit", "width": 393, "water": 250, "initial": "incomplete", "failure": "aborted-once", "retry": "complete", "reload": "complete", "dateSwitch": true, "samples": {"calories": 1, "protein_g": 1, "fat_g": 0, "carbs_g": 0}, "bad": [["/api/v1/ai-coach/status", 429], ["/api/v1/ai-coach/status", 429]], "errors": []},
+  {"engine": "webkit", "width": 1440, "water": 250, "initial": "incomplete", "failure": "aborted-once", "retry": "complete", "reload": "complete", "dateSwitch": true, "samples": {"calories": 1, "protein_g": 1, "fat_g": 0, "carbs_g": 0}, "bad": [["/api/v1/ai-coach/status", 429], ["/api/v1/ai-coach/status", 429]], "errors": []}
+]
