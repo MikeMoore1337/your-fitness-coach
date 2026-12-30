@@ -517,7 +517,9 @@ def create_food_diary_entry(
         "nutrition_entry_confirmed",
         day_scope=True,
     )
-    record_progress_weekly_action_completion(db, user, "nutrition")
+    record_progress_weekly_action_completion(
+        db, user, "nutrition", diary_dates=frozenset({entry.diary_date})
+    )
     try:
         _check_batch_balance(db, user, {entry.recipe_id})
         if commit:
@@ -695,7 +697,9 @@ def create_food_diary_batch(
                 "nutrition_entry_confirmed",
                 day_scope=True,
             )
-            record_progress_weekly_action_completion(db, user, "nutrition")
+            record_progress_weekly_action_completion(
+                db, user, "nutrition", diary_dates=frozenset({diary_date})
+            )
         db.flush()
         _check_batch_balance(db, user, {item.recipe_id for item in items})
         response = _batch_response(db, operation, replayed=False)
@@ -817,7 +821,9 @@ def update_food_diary_entry(
         "nutrition_entry_confirmed",
         day_scope=True,
     )
-    record_progress_weekly_action_completion(db, user, "nutrition")
+    record_progress_weekly_action_completion(
+        db, user, "nutrition", diary_dates=frozenset({entry.diary_date})
+    )
     db.commit()
     db.refresh(entry)
     return _serialize_entry(entry)
@@ -993,8 +999,10 @@ def set_food_diary_day_status(
             "nutrition_entry_confirmed",
             day_scope=True,
         )
-    if payload.status in {"complete", "fasted"}:
-        record_progress_weekly_action_completion(db, user, "nutrition")
+    if payload.status != "unlogged":
+        record_progress_weekly_action_completion(
+            db, user, "nutrition", diary_dates=frozenset({payload.diary_date})
+        )
     db.commit()
     return get_food_diary_day(db, user, payload.diary_date)
 
@@ -1419,7 +1427,9 @@ def _perform_copy(
         "nutrition_entry_confirmed",
         day_scope=True,
     )
-    record_progress_weekly_action_completion(db, user, "nutrition")
+    record_progress_weekly_action_completion(
+        db, user, "nutrition", diary_dates=frozenset({target_date})
+    )
     _check_batch_balance(db, user, {entry.recipe_id for entry in source_entries})
     preview.confirmed_at = now_msk_naive()
     try:

@@ -4777,6 +4777,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/check-ins/weekly/nutrition-date": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Select Weekly Nutrition Date */
+        put: operations["select_weekly_nutrition_date_api_v1_check_ins_weekly_nutrition_date_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/check-ins/weekly": {
         parameters: {
             query?: never;
@@ -20810,6 +20827,10 @@ export interface components {
             detail: string;
             /** Completed At */
             completed_at?: string | null;
+            /** Diary Date */
+            diary_date?: string | null;
+            /** Missing Dates */
+            missing_dates?: string[];
         };
         /** ProgressWeightPoint */
         ProgressWeightPoint: {
@@ -23601,6 +23622,16 @@ export interface components {
             /** Completed Workouts */
             completed_workouts: number;
             adherence: components["schemas"]["AdherenceComponent"];
+        };
+        /** WeeklyNutritionSelection */
+        WeeklyNutritionSelection: {
+            /** Check In Id */
+            check_in_id: number;
+            /**
+             * Diary Date
+             * Format: date
+             */
+            diary_date: string;
         };
         /** WeeklyPlanningAdjustment */
         WeeklyPlanningAdjustment: {
@@ -35175,6 +35206,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WeeklyPlanningReviewConfirmResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    select_weekly_nutrition_date_api_v1_check_ins_weekly_nutrition_date_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WeeklyNutritionSelection"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WeeklyCheckInCurrentResponse"];
                 };
             };
             /** @description Validation Error */
