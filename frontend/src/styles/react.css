@@ -9571,6 +9571,12 @@ html[data-yfc-measurement-pwa='true'] .measurement-diary__form {
 .nutrition-completeness__link svg {
   flex-shrink: 0;
 }
+.nutrition-completeness__toggle:hover,
+.nutrition-completeness__link:hover,
+.nutrition-completeness__reset:hover,
+.nutrition-completeness .nutrition-inline-error button:hover {
+  background: var(--surface-hover);
+}
 .nutrition-entry:focus,
 .nutrition-completeness__link:focus-visible {
   outline: 2px solid var(--v2-focus);

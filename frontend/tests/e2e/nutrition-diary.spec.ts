@@ -1178,6 +1178,22 @@ for (const theme of ['light', 'dark'] as const) {
       await toggle.scrollIntoViewIfNeeded();
       await page.screenshot({ path: testInfo.outputPath(`${width}-page.png`), fullPage: true });
       await card.screenshot({ path: testInfo.outputPath(`${width}-closed.png`) });
+      const visibleName = await toggle.evaluate((el) =>
+        Array.from(el.children)
+          .map((child) => child.firstChild?.textContent?.trim())
+          .join(' '),
+      );
+      await expect(toggle).toHaveAccessibleName(new RegExp('^' + visibleName));
+      await toggle.hover();
+      const hoverColor = await toggle.evaluate((el) => {
+        const probe = document.createElement('span');
+        probe.style.backgroundColor = 'var(--surface-hover)';
+        el.append(probe);
+        const value = getComputedStyle(probe).backgroundColor;
+        probe.remove();
+        return value;
+      });
+      await expect(toggle).toHaveCSS('background-color', hoverColor);
       await toggle.focus();
       await expect(toggle).toHaveCSS('outline-width', '1px');
       await page.keyboard.press('Enter');

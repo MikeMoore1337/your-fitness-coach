@@ -854,14 +854,14 @@ function DayCompleteness({
         ref={toggle}
         type="button"
         className="nutrition-completeness__toggle"
-        aria-label={`${copy.label}. ${action}. ${readOnly ? 'Статус дня' : 'Изменить статус дня'}`}
+        aria-label={`${copy.label} ${action}. ${readOnly ? 'Статус дня' : 'Изменить статус дня'}`}
         aria-expanded={expanded}
         aria-controls="nutrition-completeness-actions"
         onClick={() => setExpanded((value) => !value)}
       >
         <strong id="nutrition-completeness-title" className="nutrition-completeness__status">
           {copy.label}
-        </strong>
+        </strong>{' '}
         <span>
           {action}
           <Icon name={expanded ? 'chevron-up' : 'chevron-down'} size={16} />
