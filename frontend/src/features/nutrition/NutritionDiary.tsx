@@ -974,7 +974,7 @@ export function NutritionWeekSelector({
       isDateDisabled={(date) => date > today}
       mode="picker"
       navigation={{
-        nextDisabled: addCalendarDays(week[0], 7) > today,
+        nextDisabled: addCalendarDays(week[0] ?? selectedDate, 7) > today,
         onNext: () => onSelect(nextDate > today ? today : nextDate),
         onPrevious: () => onSelect(addCalendarDays(selectedDate, -7)),
       }}
