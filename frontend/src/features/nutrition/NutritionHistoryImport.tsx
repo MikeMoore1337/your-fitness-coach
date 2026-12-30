@@ -596,7 +596,7 @@ export function NutritionHistoryImport({
                   <p className="nutrition-import__history-notice">
                     <Icon name="warning" size={16} />{' '}
                     {issue.reason === 'day_status_conflict'
-                      ? 'День отмечен как заполненный или голодание. Сначала измените его статус в дневнике.'
+                      ? 'День подтверждён или отмечен как «Без приёмов пищи». Сначала измените отметку в дневнике.'
                       : 'Не хватает данных для переноса. Неизвестные значения не заменяются нулями.'}
                   </p>
                 ) : (

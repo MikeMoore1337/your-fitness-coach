@@ -348,7 +348,11 @@ function NutritionSummary({
     : null;
   const quickFood = date === today && canAddFood;
   const foodSummary =
-    diary.data.status === 'fasted' ? 'День отмечен как постный' : 'Записей пока нет';
+    diary.data.status === 'fasted'
+      ? 'Без приёмов пищи'
+      : diary.data.status === 'incomplete' && diary.data.status_is_explicit
+        ? 'Отмечен как частичный'
+        : 'Записей пока нет';
   const hydrationSummary = hydration.data
     ? hydration.data.entries.length === 0
       ? 'Вода пока не записана'
@@ -387,6 +391,13 @@ function NutritionSummary({
                     ? ` / ${formatAmount(diary.data.targets.energy_kcal)} ккал`
                     : ''}
                 </p>
+                <small>
+                  {diary.data.status === 'complete'
+                    ? 'День подтверждён'
+                    : diary.data.status_is_explicit
+                      ? 'Отмечен как частичный'
+                      : 'День не подтверждён'}
+                </small>
                 {calorieRemaining !== null && (
                   <small className="today-nutrition__remaining">
                     {calorieRemaining >= 0
@@ -424,7 +435,14 @@ function NutritionSummary({
               <p className="today-nutrition__empty">{foodSummary}</p>
             )}
           </div>
-          {quickFood ? (
+          {canAddFood && diary.data.status === 'fasted' ? (
+            <AppLink
+              className="today-summary-card__action today-food-action"
+              to={`/app?section=nutrition&date=${date}&quick_add=food`}
+            >
+              Изменить отметку
+            </AppLink>
+          ) : quickFood ? (
             <AppLink
               className="today-summary-card__action today-food-action"
               to={`/app?section=nutrition&date=${date}&quick_add=food`}
