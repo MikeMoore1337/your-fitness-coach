@@ -1,3 +1,5 @@
+import { useClientAccess } from './useClientAccess';
+import { CoachWeeklyWork } from '../../features/workouts/WeeklyWork';
 import { CoachPractice } from '../../features/coach/CoachPractice';
 import { CoachGroups, type ProgramTargets } from '../../features/coach/CoachGroups';
 import {
@@ -634,7 +636,7 @@ function adherenceText(summary?: TrainerClientProgressSummary): string {
   if (!workouts || workouts.status !== 'available' || workouts.percent == null) {
     return 'Пока мало данных о выполнении плана';
   }
-  return `Выполнено ${workouts.achieved} из ${workouts.evaluated} по плану — ${Math.round(workouts.percent)}%`;
+  return `За 30 дней завершено тренировок по плану — ${workouts.achieved} из ${workouts.evaluated} · ${Math.round(workouts.percent)}%`;
 }
 
 function ClientSummaryFacts({ summary }: { summary?: TrainerClientProgressSummary }) {
@@ -654,7 +656,7 @@ function ClientSummaryFacts({ summary }: { summary?: TrainerClientProgressSummar
         <small>{activityLabel(summary.training.last_completed_workout_on)}</small>
       </div>
       <div>
-        <span>Выполнение плана</span>
+        <span>Тренировки по плану за 30 дней</span>
         <strong>
           {workoutAdherence.status === 'available' && workoutAdherence.percent != null
             ? `${Math.round(workoutAdherence.percent)}%`
@@ -952,6 +954,13 @@ function CoachClientDetail({
           </div>
         </div>
       </header>
+      {section === 'client' && !isDemo && client.id && (
+        <CoachWeeklyWork
+          clientId={client.id}
+          onOpen={onFocusWorkout}
+          adherence={summary?.adherence.workouts}
+        />
+      )}
       <section className="coach-client-overview" aria-label="Контекст клиента">
         {pending && pending.source_id && (
           <div>
@@ -1480,12 +1489,14 @@ export default function CoachPage({
     [clientSummaries.data?.items],
   );
   const selectedId = destination?.clientId ?? (activeTool === 'catalog' ? catalogClientId : null);
-  const selected =
+  const candidate =
     invalidDestination || clients.isError
       ? null
       : selectedId != null
         ? roster?.find((client) => client.id === selectedId && client.status === 'active')
         : null;
+  const access = useClientAccess(runtime.kind === 'demo' ? null : (candidate?.id ?? null));
+  const selected = access.allowed ? candidate : null;
   const mutation = useMutation({
     mutationFn: ({ path, method, body }: { path: string; method: string; body?: unknown }) =>
       api(path, { method, body }),
@@ -2061,7 +2072,8 @@ export default function CoachPage({
                 )}
               </Card>
               {clientDetailOpen &&
-              (clients.isPending ||
+              ((candidate && !access.allowed && !access.failed) ||
+                clients.isPending ||
                 !clients.isFetchedAfterMount ||
                 (destination?.programId &&
                   (programs.isPending || !programs.isFetchedAfterMount))) ? (

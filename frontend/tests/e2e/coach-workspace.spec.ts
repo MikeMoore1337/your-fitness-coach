@@ -1267,6 +1267,17 @@ async function mockCoachWorkspace(
       clients[0]!.labels = payload.labels;
       return route.fulfill({ json: { client_id: 11, labels: payload.labels } });
     }
+    const access = path.match(/\/coach\/clients\/(\d+)\/access$/);
+    if (access)
+      return route.fulfill({
+        status: clients.some((c) => c.id === Number(access[1]) && c.status === 'active')
+          ? 204
+          : 404,
+      });
+    if (path.endsWith('/weekly-work'))
+      return route.fulfill({
+        json: { start: '2026-08-17', end: '2026-08-19', sessions: [], planned_workouts: 0 },
+      });
     if (path.endsWith('/coach/clients')) return route.fulfill({ json: clients });
     if (/\/coach\/clients\/\d+\/operations$/.test(path))
       return route.fulfill({ json: { sessions: [], packages: [], payments: [], tasks: [] } });
@@ -2086,6 +2097,57 @@ for (const width of [320, 360, 393, 430, 1280]) {
     });
   }
 }
+
+test('#1876 недельные данные ведут к нужной тренировке и исчезают при отзыве согласия', async ({
+  page,
+}) => {
+  await openCoach(page);
+  let revoked = false;
+  await page.route('**/coach/clients/11/access', (route) =>
+    route.fulfill({ status: revoked ? 404 : 204 }),
+  );
+  await page.route('**/coach/clients/11/weekly-work', (route) =>
+    route.fulfill({
+      json: {
+        start: '2026-08-17',
+        end: '2026-08-19',
+        completed_workouts: 1,
+        planned_workouts: 1,
+        performed_sets: 2,
+        planned_sets: 21,
+        repetitions: 15,
+        unfinished_sets: 19,
+        additional_sets: 0,
+        warmup_sets: 0,
+        partial_repetitions: false,
+        sessions: [
+          {
+            workout_id: 501,
+            day: '2026-08-19',
+            title: 'Ноги и корпус',
+            status: 'completed',
+            unfinished_sets: 19,
+          },
+        ],
+      },
+    }),
+  );
+  await page.locator('.coach-client-row__main').filter({ hasText: 'Анна Петрова' }).click();
+  const week = page.getByRole('region', { name: 'Неделя в цифрах' });
+  await expect(week).toContainText('1 из 1');
+  await expect(week).toContainText('2 из 21');
+  await expect(week.locator('dd').last()).toHaveText('15');
+  await expect(week).toContainText('завершена досрочно');
+  await week.getByRole('button', { name: /Ноги и корпус/ }).click();
+  await expect(page).toHaveURL(/client_id=11&workout_id=501/);
+  await expect(page.locator('#coach-workout-501')).toHaveJSProperty('open', true);
+  revoked = true;
+  await expect(page.getByText('Ссылка недоступна', { exact: true })).toBeVisible();
+  await expect(
+    page.locator('#coach-workout-501, #coach-client-detail-title, [data-roster-id="11"]'),
+  ).toHaveCount(0);
+  await expect(week).toHaveCount(0);
+});
 
 test('операционный roster даёт факты и не загружает полную историю заранее', async ({ page }) => {
   await page.setViewportSize(

@@ -14,6 +14,7 @@ from fitminiapp_api.services.nutrition_reports import build_nutrition_report
 from fitminiapp_api.services.period_bounds import PeriodBoundsError, resolve_report_bounds
 from fitminiapp_api.services.progress import build_progress_summary_for_range
 from fitminiapp_api.services.progress_weekly_action import build_progress_weekly_action
+from fitminiapp_api.services.weekly_work import WeeklyWork
 
 
 class ComparisonMetric(BaseModel):
@@ -54,6 +55,7 @@ class ProgressComparison(BaseModel):
     overlaps: bool
     next_action: ProgressWeeklyActionResponse | None
     metrics: dict[str, ComparisonMetric]
+    weekly_work: WeeklyWork | None = None
 
 
 def compare(previous: Decimal | None, current: Decimal | None) -> ComparisonMetric:
@@ -134,7 +136,9 @@ def build_comparison(db: Session, user: User, dates: tuple[date | None, ...]) ->
 
     def load(index: int) -> dict:
         b = bounds[index]
-        summary = build_progress_summary_for_range(db, user, b.start, b.end)
+        summary = build_progress_summary_for_range(
+            db, user, b.start, b.end, include_weekly_work=weekly and index == 1
+        )
         analytics = build_training_analytics_for_range(
             db, user, b.start, b.end, exercise_history_limit=1
         )
@@ -176,6 +180,7 @@ def build_comparison(db: Session, user: User, dates: tuple[date | None, ...]) ->
         | {"weight_kg", "waist_cm", "volume_kg", "volume_kg_week", "completed_workouts"}
     )
     return ProgressComparison(
+        weekly_work=second["summary"].get("weekly_work"),
         previous=a,
         current=b,
         timezone=get_user_timezone_name(user),
