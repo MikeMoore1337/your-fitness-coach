@@ -508,6 +508,7 @@ $('#screen').addEventListener('click',e=>{
  const button=e.target.closest('button[data-act]')
  if(!button)return
  const {act,id}=button.dataset
+ if(['session','summary','person','context','add'].includes(act))button.focus({preventScroll:true})
  switch(act){
  case 'theme':$('#theme').value=$('#theme').value==='dark'?'light':'dark';draw();break
  case 'diary':case 'client':selectView(act);break

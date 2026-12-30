@@ -1,0 +1,36 @@
+[
+  {
+    "kind": "skip",
+    "planned": 1,
+    "completed": 0,
+    "skipped": 1,
+    "percent": 0,
+    "current": 0
+  },
+  {
+    "kind": "body",
+    "prescribed": 1,
+    "recorded": 1,
+    "completed": 1,
+    "reps": 8,
+    "loadSets": 0,
+    "volume": 0,
+    "activeEdit": "6->8",
+    "replay": "no duplicate",
+    "postFinishChange": 409,
+    "coachRows": 1
+  },
+  {
+    "kind": "warm",
+    "prescribed": 1,
+    "recorded": 4,
+    "completed": 4,
+    "reps": 27,
+    "loadSets": 4,
+    "volume": 640,
+    "activeEdit": "6->8",
+    "replay": "no duplicate",
+    "postFinishChange": 409,
+    "coachRows": 4
+  }
+]

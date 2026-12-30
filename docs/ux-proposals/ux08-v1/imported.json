@@ -1,0 +1,18 @@
+{
+  "period": "same week",
+  "origin": "imported",
+  "workouts": 2,
+  "sets": 2,
+  "confirmedTwice": true,
+  "client": {
+    "completed": 2,
+    "planned": 0
+  },
+  "coach": {
+    "completed": 2,
+    "planned": 0,
+    "adherence": null,
+    "volume": 187.5,
+    "visibleWorkouts": 2
+  }
+}

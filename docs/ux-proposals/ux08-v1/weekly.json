@@ -1,0 +1,10 @@
+[
+  {"target": false, "what": "empty", "reportValues": [320, 15, 0, 20], "reportDays": [2, 2, 1, 1], "compValues": [320, 15, 0, 20], "compDays": [2, 2, 1, 1]},
+  {"target": false, "what": "fasted", "reportValues": [213.33, 10, 0, 10], "reportDays": [3, 3, 2, 2], "compValues": [213.33, 10, 0, 10], "compDays": [3, 3, 2, 2]},
+  {"target": false, "what": "incomplete", "reportValues": [320, 15, 0, 20], "reportDays": [2, 2, 1, 1], "compValues": [320, 15, 0, 20], "compDays": [2, 2, 1, 1]},
+  {"target": false, "what": "complete", "reportValues": [320, 15, 0, 20], "reportDays": [3, 2, 1, 1], "compValues": [320, 15, 0, 20], "compDays": [3, 2, 1, 1]},
+  {"target": true, "what": "empty", "reportValues": [320, 15, 0, 20], "reportDays": [2, 2, 1, 1], "compValues": [320, 15, 0, 20], "compDays": [2, 2, 1, 1]},
+  {"target": true, "what": "fasted", "reportValues": [213.33, 10, 0, 10], "reportDays": [3, 3, 2, 2], "compValues": [213.33, 10, 0, 10], "compDays": [3, 3, 2, 2]},
+  {"target": true, "what": "incomplete", "reportValues": [320, 15, 0, 20], "reportDays": [2, 2, 1, 1], "compValues": [320, 15, 0, 20], "compDays": [2, 2, 1, 1]},
+  {"target": true, "what": "complete", "reportValues": [320, 15, 0, 20], "reportDays": [3, 2, 1, 1], "compValues": [320, 15, 0, 20], "compDays": [3, 2, 1, 1]}
+]
