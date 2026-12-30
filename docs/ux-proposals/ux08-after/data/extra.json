@@ -1,0 +1,62 @@
+[
+  {
+    "kind": "skip",
+    "planned": 1,
+    "completed": 0,
+    "skipped": 1,
+    "percent": 0,
+    "current": 0
+  },
+  {
+    "kind": "body",
+    "weekly": {
+      "performed_sets": 1,
+      "planned_sets": 1,
+      "additional_sets": 0,
+      "warmup_sets": 0,
+      "repetitions": 8,
+      "partial_repetitions": false,
+      "unfinished_sets": 0,
+      "start": "2026-12-28",
+      "end": "2026-12-30",
+      "completed_workouts": 1,
+      "planned_workouts": 1
+    },
+    "prescribed": 1,
+    "recorded": 1,
+    "completed": 1,
+    "reps": 8,
+    "loadSets": 0,
+    "volume": 0,
+    "activeEdit": "6->8",
+    "replay": "no duplicate",
+    "postFinishChange": 409,
+    "coachRows": 1
+  },
+  {
+    "kind": "warm",
+    "weekly": {
+      "performed_sets": 4,
+      "planned_sets": 1,
+      "additional_sets": 3,
+      "warmup_sets": 3,
+      "repetitions": 27,
+      "partial_repetitions": false,
+      "unfinished_sets": 0,
+      "start": "2026-12-28",
+      "end": "2026-12-30",
+      "completed_workouts": 1,
+      "planned_workouts": 1
+    },
+    "prescribed": 1,
+    "recorded": 4,
+    "completed": 4,
+    "reps": 27,
+    "loadSets": 4,
+    "volume": 640,
+    "activeEdit": "6->8",
+    "replay": "no duplicate",
+    "postFinishChange": 409,
+    "coachRows": 4
+  }
+]

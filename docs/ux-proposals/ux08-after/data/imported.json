@@ -1,0 +1,31 @@
+{
+  "weekly": {
+    "performed_sets": 2,
+    "planned_sets": null,
+    "additional_sets": 0,
+    "warmup_sets": 0,
+    "repetitions": 15,
+    "partial_repetitions": false,
+    "unfinished_sets": 0,
+    "start": "2026-12-28",
+    "end": "2026-12-30",
+    "completed_workouts": 2,
+    "planned_workouts": null
+  },
+  "period": "same week",
+  "origin": "imported",
+  "workouts": 2,
+  "sets": 2,
+  "confirmedTwice": true,
+  "client": {
+    "completed": 2,
+    "planned": 0
+  },
+  "coach": {
+    "completed": 2,
+    "planned": 0,
+    "adherence": null,
+    "volume": 187.5,
+    "visibleWorkouts": 2
+  }
+}

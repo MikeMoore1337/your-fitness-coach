@@ -1,0 +1,41 @@
+{
+  "checks": [
+    "owner match, other coach 404, repeated sync: A",
+    "owner match, other coach 404, repeated sync: B",
+    "cross-client workout omitted",
+    "nutrition opt-out hides nutrition, maintains workout relationship",
+    "expanded sets, exact, wrong id, switched A/B with delayed response chromium",
+    "expanded sets, exact, wrong id, switched A/B with delayed response webkit",
+    "unlink A: 6x404, only B in bulk"
+  ],
+  "browser": [
+    {
+      "expandedBefore": true,
+      "exposedSetsAfter": 0,
+      "browser": "webkit",
+      "prior": true,
+      "closed": true,
+      "ms": 9,
+      "remaining": 0,
+      "reload": "denied",
+      "errors": 0,
+      "httpErrors": [
+        404
+      ]
+    },
+    {
+      "expandedBefore": true,
+      "exposedSetsAfter": 0,
+      "browser": "chromium",
+      "prior": true,
+      "closed": true,
+      "ms": 816,
+      "remaining": 0,
+      "reload": "denied",
+      "errors": 0,
+      "httpErrors": [
+        404
+      ]
+    }
+  ]
+}

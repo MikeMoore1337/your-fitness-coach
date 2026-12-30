@@ -1,0 +1,18 @@
+{
+  "sha": "e48a21edb0ea1472d2dcc5ec55b4a39e68554e88",
+  "pr_head": "306f54e52f8d518b39b77504469e5ea340c7fa0f",
+  "pr_run": 52727035142,
+  "branch": "dev",
+  "run": 52728983771,
+  "image": "sha256:489cd53cd05d98e51a37b1508f1e6bcd02483edc5e6631f32c02b2b404716393",
+  "isolated_image": "sha256:489cd53cd05d98e51a37b1508f1e6bcd02483edc5e6631f32c02b2b404716393",
+  "no_source_mounts": true,
+  "health_live": 200,
+  "health_ready": 200,
+  "roles": "PASS",
+  "browsers": {
+    "chromium": "151.0.7922.34",
+    "webkit": "26.5"
+  },
+  "verified_at": "2026-12-30T10:25:07.0809816Z"
+}

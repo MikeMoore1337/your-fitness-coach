@@ -1,0 +1,28 @@
+[
+  {
+    "engine": "chromium",
+    "switched": true,
+    "oldResponseUsed": false,
+    "revokedWithPending200": true,
+    "unlinkToDenialMs": 841,
+    "staleDetails": 0,
+    "reload": "denied",
+    "errors": 0,
+    "httpErrors": [
+      404
+    ]
+  },
+  {
+    "engine": "webkit",
+    "switched": true,
+    "oldResponseUsed": false,
+    "revokedWithPending200": true,
+    "unlinkToDenialMs": 1863,
+    "staleDetails": 0,
+    "reload": "denied",
+    "errors": 0,
+    "httpErrors": [
+      404
+    ]
+  }
+]

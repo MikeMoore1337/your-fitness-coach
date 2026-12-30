@@ -1,0 +1,1218 @@
+[
+  {
+    "suite": "capture",
+    "engine": "chromium",
+    "width": 360,
+    "theme": "light",
+    "kind": "diary",
+    "key": "partial",
+    "path": "/api/v1/ai-coach/status",
+    "status": 429
+  },
+  {
+    "suite": "states",
+    "engine": "chromium",
+    "width": 393,
+    "theme": "dark",
+    "role": "diary",
+    "ready": "День не подтверждён",
+    "path": "/api/v1/ai-coach/status",
+    "status": 429
+  },
+  {
+    "suite": "capture",
+    "engine": "chromium",
+    "width": 430,
+    "theme": "dark",
+    "kind": "diary",
+    "key": "partial",
+    "path": "/api/v1/ai-coach/status",
+    "status": 429
+  },
+  {
+    "suite": "capture",
+    "engine": "chromium",
+    "width": 430,
+    "theme": "light",
+    "kind": "diary",
+    "key": "partial",
+    "path": "/api/v1/ai-coach/status",
+    "status": 429
+  },
+  {
+    "suite": "states",
+    "engine": "chromium",
+    "width": 393,
+    "theme": "light",
+    "role": "diary",
+    "ready": "День не подтверждён",
+    "path": "/api/v1/ai-coach/status",
+    "status": 429
+  },
+  {
+    "suite": "capture",
+    "engine": "webkit",
+    "width": 393,
+    "theme": "dark",
+    "kind": "diary",
+    "key": "partial",
+    "path": "/api/v1/ai-coach/status",
+    "status": 429
+  },
+  {
+    "suite": "capture",
+    "engine": "webkit",
+    "width": 393,
+    "theme": "dark",
+    "kind": "diary",
+    "key": "empty",
+    "path": "/api/v1/ai-coach/status",
+    "status": 429
+  },
+  {
+    "suite": "states",
+    "engine": "chromium",
+    "width": 1440,
+    "theme": "dark",
+    "role": "diary",
+    "ready": "День не подтверждён",
+    "path": "/api/v1/ai-coach/status",
+    "status": 429
+  },
+  {
+    "suite": "capture",
+    "engine": "webkit",
+    "width": 393,
+    "theme": "dark",
+    "kind": "diary",
+    "key": "water",
+    "path": "/api/v1/ai-coach/status",
+    "status": 429
+  },
+  {
+    "suite": "capture",
+    "engine": "webkit",
+    "width": 393,
+    "theme": "dark",
+    "kind": "diary",
+    "key": "calories",
+    "path": "/api/v1/ai-coach/status",
+    "status": 429
+  },
+  {
+    "suite": "capture",
+    "engine": "webkit",
+    "width": 393,
+    "theme": "dark",
+    "kind": "diary",
+    "key": "zero",
+    "path": "/api/v1/ai-coach/status",
+    "status": 429
+  },
+  {
+    "suite": "capture",
+    "engine": "webkit",
+    "width": 393,
+    "theme": "dark",
+    "kind": "diary",
+    "key": "multiple",
+    "path": "/api/v1/ai-coach/status",
+    "status": 429
+  },
+  {
+    "suite": "states",
+    "engine": "chromium",
+    "width": 1440,
+    "theme": "light",
+    "role": "diary",
+    "ready": "День не подтверждён",
+    "path": "/api/v1/ai-coach/status",
+    "status": 429
+  },
+  {
+    "suite": "capture",
+    "engine": "webkit",
+    "width": 393,
+    "theme": "dark",
+    "kind": "diary",
+    "key": "confirmed",
+    "path": "/api/v1/ai-coach/status",
+    "status": 429
+  },
+  {
+    "suite": "capture",
+    "engine": "webkit",
+    "width": 393,
+    "theme": "dark",
+    "kind": "diary",
+    "key": "complete",
+    "path": "/api/v1/ai-coach/status",
+    "status": 429
+  },
+  {
+    "suite": "capture",
+    "engine": "webkit",
+    "width": 393,
+    "theme": "dark",
+    "kind": "diary",
+    "key": "manual",
+    "path": "/api/v1/ai-coach/status",
+    "status": 429
+  },
+  {
+    "suite": "capture",
+    "engine": "webkit",
+    "width": 393,
+    "theme": "dark",
+    "kind": "diary",
+    "key": "edited",
+    "path": "/api/v1/ai-coach/status",
+    "status": 429
+  },
+  {
+    "suite": "capture",
+    "engine": "webkit",
+    "width": 393,
+    "theme": "dark",
+    "kind": "diary",
+    "key": "deleted",
+    "path": "/api/v1/ai-coach/status",
+    "status": 429
+  },
+  {
+    "suite": "states",
+    "engine": "webkit",
+    "width": 393,
+    "theme": "dark",
+    "role": "diary",
+    "ready": "День не подтверждён",
+    "path": "/api/v1/ai-coach/status",
+    "status": 429
+  },
+  {
+    "suite": "capture",
+    "engine": "webkit",
+    "width": 393,
+    "theme": "dark",
+    "kind": "diary",
+    "key": "fasted",
+    "path": "/api/v1/ai-coach/status",
+    "status": 429
+  },
+  {
+    "suite": "capture",
+    "engine": "webkit",
+    "width": 393,
+    "theme": "dark",
+    "kind": "diary",
+    "key": "no-goal",
+    "path": "/api/v1/ai-coach/status",
+    "status": 429
+  },
+  {
+    "suite": "states",
+    "engine": "webkit",
+    "width": 393,
+    "theme": "light",
+    "role": "diary",
+    "ready": "День не подтверждён",
+    "path": "/api/v1/ai-coach/status",
+    "status": 429
+  },
+  {
+    "suite": "states",
+    "engine": "webkit",
+    "width": 1440,
+    "theme": "dark",
+    "role": "diary",
+    "ready": "День не подтверждён",
+    "path": "/api/v1/ai-coach/status",
+    "status": 429
+  },
+  {
+    "suite": "diary-live",
+    "engine": "chromium",
+    "width": 393,
+    "path": "/api/v1/ai-coach/status",
+    "status": 429
+  },
+  {
+    "suite": "diary-live",
+    "engine": "chromium",
+    "width": 393,
+    "path": "/api/v1/ai-coach/status",
+    "status": 429
+  },
+  {
+    "suite": "diary-live",
+    "engine": "chromium",
+    "width": 1440,
+    "path": "/api/v1/ai-coach/status",
+    "status": 429
+  },
+  {
+    "suite": "diary-live",
+    "engine": "chromium",
+    "width": 1440,
+    "path": "/api/v1/ai-coach/status",
+    "status": 429
+  },
+  {
+    "suite": "capture",
+    "engine": "webkit",
+    "width": 393,
+    "theme": "light",
+    "kind": "diary",
+    "key": "partial",
+    "path": "/api/v1/ai-coach/status",
+    "status": 429
+  },
+  {
+    "suite": "states",
+    "engine": "webkit",
+    "width": 1440,
+    "theme": "light",
+    "role": "diary",
+    "ready": "День не подтверждён",
+    "path": "/api/v1/ai-coach/status",
+    "status": 429
+  },
+  {
+    "suite": "capture",
+    "engine": "webkit",
+    "width": 393,
+    "theme": "light",
+    "kind": "diary",
+    "key": "empty",
+    "path": "/api/v1/ai-coach/status",
+    "status": 429
+  },
+  {
+    "suite": "capture",
+    "engine": "webkit",
+    "width": 393,
+    "theme": "light",
+    "kind": "diary",
+    "key": "water",
+    "path": "/api/v1/ai-coach/status",
+    "status": 429
+  },
+  {
+    "suite": "capture",
+    "engine": "webkit",
+    "width": 393,
+    "theme": "light",
+    "kind": "diary",
+    "key": "calories",
+    "path": "/api/v1/ai-coach/status",
+    "status": 429
+  },
+  {
+    "suite": "diary-live",
+    "engine": "webkit",
+    "width": 393,
+    "path": "/api/v1/ai-coach/status",
+    "status": 429
+  },
+  {
+    "suite": "diary-live",
+    "engine": "webkit",
+    "width": 393,
+    "path": "/api/v1/ai-coach/status",
+    "status": 429
+  },
+  {
+    "suite": "capture",
+    "engine": "webkit",
+    "width": 393,
+    "theme": "light",
+    "kind": "diary",
+    "key": "zero",
+    "path": "/api/v1/ai-coach/status",
+    "status": 429
+  },
+  {
+    "suite": "capture",
+    "engine": "webkit",
+    "width": 393,
+    "theme": "light",
+    "kind": "diary",
+    "key": "multiple",
+    "path": "/api/v1/ai-coach/status",
+    "status": 429
+  },
+  {
+    "suite": "without",
+    "engine": "chromium",
+    "width": 393,
+    "theme": "dark",
+    "kind": "diary",
+    "key": "empty",
+    "path": "/api/v1/ai-coach/status",
+    "status": 429
+  },
+  {
+    "suite": "capture",
+    "engine": "webkit",
+    "width": 393,
+    "theme": "light",
+    "kind": "diary",
+    "key": "confirmed",
+    "path": "/api/v1/ai-coach/status",
+    "status": 429
+  },
+  {
+    "suite": "without",
+    "engine": "chromium",
+    "width": 393,
+    "theme": "dark",
+    "kind": "diary",
+    "key": "confirmed",
+    "path": "/api/v1/ai-coach/status",
+    "status": 429
+  },
+  {
+    "suite": "without",
+    "engine": "chromium",
+    "width": 393,
+    "theme": "dark",
+    "kind": "diary",
+    "key": "complete",
+    "path": "/api/v1/ai-coach/status",
+    "status": 429
+  },
+  {
+    "suite": "diary-live",
+    "engine": "webkit",
+    "width": 1440,
+    "path": "/api/v1/ai-coach/status",
+    "status": 429
+  },
+  {
+    "suite": "diary-live",
+    "engine": "webkit",
+    "width": 1440,
+    "path": "/api/v1/ai-coach/status",
+    "status": 429
+  },
+  {
+    "suite": "capture",
+    "engine": "webkit",
+    "width": 393,
+    "theme": "light",
+    "kind": "diary",
+    "key": "complete",
+    "path": "/api/v1/ai-coach/status",
+    "status": 429
+  },
+  {
+    "suite": "without",
+    "engine": "chromium",
+    "width": 393,
+    "theme": "dark",
+    "kind": "diary",
+    "key": "edited",
+    "path": "/api/v1/ai-coach/status",
+    "status": 429
+  },
+  {
+    "suite": "without",
+    "engine": "chromium",
+    "width": 393,
+    "theme": "dark",
+    "kind": "diary",
+    "key": "fasted",
+    "path": "/api/v1/ai-coach/status",
+    "status": 429
+  },
+  {
+    "suite": "capture",
+    "engine": "webkit",
+    "width": 393,
+    "theme": "light",
+    "kind": "diary",
+    "key": "manual",
+    "path": "/api/v1/ai-coach/status",
+    "status": 429
+  },
+  {
+    "suite": "without",
+    "engine": "chromium",
+    "width": 393,
+    "theme": "light",
+    "kind": "diary",
+    "key": "empty",
+    "path": "/api/v1/ai-coach/status",
+    "status": 429
+  },
+  {
+    "suite": "without",
+    "engine": "chromium",
+    "width": 393,
+    "theme": "light",
+    "kind": "diary",
+    "key": "confirmed",
+    "path": "/api/v1/ai-coach/status",
+    "status": 429
+  },
+  {
+    "suite": "without",
+    "engine": "chromium",
+    "width": 393,
+    "theme": "light",
+    "kind": "diary",
+    "key": "complete",
+    "path": "/api/v1/ai-coach/status",
+    "status": 429
+  },
+  {
+    "suite": "capture",
+    "engine": "webkit",
+    "width": 393,
+    "theme": "light",
+    "kind": "diary",
+    "key": "edited",
+    "path": "/api/v1/ai-coach/status",
+    "status": 429
+  },
+  {
+    "suite": "without",
+    "engine": "chromium",
+    "width": 393,
+    "theme": "light",
+    "kind": "diary",
+    "key": "edited",
+    "path": "/api/v1/ai-coach/status",
+    "status": 429
+  },
+  {
+    "suite": "without",
+    "engine": "chromium",
+    "width": 393,
+    "theme": "light",
+    "kind": "diary",
+    "key": "fasted",
+    "path": "/api/v1/ai-coach/status",
+    "status": 429
+  },
+  {
+    "suite": "capture",
+    "engine": "webkit",
+    "width": 393,
+    "theme": "light",
+    "kind": "diary",
+    "key": "deleted",
+    "path": "/api/v1/ai-coach/status",
+    "status": 429
+  },
+  {
+    "suite": "without",
+    "engine": "chromium",
+    "width": 1440,
+    "theme": "dark",
+    "kind": "diary",
+    "key": "empty",
+    "path": "/api/v1/ai-coach/status",
+    "status": 429
+  },
+  {
+    "suite": "without",
+    "engine": "chromium",
+    "width": 1440,
+    "theme": "dark",
+    "kind": "diary",
+    "key": "confirmed",
+    "path": "/api/v1/ai-coach/status",
+    "status": 429
+  },
+  {
+    "suite": "capture",
+    "engine": "webkit",
+    "width": 393,
+    "theme": "light",
+    "kind": "diary",
+    "key": "fasted",
+    "path": "/api/v1/ai-coach/status",
+    "status": 429
+  },
+  {
+    "suite": "without",
+    "engine": "chromium",
+    "width": 1440,
+    "theme": "dark",
+    "kind": "diary",
+    "key": "complete",
+    "path": "/api/v1/ai-coach/status",
+    "status": 429
+  },
+  {
+    "suite": "without",
+    "engine": "chromium",
+    "width": 1440,
+    "theme": "dark",
+    "kind": "diary",
+    "key": "edited",
+    "path": "/api/v1/ai-coach/status",
+    "status": 429
+  },
+  {
+    "suite": "capture",
+    "engine": "webkit",
+    "width": 393,
+    "theme": "light",
+    "kind": "diary",
+    "key": "no-goal",
+    "path": "/api/v1/ai-coach/status",
+    "status": 429
+  },
+  {
+    "suite": "without",
+    "engine": "chromium",
+    "width": 1440,
+    "theme": "dark",
+    "kind": "diary",
+    "key": "fasted",
+    "path": "/api/v1/ai-coach/status",
+    "status": 429
+  },
+  {
+    "suite": "without",
+    "engine": "chromium",
+    "width": 1440,
+    "theme": "light",
+    "kind": "diary",
+    "key": "empty",
+    "path": "/api/v1/ai-coach/status",
+    "status": 429
+  },
+  {
+    "suite": "without",
+    "engine": "chromium",
+    "width": 1440,
+    "theme": "light",
+    "kind": "diary",
+    "key": "confirmed",
+    "path": "/api/v1/ai-coach/status",
+    "status": 429
+  },
+  {
+    "suite": "without",
+    "engine": "chromium",
+    "width": 1440,
+    "theme": "light",
+    "kind": "diary",
+    "key": "complete",
+    "path": "/api/v1/ai-coach/status",
+    "status": 429
+  },
+  {
+    "suite": "without",
+    "engine": "chromium",
+    "width": 1440,
+    "theme": "light",
+    "kind": "diary",
+    "key": "edited",
+    "path": "/api/v1/ai-coach/status",
+    "status": 429
+  },
+  {
+    "suite": "without",
+    "engine": "chromium",
+    "width": 1440,
+    "theme": "light",
+    "kind": "diary",
+    "key": "fasted",
+    "path": "/api/v1/ai-coach/status",
+    "status": 429
+  },
+  {
+    "suite": "without",
+    "engine": "webkit",
+    "width": 393,
+    "theme": "dark",
+    "kind": "diary",
+    "key": "empty",
+    "path": "/api/v1/ai-coach/status",
+    "status": 429
+  },
+  {
+    "suite": "without",
+    "engine": "webkit",
+    "width": 393,
+    "theme": "dark",
+    "kind": "diary",
+    "key": "confirmed",
+    "path": "/api/v1/ai-coach/status",
+    "status": 429
+  },
+  {
+    "suite": "without",
+    "engine": "webkit",
+    "width": 393,
+    "theme": "dark",
+    "kind": "diary",
+    "key": "complete",
+    "path": "/api/v1/ai-coach/status",
+    "status": 429
+  },
+  {
+    "suite": "without",
+    "engine": "webkit",
+    "width": 393,
+    "theme": "dark",
+    "kind": "diary",
+    "key": "edited",
+    "path": "/api/v1/ai-coach/status",
+    "status": 429
+  },
+  {
+    "suite": "without",
+    "engine": "webkit",
+    "width": 393,
+    "theme": "dark",
+    "kind": "diary",
+    "key": "fasted",
+    "path": "/api/v1/ai-coach/status",
+    "status": 429
+  },
+  {
+    "suite": "without",
+    "engine": "webkit",
+    "width": 393,
+    "theme": "light",
+    "kind": "diary",
+    "key": "empty",
+    "path": "/api/v1/ai-coach/status",
+    "status": 429
+  },
+  {
+    "suite": "without",
+    "engine": "webkit",
+    "width": 393,
+    "theme": "light",
+    "kind": "diary",
+    "key": "confirmed",
+    "path": "/api/v1/ai-coach/status",
+    "status": 429
+  },
+  {
+    "suite": "without",
+    "engine": "webkit",
+    "width": 393,
+    "theme": "light",
+    "kind": "diary",
+    "key": "complete",
+    "path": "/api/v1/ai-coach/status",
+    "status": 429
+  },
+  {
+    "suite": "without",
+    "engine": "webkit",
+    "width": 393,
+    "theme": "light",
+    "kind": "diary",
+    "key": "edited",
+    "path": "/api/v1/ai-coach/status",
+    "status": 429
+  },
+  {
+    "suite": "without",
+    "engine": "webkit",
+    "width": 393,
+    "theme": "light",
+    "kind": "diary",
+    "key": "fasted",
+    "path": "/api/v1/ai-coach/status",
+    "status": 429
+  },
+  {
+    "suite": "without",
+    "engine": "webkit",
+    "width": 1440,
+    "theme": "dark",
+    "kind": "diary",
+    "key": "empty",
+    "path": "/api/v1/ai-coach/status",
+    "status": 429
+  },
+  {
+    "suite": "capture",
+    "engine": "webkit",
+    "width": 1440,
+    "theme": "dark",
+    "kind": "diary",
+    "key": "partial",
+    "path": "/api/v1/ai-coach/status",
+    "status": 429
+  },
+  {
+    "suite": "without",
+    "engine": "webkit",
+    "width": 1440,
+    "theme": "dark",
+    "kind": "diary",
+    "key": "confirmed",
+    "path": "/api/v1/ai-coach/status",
+    "status": 429
+  },
+  {
+    "suite": "capture",
+    "engine": "webkit",
+    "width": 1440,
+    "theme": "dark",
+    "kind": "diary",
+    "key": "empty",
+    "path": "/api/v1/ai-coach/status",
+    "status": 429
+  },
+  {
+    "suite": "without",
+    "engine": "webkit",
+    "width": 1440,
+    "theme": "dark",
+    "kind": "diary",
+    "key": "complete",
+    "path": "/api/v1/ai-coach/status",
+    "status": 429
+  },
+  {
+    "suite": "capture",
+    "engine": "webkit",
+    "width": 1440,
+    "theme": "dark",
+    "kind": "diary",
+    "key": "water",
+    "path": "/api/v1/ai-coach/status",
+    "status": 429
+  },
+  {
+    "suite": "without",
+    "engine": "webkit",
+    "width": 1440,
+    "theme": "dark",
+    "kind": "diary",
+    "key": "edited",
+    "path": "/api/v1/ai-coach/status",
+    "status": 429
+  },
+  {
+    "suite": "without",
+    "engine": "webkit",
+    "width": 1440,
+    "theme": "dark",
+    "kind": "diary",
+    "key": "fasted",
+    "path": "/api/v1/ai-coach/status",
+    "status": 429
+  },
+  {
+    "suite": "capture",
+    "engine": "webkit",
+    "width": 1440,
+    "theme": "dark",
+    "kind": "diary",
+    "key": "calories",
+    "path": "/api/v1/ai-coach/status",
+    "status": 429
+  },
+  {
+    "suite": "without",
+    "engine": "webkit",
+    "width": 1440,
+    "theme": "light",
+    "kind": "diary",
+    "key": "empty",
+    "path": "/api/v1/ai-coach/status",
+    "status": 429
+  },
+  {
+    "suite": "capture",
+    "engine": "webkit",
+    "width": 1440,
+    "theme": "dark",
+    "kind": "diary",
+    "key": "zero",
+    "path": "/api/v1/ai-coach/status",
+    "status": 429
+  },
+  {
+    "suite": "without",
+    "engine": "webkit",
+    "width": 1440,
+    "theme": "light",
+    "kind": "diary",
+    "key": "confirmed",
+    "path": "/api/v1/ai-coach/status",
+    "status": 429
+  },
+  {
+    "suite": "capture",
+    "engine": "webkit",
+    "width": 1440,
+    "theme": "dark",
+    "kind": "diary",
+    "key": "multiple",
+    "path": "/api/v1/ai-coach/status",
+    "status": 429
+  },
+  {
+    "suite": "without",
+    "engine": "webkit",
+    "width": 1440,
+    "theme": "light",
+    "kind": "diary",
+    "key": "complete",
+    "path": "/api/v1/ai-coach/status",
+    "status": 429
+  },
+  {
+    "suite": "capture",
+    "engine": "webkit",
+    "width": 1440,
+    "theme": "dark",
+    "kind": "diary",
+    "key": "confirmed",
+    "path": "/api/v1/ai-coach/status",
+    "status": 429
+  },
+  {
+    "suite": "without",
+    "engine": "webkit",
+    "width": 1440,
+    "theme": "light",
+    "kind": "diary",
+    "key": "edited",
+    "path": "/api/v1/ai-coach/status",
+    "status": 429
+  },
+  {
+    "suite": "capture",
+    "engine": "webkit",
+    "width": 1440,
+    "theme": "dark",
+    "kind": "diary",
+    "key": "complete",
+    "path": "/api/v1/ai-coach/status",
+    "status": 429
+  },
+  {
+    "suite": "without",
+    "engine": "webkit",
+    "width": 1440,
+    "theme": "light",
+    "kind": "diary",
+    "key": "fasted",
+    "path": "/api/v1/ai-coach/status",
+    "status": 429
+  },
+  {
+    "suite": "capture",
+    "engine": "webkit",
+    "width": 1440,
+    "theme": "dark",
+    "kind": "diary",
+    "key": "manual",
+    "path": "/api/v1/ai-coach/status",
+    "status": 429
+  },
+  {
+    "suite": "capture",
+    "engine": "webkit",
+    "width": 1440,
+    "theme": "dark",
+    "kind": "diary",
+    "key": "edited",
+    "path": "/api/v1/ai-coach/status",
+    "status": 429
+  },
+  {
+    "suite": "capture",
+    "engine": "webkit",
+    "width": 1440,
+    "theme": "dark",
+    "kind": "diary",
+    "key": "deleted",
+    "path": "/api/v1/ai-coach/status",
+    "status": 429
+  },
+  {
+    "suite": "audit",
+    "engine": "chromium",
+    "width": 393,
+    "theme": "dark",
+    "role": "diary",
+    "path": "/api/v1/ai-coach/status",
+    "status": 429
+  },
+  {
+    "suite": "capture",
+    "engine": "webkit",
+    "width": 1440,
+    "theme": "dark",
+    "kind": "diary",
+    "key": "fasted",
+    "path": "/api/v1/ai-coach/status",
+    "status": 429
+  },
+  {
+    "suite": "capture",
+    "engine": "webkit",
+    "width": 1440,
+    "theme": "dark",
+    "kind": "diary",
+    "key": "no-goal",
+    "path": "/api/v1/ai-coach/status",
+    "status": 429
+  },
+  {
+    "suite": "audit",
+    "engine": "chromium",
+    "width": 393,
+    "theme": "light",
+    "role": "diary",
+    "path": "/api/v1/ai-coach/status",
+    "status": 429
+  },
+  {
+    "suite": "audit",
+    "engine": "chromium",
+    "width": 1440,
+    "theme": "dark",
+    "role": "diary",
+    "path": "/api/v1/ai-coach/status",
+    "status": 429
+  },
+  {
+    "suite": "audit",
+    "engine": "chromium",
+    "width": 1440,
+    "theme": "light",
+    "role": "diary",
+    "path": "/api/v1/ai-coach/status",
+    "status": 429
+  },
+  {
+    "suite": "audit",
+    "engine": "webkit",
+    "width": 393,
+    "theme": "dark",
+    "role": "diary",
+    "path": "/api/v1/ai-coach/status",
+    "status": 429
+  },
+  {
+    "suite": "audit",
+    "engine": "webkit",
+    "width": 393,
+    "theme": "light",
+    "role": "diary",
+    "path": "/api/v1/ai-coach/status",
+    "status": 429
+  },
+  {
+    "suite": "capture",
+    "engine": "webkit",
+    "width": 1440,
+    "theme": "light",
+    "kind": "diary",
+    "key": "partial",
+    "path": "/api/v1/ai-coach/status",
+    "status": 429
+  },
+  {
+    "suite": "capture",
+    "engine": "webkit",
+    "width": 1440,
+    "theme": "light",
+    "kind": "diary",
+    "key": "empty",
+    "path": "/api/v1/ai-coach/status",
+    "status": 429
+  },
+  {
+    "suite": "audit",
+    "engine": "webkit",
+    "width": 1440,
+    "theme": "dark",
+    "role": "diary",
+    "path": "/api/v1/ai-coach/status",
+    "status": 429
+  },
+  {
+    "suite": "capture",
+    "engine": "webkit",
+    "width": 1440,
+    "theme": "light",
+    "kind": "diary",
+    "key": "water",
+    "path": "/api/v1/ai-coach/status",
+    "status": 429
+  },
+  {
+    "suite": "capture",
+    "engine": "webkit",
+    "width": 1440,
+    "theme": "light",
+    "kind": "diary",
+    "key": "calories",
+    "path": "/api/v1/ai-coach/status",
+    "status": 429
+  },
+  {
+    "suite": "capture",
+    "engine": "webkit",
+    "width": 1440,
+    "theme": "light",
+    "kind": "diary",
+    "key": "zero",
+    "path": "/api/v1/ai-coach/status",
+    "status": 429
+  },
+  {
+    "suite": "audit",
+    "engine": "webkit",
+    "width": 1440,
+    "theme": "light",
+    "role": "diary",
+    "path": "/api/v1/ai-coach/status",
+    "status": 429
+  },
+  {
+    "suite": "capture",
+    "engine": "webkit",
+    "width": 1440,
+    "theme": "light",
+    "kind": "diary",
+    "key": "multiple",
+    "path": "/api/v1/ai-coach/status",
+    "status": 429
+  },
+  {
+    "suite": "capture",
+    "engine": "webkit",
+    "width": 1440,
+    "theme": "light",
+    "kind": "diary",
+    "key": "confirmed",
+    "path": "/api/v1/ai-coach/status",
+    "status": 429
+  },
+  {
+    "suite": "capture",
+    "engine": "webkit",
+    "width": 1440,
+    "theme": "light",
+    "kind": "diary",
+    "key": "complete",
+    "path": "/api/v1/ai-coach/status",
+    "status": 429
+  },
+  {
+    "suite": "capture",
+    "engine": "webkit",
+    "width": 1440,
+    "theme": "light",
+    "kind": "diary",
+    "key": "manual",
+    "path": "/api/v1/ai-coach/status",
+    "status": 429
+  },
+  {
+    "suite": "zoom",
+    "engine": "chromium",
+    "role": "diary",
+    "width": 1440,
+    "theme": "dark",
+    "path": "/api/v1/ai-coach/status",
+    "status": 429
+  },
+  {
+    "suite": "capture",
+    "engine": "webkit",
+    "width": 1440,
+    "theme": "light",
+    "kind": "diary",
+    "key": "edited",
+    "path": "/api/v1/ai-coach/status",
+    "status": 429
+  },
+  {
+    "suite": "zoom",
+    "engine": "chromium",
+    "role": "diary",
+    "width": 1440,
+    "theme": "light",
+    "path": "/api/v1/ai-coach/status",
+    "status": 429
+  },
+  {
+    "suite": "capture",
+    "engine": "webkit",
+    "width": 1440,
+    "theme": "light",
+    "kind": "diary",
+    "key": "deleted",
+    "path": "/api/v1/ai-coach/status",
+    "status": 429
+  },
+  {
+    "suite": "capture",
+    "engine": "webkit",
+    "width": 1440,
+    "theme": "light",
+    "kind": "diary",
+    "key": "fasted",
+    "path": "/api/v1/ai-coach/status",
+    "status": 429
+  },
+  {
+    "suite": "capture",
+    "engine": "webkit",
+    "width": 1440,
+    "theme": "light",
+    "kind": "diary",
+    "key": "no-goal",
+    "path": "/api/v1/ai-coach/status",
+    "status": 429
+  },
+  {
+    "suite": "capture",
+    "engine": "webkit",
+    "width": 360,
+    "theme": "dark",
+    "kind": "diary",
+    "key": "partial",
+    "path": "/api/v1/ai-coach/status",
+    "status": 429
+  },
+  {
+    "suite": "capture",
+    "engine": "webkit",
+    "width": 360,
+    "theme": "light",
+    "kind": "diary",
+    "key": "partial",
+    "path": "/api/v1/ai-coach/status",
+    "status": 429
+  },
+  {
+    "suite": "capture",
+    "engine": "webkit",
+    "width": 430,
+    "theme": "dark",
+    "kind": "diary",
+    "key": "partial",
+    "path": "/api/v1/ai-coach/status",
+    "status": 429
+  },
+  {
+    "suite": "capture",
+    "engine": "webkit",
+    "width": 430,
+    "theme": "light",
+    "kind": "diary",
+    "key": "partial",
+    "path": "/api/v1/ai-coach/status",
+    "status": 429
+  }
+]

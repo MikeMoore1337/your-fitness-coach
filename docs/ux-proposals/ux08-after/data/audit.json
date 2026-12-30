@@ -1,0 +1,554 @@
+[
+  {
+    "engine": "chromium",
+    "width": 393,
+    "theme": "dark",
+    "role": "diary",
+    "ancillary429": 1,
+    "focus": [
+      true,
+      true,
+      true,
+      44
+    ],
+    "pass": 12,
+    "manual": [],
+    "problems": [],
+    "scaled": {
+      "page": 0,
+      "section": 0,
+      "controls": []
+    },
+    "errors": 0,
+    "httpErrors": 1
+  },
+  {
+    "engine": "chromium",
+    "width": 393,
+    "theme": "dark",
+    "role": "client",
+    "ancillary429": 0,
+    "focus": [
+      true,
+      true,
+      true,
+      48
+    ],
+    "pass": 7,
+    "manual": [],
+    "problems": [],
+    "scaled": {
+      "page": 0,
+      "section": 0,
+      "controls": []
+    },
+    "errors": 0,
+    "httpErrors": 0
+  },
+  {
+    "engine": "chromium",
+    "width": 393,
+    "theme": "dark",
+    "role": "coach",
+    "ancillary429": 0,
+    "focus": [
+      true,
+      true,
+      true,
+      48
+    ],
+    "pass": 12,
+    "manual": [],
+    "problems": [],
+    "scaled": {
+      "page": 0,
+      "section": 0,
+      "controls": []
+    },
+    "errors": 0,
+    "httpErrors": 0
+  },
+  {
+    "engine": "chromium",
+    "width": 393,
+    "theme": "light",
+    "role": "diary",
+    "ancillary429": 1,
+    "focus": [
+      true,
+      true,
+      true,
+      44
+    ],
+    "pass": 12,
+    "manual": [],
+    "problems": [],
+    "scaled": {
+      "page": 0,
+      "section": 0,
+      "controls": []
+    },
+    "errors": 0,
+    "httpErrors": 1
+  },
+  {
+    "engine": "chromium",
+    "width": 393,
+    "theme": "light",
+    "role": "client",
+    "ancillary429": 0,
+    "focus": [
+      true,
+      true,
+      true,
+      48
+    ],
+    "pass": 7,
+    "manual": [],
+    "problems": [],
+    "scaled": {
+      "page": 0,
+      "section": 0,
+      "controls": []
+    },
+    "errors": 0,
+    "httpErrors": 0
+  },
+  {
+    "engine": "chromium",
+    "width": 393,
+    "theme": "light",
+    "role": "coach",
+    "ancillary429": 0,
+    "focus": [
+      true,
+      true,
+      true,
+      48
+    ],
+    "pass": 12,
+    "manual": [],
+    "problems": [],
+    "scaled": {
+      "page": 0,
+      "section": 0,
+      "controls": []
+    },
+    "errors": 0,
+    "httpErrors": 0
+  },
+  {
+    "engine": "chromium",
+    "width": 1440,
+    "theme": "dark",
+    "role": "diary",
+    "ancillary429": 1,
+    "focus": [
+      true,
+      true,
+      true,
+      44
+    ],
+    "pass": 12,
+    "manual": [],
+    "problems": [],
+    "scaled": {
+      "page": 0,
+      "section": 0,
+      "controls": []
+    },
+    "errors": 0,
+    "httpErrors": 1
+  },
+  {
+    "engine": "chromium",
+    "width": 1440,
+    "theme": "dark",
+    "role": "client",
+    "ancillary429": 0,
+    "focus": [
+      true,
+      true,
+      true,
+      48
+    ],
+    "pass": 7,
+    "manual": [],
+    "problems": [],
+    "scaled": {
+      "page": 0,
+      "section": 0,
+      "controls": []
+    },
+    "errors": 0,
+    "httpErrors": 0
+  },
+  {
+    "engine": "chromium",
+    "width": 1440,
+    "theme": "dark",
+    "role": "coach",
+    "ancillary429": 0,
+    "focus": [
+      true,
+      true,
+      true,
+      48
+    ],
+    "pass": 12,
+    "manual": [],
+    "problems": [],
+    "scaled": {
+      "page": 0,
+      "section": 0,
+      "controls": []
+    },
+    "errors": 0,
+    "httpErrors": 0
+  },
+  {
+    "engine": "chromium",
+    "width": 1440,
+    "theme": "light",
+    "role": "diary",
+    "ancillary429": 1,
+    "focus": [
+      true,
+      true,
+      true,
+      44
+    ],
+    "pass": 12,
+    "manual": [],
+    "problems": [],
+    "scaled": {
+      "page": 0,
+      "section": 0,
+      "controls": []
+    },
+    "errors": 0,
+    "httpErrors": 1
+  },
+  {
+    "engine": "chromium",
+    "width": 1440,
+    "theme": "light",
+    "role": "client",
+    "ancillary429": 0,
+    "focus": [
+      true,
+      true,
+      true,
+      48
+    ],
+    "pass": 7,
+    "manual": [],
+    "problems": [],
+    "scaled": {
+      "page": 0,
+      "section": 0,
+      "controls": []
+    },
+    "errors": 0,
+    "httpErrors": 0
+  },
+  {
+    "engine": "chromium",
+    "width": 1440,
+    "theme": "light",
+    "role": "coach",
+    "ancillary429": 0,
+    "focus": [
+      true,
+      true,
+      true,
+      48
+    ],
+    "pass": 12,
+    "manual": [],
+    "problems": [],
+    "scaled": {
+      "page": 0,
+      "section": 0,
+      "controls": []
+    },
+    "errors": 0,
+    "httpErrors": 0
+  },
+  {
+    "engine": "webkit",
+    "width": 393,
+    "theme": "dark",
+    "role": "diary",
+    "ancillary429": 1,
+    "focus": [
+      true,
+      true,
+      true,
+      44
+    ],
+    "pass": 12,
+    "manual": [],
+    "problems": [],
+    "scaled": {
+      "page": 0,
+      "section": 0,
+      "controls": []
+    },
+    "errors": 0,
+    "httpErrors": 1
+  },
+  {
+    "engine": "webkit",
+    "width": 393,
+    "theme": "dark",
+    "role": "client",
+    "ancillary429": 0,
+    "focus": [
+      true,
+      true,
+      true,
+      48
+    ],
+    "pass": 7,
+    "manual": [],
+    "problems": [],
+    "scaled": {
+      "page": 0,
+      "section": 0,
+      "controls": []
+    },
+    "errors": 0,
+    "httpErrors": 0
+  },
+  {
+    "engine": "webkit",
+    "width": 393,
+    "theme": "dark",
+    "role": "coach",
+    "ancillary429": 0,
+    "focus": [
+      true,
+      true,
+      true,
+      48
+    ],
+    "pass": 12,
+    "manual": [],
+    "problems": [],
+    "scaled": {
+      "page": 0,
+      "section": 0,
+      "controls": []
+    },
+    "errors": 0,
+    "httpErrors": 0
+  },
+  {
+    "engine": "webkit",
+    "width": 393,
+    "theme": "light",
+    "role": "diary",
+    "ancillary429": 1,
+    "focus": [
+      true,
+      true,
+      true,
+      44
+    ],
+    "pass": 12,
+    "manual": [],
+    "problems": [],
+    "scaled": {
+      "page": 0,
+      "section": 0,
+      "controls": []
+    },
+    "errors": 0,
+    "httpErrors": 1
+  },
+  {
+    "engine": "webkit",
+    "width": 393,
+    "theme": "light",
+    "role": "client",
+    "ancillary429": 0,
+    "focus": [
+      true,
+      true,
+      true,
+      48
+    ],
+    "pass": 7,
+    "manual": [],
+    "problems": [],
+    "scaled": {
+      "page": 0,
+      "section": 0,
+      "controls": []
+    },
+    "errors": 0,
+    "httpErrors": 0
+  },
+  {
+    "engine": "webkit",
+    "width": 393,
+    "theme": "light",
+    "role": "coach",
+    "ancillary429": 0,
+    "focus": [
+      true,
+      true,
+      true,
+      48
+    ],
+    "pass": 12,
+    "manual": [],
+    "problems": [],
+    "scaled": {
+      "page": 0,
+      "section": 0,
+      "controls": []
+    },
+    "errors": 0,
+    "httpErrors": 0
+  },
+  {
+    "engine": "webkit",
+    "width": 1440,
+    "theme": "dark",
+    "role": "diary",
+    "ancillary429": 1,
+    "focus": [
+      true,
+      true,
+      true,
+      44
+    ],
+    "pass": 12,
+    "manual": [],
+    "problems": [],
+    "scaled": {
+      "page": 0,
+      "section": 0,
+      "controls": []
+    },
+    "errors": 0,
+    "httpErrors": 1
+  },
+  {
+    "engine": "webkit",
+    "width": 1440,
+    "theme": "dark",
+    "role": "client",
+    "ancillary429": 0,
+    "focus": [
+      true,
+      true,
+      true,
+      48
+    ],
+    "pass": 7,
+    "manual": [],
+    "problems": [],
+    "scaled": {
+      "page": 0,
+      "section": 0,
+      "controls": []
+    },
+    "errors": 0,
+    "httpErrors": 0
+  },
+  {
+    "engine": "webkit",
+    "width": 1440,
+    "theme": "dark",
+    "role": "coach",
+    "ancillary429": 0,
+    "focus": [
+      true,
+      true,
+      true,
+      48
+    ],
+    "pass": 12,
+    "manual": [],
+    "problems": [],
+    "scaled": {
+      "page": 0,
+      "section": 0,
+      "controls": []
+    },
+    "errors": 0,
+    "httpErrors": 0
+  },
+  {
+    "engine": "webkit",
+    "width": 1440,
+    "theme": "light",
+    "role": "diary",
+    "ancillary429": 1,
+    "focus": [
+      true,
+      true,
+      true,
+      44
+    ],
+    "pass": 12,
+    "manual": [],
+    "problems": [],
+    "scaled": {
+      "page": 0,
+      "section": 0,
+      "controls": []
+    },
+    "errors": 0,
+    "httpErrors": 1
+  },
+  {
+    "engine": "webkit",
+    "width": 1440,
+    "theme": "light",
+    "role": "client",
+    "ancillary429": 0,
+    "focus": [
+      true,
+      true,
+      true,
+      48
+    ],
+    "pass": 7,
+    "manual": [],
+    "problems": [],
+    "scaled": {
+      "page": 0,
+      "section": 0,
+      "controls": []
+    },
+    "errors": 0,
+    "httpErrors": 0
+  },
+  {
+    "engine": "webkit",
+    "width": 1440,
+    "theme": "light",
+    "role": "coach",
+    "ancillary429": 0,
+    "focus": [
+      true,
+      true,
+      true,
+      48
+    ],
+    "pass": 12,
+    "manual": [],
+    "problems": [],
+    "scaled": {
+      "page": 0,
+      "section": 0,
+      "controls": []
+    },
+    "errors": 0,
+    "httpErrors": 0
+  }
+]
