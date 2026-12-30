@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Literal, cast
 from zoneinfo import ZoneInfo
 
@@ -270,7 +270,19 @@ def review_coach_check_in(
         raise CoachReviewError("Запись недоступна", 404)
     if payload.publish_to_relationship_id is not None:
         _publish_feedback(db, client, relation, check_in, payload)
-        payload = CoachCheckInReviewRequest(response=review.response if review else None)
+        # Publication has its own recipient, text and optional assignment.
+        payload = CoachCheckInReviewRequest()
+    previous = review.response if review else None
+    response = previous
+    if "response" in payload.model_fields_set:
+        response = (payload.response or "").strip() or None
+        # Compare under the row lock. Identical retries never replace a newer value.
+        if response != previous and payload.expected_reviewed_at != (
+            review.reviewed_at if review else None
+        ):
+            raise CoachReviewError(
+                "Заметка изменилась в другой вкладке. Ваш черновик сохранён в форме.", 409
+            )
     now = now_msk_naive()
     if review is None:
         review = CoachCheckInReview(
@@ -278,7 +290,7 @@ def review_coach_check_in(
             client_user_id=client.id,
             check_in_id=check_in.id,
             status="reviewed",
-            response=payload.response.strip() if payload.response else None,
+            response=response,
             reviewed_at=now,
             created_at=now,
             updated_at=now,
@@ -287,8 +299,9 @@ def review_coach_check_in(
         db.flush()
     else:
         review.status = "reviewed"
-        review.response = payload.response.strip() if payload.response else None
-        review.reviewed_at = now
+        review.response = response
+        # reviewed_at is also the optimistic token. Keep it distinct even for rapid saves.
+        review.reviewed_at = max(now, review.reviewed_at + timedelta(microseconds=1))
         review.updated_at = now
 
     follow_up = None

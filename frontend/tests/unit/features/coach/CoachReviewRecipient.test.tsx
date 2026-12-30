@@ -9,13 +9,18 @@ afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
 });
-function report(client: number, week: number) {
+function report(
+  client: number,
+  week: number,
+  review_response: string | null = null,
+  reviewed_at: string | null = null,
+) {
   return Response.json({
     client_id: client,
     state: 'available',
     current_check_in: { id: week, week_start: '2026-12-07', week_end: '2026-12-13' },
     selected_check_in_note: `Анкета ${client} / ${week}`,
-    actions: {},
+    actions: { review_response, reviewed_at },
     training_actuals: {},
     measurements: {},
     nutrition: {},
@@ -113,3 +118,45 @@ it.each([
   await screen.findByRole('link', { name: 'К событиям' });
   expectNoActions();
 });
+
+it('loads the private note and discards a draft without sending a deletion', async () => {
+  const saved = () => report(1, 11, 'Проверить технику', '2026-12-30T12:00:00');
+  const fetch = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => saved());
+  mount();
+  const field = await screen.findByPlaceholderText(draft);
+  expect(field).toHaveValue('Проверить технику');
+  fireEvent.change(field, { target: { value: 'Не сохранять' } });
+  fireEvent.click(screen.getByText('Отклонить черновик'));
+  expect(field).toHaveValue('Проверить технику');
+  fireEvent.click(screen.getByRole('button', { name: submit }));
+  await waitFor(() => expect(fetch).toHaveBeenCalledTimes(4));
+  const post = fetch.mock.calls.find(([, init]) => init?.method === 'POST');
+  expect(JSON.parse(String(post?.[1]?.body))).toEqual({ client_id: 1 });
+});
+it.each(['', 'Моя правка'])(
+  'keeps the original version for a stale draft "%s" after refetch',
+  async (text) => {
+    const fetch = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(report(1, 11, 'Сохранено', '2026-12-30T12:00:00'))
+      .mockResolvedValueOnce(report(1, 11, 'Другая вкладка', '2026-12-30T12:00:01'))
+      .mockResolvedValueOnce(Response.json({ detail: 'Заметка изменилась' }, { status: 409 }))
+      .mockImplementation(async () => report(1, 11, 'Другая вкладка', '2026-12-30T12:00:01'));
+    mount();
+    const field = await screen.findByPlaceholderText(draft);
+    fireEvent.change(field, { target: { value: text } });
+    fireEvent.click(screen.getByRole('button', { name: submit }));
+    await waitFor(() =>
+      expect(fetch.mock.calls.some(([, init]) => init?.method === 'POST')).toBe(true),
+    );
+    expect(JSON.parse(String(fetch.mock.calls[2]?.[1]?.body))).toEqual({
+      client_id: 1,
+      response: text || null,
+      expected_reviewed_at: '2026-12-30T12:00:00',
+    });
+    await screen.findByText(/Заметка изменилась/, { exact: false });
+    expect(field).toHaveValue(text);
+    fireEvent.click(screen.getByText('Отклонить черновик'));
+    expect(field).toHaveValue('Другая вкладка');
+  },
+);
