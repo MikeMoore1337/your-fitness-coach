@@ -9616,6 +9616,16 @@ html[data-yfc-measurement-pwa='true'] .measurement-diary__form {
   background: var(--accent-soft);
   color: var(--text);
 }
+.nutrition-completeness .nutrition-inline-error {
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
+}
+.nutrition-completeness .nutrition-inline-error span {
+  flex: 1 1 11rem;
+}
+.nutrition-completeness .nutrition-inline-error button {
+  min-height: 44px;
+}
 .nutrition-completeness__reset {
   min-height: 44px;
   padding: 7px 10px;
@@ -9705,6 +9715,10 @@ html[data-yfc-measurement-pwa='true'] .measurement-diary__form {
 }
 .nutrition-entry__title > div > span {
   margin-top: 3px;
+}
+.nutrition-entry[data-partial] .nutrition-entry__title > div > span {
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 .nutrition-entry__calories {
   font-size: 0.85rem;
@@ -9932,17 +9946,6 @@ html[data-yfc-measurement-pwa='true'] .measurement-diary__form {
   font-variant-numeric: tabular-nums;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-.nutrition-diary--design-v2
-  .nutrition-day-summary
-  .nutrition-targets--unset
-  ~ .nutrition-day-summary__totals {
-  display: grid;
-}
-.nutrition-targets--unset ~ .nutrition-day-summary__totals dd {
-  overflow: visible;
-  overflow-wrap: anywhere;
-  white-space: normal;
 }
 .nutrition-targets--unset {
   grid-template-columns: minmax(0, 1fr);

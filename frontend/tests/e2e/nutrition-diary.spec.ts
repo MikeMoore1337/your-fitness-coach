@@ -1261,6 +1261,9 @@ for (const theme of ['light', 'dark'] as const) {
     await expect(card.getByRole('alert')).toBeVisible();
     for (const width of [320, 360, 393, 430, 1280]) {
       await page.setViewportSize({ width, height: width === 1280 ? 900 : 844 });
+      const retry = card.getByRole('button', { name: 'Повторить', exact: true });
+      await expect(retry).toBeVisible();
+      expect((await retry.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       await card.screenshot({ path: testInfo.outputPath(`${width}-error.png`) });
     }
   });

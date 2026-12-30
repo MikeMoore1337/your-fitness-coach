@@ -316,6 +316,24 @@ function DaySummary({
         />
       )}
       {children}
+      <dl className="nutrition-day-summary__totals" aria-label="Сумма макронутриентов">
+        <div>
+          <dt>Калории</dt>
+          <dd>{formatNumber(totals.energy_kcal)} ккал</dd>
+        </div>
+        <div>
+          <dt>Белки</dt>
+          <dd>{formatNumber(totals.protein_g, 1)} г</dd>
+        </div>
+        <div>
+          <dt>Жиры</dt>
+          <dd>{formatNumber(totals.fat_g, 1)} г</dd>
+        </div>
+        <div>
+          <dt>Углеводы</dt>
+          <dd>{formatNumber(totals.carbs_g, 1)} г</dd>
+        </div>
+      </dl>
       {targets && remaining ? (
         <div className="nutrition-targets">
           <MacroProgress
@@ -351,7 +369,6 @@ function DaySummary({
         </div>
       ) : (
         <div className="nutrition-targets nutrition-targets--unset">
-          {!empty && <strong>{formatNumber(totals.energy_kcal)} ккал записано</strong>}
           <p>Настройте ориентиры КБЖУ, чтобы видеть остаток на день.</p>
           {onOpenSettings ? (
             <Button
@@ -367,20 +384,6 @@ function DaySummary({
           )}
         </div>
       )}
-      <dl className="nutrition-day-summary__totals" aria-label="Сумма макронутриентов">
-        <div>
-          <dt>Белки</dt>
-          <dd>{formatNumber(totals.protein_g, 1)} г</dd>
-        </div>
-        <div>
-          <dt>Жиры</dt>
-          <dd>{formatNumber(totals.fat_g, 1)} г</dd>
-        </div>
-        <div>
-          <dt>Углеводы</dt>
-          <dd>{formatNumber(totals.carbs_g, 1)} г</dd>
-        </div>
-      </dl>
       {onOpenSettings &&
         onOverride &&
         !readOnlyTargets &&
@@ -465,6 +468,7 @@ function EntryRow({
     <li
       className="nutrition-entry"
       data-nutrition-entry={entry.id}
+      data-partial={missingMacros(entry.nutrition).length > 0 || undefined}
       tabIndex={-1}
       id={motion.elementId}
       data-motion-phase={motion.motionPhase}
