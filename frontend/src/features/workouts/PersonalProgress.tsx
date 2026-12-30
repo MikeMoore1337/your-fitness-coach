@@ -12,6 +12,7 @@ import type { ApiSchemas } from '../../shared/api/types';
 import { queryKeys } from '../../shared/queryKeys';
 import { dateInputValue, detectedTimeZone } from '../../shared/dateTime';
 import { SegmentedControl } from '../../shared/ui/common';
+import { useFeedback } from '../../shared/ui/FeedbackProvider';
 import { PersonalGoals } from './PersonalGoals';
 import { ProgressPhotos } from './ProgressPhotos';
 import s from './PersonalProgress.module.css';
@@ -398,7 +399,18 @@ export function PersonalProgress({
   timeZone?: string | null;
   details: () => void;
 }) {
-  const [page, set] = useState(0);
+  const [destination, set] = useState<number | ApiSchemas['GoalRecord']>(0);
+  const page = typeof destination === 'number' ? destination : 9;
+  const editing = typeof destination === 'number' ? null : destination;
+  const [selectedGoal, selectGoal] = useState('');
+  const [goalDirty, setGoalDirty] = useState(false);
+  const { confirm } = useFeedback();
+  useEffect(() => {
+    if (!goalDirty) return;
+    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [goalDirty]);
   const [params, change] = useState('');
   const heading = useRef<HTMLHeadingElement>(null);
   const group = page < 3 ? 0 : page < 7 ? 3 : page < 9 ? 7 : page < 12 ? 10 : 13;
@@ -412,7 +424,22 @@ export function PersonalProgress({
   const today = dateInputValue(new Date(), timeZone || detectedTimeZone());
   function go(n: number) {
     if (n < 3) change('');
+    if (n < 9 || n > 11) selectGoal('');
+    setGoalDirty(false);
     set(n);
+  }
+  async function leavePage(next: () => void) {
+    if (
+      goalDirty &&
+      !(await confirm({
+        title: 'Выйти из формы?',
+        message: 'Изменения цели не сохранятся.',
+        confirmText: 'Выйти без сохранения',
+      }))
+    )
+      return;
+    setGoalDirty(false);
+    next();
   }
   useEffect(() => {
     if (page) heading.current?.focus();
@@ -424,14 +451,14 @@ export function PersonalProgress({
           ariaLabel="Личный прогресс"
           options={tabs}
           value={String(group)}
-          onChange={(v) => go(Number(v))}
+          onChange={(v) => void leavePage(() => go(Number(v)))}
         />
       </div>
       <div className={s.layout}>
         <article>
           <em>Личный прогресс</em>
           <h2 tabIndex={-1} ref={heading}>
-            {page ? names[page] : 'Неделя в цифрах'}
+            {editing ? 'Изменение цели' : page ? names[page] : 'Неделя в цифрах'}
           </h2>
           {page === 4 && (
             <>
@@ -451,7 +478,17 @@ export function PersonalProgress({
           {page >= 12 ? (
             <ProgressPhotos page={page} go={go} today={today} />
           ) : page >= 9 ? (
-            <PersonalGoals page={page} go={go} today={today} />
+            <PersonalGoals
+              key={page === 9 ? 'form' : 'goals'}
+              page={page}
+              go={go}
+              today={today}
+              selected={selectedGoal}
+              select={selectGoal}
+              editing={editing}
+              onEdit={set}
+              onChange={() => setGoalDirty(true)}
+            />
           ) : q.isError ? (
             <>
               <Retry reload={q.refetch} />
@@ -488,11 +525,11 @@ export function PersonalProgress({
           <aside>
             <em>Перейти</em>
             {links[page]?.map((n) => (
-              <button key={n} onClick={() => go(n)}>
+              <button key={n} onClick={() => void leavePage(() => go(n))}>
                 {names[n]}
               </button>
             ))}
-            <button onClick={details}>Все показатели</button>
+            <button onClick={() => void leavePage(details)}>Все показатели</button>
           </aside>
         </div>
       </div>

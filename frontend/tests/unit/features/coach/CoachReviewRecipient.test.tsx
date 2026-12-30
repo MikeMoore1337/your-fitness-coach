@@ -9,13 +9,18 @@ afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
 });
-function report(client: number, week: number) {
+function report(
+  client: number,
+  week: number,
+  review_response: string | null = null,
+  reviewed_at: string | null = null,
+) {
   return Response.json({
     client_id: client,
     state: 'available',
     current_check_in: { id: week, week_start: '2026-12-07', week_end: '2026-12-13' },
     selected_check_in_note: `Анкета ${client} / ${week}`,
-    actions: {},
+    actions: { review_response, reviewed_at },
     training_actuals: {},
     measurements: {},
     nutrition: {},
@@ -112,4 +117,123 @@ it.each([
   mount();
   await screen.findByRole('link', { name: 'К событиям' });
   expectNoActions();
+});
+
+it('loads the private note and discards a draft without sending a deletion', async () => {
+  const saved = () => report(1, 11, 'Проверить технику', '2026-12-30T12:00:00');
+  const fetch = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => saved());
+  mount();
+  const field = await screen.findByPlaceholderText(draft);
+  expect(field).toHaveValue('Проверить технику');
+  fireEvent.change(field, { target: { value: 'Не сохранять' } });
+  fireEvent.click(screen.getByText('Отклонить черновик'));
+  expect(field).toHaveValue('Проверить технику');
+  fireEvent.click(screen.getByRole('button', { name: submit }));
+  await waitFor(() => expect(fetch).toHaveBeenCalledTimes(4));
+  const post = fetch.mock.calls.find(([, init]) => init?.method === 'POST');
+  expect(JSON.parse(String(post?.[1]?.body))).toEqual({ client_id: 1 });
+});
+it.each(['', 'Моя правка'])(
+  'keeps the original version for a stale draft "%s" after refetch',
+  async (text) => {
+    const fetch = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(report(1, 11, 'Сохранено', '2026-12-30T12:00:00'))
+      .mockResolvedValueOnce(report(1, 11, 'Другая вкладка', '2026-12-30T12:00:01'))
+      .mockResolvedValueOnce(Response.json({ detail: 'Заметка изменилась' }, { status: 409 }))
+      .mockImplementation(async () => report(1, 11, 'Другая вкладка', '2026-12-30T12:00:01'));
+    mount();
+    const field = await screen.findByPlaceholderText(draft);
+    fireEvent.change(field, { target: { value: text } });
+    fireEvent.click(screen.getByRole('button', { name: submit }));
+    await waitFor(() =>
+      expect(fetch.mock.calls.some(([, init]) => init?.method === 'POST')).toBe(true),
+    );
+    expect(JSON.parse(String(fetch.mock.calls[2]?.[1]?.body))).toEqual({
+      client_id: 1,
+      response: text || null,
+      expected_reviewed_at: '2026-12-30T12:00:00',
+    });
+    await screen.findByText(/Заметка изменилась/, { exact: false });
+    expect(field).toHaveValue(text);
+    fireEvent.click(screen.getByText('Отклонить черновик'));
+    expect(field).toHaveValue('Другая вкладка');
+  },
+);
+
+it.each([
+  ['Проверить технику', '', 'due'],
+  ['', '2030-01-10T12:00', 'title'],
+  ['   ', '2030-01-10T12:00', 'title'],
+])(
+  'focuses the missing follow-up field and requires an explicit skip (%s, %s)',
+  async (text, date, missing) => {
+    const requests = vi
+      .spyOn(globalThis, 'fetch')
+      .mockImplementation(async () => report(1, 11, 'Личная заметка'));
+    mount();
+    const title = await screen.findByPlaceholderText(follow);
+    const due = screen.getByLabelText(/Срок · /);
+    fireEvent.change(title, { target: { value: text } });
+    fireEvent.change(due, { target: { value: date } });
+    fireEvent.click(screen.getByRole('button', { name: submit }));
+    const field = missing === 'title' ? title : due;
+    expect(field.closest('details')).toHaveAttribute('open');
+    expect(field).toHaveFocus();
+    expect(field).toHaveAttribute('aria-invalid', 'true');
+    expect(field).toHaveAccessibleDescription(screen.getByRole('alert').textContent!);
+    expect(title).toHaveValue(text);
+    expect(due).toHaveValue(date);
+    expect(requests).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText('Проверка недельного итога сохранена')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Продолжить без задачи' }));
+    await screen.findByText('Проверка недельного итога сохранена');
+    const posts = requests.mock.calls.filter(([, init]) => init?.method === 'POST');
+    expect(posts).toHaveLength(1);
+    expect(JSON.parse(String(posts[0]?.[1]?.body))).toEqual({ client_id: 1 });
+    expect(screen.getByPlaceholderText(draft)).toHaveValue('Личная заметка');
+    expect(title).toHaveValue('');
+    expect(due).toHaveValue('');
+  },
+);
+
+it('preserves both drafts on invalid local time, then confirms one linked task', async () => {
+  const posts: unknown[] = [];
+  vi.spyOn(globalThis, 'fetch').mockImplementation(async (_, init) => {
+    if (init?.method !== 'POST') return report(1, 11);
+    posts.push(JSON.parse(String(init.body)));
+    return posts.length === 1
+      ? Response.json({ detail: 'Проверьте время' }, { status: 422 })
+      : Response.json({
+          client_id: 1,
+          check_in_id: 11,
+          follow_up: { id: 42, client_id: 1, source_id: 11, source_kind: 'weekly_check_in' },
+        });
+  });
+  mount();
+  const title = await screen.findByPlaceholderText(follow);
+  const due = screen.getByLabelText(/Срок · /);
+  fireEvent.change(screen.getByPlaceholderText(draft), { target: { value: 'Личное' } });
+  fireEvent.change(title, { target: { value: '  Проверить  ' } });
+  fireEvent.change(due, { target: { value: '2030-01-10T12:00' } });
+  const save = screen.getByRole('button', { name: submit });
+  fireEvent.click(save);
+  await waitFor(() => expect(due).toHaveFocus());
+  expect(screen.getByPlaceholderText(draft)).toHaveValue('Личное');
+  expect(title).toHaveValue('  Проверить  ');
+  expect(due).toHaveValue('2030-01-10T12:00');
+  fireEvent.change(due, { target: { value: '2030-01-11T13:00' } });
+  fireEvent.click(save);
+  fireEvent.click(save);
+  await waitFor(() => expect(title).toHaveValue(''));
+  expect(due).toHaveValue('');
+  expect(posts).toHaveLength(2);
+  expect(posts[1]).toEqual({
+    client_id: 1,
+    response: 'Личное',
+    expected_reviewed_at: null,
+    follow_up_title: 'Проверить',
+    follow_up_due_at: '2030-01-11T13:00',
+    follow_up_timezone: 'Europe/Moscow',
+  });
 });

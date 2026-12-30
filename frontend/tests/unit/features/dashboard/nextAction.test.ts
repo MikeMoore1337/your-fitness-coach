@@ -104,6 +104,28 @@ describe('selectNextAction', () => {
     expect(plan.secondary.map((item) => item.kind)).toEqual(['scheduled_workout', 'weekly_review']);
   });
 
+  it('pins a requested recovery to the same missed workout across refetches', () => {
+    const rows = [101, 102, 103, 104, 105].map((id) => ({
+      ...schedule('missed'),
+      id,
+      title: 'Занятие ' + id,
+    }));
+    const target = (recoveryWorkoutId?: number | null) =>
+      selectNextAction({
+        today,
+        hasActiveProgram: true,
+        recovery: { ...recoveryState(), missed_workouts: rows },
+        recoveryWorkoutId,
+      }).primary.target;
+    expect(target()).toEqual({ type: 'workout_recovery', workoutId: 101 });
+    for (const id of [101, 102, 105])
+      expect(target(id)).toEqual({ type: 'workout_recovery', workoutId: id });
+    rows.reverse();
+    expect(target(102)).toEqual({ type: 'workout_recovery', workoutId: 102 });
+    rows.shift();
+    for (const id of [null, 0, 105, 106]) expect(target(id).type).not.toBe('workout_recovery');
+  });
+
   it('puts missed-workout recovery ahead of optional feedback and rest actions', () => {
     const plan = selectNextAction({
       today,

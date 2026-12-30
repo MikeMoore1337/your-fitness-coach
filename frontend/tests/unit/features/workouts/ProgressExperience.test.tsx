@@ -1,3 +1,4 @@
+import { FeedbackProvider } from '../../../../src/shared/ui/FeedbackProvider';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -382,7 +383,9 @@ function renderExperience(search = '', measurementDiary?: ReactNode) {
   const result = render(
     <NavigationProvider>
       <QueryClientProvider client={queryClient}>
-        <ProgressExperience measurementDiary={measurementDiary} />
+        <FeedbackProvider>
+          <ProgressExperience measurementDiary={measurementDiary} />
+        </FeedbackProvider>
       </QueryClientProvider>
     </NavigationProvider>,
   );
