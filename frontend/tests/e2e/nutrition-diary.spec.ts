@@ -1178,6 +1178,22 @@ for (const theme of ['light', 'dark'] as const) {
       await toggle.scrollIntoViewIfNeeded();
       await page.screenshot({ path: testInfo.outputPath(`${width}-page.png`), fullPage: true });
       await card.screenshot({ path: testInfo.outputPath(`${width}-closed.png`) });
+      const visibleName = await toggle.evaluate((el) =>
+        Array.from(el.children)
+          .map((child) => child.firstChild?.textContent?.trim())
+          .join(' '),
+      );
+      await expect(toggle).toHaveAccessibleName(new RegExp('^' + visibleName));
+      await toggle.hover();
+      const hoverColor = await toggle.evaluate((el) => {
+        const probe = document.createElement('span');
+        probe.style.backgroundColor = 'var(--surface-hover)';
+        el.append(probe);
+        const value = getComputedStyle(probe).backgroundColor;
+        probe.remove();
+        return value;
+      });
+      await expect(toggle).toHaveCSS('background-color', hoverColor);
       await toggle.focus();
       await expect(toggle).toHaveCSS('outline-width', '1px');
       await page.keyboard.press('Enter');
@@ -1245,9 +1261,7 @@ for (const theme of ['light', 'dark'] as const) {
     const card = page.locator('.nutrition-completeness');
     await card.getByRole('button', { name: /Изменить статус/ }).click();
     await expect(card.getByRole('button', { name: 'День заполнен' })).toBeDisabled();
-    await expect(
-      card.getByRole('button', { name: 'Отметить день без приёмов пищи' }),
-    ).toBeEnabled();
+    await expect(card.getByRole('button', { name: 'Без приёмов пищи' })).toBeEnabled();
     for (const width of [320, 360, 393, 430, 1280]) {
       await page.setViewportSize({ width, height: width === 1280 ? 900 : 844 });
       await card.screenshot({ path: testInfo.outputPath(`${width}-empty.png`) });
@@ -1263,6 +1277,9 @@ for (const theme of ['light', 'dark'] as const) {
     await expect(card.getByRole('alert')).toBeVisible();
     for (const width of [320, 360, 393, 430, 1280]) {
       await page.setViewportSize({ width, height: width === 1280 ? 900 : 844 });
+      const retry = card.getByRole('button', { name: 'Повторить', exact: true });
+      await expect(retry).toBeVisible();
+      expect((await retry.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       await card.screenshot({ path: testInfo.outputPath(`${width}-error.png`) });
     }
   });
@@ -3131,9 +3148,9 @@ test('Task 81A groups nutrition into five cards and keeps profile choices compac
     .getByText('Мои кружки и бутылки', { exact: true });
   const cardTitles = [
     nutritionDaySummary(page).getByRole('heading', { name: 'КБЖУ', exact: true }),
+    nutritionDaySummary(page).locator('.nutrition-completeness__toggle'),
     page.locator('.nutrition-food-card__header h2'),
     presetTitle,
-    page.getByRole('heading', { name: 'Проверка дневника' }),
   ];
   const titlePositions: number[] = [];
   for (const heading of cardTitles) {
@@ -3164,9 +3181,9 @@ test('Task 81A groups nutrition into five cards and keeps profile choices compac
   const mobileCards = [
     page.getByRole('navigation', { name: 'Неделя дневника' }),
     nutritionDaySummary(page),
+    nutritionDaySummary(page).locator('.nutrition-completeness'),
     page.locator('.nutrition-food-card'),
     page.locator('.hydration-card'),
-    page.locator('.nutrition-completeness'),
   ];
   const mobileCardPositions: number[] = [];
   for (const card of mobileCards) {
@@ -4419,7 +4436,7 @@ test('nutrition diary is responsive, keyboard-safe and supports local quick add'
 
   await page.getByRole('button', { name: /Изменить статус/ }).click();
   await page.getByRole('button', { name: 'День заполнен' }).click();
-  await expect(page.getByText('Подтверждено')).toBeVisible();
+  await expect(page.getByText('День подтверждён')).toBeVisible();
 
   const breakfast = page.getByRole('region', { name: 'Завтрак' });
   const addButton = breakfast.getByRole('button', { name: /Добавить/ });
@@ -5184,10 +5201,10 @@ for (const width of [320, 360, 393, 430, 1280, 1440]) {
         '.nutrition-day-summary',
         '.nutrition-food-card',
         '.hydration-card',
-        '.nutrition-completeness',
         '.nutrition-suggestions',
       ];
       for (const selector of selectors) await expect(page.locator(selector)).toBeVisible();
+      await expect(nutritionDaySummary(page).locator('.nutrition-completeness')).toBeVisible();
       await expect(
         page.getByRole('region', { name: 'Обед' }).getByTestId('nutrition-repeat-default'),
       ).toBeVisible();

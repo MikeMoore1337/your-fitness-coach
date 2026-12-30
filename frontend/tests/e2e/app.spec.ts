@@ -1574,6 +1574,12 @@ async function mockApi(
           generated_at: '2030-01-01T10:00:00Z',
         },
       });
+    const access = path.match(/\/coach\/clients\/(\d+)\/access$/);
+    if (access) return route.fulfill({ status: withCoachClient && access[1] === '2' ? 204 : 404 });
+    if (path.endsWith('/weekly-work'))
+      return route.fulfill({
+        json: { start: '2026-08-17', end: '2026-08-19', sessions: [], planned_workouts: 0 },
+      });
     if (path.endsWith('/coach/clients'))
       return route.fulfill({
         json: withCoachClient

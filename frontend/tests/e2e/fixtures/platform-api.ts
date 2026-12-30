@@ -1598,6 +1598,12 @@ export async function installPlatformApi(
       meCalls += 1;
       return route.fulfill({ json: currentUser() });
     }
+    const access = path.match(/\/coach\/clients\/(\d+)\/access$/);
+    if (access) return route.fulfill({ status: access[1] === '11' ? 204 : 404 });
+    if (path.endsWith('/weekly-work'))
+      return route.fulfill({
+        json: { start: '2026-08-17', end: '2026-08-19', sessions: [], planned_workouts: 0 },
+      });
     if (path.endsWith('/coach/clients')) {
       return route.fulfill({
         json: [

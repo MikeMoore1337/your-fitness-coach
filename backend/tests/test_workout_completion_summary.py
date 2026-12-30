@@ -17,10 +17,12 @@ from fitminiapp_api.models.program import (
     UserWorkout,
     UserWorkoutExercise,
     UserWorkoutSet,
+    UserWorkoutSetSide,
 )
 from fitminiapp_api.models.user import CoachClient, User
 from fitminiapp_api.services import programs
 from fitminiapp_api.services.accounts import build_account_export
+from fitminiapp_api.services.weekly_work import _session
 
 
 def _load_migration():
@@ -51,9 +53,13 @@ def _user_id(telegram_user_id: int) -> int:
         return db.query(User.id).filter(User.telegram_user_id == telegram_user_id).scalar()
 
 
-def _assigned_workout(client, headers: dict[str, str], *, sets: int = 2) -> dict:
+def _assigned_workout(
+    client, headers: dict[str, str], *, sets: int = 2, exercise_count: int = 1
+) -> dict:
     exercises = client.get("/api/v1/programs/exercises", headers=headers).json()
-    exercise_id = next(item["id"] for item in exercises if item["metric_type"] == "strength")
+    exercise_ids = [item["id"] for item in exercises if item["metric_type"] == "strength"][
+        :exercise_count
+    ]
     template = client.post(
         "/api/v1/programs/templates",
         headers=headers,
@@ -73,6 +79,7 @@ def _assigned_workout(client, headers: dict[str, str], *, sets: int = 2) -> dict
                             "prescribed_reps": "6-10",
                             "rest_seconds": 90,
                         }
+                        for exercise_id in exercise_ids
                     ],
                 }
             ],
@@ -506,3 +513,106 @@ def test_calendar_workout_lifecycle_evidence_tracks_workout_identity_once(client
         assert all(
             row.program_id == events[0].program_id and row.program_id is not None for row in events
         )
+
+
+def test_weekly_work_separates_sessions_and_sets_and_revokes_access(client) -> None:
+    athlete = _auth(client, 53_601)
+    coach = _auth(client, 53_602, is_coach=True)
+    other = _auth(client, 53_603, is_coach=True)
+    workout = _assigned_workout(client, athlete, sets=7, exercise_count=3)
+    started = _start_and_log(client, athlete, workout, [(8, 12.5), (7, 12.5)])
+    for row in started["exercises"][0]["sets"][:2]:
+        assert (
+            client.patch(
+                f"/api/v1/workouts/sets/{row['id']}",
+                headers=athlete,
+                json={
+                    "actual_reps": 8 if row["set_number"] == 1 else 7,
+                    "actual_weight": 12.5,
+                    "is_completed": True,
+                },
+            ).status_code
+            == 200
+        )
+    finish = f"/api/v1/workouts/{workout['id']}/finish"
+    assert client.post(finish, headers=athlete).status_code == 409
+    assert (
+        client.post(finish, json={"confirm_incomplete": True}, headers=athlete).status_code == 200
+    )
+    client_id = _user_id(53_601)
+    coach_id = _user_id(53_602)
+    with get_session_context() as db:
+        db.add(
+            CoachClient(coach_user_id=coach_id, client_user_id=client_id, nutrition_access=False)
+        )
+    path = f"/api/v1/coach/clients/{client_id}"
+    url = f"{path}/weekly-work"
+    personal = client.get("/api/v1/workouts/progress/comparison", headers=athlete).json()
+    response = client.get(url, headers=coach)
+    assert response.status_code == 200
+    assert response.headers["cache-control"] == "no-store, private"
+    facts = response.json()
+    assert personal["weekly_work"] == facts
+    assert (facts["completed_workouts"], facts["planned_workouts"]) == (1, 1)
+    assert (facts["performed_sets"], facts["planned_sets"], facts["repetitions"]) == (2, 21, 15)
+    assert facts["unfinished_sets"] == 19
+    (session,) = facts["sessions"]
+    assert session["workout_id"] == workout["id"]
+    assert [(s["weight_kg"], s["reps"]) for s in session["sets"]] == [(12.5, 8), (12.5, 7)]
+    summary = client.get(f"{path}/summary?period_days=30", headers=coach).json()
+    assert summary["adherence"]["workouts"]["percent"] == 100
+    assert client.get(f"{path}/access", headers=coach).status_code == 204
+    for route in [url, f"{path}/access"]:
+        assert client.get(route, headers=other).status_code == 404
+    assert client.delete("/api/v1/me/trainer", headers=athlete).status_code == 204
+    for route in [url, f"{path}/access", f"{path}/workouts?workout_id={workout['id']}"]:
+        assert client.get(route, headers=coach).status_code == 404
+
+
+def test_skipped_week_has_plan_but_no_fabricated_repetitions(client) -> None:
+    athlete = _auth(client, 53_604)
+    workout = _assigned_workout(client, athlete)
+    assert client.post(f"/api/v1/workouts/{workout['id']}/skip", headers=athlete).status_code == 200
+    work = client.get("/api/v1/workouts/progress/comparison", headers=athlete).json()["weekly_work"]
+    assert work["planned_workouts"] == 1 and work["completed_workouts"] == 0
+    assert work["performed_sets"] == 0 and work["planned_sets"] == 2
+    assert work["repetitions"] is None and work["unfinished_sets"] == 0
+    assert work["sessions"][0]["status"] == "skipped"
+
+
+def test_weekly_work_uses_snapshot_and_side_repetitions_without_replacing_skipped_sets():
+    exercise = UserWorkoutExercise(
+        prescribed_sets=2,
+        sets=[
+            UserWorkoutSet(
+                set_number=1,
+                is_completed=True,
+                execution_mode="per_side",
+                side_results=[
+                    UserWorkoutSetSide(side="left", is_completed=True, actual_reps=8),
+                    UserWorkoutSetSide(side="right", is_completed=True, actual_reps=7),
+                ],
+            ),
+            UserWorkoutSet(set_number=2, is_completed=False, actual_reps=99),
+            UserWorkoutSet(set_number=3, is_completed=True, set_kind="warmup", actual_reps=6),
+            UserWorkoutSet(set_number=4, is_completed=True, set_kind="working"),
+        ],
+    )
+    workout = UserWorkout(
+        id=1,
+        title="Две стороны",
+        scheduled_date=today_msk(),
+        status="completed",
+        exercises=[exercise],
+    )
+    facts = _session(workout)
+    assert (facts.planned_sets, facts.performed_sets, facts.additional_sets) == (2, 3, 2)
+    assert (facts.unfinished_sets, facts.warmup_sets) == (1, 1)
+    assert facts.repetitions == 21 and facts.partial_repetitions
+    assert facts.sets[0].weight_kg is None
+    exercise.prescribed_sets = None
+    exercise.history_imported = True
+    workout.history_imported = True
+    imported = _session(workout)
+    assert imported.planned_sets is None and imported.performed_sets == 3
+    assert imported.unfinished_sets == 0 and imported.repetitions == 21
