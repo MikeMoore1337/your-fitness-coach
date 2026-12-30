@@ -1,0 +1,63 @@
+<!DOCTYPE html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline';style-src 'unsafe-inline';form-action 'none'">
+<title>Быстрый ввод · Сравнение двух вариантов</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color-scheme:dark;--bg:#0a0c0b;--panel:#171918;--line:#575c58;--ink:#f8f9f8;--muted:#c0c6c2;--focus:#bcf53a;background:var(--bg);color:var(--ink);font:16px/1.35 system-ui,sans-serif}
+body.light{color-scheme:light;--bg:#f4f6f5;--panel:white;--line:#777f79;--ink:#111413;--muted:#485049;--focus:#476707}
+main{width:min(100%,520px);margin:auto;padding:12px}
+header,.switch{display:flex;align-items:center;gap:8px}header{justify-content:space-between;margin-bottom:12px}button,input,select{font:inherit;border:1px solid var(--line);border-radius:13px;background:var(--bg);color:inherit;min-height:46px;padding:8px 11px;min-width:0}button{cursor:pointer;font-size:15px;font-weight:650}button:hover{border-color:var(--focus)}:focus-visible{outline:2px solid var(--focus);outline-offset:3px}
+button[aria-pressed=true],button[type=submit]{background:#b4f42c;color:#101607;border-color:transparent}
+section{padding:18px;border:1px solid var(--line);border-radius:20px;background:var(--panel)}h1{font-size:23px;margin:0 0 12px}
+form,.nutrition-picker__submit,.ui-field,fieldset,.nutrition-quick-add__primary-fields{display:grid;min-width:0;gap:12px}
+.ui-field{gap:6px;align-content:end}.nutrition-quick-add__primary-fields{grid-template-columns:repeat(2,minmax(0,1fr));align-items:end}
+fieldset{grid-template-columns:repeat(3,minmax(0,1fr));margin:0;border:1px solid var(--line);border-radius:14px;padding:10px;gap:8px}
+input,select{width:100%}input::placeholder{color:var(--muted)}label{font-weight:600;overflow-wrap:anywhere;font-size:15px}.time-control__icon{display:none}legend,small,p{font-size:14px;color:var(--muted);margin:0}small,output{display:block;margin:10px 0}output{overflow-wrap:anywhere}button{overflow-wrap:anywhere}@media(max-width:365px){fieldset,.nutrition-quick-add__primary-fields{grid-template-columns:1fr}}
+</style>
+<main><header><div class="switch" aria-label="Вариант формы" role="group"><button id="a" aria-pressed="true">А · Все поля</button><button id="b" aria-pressed="false">Б · Скрыть два</button></div><button id="theme">Тема</button></header>
+<section><h1>Быстрый ввод</h1><div id="mount"></div><output role="status" aria-live="polite"></output></section>
+<small>Тренажёр. Данные не отправляются. Смена варианта очищает форму. Введите только 320 ккал или 540 ккал, 31 г белка, 20 г жиров и 59 г углеводов. Для второго задания укажите 12:35 и «Ресторан или кафе».</small></main>
+<template id="raw"><form class="nutrition-picker__quantity nutrition-quick-add"><p class="nutrition-quick-add__context">обед · 2026-12-30. Это приблизительная запись: неизвестные БЖУ останутся без значения, а не станут нулём.</p><div class="ui-field"><label class="ui-field__label" for="nutrition-quick-name">Название или контекст (необязательно)</label><input id="nutrition-quick-name" enterkeyhint="next" placeholder="Например, обед вне дома" class="ui-input" value=""></div><div class="nutrition-quick-add__primary-fields"><div class="ui-field"><label class="ui-field__label" for="nutrition-quick-calories">Калории</label><input id="nutrition-quick-calories" inputmode="decimal" enterkeyhint="next" min="0.01" max="10000" step="any" required="" class="ui-input" type="number" value=""></div><div class="ui-field"><label class="ui-field__label" for="nutrition-quick-time">Время (необязательно)</label><div class="time-control"><input class="ui-input" id="nutrition-quick-time" type="time" value=""><svg class="yfc-icon yfc-icon--20 time-control__icon" data-icon="clock" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg></div></div></div><div class="ui-field"><label class="ui-field__label" for="nutrition-quick-source">Источник оценки</label><select data-glass="" data-glass-variant="tinted" data-glass-interactive="" id="nutrition-quick-source" class="ui-select"><option value="manual">Своя оценка</option><option value="restaurant">Ресторан или кафе</option></select></div><fieldset class="nutrition-quick-add__macros"><legend>Макронутриенты (необязательно)</legend><div class="ui-field"><label class="ui-field__label" for="nutrition-quick-protein">Белки</label><input id="nutrition-quick-protein" inputmode="decimal" enterkeyhint="next" min="0" max="1000" step="any" class="ui-input" type="number" value=""></div><div class="ui-field"><label class="ui-field__label" for="nutrition-quick-fat">Жиры</label><input id="nutrition-quick-fat" inputmode="decimal" enterkeyhint="next" min="0" max="1000" step="any" class="ui-input" type="number" value=""></div><div class="ui-field"><label class="ui-field__label" for="nutrition-quick-carbs">Углеводы</label><input id="nutrition-quick-carbs" inputmode="decimal" enterkeyhint="done" min="0" max="1000" step="any" class="ui-input" type="number" value=""></div></fieldset><div class="nutrition-picker__submit"><button type="submit" class="ui-button ui-button--primary ui-button--full">Сохранить</button><button type="button" class="ui-button ui-button--secondary ui-button--full">Сохранить и добавить ещё</button></div></form></template>
+<script>
+function disclose(){
+  const time = document.querySelector('#nutrition-quick-time').closest('.ui-field')
+  const source = document.querySelector('#nutrition-quick-source').closest('.ui-field')
+  time.id='time-field'
+  source.id='source-field'
+  const toggle = document.createElement('button')
+  toggle.type='button'
+  toggle.className='ui-button ui-button--secondary'
+  toggle.style.cssText='min-height:44px;width:100%;border:1px solid currentColor;border-radius:12px;background:transparent;color:inherit'
+  toggle.setAttribute('aria-controls','time-field source-field')
+  time.before(toggle)
+  function show(open){
+    for (const el of [time,source]) el.style.display=open?'':'none'
+    toggle.style.gridColumn=open?'1 / -1':''
+    toggle.textContent=open?'Скрыть время и источник':'Время и источник'
+    toggle.setAttribute('aria-expanded',String(open))
+  }
+  show(false)
+  toggle.onclick=()=>show(toggle.getAttribute('aria-expanded')==='false')
+}
+const elem=id=>document.getElementById(id);
+function choose(alt){
+ elem('a').setAttribute('aria-pressed',String(!alt));elem('b').setAttribute('aria-pressed',String(alt))
+ elem('mount').replaceChildren(elem('raw').content.cloneNode(true))
+ const output=document.querySelector('output');output.textContent=''
+ const form=document.querySelector('form')
+ const field=name=>elem('nutrition-quick-'+name)
+ if(alt)disclose()
+ function save(again){
+   if(!form.reportValidity())return
+   const values=['protein','fat','carbs'].map(k=>field(k).value||'—')
+   const source=field('source').selectedOptions[0].text
+   output.textContent='Сохранено в примере. '+field('calories').value+' ккал · Б/Ж/У '+values.join(' / ')+' г · '+(field('time').value||'Без времени')+' · '+source
+   if(again){form.reset();field('calories').focus()}
+ }
+ form.onsubmit=e=>{e.preventDefault();save(false)}
+ form.querySelector('.nutrition-picker__submit button[type=button]').onclick=()=>save(true)
+ field('calories').focus({preventScroll:true})
+}
+elem('a').onclick=()=>choose(false);elem('b').onclick=()=>choose(true)
+elem('theme').onclick=()=>document.body.classList.toggle('light')
+choose(false)
+</script></html>
