@@ -1498,7 +1498,7 @@ export function FoodPickerDialog({
                 </div>
               )}
               <Button fullWidth disabled={addEntry.isPending} type="submit">
-                {addEntry.isPending ? 'Сохраняем…' : 'Сохранить Quick Add'}
+                {addEntry.isPending ? 'Сохраняем…' : 'Сохранить запись'}
               </Button>
               <Button
                 fullWidth

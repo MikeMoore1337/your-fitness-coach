@@ -4425,8 +4425,8 @@ test('nutrition diary is responsive, keyboard-safe and supports local quick add'
     .fill('Обед вне дома');
   await calories.fill('640');
   await page.getByLabel('Время (необязательно)').fill('13:10');
-  await expect(page.getByRole('button', { name: 'Сохранить Quick Add' })).toBeInViewport();
-  await page.getByRole('button', { name: 'Сохранить Quick Add' }).click();
+  await expect(page.getByRole('button', { name: 'Сохранить запись' })).toBeInViewport();
+  await page.getByRole('button', { name: 'Сохранить запись' }).click();
   await expect(page.getByRole('dialog')).not.toBeAttached();
   await expect(page.getByText('Обед вне дома')).toBeVisible();
   await expect(

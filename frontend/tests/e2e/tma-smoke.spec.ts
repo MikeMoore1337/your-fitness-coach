@@ -2800,7 +2800,7 @@ test('nutrition quick paths recover in TMA and match Mobile Web before core navi
     .getByRole('textbox', { name: 'Название или контекст (необязательно)' })
     .fill('TMA перекус');
   const quickAddAction = tmaPage.getByRole('button', {
-    name: 'Сохранить Quick Add',
+    name: 'Сохранить запись',
     exact: true,
   });
   const submitDock = tmaPage.locator('.nutrition-picker__submit');
@@ -2833,7 +2833,7 @@ test('nutrition quick paths recover in TMA and match Mobile Web before core navi
   await expect(tmaPage.getByRole('dialog')).toBeVisible();
 
   api.setOffline(true);
-  await tmaPage.getByRole('button', { name: 'Сохранить Quick Add' }).click();
+  await tmaPage.getByRole('button', { name: 'Сохранить запись' }).click();
   await expect(tmaPage.getByRole('dialog').getByRole('alert')).toBeVisible();
   await expect(calories).toHaveValue('510');
   api.setOffline(false);

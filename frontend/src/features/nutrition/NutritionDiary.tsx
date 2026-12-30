@@ -428,6 +428,12 @@ function EntryRow({
   const queryClient = useQueryClient();
   const { confirm, toast } = useFeedback();
   const [editing, setEditing] = useState(false);
+  const editButton = useRef<HTMLButtonElement>(null);
+  const wasEditing = useRef(false);
+  useLayoutEffect(() => {
+    if (wasEditing.current && !editing) editButton.current?.focus({ preventScroll: true });
+    wasEditing.current = editing;
+  }, [editing]);
   const manual = entry.entry_kind === 'quick_add' && entry.nutrition_source === 'manual';
   const [amount, setAmount] = useState(entry.amount);
   const [amountUnit, setAmountUnit] = useState<FoodDiaryEntry['amount_unit']>(entry.amount_unit);
@@ -516,6 +522,7 @@ function EntryRow({
           {(entry.entry_kind !== 'quick_add' || manual) && (
             <button
               type="button"
+              ref={editButton}
               onClick={() => setEditing(true)}
               disabled={readOnly || remove.isPending}
               aria-label={`Изменить ${entry.food_name}`}

@@ -923,7 +923,7 @@ describe('NutritionDiary', () => {
     fireEvent.change(screen.getByLabelText('Время (необязательно)'), {
       target: { value: '13:25' },
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Сохранить Quick Add' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Сохранить запись' }));
 
     expect(await screen.findByText('Временная ошибка сети')).toBeVisible();
     expect(screen.getByRole('spinbutton', { name: 'Калории' })).toHaveValue(530);
@@ -998,6 +998,7 @@ describe('NutritionDiary', () => {
       },
     ];
     expect(writes).toEqual([request, request]);
+    expect(screen.getByRole('button', { name: 'Изменить Перекус после прогулки' })).toHaveFocus();
   });
 
   it('keeps unknown and zero distinct, cancels cleanly and blocks a stale edit', async () => {
@@ -1067,7 +1068,7 @@ describe('NutritionDiary', () => {
     fireEvent.change(screen.getByRole('spinbutton', { name: 'Белки' }), {
       target: { value: '24' },
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Сохранить Quick Add' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Сохранить запись' }));
 
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     const submission = apiMock.mock.calls.find(
