@@ -1934,7 +1934,7 @@ test('nutrition and coach scenarios render shared production surfaces with local
   await nutritionPage.getByRole('dialog').getByRole('button', { name: 'Быстрый ввод' }).click();
   await expect(nutritionPage.getByRole('dialog')).toBeVisible();
   await nutritionPage.getByRole('spinbutton', { name: 'Калории' }).fill('420');
-  await nutritionPage.getByRole('button', { name: 'Сохранить Quick Add' }).click();
+  await nutritionPage.getByRole('button', { name: 'Сохранить запись' }).click();
   // Existing meal details stay collapsed by default, including in the demo.
   const breakfast = nutritionPage.getByRole('region', { name: 'Завтрак' });
   const breakfastToggle = breakfast.getByRole('button', { name: 'Завтрак', exact: true });

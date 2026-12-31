@@ -24,7 +24,7 @@
       {"name": "ssl_client", "version": "1.37.0-r35", "sha256": "80d68aab6e9dbab419e3c0b1db4ad09ba3bd383fcb70661508fc2f1a2625bbcf"},
       {"name": "libcrypto3", "version": "3.5.10-r0", "sha256": "4d83ddbbfb98473a7a203abcef0388a1ded210d9e08d9605cc3efb1f5904c817"},
       {"name": "libssl3", "version": "3.5.10-r0", "sha256": "f854b75592662f5cf4057386deda2af70b88cf24c688ab516c45bb08039534a4"},
-      {"name": "sqlite-libs", "version": "3.54.1-r1", "sha256": "62a785ac27234323eff314f85dde8ab5f90b5a85874d7823e796707a77b209e5"}
+      {"name": "sqlite-libs", "version": "3.54.1-r2", "sha256": "93d16d4a173b7aedc8942e3601a097ecab66968d51ab6b7155e9e5052836f64e"}
     ],
     "floatingVersions": false
   },

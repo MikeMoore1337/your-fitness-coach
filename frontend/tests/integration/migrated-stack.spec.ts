@@ -119,7 +119,7 @@ testWithoutServiceWorker(
         request.postDataJSON()?.path === '/api/v1/nutrition/diary/entries'
       );
     });
-    await page.getByRole('button', { name: 'Сохранить Quick Add' }).click();
+    await page.getByRole('button', { name: 'Сохранить запись' }).click();
     const response = await responsePromise;
     expect(response.status()).toBe(200);
     const savedEntry = await response.json();
@@ -1074,7 +1074,7 @@ test('migrated PostgreSQL serves a real browser nutrition transaction and idempo
       response.request().method() === 'POST' &&
       new URL(response.url()).pathname === '/api/v1/nutrition/diary/entries',
   );
-  await page.getByRole('button', { name: 'Сохранить Quick Add' }).click();
+  await page.getByRole('button', { name: 'Сохранить запись' }).click();
   const firstRequest = await firstRequestPromise;
   const firstResponse = await firstResponsePromise;
   expect(firstResponse.status()).toBe(201);
@@ -1111,6 +1111,67 @@ test('migrated PostgreSQL serves a real browser nutrition transaction and idempo
   expect(apiRequests).toContain('POST /api/v1/auth/dev-login');
   expect(apiRequests).toContain('GET /api/v1/me');
   expect(apiRequests).toContain('POST /api/v1/nutrition/diary/entries');
+});
+
+test('#1924 supplements a snack from the diary guidance without replacing either entry', async ({
+  page,
+}) => {
+  const userId = Date.now() * 10 + 1924;
+  const login = await page.request.post('/api/v1/auth/dev-login', {
+    data: { telegram_user_id: userId, full_name: 'Тест дневника' },
+  });
+  expect(login.status()).toBe(200);
+  const token = (await login.json()).access_token as string;
+  const headers = { Authorization: `Bearer ${token}` };
+  const date = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Moscow' }).format(new Date());
+  const create = async (meal: string, name: string, calories: number) => {
+    const response = await page.request.post('/api/v1/nutrition/diary/entries', {
+      headers: { ...headers, 'Idempotency-Key': `diary-${userId}-${meal}` },
+      data: {
+        diary_date: date,
+        meal_type: meal,
+        logged_at: '15:45:00',
+        amount: 1,
+        amount_unit: 'serving',
+        quick_add: { name, energy_kcal: calories },
+      },
+    });
+    expect(response.status()).toBe(201);
+    return response.json();
+  };
+  const snack = await create('snacks', 'Перекус', 320);
+  const other = await create('lunch', 'Салат', 115);
+  await page.addInitScript((value) => sessionStorage.setItem('fit_access_token', value), token);
+  await page.goto(`/app?section=nutrition&date=${date}`);
+  await page.getByRole('button', { name: /В перекусе не указаны/ }).click();
+  const edit = page.getByRole('button', { name: 'Изменить Перекус', exact: true });
+  await edit.click();
+  const form = page.getByRole('form', { name: 'Изменить КБЖУ: Перекус' });
+  await expect(form.getByLabel('Калории, ккал')).toHaveValue('320');
+  const protein = form.getByLabel('Белки, г');
+  await expect(protein).toBeFocused();
+  await protein.fill('24');
+  await form.getByRole('button', { name: 'Сохранить', exact: true }).click();
+  await expect(edit).toBeFocused();
+  await page.reload();
+  await expect(
+    page.getByRole('button', { name: /В перекусе не указаны жиры и углеводы/ }),
+  ).toBeVisible();
+  const response = await page.request.get(`/api/v1/nutrition/diary?diary_date=${date}`, {
+    headers,
+  });
+  expect(response.status()).toBe(200);
+  const day = await response.json();
+  expect(day.totals.energy_kcal).toBe('435.00');
+  const saved = day.meals[3].entries[0];
+  expect(day.meals[3].entries).toEqual([
+    {
+      ...snack,
+      updated_at: saved.updated_at,
+      nutrition: { ...snack.nutrition, protein_g: '24.000' },
+    },
+  ]);
+  expect(day.meals[1].entries).toEqual([other]);
 });
 
 test('#1873 compares each daily average with its own samples on migrated PostgreSQL', async ({

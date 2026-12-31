@@ -14560,6 +14560,7 @@ export interface components {
         };
         /** FoodDiaryEntryUpdate */
         FoodDiaryEntryUpdate: {
+            quick_add?: components["schemas"]["FoodDiaryQuickAddUpdate"] | null;
             /** Food Id */
             food_id?: number | null;
             /** Recipe Id */
@@ -14611,6 +14612,25 @@ export interface components {
             nutrition_source: "manual" | "restaurant" | "photo";
             /** Energy Kcal */
             energy_kcal: number | string;
+            /** Protein G */
+            protein_g?: number | string | null;
+            /** Fat G */
+            fat_g?: number | string | null;
+            /** Carbs G */
+            carbs_g?: number | string | null;
+        };
+        /**
+         * FoodDiaryQuickAddUpdate
+         * @description Omission preserves a value. Only a macro can explicitly become unknown.
+         */
+        FoodDiaryQuickAddUpdate: {
+            /**
+             * Expected Version
+             * Format: date-time
+             */
+            expected_version: string;
+            /** Energy Kcal */
+            energy_kcal?: number | string | null;
             /** Protein G */
             protein_g?: number | string | null;
             /** Fat G */

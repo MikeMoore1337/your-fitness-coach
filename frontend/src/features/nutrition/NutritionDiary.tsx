@@ -30,6 +30,7 @@ import {
 import { useFeedback } from '../../shared/ui/FeedbackProvider';
 import { useDiaryStatusUpdate } from './useDiaryStatusUpdate';
 import { FoodPickerDialog, type MealType } from './FoodPickerDialog';
+import { QuickAddEditor } from './QuickAddEditor';
 import { CopyDiaryDialog, type CopySubject } from './CopyDiaryDialog';
 import { HydrationTracker } from './HydrationTracker';
 import { NutritionSuggestions } from './NutritionSuggestions';
@@ -428,6 +429,13 @@ function EntryRow({
   const queryClient = useQueryClient();
   const { confirm, toast } = useFeedback();
   const [editing, setEditing] = useState(false);
+  const editButton = useRef<HTMLButtonElement>(null);
+  const wasEditing = useRef(false);
+  useLayoutEffect(() => {
+    if (wasEditing.current && !editing) editButton.current?.focus({ preventScroll: true });
+    wasEditing.current = editing;
+  }, [editing]);
+  const manual = entry.entry_kind === 'quick_add' && entry.nutrition_source === 'manual';
   const [amount, setAmount] = useState(entry.amount);
   const [amountUnit, setAmountUnit] = useState<FoodDiaryEntry['amount_unit']>(entry.amount_unit);
   const motion = useSemanticMotion<HTMLLIElement>(
@@ -468,6 +476,7 @@ function EntryRow({
   return (
     <li
       className="nutrition-entry"
+      data-manual={manual || undefined}
       data-nutrition-entry={entry.id}
       data-partial={missingMacros(entry.nutrition).length > 0 || undefined}
       tabIndex={-1}
@@ -500,7 +509,7 @@ function EntryRow({
           <span>У {formatNumber(entry.nutrition.carbs_g, 1)}</span>
         </div>
       </div>
-      {!editing ? (
+      {!editing || readOnly ? (
         <div className="nutrition-entry__actions">
           <button
             type="button"
@@ -511,9 +520,10 @@ function EntryRow({
           >
             <Icon name="sync" size={20} />
           </button>
-          {entry.entry_kind !== 'quick_add' && (
+          {(entry.entry_kind !== 'quick_add' || manual) && (
             <button
               type="button"
+              ref={editButton}
               onClick={() => setEditing(true)}
               disabled={readOnly || remove.isPending}
               aria-label={`Изменить ${entry.food_name}`}
@@ -532,6 +542,8 @@ function EntryRow({
             <Icon name={remove.isPending ? 'loading' : 'trash'} size={20} />
           </button>
         </div>
+      ) : manual ? (
+        <QuickAddEditor entry={entry} onClose={() => setEditing(false)} />
       ) : (
         <form
           className="nutrition-entry-editor"

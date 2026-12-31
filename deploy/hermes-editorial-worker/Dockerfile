@@ -11,15 +11,15 @@ RUN set -eux; \
     wget -q https://dl-cdn.alpinelinux.org/alpine/v3.24/main/x86_64/ssl_client-1.37.0-r35.apk; \
     wget -q https://dl-cdn.alpinelinux.org/alpine/v3.24/main/x86_64/libcrypto3-3.5.10-r0.apk; \
     wget -q https://dl-cdn.alpinelinux.org/alpine/v3.24/main/x86_64/libssl3-3.5.10-r0.apk; \
-    wget -q https://dl-cdn.alpinelinux.org/alpine/v3.24/main/x86_64/sqlite-libs-3.54.1-r1.apk; \
+    wget -q https://dl-cdn.alpinelinux.org/alpine/v3.24/main/x86_64/sqlite-libs-3.54.1-r2.apk; \
     echo 'a3b1ce37f7196f6996a01815b530cbabbef2240880d453302b5a6e5bc9f24dc2  busybox-1.37.0-r35.apk' | sha256sum -c -; \
     echo 'be137b9cc3e728ce2535d1f32eaeb7700865e7595562c61a2962913e21bf7b6e  busybox-binsh-1.37.0-r35.apk' | sha256sum -c -; \
     echo '80d68aab6e9dbab419e3c0b1db4ad09ba3bd383fcb70661508fc2f1a2625bbcf  ssl_client-1.37.0-r35.apk' | sha256sum -c -; \
     echo '4d83ddbbfb98473a7a203abcef0388a1ded210d9e08d9605cc3efb1f5904c817  libcrypto3-3.5.10-r0.apk' | sha256sum -c -; \
     echo 'f854b75592662f5cf4057386deda2af70b88cf24c688ab516c45bb08039534a4  libssl3-3.5.10-r0.apk' | sha256sum -c -; \
-    echo '62a785ac27234323eff314f85dde8ab5f90b5a85874d7823e796707a77b209e5  sqlite-libs-3.54.1-r1.apk' | sha256sum -c -; \
-    apk add --no-network --no-cache ./sqlite-libs-3.54.1-r1.apk ./busybox-1.37.0-r35.apk ./busybox-binsh-1.37.0-r35.apk ./ssl_client-1.37.0-r35.apk ./libcrypto3-3.5.10-r0.apk ./libssl3-3.5.10-r0.apk; \
-    rm -f ./sqlite-libs-3.54.1-r1.apk ./busybox-1.37.0-r35.apk ./busybox-binsh-1.37.0-r35.apk ./ssl_client-1.37.0-r35.apk ./libcrypto3-3.5.10-r0.apk ./libssl3-3.5.10-r0.apk
+    echo '93d16d4a173b7aedc8942e3601a097ecab66968d51ab6b7155e9e5052836f64e  sqlite-libs-3.54.1-r2.apk' | sha256sum -c -; \
+    apk add --no-network --no-cache ./sqlite-libs-3.54.1-r2.apk ./busybox-1.37.0-r35.apk ./busybox-binsh-1.37.0-r35.apk ./ssl_client-1.37.0-r35.apk ./libcrypto3-3.5.10-r0.apk ./libssl3-3.5.10-r0.apk; \
+    rm -f ./sqlite-libs-3.54.1-r2.apk ./busybox-1.37.0-r35.apk ./busybox-binsh-1.37.0-r35.apk ./ssl_client-1.37.0-r35.apk ./libcrypto3-3.5.10-r0.apk ./libssl3-3.5.10-r0.apk
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \

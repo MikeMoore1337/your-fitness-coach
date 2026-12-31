@@ -569,6 +569,160 @@ def test_quick_add_is_idempotent_and_day_completeness_is_explicit(client) -> Non
     assert other.json()["status"] == "complete"
 
 
+def _manual_snack(client, headers, **values):
+    payload = {
+        "diary_date": (
+            timezone_module.today_in_timezone("Europe/Moscow") - timedelta(days=1)
+        ).isoformat(),
+        "meal_type": "snacks",
+        "logged_at": "15:45",
+        "amount": "1",
+        "amount_unit": "serving",
+        "quick_add": {"name": "Перекус", "energy_kcal": "320", **values},
+    }
+    result = client.post("/api/v1/nutrition/diary/entries", headers=headers, json=payload)
+    assert result.status_code == 201, result.text
+    return result.json()
+
+
+def test_manual_nutrition_patch_preserves_identity_unknowns_and_confirmed_totals(client):
+    headers = _auth(client, 192401)
+    original = _manual_snack(client, headers)
+    other = _manual_snack(client, headers, name="Второй", energy_kcal=115)
+    path = f"/api/v1/nutrition/diary/entries/{original['id']}"
+    day = original["diary_date"]
+    patch = {"expected_version": original["updated_at"], "protein_g": 24}
+    assert (
+        client.patch(path, headers=_auth(client, 192402), json={"quick_add": patch}).status_code
+        == 404
+    )
+    response = client.patch(path, headers=headers, json={"quick_add": patch})
+    assert response.status_code == 200, response.text
+    saved = response.json()
+    assert saved["updated_at"] != original["updated_at"]
+    assert saved == {
+        **original,
+        "updated_at": saved["updated_at"],
+        "nutrition": {**original["nutrition"], "protein_g": "24.000"},
+    }
+    assert client.patch(path, headers=headers, json={"quick_add": patch}).status_code == 409
+    summary = client.get(
+        "/api/v1/nutrition/diary", headers=headers, params={"diary_date": day}
+    ).json()
+    assert summary["status"] == "incomplete"
+    assert summary["totals"]["energy_kcal"] == "435.00"
+    assert summary["totals"]["protein_g"] is None
+    entries = {item["id"]: item for meal in summary["meals"] for item in meal["entries"]}
+    assert entries == {saved["id"]: saved, other["id"]: other}
+    assert (
+        client.put(
+            "/api/v1/nutrition/diary/status",
+            headers=headers,
+            json={"diary_date": day, "status": "complete"},
+        ).status_code
+        == 200
+    )
+    updated = client.patch(
+        path,
+        headers=headers,
+        json={
+            "quick_add": {
+                "expected_version": saved["updated_at"],
+                "fat_g": 0,
+                "energy_kcal": "319.75",
+            }
+        },
+    ).json()
+    assert updated["nutrition"]["fat_g"] == "0.000"
+    assert updated["nutrition"]["protein_g"] == "24.000"
+    cleared = client.patch(
+        path,
+        headers=headers,
+        json={"quick_add": {"expected_version": updated["updated_at"], "protein_g": None}},
+    ).json()
+    assert cleared["nutrition"]["protein_g"] is None
+    assert cleared["nutrition"]["fat_g"] == "0.000"
+    summary = client.get(
+        "/api/v1/nutrition/diary", headers=headers, params={"diary_date": day}
+    ).json()
+    assert summary["status"] == "complete" and summary["status_is_explicit"]
+    assert summary["totals"]["energy_kcal"] == "434.75"
+    with get_session_context() as db:
+        row = db.get(FoodDiaryEntry, original["id"])
+        assert Decimal(row.nutrition_amount["fat_g"]) == 0
+        assert row.nutrition_amount["protein_g"] is None
+
+
+def test_manual_nutrition_patch_rejects_mixed_invalid_and_unsupported_edits(client):
+    headers = _auth(client, 192403)
+    entry = _manual_snack(client, headers)
+    path = f"/api/v1/nutrition/diary/entries/{entry['id']}"
+    version = {"expected_version": entry["updated_at"]}
+    for change in (
+        {},
+        {"energy_kcal": None},
+        {"energy_kcal": 0},
+        {"energy_kcal": "10000.01"},
+        {"fat_g": -1},
+        {"carbs_g": "0.0001"},
+        {"protein_g": 1001},
+        {"protein_g": 10, "nutrition_source": "manual"},
+    ):
+        assert (
+            client.patch(
+                path, headers=headers, json={"quick_add": {**version, **change}}
+            ).status_code
+            == 422
+        )
+    assert (
+        client.patch(path, headers=headers, json={"quick_add": {"protein_g": 24}}).status_code
+        == 422
+    )
+    assert (
+        client.patch(
+            path,
+            headers=headers,
+            json={"meal_type": "lunch", "quick_add": {**version, "protein_g": 24}},
+        ).status_code
+        == 422
+    )
+    for source in ("restaurant", "photo"):
+        unsupported = _manual_snack(client, headers, nutrition_source=source)
+        response = client.patch(
+            f"/api/v1/nutrition/diary/entries/{unsupported['id']}",
+            headers=headers,
+            json={"quick_add": {"expected_version": unsupported["updated_at"], "protein_g": 24}},
+        )
+        assert response.status_code == 422
+    with get_session_context() as db:
+        row = db.get(FoodDiaryEntry, entry["id"])
+        assert row.quick_protein_g is None and row.updated_at.isoformat() == entry["updated_at"]
+
+
+@pytest.mark.skipif(engine.dialect.name != "postgresql", reason="requires PostgreSQL row locks")
+def test_concurrent_manual_nutrition_edits_have_one_winner(client):
+    headers = _auth(client, 192404)
+    entry = _manual_snack(client, headers)
+    barrier = Barrier(2)
+
+    def edit(protein):
+        barrier.wait(timeout=5)
+        return client.patch(
+            f"/api/v1/nutrition/diary/entries/{entry['id']}",
+            headers=headers,
+            json={"quick_add": {"expected_version": entry["updated_at"], "protein_g": protein}},
+        )
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        results = list(pool.map(edit, (24, 37)))
+    assert sorted(result.status_code for result in results) == [200, 409]
+    winner = next(result.json() for result in results if result.status_code == 200)
+    with get_session_context() as db:
+        assert db.get(FoodDiaryEntry, entry["id"]).quick_protein_g == Decimal(
+            winner["nutrition"]["protein_g"]
+        )
+
+
 def test_quick_add_full_macros_remain_available_to_day_totals(client) -> None:
     headers = _auth(client, 16_041)
     selected_date = timezone_module.today_in_timezone("Europe/Moscow") - timedelta(days=2)
