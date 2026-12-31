@@ -376,7 +376,7 @@ for (const theme of ['light', 'dark'] as const) {
     const set = page.locator('.active-workout-set.is-current');
     const controls = set.locator('.active-workout-set__controls');
     const rir = controls.locator('.active-workout-set__rir-row');
-    const choices = rir.getByRole('button');
+    const choices = rir.locator('.active-workout-rir__options').getByRole('button');
     const exercise = page.locator('.active-workout-exercise').filter({ has: set }).first();
     await expect(choices).toHaveCount(5);
 

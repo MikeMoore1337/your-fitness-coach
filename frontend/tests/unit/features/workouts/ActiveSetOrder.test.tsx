@@ -203,8 +203,8 @@ describe('workout weight validation', () => {
     fireEvent.change(weight, { target: { value: '12,345' } });
     await user.type(reps, '10');
     await user.click(rir);
-    await user.click(controls.getByText('Дополнительно'));
-    await user.click(controls.getByLabelText('Подход до отказа'));
+    await user.click(screen.getByText('Дополнительно'));
+    await user.click(screen.getByLabelText('Подход до отказа'));
     expect(controls.getByRole('button', { name: /^Повторить и записать/ })).toBeDisabled();
     done.focus();
     await user.keyboard('{Enter}');
@@ -549,9 +549,9 @@ describe('active set action order', () => {
       rir,
       done,
       controls.getByRole('button', { name: 'История' }),
-      controls.getByText('Что такое RIR?', { exact: true }),
-      controls.getByText('Разминка и блины', { exact: true }),
-      controls.getByText('Дополнительно', { exact: true }),
+      screen.getByText('Что такое RIR?', { exact: true }),
+      screen.getByText('Разминка и блины', { exact: true }),
+      screen.getByText('Дополнительно', { exact: true }),
     ]);
 
     await user.click(prefill);
@@ -596,9 +596,9 @@ describe('active set action order', () => {
     expectDomOrder([
       controls.getByRole('button', { name: 'Завершить: Жим штанги лёжа, подход 2' }),
       controls.getByRole('button', { name: 'История' }),
-      controls.getByText('Что такое RIR?', { exact: true }),
-      controls.getByText('Разминка и блины', { exact: true }),
-      controls.getByText('Дополнительно', { exact: true }),
+      screen.getByText('Что такое RIR?', { exact: true }),
+      screen.getByText('Разминка и блины', { exact: true }),
+      screen.getByText('Дополнительно', { exact: true }),
     ]);
     expectDomOrder([today, past]);
   });

@@ -1360,3 +1360,86 @@ html[data-yfc-keyboard='visible']:not([data-yfc-pwa-focus-placement='true'])
     min-height: 44px;
   }
 }
+
+.active-workout.active-workout--focused .compact-exercise {
+  .compact-set > .active-workout-set__roles {
+    grid-column: 1;
+    padding-inline: 10px;
+    flex-wrap: wrap;
+  }
+  .compact-extras .strength-set__extras {
+    display: grid;
+    gap: 8px;
+    min-width: 0;
+  }
+}
+@media (max-width: 380px) {
+  .active-workout.active-workout--focused .compact-exercise .compact-set .set-summary {
+    font-size: 0.8125rem;
+    line-height: 1.15;
+  }
+}
+
+.active-workout .rir-info {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 44px;
+  min-width: 44px;
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+}
+
+@media (max-width: 299px) {
+  .active-workout.active-workout--focused .compact-set.is-current .strength-set__body {
+    .active-workout-set__controls > .active-workout-input {
+      grid-column: 1 / -1;
+      grid-row: auto;
+    }
+    .set-stepper:has(.set-adjust) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      margin: 0;
+    }
+    .set-stepper input {
+      grid-column: 1 / -1;
+      grid-row: 1;
+    }
+    .set-copy > div,
+    .workout-tools {
+      flex-wrap: wrap;
+    }
+    .active-workout-rir__options {
+      grid-template-columns: repeat(auto-fit, minmax(44px, 1fr));
+      padding: 0;
+    }
+    .active-workout-rir--quick legend {
+      position: static;
+    }
+  }
+}
+
+@media (min-width: 320px) and (max-width: 380px) {
+  .active-workout.active-workout--focused .compact-set.is-current .active-workout-rir--quick {
+    legend:has(.rir-info) {
+      position: absolute;
+      width: 44px;
+    }
+    &:has(.rir-info) .active-workout-rir__options {
+      width: calc(100% - 46px);
+      gap: 3px;
+    }
+  }
+}
+@media (min-width: 900px) {
+  .active-workout.active-workout--focused
+    .compact-set.strength-set.is-current
+    .active-workout-set__controls:has(.active-workout-set__repeat)
+    :is(.active-workout-set__done, .active-workout-set__repeat) {
+    grid-column: span 5;
+    padding-inline: 5px;
+  }
+}

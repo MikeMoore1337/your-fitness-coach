@@ -254,7 +254,7 @@ function focusWorkoutControl(
 ) {
   if (field === 'rir') {
     row
-      ?.querySelector<HTMLElement>('.active-workout-set__rir-row button')
+      ?.querySelector<HTMLElement>('.active-workout-rir__options button')
       ?.focus({ preventScroll: true });
     return;
   }
@@ -274,16 +274,38 @@ function formatWorkoutNumber(value: number): string {
   return Number.isInteger(value) ? String(value) : value.toFixed(2).replace(/\.?0+$/, '');
 }
 
-function RirContextualHelp() {
+function RirContextualHelp({ inline = false } = {}) {
+  const [open, setOpen] = useState(false);
+  const description = (
+    <p>
+      Повторы в запасе — субъективная оценка того, сколько качественных повторов вы ещё могли бы
+      выполнить после подхода. Поле необязательное: отсутствие оценки не равно нулю.
+    </p>
+  );
+  if (inline)
+    return (
+      <>
+        <button
+          type="button"
+          className="rir-info"
+          aria-label="Справка о повторах в запасе"
+          onClick={() => setOpen(true)}
+        >
+          RIR <Icon name="info" size={16} />
+        </button>
+        {open && (
+          <WorkoutSheet title="Что такое RIR?" onClose={() => setOpen(false)}>
+            {description}
+          </WorkoutSheet>
+        )}
+      </>
+    );
   return (
     <ContextualHelp
       articlePath="/knowledge/training/repetitions-in-reserve"
       summary="Что такое RIR?"
     >
-      <p>
-        Повторы в запасе — субъективная оценка того, сколько качественных повторов вы ещё могли бы
-        выполнить после подхода. Поле необязательное: отсутствие оценки не равно нулю.
-      </p>
+      {description}
     </ContextualHelp>
   );
 }
@@ -307,7 +329,7 @@ function RirSelector({
         {compact ? (
           <>
             <span className="sr-only">Повторы в запасе</span>
-            <span aria-hidden="true">В запасе</span>
+            <RirContextualHelp inline />
           </>
         ) : (
           'Повторы в запасе'
@@ -469,6 +491,7 @@ function parseSetWeight(draft: string) {
 }
 
 function WorkoutSetRow({
+  extrasHost,
   selectRow,
   exerciseHistory,
   syncConflict,
@@ -503,6 +526,7 @@ function WorkoutSetRow({
   onConfirmed,
   enqueue,
 }: {
+  extrasHost?: HTMLDivElement | null;
   selectRow?: () => void;
   exerciseHistory?: { open: boolean; close: () => void };
   syncConflict: boolean;
@@ -1293,6 +1317,36 @@ function WorkoutSetRow({
     </>
   );
 
+  const extras = (
+    <div className="strength-set__extras">
+      {isCurrent && (
+        <div className="active-workout-set__contextual-help">
+          <RirContextualHelp />
+        </div>
+      )}
+
+      {isCurrent && exerciseNote}
+
+      {!selectRow && onEditPlan && !completed && (
+        <Button type="button" variant="secondary" disabled={disabled} onClick={onEditPlan}>
+          Изменить план подхода
+        </Button>
+      )}
+
+      {isCurrent && set.set_kind !== 'warmup' && set.planned_role !== 'warmup' && (
+        <WorkoutSetHelpers
+          disabled={disabled || completing}
+          exerciseTitle={exerciseTitle}
+          hasWarmupRows={hasWarmupRows}
+          targetSetId={set.id}
+          weight={weight}
+          workoutExerciseId={workoutExerciseId}
+          workoutId={workoutId}
+        />
+      )}
+      {advanced}
+    </div>
+  );
   const classes = [
     'active-workout-set',
     isCurrent ? 'is-current' : '',
@@ -1576,39 +1630,7 @@ function WorkoutSetRow({
                   )}
                 </>
               )}
-              <div className="strength-set__extras">
-                {isCurrent && (
-                  <div className="active-workout-set__contextual-help">
-                    <RirContextualHelp />
-                  </div>
-                )}
-
-                {isCurrent && exerciseNote}
-
-                {!selectRow && onEditPlan && !completed && (
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    disabled={disabled}
-                    onClick={onEditPlan}
-                  >
-                    Изменить план подхода
-                  </Button>
-                )}
-
-                {isCurrent && set.set_kind !== 'warmup' && set.planned_role !== 'warmup' && (
-                  <WorkoutSetHelpers
-                    disabled={disabled || completing}
-                    exerciseTitle={exerciseTitle}
-                    hasWarmupRows={hasWarmupRows}
-                    targetSetId={set.id}
-                    weight={weight}
-                    workoutExerciseId={workoutExerciseId}
-                    workoutId={workoutId}
-                  />
-                )}
-                {advanced}
-              </div>
+              {selectRow && isCurrent ? extrasHost && createPortal(extras, extrasHost) : extras}
             </>
           )}
         </>
@@ -3809,6 +3831,7 @@ export function RestTimer({
                   <CloseIcon />
                 </IconButton>
               </header>
+              {!quickRest && isRunningRest && pauseCountdown}
               {recoveryDialogOpen && measuredRest?.needs_review && (
                 <section
                   className="active-workout-rest__recovery"
@@ -4107,6 +4130,7 @@ export function TodayWorkout({
   const [selectedExercise, setSelectedExercise] = useState<number>();
   const [overviewOpen, setOverviewOpen] = useState(false);
   const [headerHistory, setHeaderHistory] = useState<number>();
+  const [extrasHost, setExtrasHost] = useState<HTMLDivElement | null>(null);
   const [selectedRow, selectRow] = useState<number>();
   const currentSet = (() => {
     if (!workout.data) return null;
@@ -4410,11 +4434,16 @@ export function TodayWorkout({
         );
         // On exercise change keep its name in view when it fits together with the controls.
         const heading = !sameExercise && exercise?.querySelector('.active-workout-exercise__head');
-        const start = heading ? heading.getBoundingClientRect().top : fields.top;
-        const box =
-          fields.bottom - start <= safeBottom - safeTop
-            ? { top: start, bottom: fields.bottom, height: fields.bottom - start }
-            : fields;
+        const next = row?.nextElementSibling
+          ?.querySelector('.set-summary')
+          ?.getBoundingClientRect();
+        const available = safeBottom - safeTop;
+        const end = next && next.bottom - fields.top <= available ? next.bottom : fields.bottom;
+        const start = heading
+          ? heading.getBoundingClientRect().top
+          : (row?.getBoundingClientRect().top ?? fields.top);
+        const first = end - start <= available ? start : fields.top;
+        const box = { top: first, bottom: end, height: end - first };
         if (box.top >= safeTop && box.bottom <= safeBottom) return;
         const targetTop = safeTop + Math.max(0, (safeBottom - safeTop - box.height) / 2);
         let delta = box.top - targetTop;
@@ -4452,7 +4481,12 @@ export function TodayWorkout({
       const top = Math.max(viewport?.offsetTop ?? 0, timer.bottom);
       const viewportBottom = (viewport?.offsetTop ?? 0) + (viewport?.height ?? innerHeight);
       const bottom = Math.min(viewportBottom, dock.top > top ? dock.top : viewportBottom) - 8;
-      const delta = Math.min(controls.bottom - bottom, controls.top - top);
+      const next = row.nextElementSibling?.querySelector('.set-summary')?.getBoundingClientRect();
+      const last =
+        next && next.top < dock.bottom && next.bottom - controls.top <= bottom - top
+          ? next.bottom
+          : controls.bottom;
+      const delta = Math.min(last - bottom, controls.top - top);
       if (delta > 0) window.scrollBy({ top: Math.ceil(delta), behavior: 'instant' });
     });
     return () => window.cancelAnimationFrame(frame);
@@ -5678,6 +5712,7 @@ export function TodayWorkout({
                                 : undefined
                             }
                             syncConflict={activeSync.planConflict?.setId === set.id}
+                            extrasHost={extrasHost}
                             selectRow={compact ? () => selectRow(set.id) : undefined}
                             exerciseId={exercise.exercise_id}
                             key={set.id}
@@ -5727,6 +5762,7 @@ export function TodayWorkout({
                         );
                       })}
                     </div>
+                    {compact && <div ref={setExtrasHost} className="compact-extras" />}
                     {isCurrentExercise && currentSet && (
                       <ActiveSessionSummary
                         key={`active-session-summary-${exercise.id}-${exercise.exercise_id}`}
