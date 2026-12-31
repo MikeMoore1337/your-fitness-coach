@@ -4382,7 +4382,8 @@ def test_public_exercise_route_has_domain_fallback_and_webpage_schema(client, mo
     assert "Техника выполнения" in response.text
     assert "Колени заваливаются внутрь" in response.text
     assert "Что важно для безопасности" in response.text
-    assert "/static/exercise-guides/corrected-v1/squat.jpg" in response.text
+    assert "/static/exercise-guides/gymvisual/squat-0043-qXTaZnJ.gif" in response.text
+    assert "/static/exercise-guides/exercises-media/squat/poster-" not in response.text
     assert "Gym visual" in response.text
     structured_data = re.search(
         r'<script type="application/ld\+json">(.*?)</script>', response.text, re.DOTALL
