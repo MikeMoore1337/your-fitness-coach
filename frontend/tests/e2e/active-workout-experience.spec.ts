@@ -11058,3 +11058,28 @@ for (const [width, height] of [
     );
   });
 }
+
+test('#1977 compact strength rows preserve explicit drafts', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await mockActiveWorkout(page);
+  await mockRestSessions(page);
+  await page.goto('/app');
+  await page.getByRole('button', { name: 'Клиент' }).click();
+  await page.getByRole('button', { name: 'Продолжить тренировку' }).click();
+  const first = page.locator('[data-workout-set-id="201"]');
+  await first.getByLabel(/Вес,/).fill('40');
+  await first.getByLabel(/Повторы,/).fill('8');
+  await Promise.all([
+    waitForCompletedSetPatch(page, 201),
+    first.getByRole('button', { name: /^Завершить:/ }).click(),
+  ]);
+  const second = page.locator('[data-workout-set-id="202"]');
+  await expect(second).toHaveAttribute('aria-current', 'step');
+  if (process.env.YFC_1977_DIR)
+    await page.screenshot({ path: resolve(process.env.YFC_1977_DIR, 'after.png') });
+  await second.getByRole('button', { name: /^Сегодня · подход 1/ }).click();
+  await expect(second.getByLabel(/Вес,/)).toHaveValue('40');
+  await expect(second.getByLabel(/Повторы,/)).toHaveValue('');
+  await second.getByRole('button', { name: 'Отменить подстановку' }).click();
+  await expect(second.getByLabel(/Вес,/)).toHaveValue('');
+});

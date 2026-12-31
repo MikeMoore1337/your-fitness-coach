@@ -159,7 +159,7 @@ function renderWorkout(
 }
 
 async function openHistory(controls: ReturnType<typeof within>) {
-  await userEvent.click(controls.getByRole('button', { name: 'История' }));
+  await userEvent.click(controls.getByRole('button', { name: 'История подхода' }));
   return within(screen.getByRole('dialog', { name: 'История' }));
 }
 const editDialog = () => within(screen.getByRole('dialog', { name: 'Изменить подход 1' }));
@@ -278,7 +278,8 @@ describe('workout weight validation', () => {
     const user = userEvent.setup();
     const { container } = renderWorkout(true);
     const previous = within(container.querySelector<HTMLElement>('[data-workout-set-id="201"]')!);
-    expect(previous.getByLabelText(/^Вес,/)).toBeDisabled();
+    expect(previous.queryByLabelText(/^Вес,/)).toBeNull();
+    await user.click(previous.getByRole('button', { name: /^Подход 1,/ }));
     await user.click(previous.getByRole('button', { name: 'Редактировать' }));
     const weight = editDialog().getByLabelText(/^Вес,/);
     fireEvent.change(weight, { target: { value: '12.345' } });
@@ -287,9 +288,9 @@ describe('workout weight validation', () => {
     expect(weight).toHaveFocus();
     expect(weight).toHaveAccessibleDescription('До двух знаков после запятой');
     await user.click(editDialog().getByRole('button', { name: 'Отмена' }));
-    expect(previous.getByLabelText(/^Вес,/)).toHaveValue('40');
+    expect(previous.getByRole('button', { name: /^Подход 1,/ })).toHaveTextContent('40 кг × 8');
     expect(previous.queryByText('До двух знаков после запятой')).toBeNull();
-    expect(previous.getByLabelText(/^Вес,/)).toBeDisabled();
+    expect(previous.queryByLabelText(/^Вес,/)).toBeNull();
   });
 
   it.each(['bilateral', 'per_side'] as const)(
@@ -447,6 +448,7 @@ describe('active workout drafts across quick actions', () => {
     const { container, show, workout, client } = renderWorkout(true);
     const previous = () =>
       within(container.querySelector<HTMLElement>('[data-workout-set-id="201"]')!);
+    await user.click(previous().getByRole('button', { name: /^Подход 1,/ }));
     await user.click(previous().getByRole('button', { name: 'Редактировать' }));
     fireEvent.change(editDialog().getByLabelText(/^Вес,/), { target: { value: '25,5' } });
     show(false);
@@ -462,8 +464,8 @@ describe('active workout drafts across quick actions', () => {
     await user.click(editDialog().getByRole('button', { name: 'Отмена' }));
     show(false);
     show(true);
-    expect(previous().getByLabelText(/^Вес,/)).toHaveValue('40');
-    expect(previous().getByLabelText(/^Вес,/)).toBeDisabled();
+    expect(previous().getByRole('button', { name: /^Подход 1,/ })).toHaveTextContent('40 кг × 8');
+    expect(previous().queryByLabelText(/^Вес,/)).toBeNull();
     expect(mocks.enqueue).not.toHaveBeenCalled();
   });
 });
@@ -541,12 +543,12 @@ describe('active set action order', () => {
       past,
     ]);
     expectDomOrder([
-      controls.getByText('Отдых 90 с'),
+      screen.getByText(/Выполнено 1 из 2 · Отдых 90 с/),
       weight,
       reps,
       rir,
       done,
-      controls.getByRole('button', { name: 'История' }),
+      controls.getByRole('button', { name: 'История подхода' }),
       controls.getByText('Что такое RIR?', { exact: true }),
       controls.getByText('Разминка и блины', { exact: true }),
       controls.getByText('Дополнительно', { exact: true }),
@@ -593,7 +595,7 @@ describe('active set action order', () => {
     ).not.toBeInTheDocument();
     expectDomOrder([
       controls.getByRole('button', { name: 'Завершить: Жим штанги лёжа, подход 2' }),
-      controls.getByRole('button', { name: 'История' }),
+      controls.getByRole('button', { name: 'История подхода' }),
       controls.getByText('Что такое RIR?', { exact: true }),
       controls.getByText('Разминка и блины', { exact: true }),
       controls.getByText('Дополнительно', { exact: true }),
@@ -655,4 +657,27 @@ describe('active set action order', () => {
     expect(weight).toHaveValue('35');
     expect(reps).toHaveValue(5);
   });
+});
+
+it('replaces explicit fields locally and undoes both without submitting', async () => {
+  const user = userEvent.setup();
+  const { controls } = renderWorkout(true);
+  const weight = controls.getByLabelText(/^Вес,/);
+  const reps = controls.getByLabelText(/^Повторы,/);
+  fireEvent.change(weight, { target: { value: '12,5' } });
+  fireEvent.change(reps, { target: { value: '4' } });
+  const calls = mocks.enqueue.mock.calls.length;
+  await user.click(controls.getByRole('button', { name: /^Сегодня · подход 1/ }));
+  expect(weight).toHaveValue('40');
+  expect(reps).toHaveValue(4);
+  await user.click(controls.getByText('Отменить подстановку'));
+  expect(weight).toHaveValue('12,5');
+  await user.click(controls.getByLabelText('И повторы'));
+  await user.click(await controls.findByRole('button', { name: /^Прошлая тренировка 55/ }));
+  expect(weight).toHaveValue('55');
+  expect(reps).toHaveValue(5);
+  await user.click(controls.getByText('Отменить подстановку'));
+  expect(weight).toHaveValue('12,5');
+  expect(reps).toHaveValue(4);
+  expect(mocks.enqueue).toHaveBeenCalledTimes(calls);
 });

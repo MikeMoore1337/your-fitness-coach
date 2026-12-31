@@ -98,7 +98,24 @@ describe('RestTimer', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
-  it('offers one-tap stop and extension, then all four actions without repeating the exercise', () => {
+  it('restores a paused countdown and keeps measured elapsed time independent', () => {
+    beginMeasuredRest(7, 42, 201, 90, initialTime);
+    const view = mount();
+    fireEvent.click(screen.getByRole('button', { name: 'Пауза обратного отсчёта' }));
+    view.unmount();
+    act(() => vi.advanceTimersByTime(20000));
+    mount();
+    expect(screen.getByRole('timer')).toHaveTextContent('1:30');
+    fireEvent.click(screen.getByRole('button', { name: '+60 сек' }));
+    expect(screen.getByRole('timer')).toHaveTextContent('2:30');
+    fireEvent.click(screen.getByRole('button', { name: 'Продолжить обратный отсчёт' }));
+    act(() => vi.advanceTimersByTime(5000));
+    expect(screen.getByRole('timer')).toHaveTextContent('2:25');
+    fireEvent.click(screen.getByRole('button', { name: 'Стоп: завершить отдых' }));
+    expect(loadRestJournal(7, 42)[0]).toMatchObject({ status: 'completed', measured_seconds: 25 });
+  });
+
+  it('offers one-tap stop and extension, then all countdown actions without repeating the exercise', () => {
     beginMeasuredRest(7, 42, 201, 90, initialTime);
     mount();
     const panel = screen.getByRole('complementary');
@@ -111,7 +128,13 @@ describe('RestTimer', () => {
       Array.from(actions.querySelectorAll('button')).map(
         (button) => button.getAttribute('aria-label') ?? button.textContent?.trim(),
       ),
-    ).toEqual(['+30 сек', '+60 сек', 'Стоп: завершить отдых', 'Пропустить']);
+    ).toEqual([
+      '+30 сек',
+      '+60 сек',
+      'Стоп: завершить отдых',
+      'Пауза обратного отсчёта',
+      'Пропустить',
+    ]);
     expect(panel.querySelector('.active-workout-rest__stop')).toHaveClass('ui-button--primary');
     expect(panel).not.toHaveTextContent('Жим штанги лёжа');
     expect(screen.getByRole('timer', { name: 'Отдых' })).toHaveTextContent('1:30');
