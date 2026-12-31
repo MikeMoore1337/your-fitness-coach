@@ -205,7 +205,7 @@ describe('workout weight validation', () => {
     await user.click(rir);
     await user.click(controls.getByText('Дополнительно'));
     await user.click(controls.getByLabelText('Подход до отказа'));
-    expect(controls.getByRole('button', { name: /^Повторить .* и завершить/ })).toBeDisabled();
+    expect(controls.getByRole('button', { name: /^Повторить и записать/ })).toBeDisabled();
     done.focus();
     await user.keyboard('{Enter}');
     expect(mocks.enqueue).not.toHaveBeenCalled();
@@ -475,8 +475,12 @@ describe('active set action order', () => {
     await user.click(controls.getByRole('button', { name: '2 — ещё примерно 2 повтора' }));
     mocks.enqueue.mockClear();
 
-    const quick = controls.getByRole('button', { name: /^Повторить .* и завершить/ });
-    expect(quick).toHaveAccessibleName('Повторить 40 кг × 8 и завершить подход 2, Жим штанги лёжа');
+    const quick = controls.getByRole('button', { name: /^Повторить и записать/ });
+    expect(quick).toHaveAccessibleName(
+      'Повторить и записать Сегодня · подход 1 · 40 кг × 8. Завершить подход 2, Жим штанги лёжа',
+    );
+    expect(quick).toHaveTextContent('Сегодня · подход 1 · 40 кг × 8');
+    expect(quick).toHaveTextContent('Повторить и записать');
     await user.click(quick);
 
     expect(controls.getByLabelText('Вес, Жим штанги лёжа, подход 2')).toHaveValue('40');
@@ -501,14 +505,14 @@ describe('active set action order', () => {
     const user = userEvent.setup();
     const { controls } = renderWorkout(true);
     await user.type(controls.getByLabelText('Вес, Жим штанги лёжа, подход 2'), '35');
-    expect(controls.getByRole('button', { name: /^Повторить .* и завершить/ })).toBeDisabled();
+    expect(controls.getByRole('button', { name: /^Повторить и записать/ })).toBeDisabled();
     expect(controls.getByLabelText('Вес, Жим штанги лёжа, подход 2')).toHaveValue('35');
   });
 
   it('does not offer one-action repeat when the previous set has an unknown value', async () => {
     const { controls } = renderWorkout(true, false, { actual_reps: 8, actual_weight: null });
     expect(
-      controls.queryByRole('button', { name: /^Повторить .* и завершить/ }),
+      controls.queryByRole('button', { name: /^Повторить и записать/ }),
     ).not.toBeInTheDocument();
     const history = await openHistory(controls);
     expect(
@@ -585,7 +589,7 @@ describe('active set action order', () => {
     expect(today).toBeDisabled();
     expect(past).toBeDisabled();
     expect(
-      controls.queryByRole('button', { name: /^Повторить .* и завершить/ }),
+      controls.queryByRole('button', { name: /^Повторить и записать/ }),
     ).not.toBeInTheDocument();
     expectDomOrder([
       controls.getByRole('button', { name: 'Завершить: Жим штанги лёжа, подход 2' }),
