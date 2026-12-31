@@ -1879,7 +1879,7 @@ html[data-yfc-keyboard='visible']:not([data-yfc-pwa-focus-placement='true'])
     left: 0;
     z-index: 2;
     border: none;
-    width: 36px;
+    width: 44px;
     height: 44px;
     background: none;
     padding: 0;
@@ -1889,7 +1889,7 @@ html[data-yfc-keyboard='visible']:not([data-yfc-pwa-focus-placement='true'])
   }
   .today-workout-focus__header button {
     font-size: 0;
-    width: 36px;
+    width: 44px;
     height: 44px;
     gap: 0;
     justify-content: center;
@@ -1924,7 +1924,7 @@ html[data-yfc-keyboard='visible']:not([data-yfc-pwa-focus-placement='true'])
     }
   }
   .active-workout-hero .workout-heading {
-    padding-left: 36px;
+    padding-left: 44px;
   }
 }
 @media (min-width: 900px) {
@@ -1984,7 +1984,7 @@ html[data-yfc-keyboard='visible']:not([data-yfc-pwa-focus-placement='true'])
     justify-content: flex-start;
   }
   .compact-extras {
-    margin-top: 24px;
+    margin-top: 20px;
   }
   .compact-exercise.is-current .exercise-actions {
     margin-bottom: 0;
