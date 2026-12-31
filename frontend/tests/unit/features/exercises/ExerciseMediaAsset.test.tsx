@@ -1,9 +1,28 @@
+import { readFileSync } from 'node:fs';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { ExerciseMediaAsset } from '../../../../src/features/exercises/ExerciseMediaAsset';
+import { hasMismatchedPoster } from '../../../../src/features/exercises/exercisePoster';
 
 describe('ExerciseMediaAsset', () => {
   afterEach(cleanup);
+
+  it('keeps every catalog thumbnail and guide visible through the client filter', () => {
+    const file = '../backend/assets/exercise-guides/manifest.json';
+    const catalog = JSON.parse(readFileSync(file, 'utf8')) as {
+      exercises: Record<string, { media: { path: string; poster_path: string }[] }>;
+    };
+    expect(Object.keys(catalog.exercises)).toHaveLength(206);
+    for (const [slug, entry] of Object.entries(catalog.exercises)) {
+      const [media] = entry.media;
+      if (!media) throw new Error(`Missing media for ${slug}`);
+      for (const path of [media.path, media.poster_path]) {
+        expect(path, slug).toBeTruthy();
+        expect(hasMismatchedPoster('/static/exercise-guides/' + path), slug).toBe(false);
+      }
+    }
+  });
+
   it.each([
     'squat',
     'leg-curl',

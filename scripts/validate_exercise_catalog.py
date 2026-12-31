@@ -225,17 +225,24 @@ def _validate_media(catalog_slugs: set[str]) -> tuple[int, int, int, int, int]:
             if media_type == "animation":
                 actual_animated += 1
                 if media.get("variant_key") == "yfc-original-animation":
+                    corrected = slug in {"plank", "goblet-squat"}
+                    directory = "corrected-v1" if corrected else "yfc-originals/v2"
+                    revision = (
+                        f"sha256:{media['asset_sha256']}"
+                        if corrected
+                        else "5a5f5d91403fe28a3ea4d71036214c11e732cee1"
+                    )
+                    version = "yfc-1969" if corrected else "yfc-v2"
                     _require(
                         source.get("name") == "Your Fitness Coach"
                         and source.get("url") == "https://your-fitness-coach.ru/"
                         and source.get("license") == "Анимация создана для YFC с помощью ИИ"
                         and source.get("license_url") is None
                         and source.get("rights_basis") == "yfc_original_ai_generated"
-                        and source.get("source_revision")
-                        == "5a5f5d91403fe28a3ea4d71036214c11e732cee1"
-                        and media["path"] == f"yfc-originals/v2/{slug}.gif"
+                        and source.get("source_revision") == revision
+                        and media["path"] == f"{directory}/{slug}.gif"
                         and media.get("asset_id") == f"yfc:{slug}"
-                        and media.get("asset_version") == "yfc-v2",
+                        and media.get("asset_version") == version,
                         f"Invalid YFC animation provenance: {slug}",
                     )
                     with Image.open(MEDIA_DIR / media["path"]) as gif:
@@ -259,7 +266,7 @@ def _validate_media(catalog_slugs: set[str]) -> tuple[int, int, int, int, int]:
                         source.get("name") == "Gym visual"
                         and source.get("url") == "https://github.com/hasaneyldrm/exercises-dataset"
                         and source.get("license") == "Owner-purchased GymVisual license"
-                        and not media["path"].startswith("yfc-originals/"),
+                        and media["path"].startswith("gymvisual/"),
                         f"Invalid animation provenance: {slug}",
                     )
             else:
