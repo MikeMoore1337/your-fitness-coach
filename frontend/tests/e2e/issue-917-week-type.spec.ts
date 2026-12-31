@@ -327,6 +327,7 @@ for (const theme of ['dark', 'light'] as const) {
         scenario.select(type);
         await page.goto('/app?section=today');
         await page.getByRole('button', { name: 'Продолжить тренировку' }).click();
+        await page.locator('.workout-mark').click();
         const summary = page.getByRole('region', { name: 'Что делать сейчас?' });
         await summary.getByRole('button', { name: 'Что делать сейчас?' }).click();
         const guidance = summary.locator('.progression-guidance');
@@ -580,6 +581,7 @@ for (const theme of ['dark', 'light'] as const) {
         mode = state;
         await page.goto('/app?section=today');
         await page.getByRole('button', { name: 'Продолжить тренировку' }).click();
+        await page.locator('.workout-mark').click();
         const summary = page.getByRole('region', { name: 'Что делать сейчас?' });
         await summary.getByRole('button', { name: 'Что делать сейчас?' }).click();
         const guidance = summary.locator('.progression-guidance');
@@ -696,6 +698,7 @@ for (const theme of ['dark', 'light'] as const) {
     await prepare(page, false);
     await page.goto('/app?section=today');
     await page.getByRole('button', { name: 'Продолжить тренировку' }).click();
+    await page.locator('.workout-mark').click();
     const summary = page.getByRole('region', { name: 'Что делать сейчас?' });
     await summary.getByRole('button', { name: 'Что делать сейчас?' }).click();
     const guidance = summary.locator('.progression-guidance');
