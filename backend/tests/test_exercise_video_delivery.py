@@ -48,17 +48,18 @@ def test_unmatched_exercises_retain_legacy_gif() -> None:
     assert guide("unknown-slug") == []
 
 
-def test_verified_static_media_plays_hd_video_and_keeps_responsive_poster() -> None:
+def test_verified_hd_video_keeps_responsive_poster_and_yfc_gif() -> None:
     (source,) = guide("machine-glute-kickback")
     media = ExerciseGuideMedia.model_validate(source)
-    assert media.type == "image"
-    assert media.url.endswith("/poster-1280.jpg")
+    assert media.type == "animation"
+    assert media.url.endswith("/yfc-originals/v2/machine-glute-kickback.gif")
+    assert media.poster.endswith("/poster-1280.jpg")
     assert [(variant.width, variant.height) for variant in media.video_sources] == [
         (854, 480),
         (1280, 720),
     ]
     assert get_guide_media_preview("machine-glute-kickback")["video_sources"]
-    assert [(variant.width, variant.mime_type) for variant in media.sources] == [
+    assert [(variant.width, variant.mime_type) for variant in media.poster_sources] == [
         (640, "image/jpeg"),
         (640, "image/webp"),
         (1280, "image/jpeg"),

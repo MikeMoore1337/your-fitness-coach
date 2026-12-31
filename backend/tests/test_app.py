@@ -2084,14 +2084,15 @@ def test_cardio_exercises_have_specific_guides_and_generated_images(client):
         assert response.status_code == 200
         guide = response.json()
         assert len(guide["technique_steps"]) >= 3
-        if exercise["media_state"] == "approved_animated":
-            assert guide["source_name"] == "Gym visual"
-            assert guide["images"][0]["phase"] == "Движение"
-            assert guide["media"][0]["type"] == "animation"
-            assert guide["media"][0]["source_license"] == "Owner-purchased GymVisual license"
+        assert exercise["media_state"] == "approved_animated"
+        assert guide["images"][0]["phase"] == "Движение"
+        assert guide["media"][0]["type"] == "animation"
+        if exercise["title"] in {"Велосипед", "Ходьба", "Плавание"}:
+            assert guide["source_name"] == "Your Fitness Coach"
+            assert guide["media"][0]["source_license"] == "Анимация создана для YFC с помощью ИИ"
         else:
-            assert exercise["media_state"] == "blocked"
-            assert guide["media"] == []
+            assert guide["source_name"] == "Gym visual"
+            assert guide["media"][0]["source_license"] == "Owner-purchased GymVisual license"
 
 
 def test_custom_exercise_has_no_incorrect_stock_guide(client):
