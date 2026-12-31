@@ -171,7 +171,14 @@ export function ProgramDiscovery(props: Props) {
       ? recommendation.data.recommendation?.template
       : null;
   const alternative = library.find((item) => item.id === service?.id);
-  const first = suitable.find((item) => item.id === service?.id) ?? suitable[0];
+  const first =
+    suitable.find((item) => item.id === service?.id) ??
+    suitable.find((item) => !requirements(item).unknown) ??
+    suitable[0];
+  const example =
+    !first &&
+    (library.find((item) => matchesPreferences(item, profile)) ?? alternative ?? library[0]);
+  const facts = example && requirements(example);
   const other = library.filter(
     (item) =>
       (all || item.id !== first?.id) &&
@@ -243,6 +250,9 @@ export function ProgramDiscovery(props: Props) {
                 : 'Частота в неделю не указана.'}{' '}
               Занятий в цикле — {preview.days.length}.
             </p>
+            {info.restrictions.map((reason, i) => (
+              <p key={i}>{reason}</p>
+            ))}
             {stale && <p role="status">Данные обновились. Проверьте состав и повторите выбор.</p>}
             {warning ? (
               <p role="status">{warning}</p>
@@ -349,16 +359,34 @@ export function ProgramDiscovery(props: Props) {
               </div>
             ) : (
               <div className="card stack">
-                <h2>Точного совпадения нет</h2>
-                <p>
-                  {profile?.workouts_per_week === 8
-                    ? 'Восьмидневный цикл не означает восемь тренировок в неделю.'
-                    : 'Нет шаблона, который подходит по цели, уровню, частоте и известным ограничениям одновременно.'}{' '}
-                  Измените параметры или сравните программы в библиотеке.
-                </p>
-                <button type="button" onClick={() => change('workouts_per_week')}>
-                  Изменить частоту
-                </button>
+                <h2>{library.length ? 'Точного совпадения нет' : 'Нет шаблонов для подбора'}</h2>
+                {profile?.workouts_per_week === 8 && (
+                  <p>Восьмидневный цикл не означает восемь тренировок в неделю.</p>
+                )}
+                {example && facts && (
+                  <>
+                    <strong>Например, «{shortTitle(example)}»</strong>
+                    {facts.differences.map((reason) => (
+                      <p key={reason}>{reason}</p>
+                    ))}
+                    {facts.restrictions.slice(0, 2).map((reason, i) => (
+                      <p key={i}>{reason}</p>
+                    ))}
+                    {facts.unknown && <p>{facts.note}</p>}
+                    {facts.missingEquipment && (
+                      <AppLink className="secondary" to="/app?section=profile&view=equipment">
+                        Проверить инвентарь
+                      </AppLink>
+                    )}
+                    <button
+                      type="button"
+                      data-preview-id={example.id}
+                      onClick={() => open(example)}
+                    >
+                      Посмотреть условия программы
+                    </button>
+                  </>
+                )}
                 <button type="button" className="secondary" onClick={showAll}>
                   Показать все программы
                 </button>
