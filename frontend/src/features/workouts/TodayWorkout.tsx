@@ -4284,6 +4284,7 @@ export function TodayWorkout({
   const needsComparison = !!(activeSync.planConflict || activeSync.sideConflict);
   const count = activeSync.pendingCount;
   const waiting =
+    !online ||
     count > 0 ||
     syncFailed ||
     syncInProgress ||
@@ -4299,7 +4300,7 @@ export function TodayWorkout({
   const syncText =
     !activeSync.durable && waiting && !syncFailed
       ? 'Хранилище недоступно'
-      : syncOffline && !count
+      : !online && !count && !syncFailed
         ? 'Нет сети'
         : syncFailed
           ? 'Требуется действие'
@@ -4315,9 +4316,9 @@ export function TodayWorkout({
     ? 'Сравните версии в упражнении.'
     : syncInProgress
       ? 'Синхронизация…'
-      : syncOffline
+      : !online
         ? 'Нет сети. Дождитесь подключения.'
-        : syncFailed
+        : syncOffline || syncFailed
           ? activeSync.syncState === 'conflict'
             ? 'Изменения не совпадают. Проверьте результаты.'
             : 'Не удалось отправить результаты.'
@@ -5603,20 +5604,20 @@ export function TodayWorkout({
                 <strong>{currentSet ? 'Закончить раньше' : 'Тренировка готова'}</strong>
                 <span>
                   {currentSet
-                    ? `${total - completed} ${hasCardio ? 'незаполненных этапов' : 'незаполненных подходов'} останутся в плане без результата.`
+                    ? `Без результата: ${total - completed} ${hasCardio ? plural(total - completed, 'этап', 'этапа', 'этапов') : plural(total - completed, 'подход', 'подхода', 'подходов')}.`
                     : hasCardio
                       ? 'Все результаты отмечены — можно завершать.'
                       : 'Все подходы отмечены — можно завершать.'}
                 </span>
               </div>
             )}
-            {waiting && !needsComparison && !syncInProgress && navigator.onLine ? (
+            {waiting && !needsComparison && !syncInProgress && online ? (
               <Button
                 variant="secondary"
                 disabled={mutation.isPending}
                 onClick={() => void activeSync.retry()}
               >
-                {syncFailed ? 'Отправить ещё раз' : 'Синхронизировать'}
+                {syncFailed || syncOffline ? 'Отправить ещё раз' : 'Синхронизировать'}
               </Button>
             ) : (
               <Button

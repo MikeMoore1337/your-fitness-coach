@@ -480,6 +480,9 @@ for (const theme of ['dark', 'light'] as const) {
     await expect(conflict).toBeVisible();
     await expect(conflict).toContainText('18 кг × 10');
     await expect(conflict).toContainText('22 кг × 7');
+    const finish = page.locator('.active-workout-finish');
+    await expect(finish).toContainText('Сравните версии в упражнении.');
+    await expect(finish.getByRole('button', { name: 'Завершить тренировку' })).toBeDisabled();
     await capture832(page, browserName, theme, 'conflict');
     await conflict.getByRole('button', { name: 'Оставить эту версию' }).click();
     await expect.poll(() => server.readSet(201).sides?.left?.actual_weight).toBe(18);
@@ -4273,6 +4276,9 @@ test('P1 combined API and storage failure never claims durable completion', asyn
   await first.getByRole('button', { name: /^Завершить:/ }).click();
   await expect(page.locator('.active-workout-sync')).toContainText('Требуется действие');
   await expect(first.locator('.active-workout-set__complete-label')).toHaveText(/Не сохранено/);
+  const footer = page.locator('.active-workout-finish');
+  await expect(footer).toContainText('Хранилище недоступно');
+  await expect(footer).not.toContainText('На устройстве');
   await expect(page.locator('.active-workout-sync')).toContainText('Не закрывайте приложение');
   await expect(page.getByRole('timer', { name: 'Отдых' })).toHaveCount(0);
   await expect(first.getByLabel(/^Вес,/)).toHaveValue('42.5');
@@ -5808,6 +5814,32 @@ test('#1858 rejected weight never enters the offline queue and correction syncs 
     is_completed: true,
   });
   expect(server.patches.filter((patch) => patch.setId === 201)).toHaveLength(1);
+});
+
+test('early finish still requires explicit confirmation after reconnect with no pending sets', async ({
+  page,
+}) => {
+  await mockActiveWorkout(page);
+  await page.goto('/app');
+  await page.getByRole('button', { name: 'Клиент' }).click();
+  await page.getByRole('button', { name: 'Продолжить тренировку' }).click();
+  const footer = page.locator('.active-workout-finish');
+  const finish = footer.getByRole('button', { name: 'Завершить тренировку' });
+  await expect(footer).toContainText('Без результата: 3 подхода');
+  await setNetworkOffline(page, true);
+  await expect(finish).toBeDisabled();
+  await expect(footer).toContainText('Нет сети');
+  await setNetworkOffline(page, false);
+  await expect(finish).toBeEnabled();
+  await finish.click();
+  const dialog = page.getByRole('dialog', { name: 'Завершить неполную тренировку?' });
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole('button', { name: 'Отмена' }).click();
+  await expect(finish).toBeEnabled();
+  await finish.click();
+  const request = page.waitForRequest((r) => r.url().endsWith('/workouts/42/finish'));
+  await dialog.getByRole('button', { name: 'Завершить', exact: true }).click();
+  expect((await request).postDataJSON()).toEqual({ confirm_incomplete: true });
 });
 
 test('one-action repeat is queued offline and synchronizes once after reconnect', async ({
