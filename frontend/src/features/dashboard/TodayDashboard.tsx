@@ -816,7 +816,9 @@ function WorkoutOverview({
         : renderActionLink(plan.primary, 'primary')}
       {!showActions ? (
         <Button fullWidth variant="secondary" type="button" onClick={() => setExpandedKey(key)}>
-          Подробнее
+          {workout?.status === 'planned' && workout.scheduled_date === today && canMutateProgress
+            ? 'Упражнения и время'
+            : 'Подробнее'}
         </Button>
       ) : (
         <>

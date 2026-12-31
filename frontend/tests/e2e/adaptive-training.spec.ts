@@ -51,7 +51,7 @@ for (const theme of ['dark', 'light'] as const)
             .toBe(true);
           await item.screenshot({ path: info.outputPath(name + '.png'), animations: 'disabled' });
         };
-        await button('Подробнее').click();
+        await button('Упражнения и время').click();
         await page.screenshot({ path: info.outputPath('plan.png'), animations: 'disabled' });
         await button('Адаптировать тренировку').click();
         const modal = page.getByRole('dialog', { name: 'Подстроить тренировку' });

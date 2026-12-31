@@ -1185,6 +1185,14 @@ export function WorkoutAdaptation({
                         ))}
                       </div>
                     )}
+                    {preview.time_budget_minutes != null &&
+                      preview.status === 'preview' &&
+                      preview.adapted_exercises?.length > 0 && (
+                        <p>
+                          Останутся в тренировке:{' '}
+                          {preview.adapted_exercises.map((item) => item.title).join(' · ')}
+                        </p>
+                      )}
                     {preview.warnings.map((warning) => (
                       <p className="adaptation-warning" key={warning}>
                         {warning}

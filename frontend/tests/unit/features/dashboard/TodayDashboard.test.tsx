@@ -1278,7 +1278,7 @@ describe('TodayDashboard', () => {
       expect(
         await screen.findByRole('heading', { name: 'Сегодня · четверг, 10 января' }),
       ).toBeInTheDocument();
-      fireEvent.click(await screen.findByRole('button', { name: 'Подробнее' }));
+      fireEvent.click(await screen.findByRole('button', { name: 'Упражнения и время' }));
       expect(await screen.findByRole('button', { name: 'Адаптировать тренировку' })).toBeVisible();
     } finally {
       authState.user.profile.timezone = timezone;
