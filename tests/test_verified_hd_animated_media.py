@@ -22,8 +22,8 @@ def test_verified_animated_hd_video_coverage() -> None:
         and entry["media"][0].get("video_provenance", {}).get("source_kind")
         != "ai_upscaled_gymvisual"
     ]
-    assert len(animated) == MANIFEST["hq_video_count"] == 77
-    assert sum(len(media["video_sources"]) for _, media in animated) == 154
+    assert len(animated) == MANIFEST["hq_video_count"] == 70
+    assert sum(len(media["video_sources"]) for _, media in animated) == 140
     for slug, media in animated:
         video = media["video_sources"]
         assert [(source["width"], source["height"]) for source in video] == [
@@ -93,3 +93,24 @@ def test_approved_ai_animations_preserve_source_and_binary_integrity() -> None:
         assert provenance["native_hd"] is False
         assert provenance["model"] == "RealESRGAN_x4plus"
         assert provenance["source_sha256"] == media["asset_sha256"]
+
+
+def test_corrected_catalog_entries_use_matching_stills_and_gifs() -> None:
+    for slug in (
+        "squat",
+        "leg-curl",
+        "goblet-squat",
+        "donkey-calf-raise",
+        "assisted-dips",
+        "plank",
+        "jackknife-sit-up",
+    ):
+        (media,) = MANIFEST["exercises"][slug]["media"]
+        assert media["poster_path"] == f"corrected-v1/{slug}.jpg"
+        assert not media.get("poster_sources")
+        assert not media.get("video_sources")
+        assert media["animated"] and media["frame_count"] > 1
+        if slug in {"plank", "goblet-squat"}:
+            assert media["path"] == f"corrected-v1/{slug}.gif"
+        else:
+            assert media["path"].startswith(f"gymvisual/{slug}-")

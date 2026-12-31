@@ -22,11 +22,11 @@
     "static_only": 0,
     "remote_runtime_assets": 0,
     "approved_static": 0,
-    "hd_coverage_percent": 37.38
+    "hd_coverage_percent": 33.98
   },
-  "asset_count": 955,
-  "derivative_count": 77,
-  "total_bytes": 64392779,
+  "asset_count": 906,
+  "derivative_count": 70,
+  "total_bytes": 61756807,
   "exercises": {
     "ab-wheel": {
       "status": "approved",
@@ -278,7 +278,7 @@
         {
           "type": "animation",
           "path": "gymvisual/assisted-dips-2364-PnZJIrk.gif",
-          "poster_path": "exercises-media/assisted-dips/poster-1280.jpg",
+          "poster_path": "corrected-v1/assisted-dips.jpg",
           "phase_id": "movement",
           "phase": "Движение",
           "alt": "Отжимания на брусьях с противовесом: движение",
@@ -288,10 +288,10 @@
           "width": 180,
           "height": 180,
           "byte_size": 87109,
-          "poster_byte_size": 62640,
+          "poster_byte_size": 6714,
           "sort_order": 0,
           "asset_sha256": "f2ff2692514c058af50ff079cc0e24b4c3b50936e2c80de201193f6ec40c8bdd",
-          "poster_sha256": "d351c2eb85b77be5ae033cb97990606fa33f57b8330754dc3d6e6c942ab725e2",
+          "poster_sha256": "fda8cfda0fe5e2ba20f910a17b1fec5d2ac3b68d3166542703e3b405a613509b",
           "frame_count": 12,
           "duration_ms": 3000,
           "animated": true,
@@ -303,110 +303,7 @@
               "height": 180,
               "byte_size": 87109
             }
-          ],
-          "poster_dimensions": {
-            "width": 1280,
-            "height": 720
-          },
-          "poster_preferred": true,
-          "poster_source": {
-            "name": "Exercises Media",
-            "url": "https://github.com/akajdid-mostafa/exercises-media",
-            "source_revision": "18742da40b0627c85925c5dd4441dc3eac0594d0",
-            "source_path": "public/thumbnails/male/lever-seated-dips.jpg",
-            "source_gender": "male",
-            "source_slug": "lever-seated-dips",
-            "git_blob_sha1": "e6161b1cc3c159f9763bb67aa15ae41060ccd084",
-            "source_sha256": "68c35fb6e1890406f763a6ad4b9f251ab7d327d9828d2b0aff000320f7675af7",
-            "source_byte_size": 103907,
-            "source_dimensions": {
-              "width": 1920,
-              "height": 1080
-            },
-            "canonical_slug": "assisted-dips",
-            "rights_basis": "owner_confirmed_hq_media_usage_and_derivatives_2026-10-16",
-            "transformation": "pillow-exif-transpose-rgb-resize-jpeg-q88-webp-q88-no-metadata"
-          },
-          "poster_sources": [
-            {
-              "path": "exercises-media/assisted-dips/poster-640.jpg",
-              "mime_type": "image/jpeg",
-              "width": 640,
-              "height": 360,
-              "byte_size": 22168,
-              "sha256": "a05bc7a2b614e7455a4d1cb91c3c9de95ead88d84a463cfdcb152df6b4cbef97"
-            },
-            {
-              "path": "exercises-media/assisted-dips/poster-640.webp",
-              "mime_type": "image/webp",
-              "width": 640,
-              "height": 360,
-              "byte_size": 12612,
-              "sha256": "b19993ca142797cbd80baec39cb304e2f60eae20a02b00cb258a5ac59e527f2b"
-            },
-            {
-              "path": "exercises-media/assisted-dips/poster-1280.jpg",
-              "mime_type": "image/jpeg",
-              "width": 1280,
-              "height": 720,
-              "byte_size": 62640,
-              "sha256": "d351c2eb85b77be5ae033cb97990606fa33f57b8330754dc3d6e6c942ab725e2"
-            },
-            {
-              "path": "exercises-media/assisted-dips/poster-1280.webp",
-              "mime_type": "image/webp",
-              "width": 1280,
-              "height": 720,
-              "byte_size": 31456,
-              "sha256": "ea6e0a7f2cb4e5fa786341c29975903ba28e0418d632a1c0b0587e2ba1180b06"
-            },
-            {
-              "path": "exercises-media/assisted-dips/poster-1920.jpg",
-              "mime_type": "image/jpeg",
-              "width": 1920,
-              "height": 1080,
-              "byte_size": 111749,
-              "sha256": "d0769687545f881ccdbef1c3b1356e52208908c838244db0d460356754f89d18"
-            },
-            {
-              "path": "exercises-media/assisted-dips/poster-1920.webp",
-              "mime_type": "image/webp",
-              "width": 1920,
-              "height": 1080,
-              "byte_size": 50630,
-              "sha256": "9b474e56e54f605851505d7cdac7a482e0365f8f09b87c246a94fc8d2396f325"
-            }
-          ],
-          "video_sources": [
-            {
-              "path": "exercises-media/videos/assisted-dips-480p-h264.mp4",
-              "mime_type": "video/mp4",
-              "width": 854,
-              "height": 480,
-              "byte_size": 43068,
-              "sha256": "fd660c80d48ff862848696b62e8bd3e0aaf3fd6527afdc4d1574fecf7db60705"
-            },
-            {
-              "path": "exercises-media/videos/assisted-dips-720p-h264.mp4",
-              "mime_type": "video/mp4",
-              "width": 1280,
-              "height": 720,
-              "byte_size": 79431,
-              "sha256": "08968d2c80676d74777c3bfdbab6984c4179920917877d3830318ec0d5853bee"
-            }
-          ],
-          "video_provenance": {
-            "source_name": "Exercises Media",
-            "source_revision": "18742da40b0627c85925c5dd4441dc3eac0594d0",
-            "source_path": "public/videos/male/lever-seated-dips.mp4",
-            "source_gender": "male",
-            "source_slug": "lever-seated-dips",
-            "source_git_blob_sha1": "ce48841311ac7bb0b6cdc8a854ff129f3f94fbed",
-            "source_byte_size": 998440,
-            "source_sha256": "68c14881eda61f449a01f176c32e37b6ab2243b43b6357f817d1bf832bbf7e99",
-            "rights_basis": "owner_confirmed_unrestricted_use_2026-10-16",
-            "transformation": "ffmpeg-h264-24fps-yuv420p-480p-crf30-720p-crf29"
-          }
+          ]
         }
       ]
     },
@@ -4520,7 +4417,7 @@
         {
           "type": "animation",
           "path": "gymvisual/donkey-calf-raise-1253-C9LuR4A.gif",
-          "poster_path": "exercises-media/donkey-calf-raise/poster-1280.jpg",
+          "poster_path": "corrected-v1/donkey-calf-raise.jpg",
           "phase_id": "movement",
           "phase": "Движение",
           "alt": "Ослиные подъемы на носки: движение",
@@ -4530,10 +4427,10 @@
           "width": 180,
           "height": 180,
           "byte_size": 151072,
-          "poster_byte_size": 56232,
+          "poster_byte_size": 10215,
           "sort_order": 0,
           "asset_sha256": "818d7c7cb4fe477dbef8b8a8170471dd540463849219f680e1041afe4b82eb5a",
-          "poster_sha256": "7e1f3c64ea66f55e7896b9cf14b066ac00da316dd808e0d6f620436d1871ba1f",
+          "poster_sha256": "840525157a91822538eb56df48d588ec9a254880088dda14dbe3c31184dd62bd",
           "frame_count": 12,
           "duration_ms": 3000,
           "animated": true,
@@ -4545,110 +4442,7 @@
               "height": 180,
               "byte_size": 151072
             }
-          ],
-          "poster_dimensions": {
-            "width": 1280,
-            "height": 720
-          },
-          "poster_source": {
-            "name": "Exercises Media",
-            "url": "https://github.com/akajdid-mostafa/exercises-media",
-            "source_revision": "18742da40b0627c85925c5dd4441dc3eac0594d0",
-            "source_path": "public/thumbnails/male/donkey-calf-raise.jpg",
-            "source_gender": "male",
-            "source_slug": "donkey-calf-raise",
-            "git_blob_sha1": "aac593257ee602d2fa8249411cc6a395420cd2c0",
-            "source_sha256": "a0f41bf45ea6809f72cc2b8980846b16e86b402749bf601e2b577d6ecedefd8c",
-            "source_byte_size": 93697,
-            "source_dimensions": {
-              "width": 1920,
-              "height": 1080
-            },
-            "canonical_slug": "donkey-calf-raise",
-            "rights_basis": "owner_confirmed_hq_media_usage_and_derivatives_2026-10-16",
-            "transformation": "pillow-exif-transpose-rgb-resize-jpeg-q88-webp-q88-no-metadata"
-          },
-          "poster_preferred": true,
-          "poster_sources": [
-            {
-              "path": "exercises-media/donkey-calf-raise/poster-640.jpg",
-              "mime_type": "image/jpeg",
-              "width": 640,
-              "height": 360,
-              "byte_size": 20218,
-              "sha256": "d5c723578233697520c86708bda2357df92bb7331e7d0c0602c18a05206e5772"
-            },
-            {
-              "path": "exercises-media/donkey-calf-raise/poster-640.webp",
-              "mime_type": "image/webp",
-              "width": 640,
-              "height": 360,
-              "byte_size": 11694,
-              "sha256": "cac25ae36c9badde63b3e578b2ffa24e75276ae6d1742d0999ce6ab2d62ab46c"
-            },
-            {
-              "path": "exercises-media/donkey-calf-raise/poster-1280.jpg",
-              "mime_type": "image/jpeg",
-              "width": 1280,
-              "height": 720,
-              "byte_size": 56232,
-              "sha256": "7e1f3c64ea66f55e7896b9cf14b066ac00da316dd808e0d6f620436d1871ba1f"
-            },
-            {
-              "path": "exercises-media/donkey-calf-raise/poster-1280.webp",
-              "mime_type": "image/webp",
-              "width": 1280,
-              "height": 720,
-              "byte_size": 29656,
-              "sha256": "d0d9bdb0e9d877562b17231eb53a9e16fb81865ed4d083e52e67fb1eaa7c020c"
-            },
-            {
-              "path": "exercises-media/donkey-calf-raise/poster-1920.jpg",
-              "mime_type": "image/jpeg",
-              "width": 1920,
-              "height": 1080,
-              "byte_size": 100113,
-              "sha256": "5ecb9a9e06ab46c9f7e587ebeac9dcb2453ed9750a69e6f40c8ce0f601a21d33"
-            },
-            {
-              "path": "exercises-media/donkey-calf-raise/poster-1920.webp",
-              "mime_type": "image/webp",
-              "width": 1920,
-              "height": 1080,
-              "byte_size": 48778,
-              "sha256": "161652f269dc8ff210fcf2ba4043c2b232d2e86d192110cfca774522a37e76cc"
-            }
-          ],
-          "video_sources": [
-            {
-              "path": "exercises-media/videos/donkey-calf-raise-480p-h264.mp4",
-              "mime_type": "video/mp4",
-              "width": 854,
-              "height": 480,
-              "byte_size": 45164,
-              "sha256": "df6b09d7ee6e94a9f99edf9c36f53c8fbae1a1c2670bab8f2f24ed5b6bea1479"
-            },
-            {
-              "path": "exercises-media/videos/donkey-calf-raise-720p-h264.mp4",
-              "mime_type": "video/mp4",
-              "width": 1280,
-              "height": 720,
-              "byte_size": 82914,
-              "sha256": "c4d66d37ca31ac60748947a32b65da74256d1c572666c346f0c9ea857be03bb2"
-            }
-          ],
-          "video_provenance": {
-            "source_name": "Exercises Media",
-            "source_revision": "18742da40b0627c85925c5dd4441dc3eac0594d0",
-            "source_path": "public/videos/male/donkey-calf-raise.mp4",
-            "source_gender": "male",
-            "source_slug": "donkey-calf-raise",
-            "source_git_blob_sha1": "77fc7c67af12ce12bf355fb18676f5f65fdad2dd",
-            "source_byte_size": 764627,
-            "source_sha256": "02647cfc93c884363c48fba4aa98ec2956c6fb7edc24d603fd6566dd0ebc3270",
-            "rights_basis": "owner_confirmed_unrestricted_use_2026-10-16",
-            "transformation": "ffmpeg-h264-24fps-yuv420p-480p-crf30-720p-crf29"
-          }
+          ]
         }
       ]
     },
@@ -6181,147 +5975,43 @@
     "goblet-squat": {
       "status": "approved",
       "source": {
-        "name": "Gym visual",
-        "url": "https://github.com/hasaneyldrm/exercises-dataset",
-        "license": "Owner-purchased GymVisual license",
-        "license_url": "https://gymvisual.com/content/3-terms-and-conditions-of-use",
-        "attribution": "© Gym visual — https://gymvisual.com/",
-        "source_revision": "7455efae41b330c265e7cd4b78dfa848e7ce5ebd",
-        "rights_basis": "owner_purchased_gymvisual_license"
+        "name": "Your Fitness Coach",
+        "url": "https://your-fitness-coach.ru/",
+        "license": "Анимация создана для YFC с помощью ИИ",
+        "license_url": null,
+        "source_revision": "sha256:e3dcbc1809aec5ebe63755f48137665e7230441d87bc86aeb9fa0672dd5b9397",
+        "rights_basis": "yfc_original_ai_generated"
       },
       "media": [
         {
           "type": "animation",
-          "path": "gymvisual/goblet-squat-0534-ZA8b5hc.gif",
-          "poster_path": "exercises-media/goblet-squat/poster-1280.jpg",
+          "path": "corrected-v1/goblet-squat.gif",
+          "poster_path": "corrected-v1/goblet-squat.jpg",
           "phase_id": "movement",
           "phase": "Движение",
           "alt": "Гоблет-присед с гирей: движение",
-          "asset_id": "gymvisual:0534:ZA8b5hc",
-          "asset_version": "gymvisual-7455efae",
-          "variant_key": "canonical-gymvisual-animation",
-          "width": 180,
-          "height": 180,
-          "byte_size": 71500,
-          "poster_byte_size": 39669,
+          "asset_id": "yfc:goblet-squat",
+          "asset_version": "yfc-1969",
+          "variant_key": "yfc-original-animation",
+          "width": 352,
+          "height": 352,
+          "byte_size": 198271,
+          "poster_byte_size": 12330,
           "sort_order": 0,
-          "asset_sha256": "196ab56b1124fda0f6b8f42aa187533d0e674bc211acf548d9cc89106a4471a3",
-          "poster_sha256": "c115c68f4d712b17237f3f1faa9e0b279ddc583f3cf471fcd4e71a03aac1c632",
-          "frame_count": 12,
-          "duration_ms": 3000,
+          "asset_sha256": "e3dcbc1809aec5ebe63755f48137665e7230441d87bc86aeb9fa0672dd5b9397",
+          "poster_sha256": "6264b1b574e9e2ca1c0f07d8452d4fd44d99ecc8fd3598a87710b89eaa187912",
+          "frame_count": 10,
+          "duration_ms": 2600,
           "animated": true,
           "sources": [
             {
-              "path": "gymvisual/goblet-squat-0534-ZA8b5hc.gif",
-              "mime_type": "image/gif",
-              "width": 180,
-              "height": 180,
-              "byte_size": 71500
+              "path": "corrected-v1/goblet-squat.gif",
+              "width": 352,
+              "height": 352,
+              "byte_size": 198271,
+              "mime_type": "image/gif"
             }
-          ],
-          "poster_dimensions": {
-            "width": 1280,
-            "height": 720
-          },
-          "poster_preferred": true,
-          "poster_source": {
-            "name": "Exercises Media",
-            "url": "https://github.com/akajdid-mostafa/exercises-media",
-            "source_revision": "18742da40b0627c85925c5dd4441dc3eac0594d0",
-            "source_path": "public/thumbnails/male/dumbbell-goblet-squat.jpg",
-            "source_gender": "male",
-            "source_slug": "dumbbell-goblet-squat",
-            "git_blob_sha1": "93eb1aa411dcccb777e708988878d3de55c6ee71",
-            "source_sha256": "a64a97b978e51c5f3630cfdfeb01ab07d25ccf41230db71ba36b0b0e3f5153e3",
-            "source_byte_size": 66640,
-            "source_dimensions": {
-              "width": 1920,
-              "height": 1080
-            },
-            "canonical_slug": "goblet-squat",
-            "rights_basis": "owner_confirmed_hq_media_usage_and_derivatives_2026-10-16",
-            "transformation": "pillow-exif-transpose-rgb-resize-jpeg-q88-webp-q88-no-metadata"
-          },
-          "poster_sources": [
-            {
-              "path": "exercises-media/goblet-squat/poster-640.jpg",
-              "mime_type": "image/jpeg",
-              "width": 640,
-              "height": 360,
-              "byte_size": 13607,
-              "sha256": "2b4580a0859ee58616e8f67506236808b37e1be2e04b31281482b8ac3fec7bb2"
-            },
-            {
-              "path": "exercises-media/goblet-squat/poster-640.webp",
-              "mime_type": "image/webp",
-              "width": 640,
-              "height": 360,
-              "byte_size": 7752,
-              "sha256": "63afcab5d630d34bf04b5b84f622c7422d1a21ec9cf1ab2a37de6b06fe1be279"
-            },
-            {
-              "path": "exercises-media/goblet-squat/poster-1280.jpg",
-              "mime_type": "image/jpeg",
-              "width": 1280,
-              "height": 720,
-              "byte_size": 39669,
-              "sha256": "c115c68f4d712b17237f3f1faa9e0b279ddc583f3cf471fcd4e71a03aac1c632"
-            },
-            {
-              "path": "exercises-media/goblet-squat/poster-1280.webp",
-              "mime_type": "image/webp",
-              "width": 1280,
-              "height": 720,
-              "byte_size": 20264,
-              "sha256": "499f46c976528752d2c165caf6c4315aef98263c10d7fdfaed17632a07319d35"
-            },
-            {
-              "path": "exercises-media/goblet-squat/poster-1920.jpg",
-              "mime_type": "image/jpeg",
-              "width": 1920,
-              "height": 1080,
-              "byte_size": 73856,
-              "sha256": "0d3ed46c0532c6b463406877b2ac012d748588c2bafc2cc9e145a2326daaa1be"
-            },
-            {
-              "path": "exercises-media/goblet-squat/poster-1920.webp",
-              "mime_type": "image/webp",
-              "width": 1920,
-              "height": 1080,
-              "byte_size": 34138,
-              "sha256": "4c2b2869a63b012fa5c94591f150a7978baac7533a1cbe4ab0606557c952d15a"
-            }
-          ],
-          "video_sources": [
-            {
-              "path": "exercises-media/videos/goblet-squat-480p-h264.mp4",
-              "mime_type": "video/mp4",
-              "width": 854,
-              "height": 480,
-              "byte_size": 64891,
-              "sha256": "dee15df7da75913877471fef8cecab3b50eed9303ce2d250f37b30b59c63a711"
-            },
-            {
-              "path": "exercises-media/videos/goblet-squat-720p-h264.mp4",
-              "mime_type": "video/mp4",
-              "width": 1280,
-              "height": 720,
-              "byte_size": 125601,
-              "sha256": "f9c4c32f97dcc281489252fe91dda9922fdf86a99c633e6220c3fdfc34f3263b"
-            }
-          ],
-          "video_provenance": {
-            "source_name": "Exercises Media",
-            "source_revision": "18742da40b0627c85925c5dd4441dc3eac0594d0",
-            "source_path": "public/videos/male/dumbbell-goblet-squat.mp4",
-            "source_gender": "male",
-            "source_slug": "dumbbell-goblet-squat",
-            "source_git_blob_sha1": "e68a7269873ff7806219ceaedc9cf504e02d5909",
-            "source_byte_size": 742562,
-            "source_sha256": "6630a8b65dccb8d08a5fed9cb3e4da69132e55a62e138fa29c8ff9a51e1069ce",
-            "rights_basis": "owner_confirmed_unrestricted_use_2026-10-16",
-            "transformation": "ffmpeg-h264-24fps-yuv420p-480p-crf30-720p-crf29"
-          }
+          ]
         }
       ]
     },
@@ -8100,7 +7790,7 @@
         {
           "type": "animation",
           "path": "gymvisual/jackknife-sit-up-0507-mbkgB44.gif",
-          "poster_path": "exercises-media/jackknife-sit-up/poster-1280.jpg",
+          "poster_path": "corrected-v1/jackknife-sit-up.jpg",
           "phase_id": "movement",
           "phase": "Движение",
           "alt": "Складка лёжа: движение",
@@ -8110,10 +7800,10 @@
           "width": 180,
           "height": 180,
           "byte_size": 64228,
-          "poster_byte_size": 55201,
+          "poster_byte_size": 4305,
           "sort_order": 0,
           "asset_sha256": "f1aef28c89365e9258ab64d8f396a52b680f65983aab6f9d587cffb1f33153ca",
-          "poster_sha256": "555661d442b77de2c9215ca85048180e1b1ff484b57443ade1174b694433ee03",
+          "poster_sha256": "d69609b57d87e22fa65dd9db3d4490928d2849325c53894558ef420819c78b1d",
           "frame_count": 12,
           "duration_ms": 3000,
           "animated": true,
@@ -8125,110 +7815,7 @@
               "height": 180,
               "byte_size": 64228
             }
-          ],
-          "poster_dimensions": {
-            "width": 1280,
-            "height": 720
-          },
-          "poster_preferred": true,
-          "poster_source": {
-            "name": "Exercises Media",
-            "url": "https://github.com/akajdid-mostafa/exercises-media",
-            "source_revision": "18742da40b0627c85925c5dd4441dc3eac0594d0",
-            "source_path": "public/thumbnails/female/jack-knife-floor.jpg",
-            "source_gender": "female",
-            "source_slug": "jack-knife-floor",
-            "git_blob_sha1": "8689029eeedf227704e9fd05baf48033651c209f",
-            "source_sha256": "c611cd3eb55a4735bec99df9a0b35eaef037fa1e3cbcc14424414e7ffa57b42d",
-            "source_byte_size": 94857,
-            "source_dimensions": {
-              "width": 1920,
-              "height": 1080
-            },
-            "canonical_slug": "jackknife-sit-up",
-            "rights_basis": "owner_confirmed_hq_media_usage_and_derivatives_2026-10-16",
-            "transformation": "pillow-exif-transpose-rgb-resize-jpeg-q88-webp-q88-no-metadata"
-          },
-          "poster_sources": [
-            {
-              "path": "exercises-media/jackknife-sit-up/poster-640.jpg",
-              "mime_type": "image/jpeg",
-              "width": 640,
-              "height": 360,
-              "byte_size": 19244,
-              "sha256": "8ad4dab1bd8d96f2a764b69805f8ee89ef6505ec915cb2c86268c5af45e9178b"
-            },
-            {
-              "path": "exercises-media/jackknife-sit-up/poster-640.webp",
-              "mime_type": "image/webp",
-              "width": 640,
-              "height": 360,
-              "byte_size": 11162,
-              "sha256": "77cf812761befb78da93f9fc76e70d5e1372ce987a51a50c581edc77c4222631"
-            },
-            {
-              "path": "exercises-media/jackknife-sit-up/poster-1280.jpg",
-              "mime_type": "image/jpeg",
-              "width": 1280,
-              "height": 720,
-              "byte_size": 55201,
-              "sha256": "555661d442b77de2c9215ca85048180e1b1ff484b57443ade1174b694433ee03"
-            },
-            {
-              "path": "exercises-media/jackknife-sit-up/poster-1280.webp",
-              "mime_type": "image/webp",
-              "width": 1280,
-              "height": 720,
-              "byte_size": 28988,
-              "sha256": "c71e6312d97cb47b9ab71620b6145b0cdba86cb33fabc3c6e377909f450dc490"
-            },
-            {
-              "path": "exercises-media/jackknife-sit-up/poster-1920.jpg",
-              "mime_type": "image/jpeg",
-              "width": 1920,
-              "height": 1080,
-              "byte_size": 100753,
-              "sha256": "9a5e5f70e91a7f16a01bdfa93a2eccc8ca92afa955a3691db1fcb95791a95d33"
-            },
-            {
-              "path": "exercises-media/jackknife-sit-up/poster-1920.webp",
-              "mime_type": "image/webp",
-              "width": 1920,
-              "height": 1080,
-              "byte_size": 48040,
-              "sha256": "364248384d2eaef5ee1d361cbdd1ad727b729259dc88808aa6e5e8d2eebdab63"
-            }
-          ],
-          "video_sources": [
-            {
-              "path": "exercises-media/videos/jackknife-sit-up-480p-h264.mp4",
-              "mime_type": "video/mp4",
-              "width": 854,
-              "height": 480,
-              "byte_size": 76087,
-              "sha256": "749147dd85139e579ad3c7afd73719a5e7731f1c278eb748b4819b68f02a67d6"
-            },
-            {
-              "path": "exercises-media/videos/jackknife-sit-up-720p-h264.mp4",
-              "mime_type": "video/mp4",
-              "width": 1280,
-              "height": 720,
-              "byte_size": 141002,
-              "sha256": "a90a5b3483841365f45de8aca26ca98c36d9f2a77c24c1d289e56309b5146f32"
-            }
-          ],
-          "video_provenance": {
-            "source_name": "Exercises Media",
-            "source_revision": "18742da40b0627c85925c5dd4441dc3eac0594d0",
-            "source_path": "public/videos/female/jack-knife-floor.mp4",
-            "source_gender": "female",
-            "source_slug": "jack-knife-floor",
-            "source_git_blob_sha1": "0ac265b860692c46c15b557a358a95eabb4376ae",
-            "source_byte_size": 7953885,
-            "source_sha256": "4c2f0a8b2c47e53a37a94c1749b35c11cbb59183a9ead599b2478df664d660e7",
-            "rights_basis": "owner_confirmed_unrestricted_use_2026-10-16",
-            "transformation": "ffmpeg-h264-24fps-yuv420p-480p-crf30-720p-crf29"
-          }
+          ]
         }
       ]
     },
@@ -8803,7 +8390,7 @@
         {
           "type": "animation",
           "path": "gymvisual/leg-curl-0586-17lJ1kr.gif",
-          "poster_path": "exercises-media/leg-curl/poster-1280.jpg",
+          "poster_path": "corrected-v1/leg-curl.jpg",
           "phase_id": "movement",
           "phase": "Движение",
           "alt": "Сгибание ног лежа: движение",
@@ -8813,10 +8400,10 @@
           "width": 180,
           "height": 180,
           "byte_size": 114778,
-          "poster_byte_size": 62528,
+          "poster_byte_size": 8395,
           "sort_order": 0,
           "asset_sha256": "97b4df3fa35a3b87d1864ed29c2d773b08248e914e24a7765c10471ea232a45b",
-          "poster_sha256": "821f71eb5e490dad9e1288c04449f60103152bc12cedb6748996ffc9f3b2c04b",
+          "poster_sha256": "edd28db6656bfb04f0884fc75dad09f24046a0c4705b7587fbb687c1f2e71fa8",
           "frame_count": 12,
           "duration_ms": 3000,
           "animated": true,
@@ -8828,110 +8415,7 @@
               "height": 180,
               "byte_size": 114778
             }
-          ],
-          "poster_dimensions": {
-            "width": 1280,
-            "height": 720
-          },
-          "poster_preferred": true,
-          "poster_source": {
-            "name": "Exercises Media",
-            "url": "https://github.com/akajdid-mostafa/exercises-media",
-            "source_revision": "18742da40b0627c85925c5dd4441dc3eac0594d0",
-            "source_path": "public/thumbnails/male/lever-seated-leg-curl.jpg",
-            "source_gender": "male",
-            "source_slug": "lever-seated-leg-curl",
-            "git_blob_sha1": "c9df25407f3282b9e71c5e7ed949f4b1b7eea95e",
-            "source_sha256": "e96d8bba9fd176de20160bab1e57d027991a1699cfcc0ce692c690cb3cff32a2",
-            "source_byte_size": 105914,
-            "source_dimensions": {
-              "width": 1920,
-              "height": 1080
-            },
-            "canonical_slug": "leg-curl",
-            "rights_basis": "owner_confirmed_hq_media_usage_and_derivatives_2026-10-16",
-            "transformation": "pillow-exif-transpose-rgb-resize-jpeg-q88-webp-q88-no-metadata"
-          },
-          "poster_sources": [
-            {
-              "path": "exercises-media/leg-curl/poster-640.jpg",
-              "mime_type": "image/jpeg",
-              "width": 640,
-              "height": 360,
-              "byte_size": 21833,
-              "sha256": "14dc46870baa46ed63d6e6c5b5209f3ded2e9e9b4bdf91094c357d5b3687f334"
-            },
-            {
-              "path": "exercises-media/leg-curl/poster-640.webp",
-              "mime_type": "image/webp",
-              "width": 640,
-              "height": 360,
-              "byte_size": 12738,
-              "sha256": "92750497a519162303fa6692a368f2cf00f8d90b6f1129f7e63cc9dca7b9dd64"
-            },
-            {
-              "path": "exercises-media/leg-curl/poster-1280.jpg",
-              "mime_type": "image/jpeg",
-              "width": 1280,
-              "height": 720,
-              "byte_size": 62528,
-              "sha256": "821f71eb5e490dad9e1288c04449f60103152bc12cedb6748996ffc9f3b2c04b"
-            },
-            {
-              "path": "exercises-media/leg-curl/poster-1280.webp",
-              "mime_type": "image/webp",
-              "width": 1280,
-              "height": 720,
-              "byte_size": 32384,
-              "sha256": "02053982d9111b70cac2446f181c20ae29f781621752afece80863ce12ba053d"
-            },
-            {
-              "path": "exercises-media/leg-curl/poster-1920.jpg",
-              "mime_type": "image/jpeg",
-              "width": 1920,
-              "height": 1080,
-              "byte_size": 112607,
-              "sha256": "4669e36988dcb7ac698c951d36a83ad7fc12b91bd35d428ef0d6f3559375a225"
-            },
-            {
-              "path": "exercises-media/leg-curl/poster-1920.webp",
-              "mime_type": "image/webp",
-              "width": 1920,
-              "height": 1080,
-              "byte_size": 52976,
-              "sha256": "9da8cd37e7125f2e8b35e52b33b5b1b5d726654724544632a498bd3f8b1330a1"
-            }
-          ],
-          "video_sources": [
-            {
-              "path": "exercises-media/videos/leg-curl-480p-h264.mp4",
-              "mime_type": "video/mp4",
-              "width": 854,
-              "height": 480,
-              "byte_size": 64040,
-              "sha256": "e9fa3bd1ea2ccd3b633420ed80d8df9c2f5c270d9f1214315cb07d8aa959719e"
-            },
-            {
-              "path": "exercises-media/videos/leg-curl-720p-h264.mp4",
-              "mime_type": "video/mp4",
-              "width": 1280,
-              "height": 720,
-              "byte_size": 120204,
-              "sha256": "1ef2207754ba9a6b525dc2c24ad5e163e18837fe6ac63e97c0ea1b4345448d7e"
-            }
-          ],
-          "video_provenance": {
-            "source_name": "Exercises Media",
-            "source_revision": "18742da40b0627c85925c5dd4441dc3eac0594d0",
-            "source_path": "public/videos/male/lever-seated-leg-curl.mp4",
-            "source_gender": "male",
-            "source_slug": "lever-seated-leg-curl",
-            "source_git_blob_sha1": "51d6059b21d951bf56fcd717f06eecaa44afd94f",
-            "source_byte_size": 1207672,
-            "source_sha256": "270f23601e5ef4d7ee08c1940f8be2b194490bb260468c225b4758ed4c3fcc8c",
-            "rights_basis": "owner_confirmed_unrestricted_use_2026-10-16",
-            "transformation": "ffmpeg-h264-24fps-yuv420p-480p-crf30-720p-crf29"
-          }
+          ]
         }
       ]
     },
@@ -11660,147 +11144,43 @@
     "plank": {
       "status": "approved",
       "source": {
-        "name": "Gym visual",
-        "url": "https://github.com/hasaneyldrm/exercises-dataset",
-        "license": "Owner-purchased GymVisual license",
-        "license_url": "https://gymvisual.com/content/3-terms-and-conditions-of-use",
-        "attribution": "© Gym visual — https://gymvisual.com/",
-        "source_revision": "7455efae41b330c265e7cd4b78dfa848e7ce5ebd",
-        "rights_basis": "owner_purchased_gymvisual_license"
+        "name": "Your Fitness Coach",
+        "url": "https://your-fitness-coach.ru/",
+        "license": "Анимация создана для YFC с помощью ИИ",
+        "license_url": null,
+        "source_revision": "sha256:cd555fdd456731074815d7955e4bd8b32d19ee827a0085ac6d11b734b3a88de5",
+        "rights_basis": "yfc_original_ai_generated"
       },
       "media": [
         {
           "type": "animation",
-          "path": "gymvisual/plank-3665-hCjGsRQ.gif",
-          "poster_path": "exercises-media/plank/poster-1280.jpg",
+          "path": "corrected-v1/plank.gif",
+          "poster_path": "corrected-v1/plank.jpg",
           "phase_id": "movement",
           "phase": "Движение",
           "alt": "Планка: движение",
-          "asset_id": "gymvisual:3665:hCjGsRQ",
-          "asset_version": "gymvisual-7455efae",
-          "variant_key": "canonical-gymvisual-animation",
-          "width": 180,
-          "height": 180,
-          "byte_size": 103255,
-          "poster_byte_size": 54936,
+          "asset_id": "yfc:plank",
+          "asset_version": "yfc-1969",
+          "variant_key": "yfc-original-animation",
+          "width": 352,
+          "height": 352,
+          "byte_size": 159370,
+          "poster_byte_size": 11020,
           "sort_order": 0,
-          "asset_sha256": "18286a2b71a832c360f15202c83c0a813982078b45bf698e658ccbd7e502a9f0",
-          "poster_sha256": "7433aae0e35f2acee41b1b041993b5aae965c99800e12f450ed4fcb9745ec54d",
-          "frame_count": 24,
-          "duration_ms": 5000,
+          "asset_sha256": "cd555fdd456731074815d7955e4bd8b32d19ee827a0085ac6d11b734b3a88de5",
+          "poster_sha256": "d0b3901e5b2339f2c0d63676e38b4a5bdcd2170eaf1a439466b1b293f3e5be69",
+          "frame_count": 10,
+          "duration_ms": 2600,
           "animated": true,
           "sources": [
             {
-              "path": "gymvisual/plank-3665-hCjGsRQ.gif",
-              "mime_type": "image/gif",
-              "width": 180,
-              "height": 180,
-              "byte_size": 103255
+              "path": "corrected-v1/plank.gif",
+              "width": 352,
+              "height": 352,
+              "byte_size": 159370,
+              "mime_type": "image/gif"
             }
-          ],
-          "poster_dimensions": {
-            "width": 1280,
-            "height": 720
-          },
-          "poster_preferred": true,
-          "poster_source": {
-            "name": "Exercises Media",
-            "url": "https://github.com/akajdid-mostafa/exercises-media",
-            "source_revision": "18742da40b0627c85925c5dd4441dc3eac0594d0",
-            "source_path": "public/thumbnails/female/front-plank-female.jpg",
-            "source_gender": "female",
-            "source_slug": "front-plank-female",
-            "git_blob_sha1": "00b4e7fe770534db0dc9c2fc06a92b66bfe57f43",
-            "source_sha256": "a737d4ea43a177662ed3b9d29f51e5729c87520852ca06e8cca8935c72ef46e8",
-            "source_byte_size": 99784,
-            "source_dimensions": {
-              "width": 1920,
-              "height": 1080
-            },
-            "canonical_slug": "plank",
-            "rights_basis": "owner_confirmed_hq_media_usage_and_derivatives_2026-10-16",
-            "transformation": "pillow-exif-transpose-rgb-resize-jpeg-q88-webp-q88-no-metadata"
-          },
-          "poster_sources": [
-            {
-              "path": "exercises-media/plank/poster-640.jpg",
-              "mime_type": "image/jpeg",
-              "width": 640,
-              "height": 360,
-              "byte_size": 18466,
-              "sha256": "1ef47cdb179309dd6938138762c33a8f57d901a95791e2c96786f9b863fde9b7"
-            },
-            {
-              "path": "exercises-media/plank/poster-640.webp",
-              "mime_type": "image/webp",
-              "width": 640,
-              "height": 360,
-              "byte_size": 11578,
-              "sha256": "f246dd906c125f6910e0d2b8d0027c6c735d2fd0487530423111058d7677eb85"
-            },
-            {
-              "path": "exercises-media/plank/poster-1280.jpg",
-              "mime_type": "image/jpeg",
-              "width": 1280,
-              "height": 720,
-              "byte_size": 54936,
-              "sha256": "7433aae0e35f2acee41b1b041993b5aae965c99800e12f450ed4fcb9745ec54d"
-            },
-            {
-              "path": "exercises-media/plank/poster-1280.webp",
-              "mime_type": "image/webp",
-              "width": 1280,
-              "height": 720,
-              "byte_size": 32316,
-              "sha256": "a81a512536b125a4371cacfe343b4c1a78008f8ea4d52ca8ed2e5dbb269f2f37"
-            },
-            {
-              "path": "exercises-media/plank/poster-1920.jpg",
-              "mime_type": "image/jpeg",
-              "width": 1920,
-              "height": 1080,
-              "byte_size": 102586,
-              "sha256": "a28f1812d0cfc293a07e1a4c5565cccf9c0338ae6f5971974314a8e01299babe"
-            },
-            {
-              "path": "exercises-media/plank/poster-1920.webp",
-              "mime_type": "image/webp",
-              "width": 1920,
-              "height": 1080,
-              "byte_size": 56116,
-              "sha256": "a1ebbd9662c84d7bee5a12b83e27e2f38f671a588143fc3f2c649673a2f7e625"
-            }
-          ],
-          "video_sources": [
-            {
-              "path": "exercises-media/videos/plank-480p-h264.mp4",
-              "mime_type": "video/mp4",
-              "width": 854,
-              "height": 480,
-              "byte_size": 39147,
-              "sha256": "00883c483782d0006c66b14eda79c3ce109909ce8f7d615913c275a62fb0165d"
-            },
-            {
-              "path": "exercises-media/videos/plank-720p-h264.mp4",
-              "mime_type": "video/mp4",
-              "width": 1280,
-              "height": 720,
-              "byte_size": 74557,
-              "sha256": "2f446bd48f8d82312b773fcf141e673e2b460015248e5dd7cc03cc0b2138621b"
-            }
-          ],
-          "video_provenance": {
-            "source_name": "Exercises Media",
-            "source_revision": "18742da40b0627c85925c5dd4441dc3eac0594d0",
-            "source_path": "public/videos/female/front-plank-female.mp4",
-            "source_gender": "female",
-            "source_slug": "front-plank-female",
-            "source_git_blob_sha1": "a7fa89e2561a48ecfbd77c25470b1fe95b587491",
-            "source_byte_size": 5377462,
-            "source_sha256": "78b40862cbac1a64be869846b20a494298e4e04b87c7e4d66df373444101ba8e",
-            "rights_basis": "owner_confirmed_unrestricted_use_2026-10-16",
-            "transformation": "ffmpeg-h264-24fps-yuv420p-480p-crf30-720p-crf29"
-          }
+          ]
         }
       ]
     },
@@ -15132,7 +14512,7 @@
         {
           "type": "animation",
           "path": "gymvisual/squat-0043-qXTaZnJ.gif",
-          "poster_path": "exercises-media/squat/poster-1280.jpg",
+          "poster_path": "corrected-v1/squat.jpg",
           "phase_id": "movement",
           "phase": "Движение",
           "alt": "Приседания: движение",
@@ -15142,10 +14522,10 @@
           "width": 180,
           "height": 180,
           "byte_size": 88019,
-          "poster_byte_size": 38422,
+          "poster_byte_size": 6678,
           "sort_order": 0,
           "asset_sha256": "3c1e29f67ffaae89316c94d7af42fcbe2cbf379967c27c1d30fa0205b6f9ed30",
-          "poster_sha256": "28d2a20788b022627c4ab62b92027860a7398dc9a9d4dbefbda66764faa58f52",
+          "poster_sha256": "13a80773e96ab113c3a4491fe688d8c4a226c06f51b337f21f1750109a4669e0",
           "frame_count": 12,
           "duration_ms": 3000,
           "animated": true,
@@ -15157,110 +14537,7 @@
               "height": 180,
               "byte_size": 88019
             }
-          ],
-          "poster_dimensions": {
-            "width": 1280,
-            "height": 720
-          },
-          "poster_source": {
-            "name": "Exercises Media",
-            "url": "https://github.com/akajdid-mostafa/exercises-media",
-            "source_revision": "18742da40b0627c85925c5dd4441dc3eac0594d0",
-            "source_path": "public/thumbnails/male/squat.jpg",
-            "source_gender": "male",
-            "source_slug": "squat",
-            "git_blob_sha1": "ee1bba8a97d5aaefc1f06659341d71e4e07529b0",
-            "source_sha256": "d5e1c3c15f4599e251324bd87f2b1901edb1d89d2235d74567c779ef6e1bec05",
-            "source_byte_size": 63328,
-            "source_dimensions": {
-              "width": 1920,
-              "height": 1080
-            },
-            "canonical_slug": "squat",
-            "rights_basis": "owner_confirmed_hq_media_usage_and_derivatives_2026-10-16",
-            "transformation": "pillow-exif-transpose-rgb-resize-jpeg-q88-webp-q88-no-metadata"
-          },
-          "poster_preferred": true,
-          "poster_sources": [
-            {
-              "path": "exercises-media/squat/poster-640.jpg",
-              "mime_type": "image/jpeg",
-              "width": 640,
-              "height": 360,
-              "byte_size": 13132,
-              "sha256": "598cd90f543732892707f45a744a5aa407106c4fcd0ac76837cee8eba10ca26d"
-            },
-            {
-              "path": "exercises-media/squat/poster-640.webp",
-              "mime_type": "image/webp",
-              "width": 640,
-              "height": 360,
-              "byte_size": 7378,
-              "sha256": "47c7321442324d44d2c67765b024b60f926d6dd38608cc7d677bbc1d45f5ba8e"
-            },
-            {
-              "path": "exercises-media/squat/poster-1280.jpg",
-              "mime_type": "image/jpeg",
-              "width": 1280,
-              "height": 720,
-              "byte_size": 38422,
-              "sha256": "28d2a20788b022627c4ab62b92027860a7398dc9a9d4dbefbda66764faa58f52"
-            },
-            {
-              "path": "exercises-media/squat/poster-1280.webp",
-              "mime_type": "image/webp",
-              "width": 1280,
-              "height": 720,
-              "byte_size": 19078,
-              "sha256": "1ad703d3e0e247b4aefa16027470d4628acf75cc27589843c1cea936e4f3b488"
-            },
-            {
-              "path": "exercises-media/squat/poster-1920.jpg",
-              "mime_type": "image/jpeg",
-              "width": 1920,
-              "height": 1080,
-              "byte_size": 71830,
-              "sha256": "d1fa6b5b01762ed4f6f8fc12b76dcb3c53e5fb75fb908b651ae22c79e103a832"
-            },
-            {
-              "path": "exercises-media/squat/poster-1920.webp",
-              "mime_type": "image/webp",
-              "width": 1920,
-              "height": 1080,
-              "byte_size": 31366,
-              "sha256": "703831f4792cb40c76db2dcd887acfa6e2ec820ccae1e6b06ea3555ceb7d19a0"
-            }
-          ],
-          "video_sources": [
-            {
-              "path": "exercises-media/videos/squat-480p-h264.mp4",
-              "mime_type": "video/mp4",
-              "width": 854,
-              "height": 480,
-              "byte_size": 55120,
-              "sha256": "1b7cde4ca44a8256dbc9d423f871e9a53a2b3c2dc2c954b431c0fb2b584d4409"
-            },
-            {
-              "path": "exercises-media/videos/squat-720p-h264.mp4",
-              "mime_type": "video/mp4",
-              "width": 1280,
-              "height": 720,
-              "byte_size": 104399,
-              "sha256": "4d353a1bbfa6ccb42bb79c157053d9218ad64ae518f77f31341429746603473e"
-            }
-          ],
-          "video_provenance": {
-            "source_name": "Exercises Media",
-            "source_revision": "18742da40b0627c85925c5dd4441dc3eac0594d0",
-            "source_path": "public/videos/male/squat.mp4",
-            "source_gender": "male",
-            "source_slug": "squat",
-            "source_git_blob_sha1": "569875f0aed28511c2d1cdde028fbd3b997f8405",
-            "source_byte_size": 1007268,
-            "source_sha256": "24cc1798f059e0e03ab0c483612387c15cba9b5d63ffd3ad28209ca9e4217840",
-            "rights_basis": "owner_confirmed_unrestricted_use_2026-10-16",
-            "transformation": "ffmpeg-h264-24fps-yuv420p-480p-crf30-720p-crf29"
-          }
+          ]
         }
       ]
     },
@@ -17093,9 +16370,9 @@
       ]
     }
   },
-  "hq_poster_count": 77,
-  "hq_video_count": 77,
-  "hq_video_total_bytes": 13215657,
+  "hq_poster_count": 70,
+  "hq_video_count": 70,
+  "hq_video_total_bytes": 12100032,
   "hd_source": {
     "name": "Exercises Media",
     "url": "https://github.com/akajdid-mostafa/exercises-media",
@@ -17105,7 +16382,7 @@
   "hd_source_repository": "https://github.com/akajdid-mostafa/exercises-media",
   "hd_source_revision": "18742da40b0627c85925c5dd4441dc3eac0594d0",
   "hd_rights_basis": "owner_confirmed_hq_media_usage_and_derivatives_2026-10-16",
-  "poster_variant_count": 462,
+  "poster_variant_count": 420,
   "hd_baseline_asset_count": 334,
   "hd_baseline_total_bytes": 18352704,
   "ai_upscaled_video_count": 4,

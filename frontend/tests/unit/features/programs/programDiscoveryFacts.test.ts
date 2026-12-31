@@ -56,6 +56,49 @@ describe('first program', () => {
     ).toBe(false);
     expect(matchesPreferences({ ...template, is_example: false }, athlete)).toBe(false);
   });
+  it('reports simultaneous restrictions per movement and separates unknown data from mismatches', () => {
+    const plan = {
+      ...template,
+      days: [
+        {
+          ...template.days[0]!,
+          title: 'Вторник',
+          exercises: [{ ...template.days[0]!.exercises[0]!, exercise_title: 'Подтягивания' }],
+        },
+      ],
+    };
+    const home = { id: 'home', name: 'Дом', equipment_ids: [] };
+    const items = new Map([[19, { id: 19, required_equipment_ids: ['pullup_bar'] } as Exercise]]);
+    const result = templateRequirements(
+      plan,
+      {
+        ...athlete,
+        workouts_per_week: 4,
+        goal: 'maintenance',
+        level: 'advanced',
+        training_preferences: { avoided_exercises: [{ exercise_id: 19 }] },
+      },
+      items,
+      home,
+    );
+    expect(result.restrictions).toEqual([
+      expect.stringMatching(/Вторник.*Подтягивания.*исключено/),
+      expect.stringMatching(/Дом.*Турник/),
+    ]);
+    expect(result.differences).toEqual([
+      expect.stringMatching(/Цель/),
+      expect.stringMatching(/Уровень/),
+      expect.stringMatching(/3.*4/),
+    ]);
+    expect(templateRequirements(plan, athlete, new Map(), home)).toMatchObject({
+      blocked: false,
+      unknown: true,
+      differences: [],
+    });
+    expect(
+      templateRequirements(plan, athlete, items, { ...home, equipment_ids: ['pullup_bar'] }),
+    ).toMatchObject({ blocked: false, unknown: false, restrictions: [], differences: [] });
+  });
   it('excludes avoided exercises and distinguishes missing from unavailable equipment', () => {
     const items = new Map([[19, { id: 19, required_equipment_ids: ['bench'] } as Exercise]]);
     const unavailable = templateRequirements(template, athlete, items, {
