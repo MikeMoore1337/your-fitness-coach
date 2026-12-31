@@ -317,17 +317,16 @@ test('@critical active workout keeps controls, keyboard and dock usable on mobil
   await expect(
     page.locator('.exercise-execution-note > summary').getByText('Подходящих заметок пока нет'),
   ).toBeVisible();
+  await page.locator('.workout-mark').click();
+  await expect(page.locator('.workout-mark')).toHaveAttribute('aria-expanded', 'true');
   await assertMobileShellGeometry(page);
   const finish = page.getByRole('button', { name: 'Завершить тренировку' });
   await expect(finish).toBeVisible();
   await expectNoOverlap(finish, page.locator('#appBottomNav'));
   await expectTouchTargets(page.locator('.active-workout-set__done'));
-  await page
-    .locator('.active-workout-set.is-current')
-    .getByRole('button', { name: 'Ещё', exact: true })
-    .click();
+  await page.getByRole('button', { name: 'Меню упражнения', exact: true }).click();
   const editPlan = page
-    .getByRole('dialog', { name: 'Ещё' })
+    .getByRole('dialog', { name: 'Меню упражнения' })
     .getByRole('button', { name: 'Изменить план подхода' });
   await expect(editPlan).toBeVisible();
   await expectTouchTargets(editPlan);
@@ -524,6 +523,11 @@ test('@critical active workout keeps the current set primary across mobile width
       });
     });
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+    const navigation = page.locator('.workout-mark');
+    if ((await navigation.getAttribute('aria-expanded')) === 'false') {
+      await expect(currentSetDone).not.toBeDisabled();
+      await navigation.click();
+    }
     await assertMobileShellGeometry(page);
 
     expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeGreaterThan(

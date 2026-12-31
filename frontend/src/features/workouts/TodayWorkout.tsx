@@ -26,6 +26,7 @@ import type {
 import { haptic } from '../../shared/telegram/useTelegram';
 import { useFeedback } from '../../shared/ui/FeedbackProvider';
 import { ContextualHelp } from '../../shared/ui/ContextualHelp';
+import { AppThemeToggle } from '../../shared/ui/AppThemeToggle';
 import { Icon } from '../../shared/ui/Icon';
 import { glassProps } from '../../shared/ui/Glass';
 import { useModalA11y } from '../../shared/ui/useModalA11y';
@@ -192,6 +193,18 @@ export function formatSetResult(
   if (weight == null) return `${reps} повт.`;
   if (reps == null) return `${weight} кг`;
   return `${weight} кг × ${reps}`;
+}
+
+function compactMeasurement(value: string) {
+  const [load, reps] = value.split(' кг × ');
+  return reps === undefined ? (
+    value
+  ) : (
+    <>
+      {load}
+      <span className="sr-only"> кг</span> × {reps}
+    </>
+  );
 }
 
 export function formatCardioResult(
@@ -493,6 +506,7 @@ function parseSetWeight(draft: string) {
 function WorkoutSetRow({
   extrasHost,
   selectRow,
+  exerciseMenu,
   exerciseHistory,
   syncConflict,
   exerciseId,
@@ -528,6 +542,7 @@ function WorkoutSetRow({
 }: {
   extrasHost?: HTMLDivElement | null;
   selectRow?: () => void;
+  exerciseMenu?: { open: boolean; close: () => void };
   exerciseHistory?: { open: boolean; close: () => void; results: ReactNode };
   syncConflict: boolean;
   exerciseId: number;
@@ -1010,7 +1025,7 @@ function WorkoutSetRow({
             trackProductEvent({ name: 'previous_set_reuse_used', surface: productEventSurface() });
         }}
       >
-        <span>{label}</span>
+        <span>{source === previousValues ? `Подход ${previousSetNumber} сегодня` : label}</span>
         <strong>
           <Icon name="move-down" size={16} />
           {String(load).replace('.', ',')} кг{includeReps && count != null ? ` × ${count}` : ''}
@@ -1395,8 +1410,8 @@ function WorkoutSetRow({
               onClick={() => (compactResult ? setHistoryOpen(!historyOpen) : selectRow())}
             >
               <span>{set.set_number}</span>
-              <span>{pastResult?.replace('.', ',') ?? '—'}</span>
-              <strong>{result ?? target}</strong>
+              <span>{compactMeasurement(pastResult?.replace('.', ',') ?? '—')}</span>
+              <strong>{compactMeasurement(result ?? target)}</strong>
               {compactResult && (!pending || durable) ? (
                 <CheckIcon />
               ) : (
@@ -1418,7 +1433,7 @@ function WorkoutSetRow({
               </small>
             )}
           {selectRow && isCurrent && (plannedRoleLabel || plannedGroupLabel) && (
-            <div className="active-workout-set__roles">
+            <div className="active-workout-set__roles sr-only">
               {plannedRoleLabel && <span>{plannedRoleLabel}</span>}
               {plannedGroupLabel && <span>{plannedGroupLabel}</span>}
             </div>
@@ -1560,7 +1575,7 @@ function WorkoutSetRow({
                         <div>
                           Прошлая тренировка
                           <strong className={!pastResult ? 'is-empty' : ''}>
-                            {pastResult?.replace('.', ',') ??
+                            {pastResult?.replace('.', ',').replace(' кг ×', ' ×') ??
                               (historyState === 'ready'
                                 ? 'Нет результата'
                                 : historyState === 'loading'
@@ -1588,19 +1603,25 @@ function WorkoutSetRow({
               </div>
               {isCurrent && !completed && (
                 <>
-                  <div className="workout-tools">
-                    {!selectRow && guide}
-                    <button
-                      type="button"
-                      aria-haspopup="dialog"
-                      onClick={() => setHistoryOpen(true)}
-                    >
-                      История
-                    </button>
-                    <button type="button" aria-haspopup="dialog" onClick={() => setMoreOpen(true)}>
-                      Ещё <Icon name="chevron-down" size={16} />
-                    </button>
-                  </div>
+                  {!selectRow && (
+                    <div className="workout-tools">
+                      {guide}
+                      <button
+                        type="button"
+                        aria-haspopup="dialog"
+                        onClick={() => setHistoryOpen(true)}
+                      >
+                        История
+                      </button>
+                      <button
+                        type="button"
+                        aria-haspopup="dialog"
+                        onClick={() => setMoreOpen(true)}
+                      >
+                        Ещё <Icon name="chevron-down" size={16} />
+                      </button>
+                    </div>
+                  )}
                   <WorkoutSheet
                     inline
                     open={historyOpen || !!exerciseHistory?.open}
@@ -1617,10 +1638,27 @@ function WorkoutSetRow({
                       exerciseId={exerciseId}
                     />
                   </WorkoutSheet>
-                  {moreOpen && (
-                    <WorkoutSheet title="Ещё" onClose={() => setMoreOpen(false)}>
-                      <div className="workout-more" onClick={() => setMoreOpen(false)}>
-                        {selectRow && <p>План: {target}</p>}
+                  {(moreOpen || exerciseMenu?.open) && (
+                    <WorkoutSheet
+                      title={selectRow ? 'Меню упражнения' : 'Ещё'}
+                      onClose={() => {
+                        setMoreOpen(false);
+                        exerciseMenu?.close();
+                      }}
+                    >
+                      <div
+                        className="workout-more"
+                        onClick={() => {
+                          setMoreOpen(false);
+                          exerciseMenu?.close();
+                        }}
+                      >
+                        {selectRow && (
+                          <p>
+                            План: {target}{' '}
+                            {[plannedRoleLabel, plannedGroupLabel].filter(Boolean).join(' · ')}
+                          </p>
+                        )}
                         {onEditPlan && (
                           <button type="button" disabled={disabled} onClick={onEditPlan}>
                             Изменить план подхода
@@ -3544,7 +3582,7 @@ export function RestTimer({
         restSaveError || isOfflineRest ? (
           collapsedRestStatus
         ) : (
-          'Отдых'
+          'Осталось'
         )
       ) : (
         <>
@@ -3642,7 +3680,7 @@ export function RestTimer({
               )}
               {!quickRest && restStatus}
               {quickRest && pauseCountdown}
-              {!quickRest && isRunningRest && collapseRest}
+              {isRunningRest && !timerMenu && collapseRest}
             </div>
           )}
           {quickRest && measuredRest && (
@@ -4137,9 +4175,35 @@ export function TodayWorkout({
   };
   const [selectedExercise, setSelectedExercise] = useState<number>();
   const [overviewOpen, setOverviewOpen] = useState(false);
+  const [showNavigation, setShowNavigation] = useState(false);
+  const [exerciseMenu, setExerciseMenu] = useState(false);
   const [headerHistory, setHeaderHistory] = useState<number>();
   const [extrasHost, setExtrasHost] = useState<HTMLDivElement | null>(null);
   const [selectedRow, selectRow] = useState<number>();
+  const appendSet = useMutation({
+    mutationFn: ({ id, exerciseId, tail }: { id: number; exerciseId: number; tail: number }) =>
+      api<Workout>(
+        `/api/v1/workouts/${id}/exercises/${exerciseId}/working-sets?after_set_id=${tail}`,
+        { method: 'POST' },
+      ),
+    onSuccess: async (updated, { exerciseId }) => {
+      const added = updated.exercises.find((item) => item.id === exerciseId)?.sets.at(-1);
+      await queryClient.invalidateQueries({ queryKey: ['workout'] });
+      if (added) {
+        setSelectedExercise(exerciseId);
+        selectRow(added.id);
+        requestAnimationFrame(() =>
+          document
+            .querySelector(`[data-workout-set-id="${added.id}"]`)
+            ?.scrollIntoView({ block: 'center' }),
+        );
+      }
+    },
+    onError: (reason) => {
+      toast((reason as Error).message, 'error');
+      void queryClient.invalidateQueries({ queryKey: ['workout'] });
+    },
+  });
   const currentSet = (() => {
     if (!workout.data) return null;
     for (const { item: exercise } of currentFirst(workout.data.exercises, selectedExercise)) {
@@ -4747,6 +4811,18 @@ export function TodayWorkout({
                 </div>
                 <span>
                   <Icon name="clock" size={16} />
+                  <button
+                    type="button"
+                    className="workout-mark"
+                    aria-label="Основная навигация"
+                    aria-controls="appBottomNav"
+                    aria-expanded={showNavigation}
+                    onClick={() => {
+                      setShowNavigation(!showNavigation);
+                    }}
+                  >
+                    YFC
+                  </button>
                   {data.started_at && <WorkoutDuration startedAt={data.started_at} />}
                 </span>
               </div>
@@ -4787,6 +4863,7 @@ export function TodayWorkout({
                     <strong>{syncText}</strong>
                     {activeSync.message && <span>{activeSync.message}</span>}
                   </div>
+                  {currentSet && <AppThemeToggle />}
                   {syncNeedsAction &&
                     !needsComparison &&
                     activeSync.pendingCount > 0 &&
@@ -5233,11 +5310,17 @@ export function TodayWorkout({
                 </>
               );
               const focus = started && isCurrentExercise;
-              const compact =
-                focus &&
+              const supportsWorkingSet =
+                exercise.sets.length > 0 &&
                 metricType === 'strength' &&
                 executionMode === 'bilateral' &&
-                exercise.sets.every((item) => item.hold_seconds == null && !item.sides);
+                exercise.sets.every(
+                  (item) =>
+                    item.hold_seconds == null &&
+                    !item.sides &&
+                    (!item.execution_mode || item.execution_mode === 'bilateral'),
+                );
+              const compact = focus && supportsWorkingSet;
               const guide = (
                 <button
                   type="button"
@@ -5279,6 +5362,11 @@ export function TodayWorkout({
                 });
               const more = (
                 <>
+                  {compact && (
+                    <button type="button" onClick={() => setOverviewOpen(true)}>
+                      Выбрать упражнение
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={reveal(
@@ -5391,7 +5479,12 @@ export function TodayWorkout({
                         <div className="workout-sidebar">
                           <header>
                             <strong>Упражнения</strong>
-                            <button type="button" onClick={() => setOverviewOpen(true)}>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                compact ? setExerciseMenu(true) : setOverviewOpen(true)
+                              }
+                            >
                               Обзор <Icon name="checklist" size={16} />
                             </button>
                           </header>
@@ -5417,7 +5510,9 @@ export function TodayWorkout({
                           {compact ? (
                             <>
                               Выполнено {exerciseCompleted} из {exercise.sets.length} · Отдых{' '}
-                              {exercise.rest_seconds} с
+                              {exercise.rest_seconds && exercise.rest_seconds % 60 === 0
+                                ? `${exercise.rest_seconds / 60} мин`
+                                : `${exercise.rest_seconds} с`}
                             </>
                           ) : (
                             <>
@@ -5446,9 +5541,9 @@ export function TodayWorkout({
                         <button
                           className="workout-list-button"
                           type="button"
-                          aria-label="Выбрать упражнение"
+                          aria-label={compact ? 'Меню упражнения' : 'Выбрать упражнение'}
                           aria-haspopup="dialog"
-                          onClick={() => setOverviewOpen(true)}
+                          onClick={() => (compact ? setExerciseMenu(true) : setOverviewOpen(true))}
                         >
                           <Icon name={compact ? 'more-horizontal' : 'checklist'} size={20} />
                         </button>
@@ -5742,6 +5837,11 @@ export function TodayWorkout({
                           />
                         ) : (
                           <WorkoutSetRow
+                            exerciseMenu={
+                              compact && currentSetId === set.id
+                                ? { open: exerciseMenu, close: () => setExerciseMenu(false) }
+                                : undefined
+                            }
                             exerciseHistory={
                               compact && currentSetId === set.id
                                 ? {
@@ -5749,7 +5849,7 @@ export function TodayWorkout({
                                     results: headerHistory === set.id &&
                                       historyState === 'ready' && (
                                         <section className="past-workout-list">
-                                          <h3>Прошлая тренировка</h3>
+                                          <h3>Все подходы прошлой тренировки</h3>
                                           {exercise.sets.map((item) => {
                                             const match = boundSetHistory(
                                               setHistory.data,
@@ -5831,6 +5931,39 @@ export function TodayWorkout({
                           />
                         );
                       })}
+                      {started &&
+                        supportsWorkingSet &&
+                        (isCurrentExercise || (exerciseOpen && isPersistedComplete)) && (
+                          <button
+                            className="workout-append"
+                            type="button"
+                            disabled={
+                              waiting ||
+                              modeBusy ||
+                              appendSet.isPending ||
+                              mutation.isPending ||
+                              !online
+                            }
+                            onClick={(event) => {
+                              if (event.detail > 1 || appendSet.isPending) return;
+                              const tail = exercise.sets.reduce((last, item) =>
+                                item.set_number > last.set_number ? item : last,
+                              );
+                              appendSet.mutate({
+                                id: data.id,
+                                exerciseId: exercise.id,
+                                tail: tail.id,
+                              });
+                            }}
+                          >
+                            <Icon name="plus" size={16} />{' '}
+                            {appendSet.isPending
+                              ? 'Добавляем…'
+                              : !online
+                                ? 'Добавление доступно при подключении'
+                                : 'Добавить подход'}
+                          </button>
+                        )}
                     </div>
                     {compact && <div ref={setExtrasHost} className="compact-extras" />}
                     {compact && exercise.notes && <p className="exercise-note">{exercise.notes}</p>}

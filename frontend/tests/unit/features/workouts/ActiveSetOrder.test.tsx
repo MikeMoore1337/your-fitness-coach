@@ -159,7 +159,10 @@ function renderWorkout(
 }
 
 async function openHistory(controls: ReturnType<typeof within>) {
-  await userEvent.click(controls.getByRole('button', { name: 'История' }));
+  await userEvent.click(
+    controls.queryByRole('button', { name: 'История' }) ??
+      screen.getByRole('button', { name: 'История' }),
+  );
   return within(screen.getByRole('dialog', { name: 'История' }));
 }
 const editDialog = () => within(screen.getByRole('dialog', { name: 'Изменить подход 1' }));
@@ -522,7 +525,7 @@ describe('active set action order', () => {
     ).toBeEnabled();
   });
 
-  it('puts history after completion with both prefill actions and preserves RIR', async () => {
+  it('opens exercise history with both prefill actions and preserves RIR', async () => {
     const user = userEvent.setup();
     const { controls } = renderWorkout(true);
     const weight = controls.getByLabelText('Вес, Жим штанги лёжа, подход 2');
@@ -548,7 +551,7 @@ describe('active set action order', () => {
       reps,
       rir,
       done,
-      controls.getByRole('button', { name: 'История' }),
+      screen.getByRole('button', { name: 'Добавить подход' }),
       screen.getByText('Что такое RIR?', { exact: true }),
       screen.getByText('Разминка и блины', { exact: true }),
       screen.getByText('Дополнительно', { exact: true }),
@@ -595,7 +598,7 @@ describe('active set action order', () => {
     ).not.toBeInTheDocument();
     expectDomOrder([
       controls.getByRole('button', { name: 'Завершить: Жим штанги лёжа, подход 2' }),
-      controls.getByRole('button', { name: 'История' }),
+      screen.getByRole('button', { name: 'Добавить подход' }),
       screen.getByText('Что такое RIR?', { exact: true }),
       screen.getByText('Разминка и блины', { exact: true }),
       screen.getByText('Дополнительно', { exact: true }),
