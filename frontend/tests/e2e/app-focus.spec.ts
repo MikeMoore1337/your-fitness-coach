@@ -89,7 +89,9 @@ test('Guided feedback preserves a working workout start', async ({ page }) => {
     'href',
     '/app?section=progress&workout_id=42&comment_id=9',
   );
-  const details = page.locator('.today-workout-actions').getByRole('button', { name: 'Упражнения и время' });
+  const details = page
+    .locator('.today-workout-actions')
+    .getByRole('button', { name: 'Упражнения и время' });
   if (await details.count()) await details.click();
   await page.getByRole('button', { name: 'Начать тренировку' }).click();
   await expect(
