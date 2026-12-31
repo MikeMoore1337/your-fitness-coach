@@ -1058,12 +1058,19 @@ function WorkoutSetRow({
                 className="active-workout-set__repeat"
                 type="button"
                 disabled={!canRepeatAndComplete || completing}
-                aria-label={`Повторить ${previousResult} и завершить подход ${set.set_number}, ${exerciseTitle}`}
+                aria-label={`Повторить и записать Сегодня · подход ${previousSetNumber} · ${previousResult?.replace('.', ',')}. Завершить подход ${set.set_number}, ${exerciseTitle}`}
                 onClick={() => {
                   repeatPrevious();
                 }}
               >
-                <Icon name="sync" size={16} /> Повторить {previousResult?.replace('.', ',')}
+                <Icon name="sync" size={16} />
+                <span>
+                  Повторить и записать
+                  <br />
+                  <small>
+                    Сегодня · подход {previousSetNumber} · {previousResult?.replace('.', ',')}
+                  </small>
+                </span>
               </button>
             )}
           </>
@@ -1324,7 +1331,7 @@ function WorkoutSetRow({
                   План<strong>{timed ? `${set.hold_seconds} с` : target}</strong>
                 </div>
                 <div>
-                  В прошлый раз
+                  Прошлая тренировка
                   <strong className={!pastResult ? 'is-empty' : ''}>
                     {pastResult?.replace('.', ',') ??
                       (historyState === 'ready'
@@ -2473,7 +2480,9 @@ function CardioWorkoutRow({
       )}
 
       {isCurrent && previousResult && (
-        <p className="active-workout-set__previous">Предыдущий интервал: {previousResult}</p>
+        <p className="active-workout-set__previous">
+          Сегодня · предыдущий интервал: {previousResult}
+        </p>
       )}
       {canPrefill && (
         <div className="active-workout-set__prefill-actions">
