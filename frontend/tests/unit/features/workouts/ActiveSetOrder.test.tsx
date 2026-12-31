@@ -159,7 +159,7 @@ function renderWorkout(
 }
 
 async function openHistory(controls: ReturnType<typeof within>) {
-  await userEvent.click(controls.getByRole('button', { name: 'История подхода' }));
+  await userEvent.click(controls.getByRole('button', { name: 'История' }));
   return within(screen.getByRole('dialog', { name: 'История' }));
 }
 const editDialog = () => within(screen.getByRole('dialog', { name: 'Изменить подход 1' }));
@@ -290,7 +290,7 @@ describe('workout weight validation', () => {
     await user.click(editDialog().getByRole('button', { name: 'Отмена' }));
     expect(previous.getByRole('button', { name: /^Подход 1,/ })).toHaveTextContent('40 кг × 8');
     expect(previous.queryByText('До двух знаков после запятой')).toBeNull();
-    expect(previous.queryByLabelText(/^Вес,/)).toBeNull();
+    expect(previous.getByLabelText(/^Вес,/)).toBeDisabled();
   });
 
   it.each(['bilateral', 'per_side'] as const)(
@@ -548,7 +548,7 @@ describe('active set action order', () => {
       reps,
       rir,
       done,
-      controls.getByRole('button', { name: 'История подхода' }),
+      controls.getByRole('button', { name: 'История' }),
       controls.getByText('Что такое RIR?', { exact: true }),
       controls.getByText('Разминка и блины', { exact: true }),
       controls.getByText('Дополнительно', { exact: true }),
@@ -595,7 +595,7 @@ describe('active set action order', () => {
     ).not.toBeInTheDocument();
     expectDomOrder([
       controls.getByRole('button', { name: 'Завершить: Жим штанги лёжа, подход 2' }),
-      controls.getByRole('button', { name: 'История подхода' }),
+      controls.getByRole('button', { name: 'История' }),
       controls.getByText('Что такое RIR?', { exact: true }),
       controls.getByText('Разминка и блины', { exact: true }),
       controls.getByText('Дополнительно', { exact: true }),
@@ -619,14 +619,9 @@ describe('active set action order', () => {
       await waitFor(() => expect(past).toBeEnabled());
       mocks.enqueue.mockClear();
       await user.click(past);
-      await waitFor(() =>
-        expect(mocks.enqueue).toHaveBeenCalledWith(
-          202,
-          1,
-          expect.objectContaining({ actual_weight: 55, actual_reps: 5, rir, is_completed: false }),
-          false,
-        ),
-      );
+      expect(mocks.enqueue).not.toHaveBeenCalled();
+      expect(controls.getByLabelText(/^Вес,/)).toHaveValue('55');
+      expect(controls.getByLabelText(/^Повторы,/)).toHaveValue(5);
       expect(
         controls.getByRole('button', { name: 'Завершить: Жим штанги лёжа, подход 2' }),
       ).toHaveAttribute('aria-pressed', 'false');

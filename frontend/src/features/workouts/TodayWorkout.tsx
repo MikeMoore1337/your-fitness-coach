@@ -470,6 +470,7 @@ function parseSetWeight(draft: string) {
 
 function WorkoutSetRow({
   selectRow,
+  exerciseHistory,
   syncConflict,
   exerciseId,
   set,
@@ -503,6 +504,7 @@ function WorkoutSetRow({
   enqueue,
 }: {
   selectRow?: () => void;
+  exerciseHistory?: { open: boolean; close: () => void };
   syncConflict: boolean;
   exerciseId: number;
   set: WorkoutSet;
@@ -879,6 +881,7 @@ function WorkoutSetRow({
             <PreviousSetDetails
               edit={() => {
                 setHistoryOpen(false);
+                exerciseHistory?.close();
                 requestAnimationFrame(() => focusWorkoutControl(rowRef.current, 'weight'));
               }}
               format={formatSetResult}
@@ -920,6 +923,8 @@ function WorkoutSetRow({
               const nextWeight = canPrefillWeight ? String(previousValues?.actual_weight) : weight;
               editing.current = true;
               setHistoryOpen(false);
+              exerciseHistory?.close();
+              if (selectRow) setUndo({ weight, reps, localOnly, error: showWeightError });
               setLocalOnly(true);
               setReps(nextReps);
               setWeight(nextWeight);
@@ -938,6 +943,7 @@ function WorkoutSetRow({
             onClick={() => {
               if (!past) return;
               setHistoryOpen(false);
+              exerciseHistory?.close();
               const nextReps =
                 !timed && reps === '' && past.actual_reps != null ? String(past.actual_reps) : reps;
               const nextWeight =
@@ -945,7 +951,10 @@ function WorkoutSetRow({
               editing.current = true;
               setReps(nextReps);
               setWeight(nextWeight);
-              void enqueueSave({ reps: nextReps, weight: nextWeight });
+              if (selectRow) {
+                setUndo({ weight, reps, localOnly, error: showWeightError });
+                setLocalOnly(true);
+              } else void enqueueSave({ reps: nextReps, weight: nextWeight });
             }}
           >
             Подставить из прошлой тренировки
@@ -987,7 +996,7 @@ function WorkoutSetRow({
   const todaySource = sourceButton(`Сегодня · подход ${previousSetNumber}`, previousValues);
   const pastSource = sourceButton('Прошлая тренировка', past?.sides ? null : past);
   const step = (field: 'weight' | 'reps', direction: 1 | -1) => {
-    if (!selectRow) return null;
+    if (!selectRow || editingCompleted) return null;
     const load = field === 'weight';
     const value = load ? parseSetWeight(weight).value : Number(reps);
     return (
@@ -1324,6 +1333,7 @@ function WorkoutSetRow({
           {selectRow && (
             <button
               className="set-grid set-summary"
+              data-workout-action="select-row"
               type="button"
               aria-label={`Подход ${set.set_number}, прошлая тренировка: ${pastMessage}, сегодня: ${result ?? target}`}
               aria-expanded={isCurrent || (compactResult && historyOpen)}
@@ -1339,19 +1349,26 @@ function WorkoutSetRow({
               )}
             </button>
           )}
-          {selectRow && pending && (
-            <small role="status">
-              {syncConflict
-                ? 'Конфликт данных'
-                : !durable
-                  ? 'Не сохранено'
-                  : syncFailed
-                    ? 'Ошибка отправки'
-                    : 'Сохранено на устройстве'}
-            </small>
+          {selectRow &&
+            pending &&
+            (completed || syncConflict || syncFailed || !durable || !navigator.onLine) && (
+              <small role="status" className="active-workout-set__complete-label">
+                {syncConflict
+                  ? 'Конфликт данных'
+                  : !durable
+                    ? 'Не сохранено'
+                    : syncFailed
+                      ? 'Ошибка отправки'
+                      : 'Сохранено на устройстве'}
+              </small>
+            )}
+          {selectRow && isCurrent && (plannedRoleLabel || plannedGroupLabel) && (
+            <div className="active-workout-set__roles">
+              {plannedRoleLabel && <span>{plannedRoleLabel}</span>}
+              {plannedGroupLabel && <span>{plannedGroupLabel}</span>}
+            </div>
           )}
-          {selectRow && compactResult && historyOpen && completedActions}
-          {(!selectRow || isCurrent || retryCompletion) && (
+          {(!selectRow || isCurrent || retryCompletion || (compactResult && historyOpen)) && (
             <>
               {firstRecorded && compactResult && (
                 <h4 className="workout-records-title">Записано сегодня</h4>
@@ -1391,7 +1408,7 @@ function WorkoutSetRow({
                     )}
                   </div>
                 )}
-                {!selectRow && (
+                {(!selectRow || compactResult) && (
                   <>
                     {(pending?.values.hold_seconds ?? set.hold_seconds) != null && (
                       <span>Удержание · {pending?.values.hold_seconds ?? set.hold_seconds} с</span>
@@ -1519,12 +1536,11 @@ function WorkoutSetRow({
                   <div className="workout-tools">
                     {!selectRow && guide}
                     <button
-                      id={`history-${set.id}`}
                       type="button"
                       aria-haspopup="dialog"
                       onClick={() => setHistoryOpen(true)}
                     >
-                      {selectRow ? 'История подхода' : 'История'}
+                      История
                     </button>
                     <button type="button" aria-haspopup="dialog" onClick={() => setMoreOpen(true)}>
                       Ещё <Icon name="chevron-down" size={16} />
@@ -1532,13 +1548,16 @@ function WorkoutSetRow({
                   </div>
                   <WorkoutSheet
                     inline
-                    open={historyOpen}
+                    open={historyOpen || !!exerciseHistory?.open}
                     title="История"
-                    onClose={() => setHistoryOpen(false)}
+                    onClose={() => {
+                      setHistoryOpen(false);
+                      exerciseHistory?.close();
+                    }}
                   >
                     {history}
                     <ExerciseHistoryContext
-                      enabled={!disabled && historyOpen}
+                      enabled={!disabled && (historyOpen || !!exerciseHistory?.open)}
                       exerciseId={exerciseId}
                     />
                   </WorkoutSheet>
@@ -3352,6 +3371,30 @@ export function RestTimer({
   }, [hasDeadline, collapsed, showCompact, completedNotice]);
 
   if (!deadline && !completedNotice && !restartCandidate) return null;
+  const pauseCountdown = measuredRest && !measuredRest.needs_review && (
+    <Button
+      type="button"
+      variant="secondary"
+      disabled={seconds === 0}
+      aria-label={pausedAt == null ? 'Пауза обратного отсчёта' : 'Продолжить обратный отсчёт'}
+      onClick={() => {
+        const at = Date.now();
+        const updated = toggleRestCountdown(userId, workoutId, measuredRest.start_mutation_id, at);
+        if (!updated) return;
+        setMeasuredRest(updated);
+        setNow(at);
+        setDeadline(updated.deadline);
+        writeStorage(storageKey, updated.deadline);
+        setAnnouncement(
+          updated.countdown_paused_at == null
+            ? 'Отсчёт продолжен'
+            : 'Отсчёт приостановлен. Фактический отдых продолжает измеряться.',
+        );
+      }}
+    >
+      {pausedAt == null ? 'Пауза' : 'Продолжить'}
+    </Button>
+  );
   const restActions = (quick = false) => (
     <>
       {[30, 60].map((extraSeconds) => (
@@ -3415,34 +3458,7 @@ export function RestTimer({
           Стоп
         </Button>
       )}
-      {measuredRest && !measuredRest.needs_review && seconds > 0 && (
-        <Button
-          type="button"
-          variant="secondary"
-          aria-label={pausedAt == null ? 'Пауза обратного отсчёта' : 'Продолжить обратный отсчёт'}
-          onClick={() => {
-            const at = Date.now();
-            const updated = toggleRestCountdown(
-              userId,
-              workoutId,
-              measuredRest.start_mutation_id,
-              at,
-            );
-            if (!updated) return;
-            setMeasuredRest(updated);
-            setNow(at);
-            setDeadline(updated.deadline);
-            writeStorage(storageKey, updated.deadline);
-            setAnnouncement(
-              updated.countdown_paused_at == null
-                ? 'Отсчёт продолжен'
-                : 'Отсчёт приостановлен. Фактический отдых продолжает измеряться.',
-            );
-          }}
-        >
-          {pausedAt == null ? 'Пауза' : 'Продолжить'}
-        </Button>
-      )}
+
       <Button
         type="button"
         variant="secondary"
@@ -3595,6 +3611,7 @@ export function RestTimer({
                 </div>
               )}
               {!quickRest && restStatus}
+              {quickRest && pauseCountdown}
               {!quickRest && isRunningRest && collapseRest}
             </div>
           )}
@@ -3735,6 +3752,7 @@ export function RestTimer({
             <div>
               По таймеру<strong>{formatWorkoutDuration(measuredElapsedSeconds)}</strong>
             </div>
+            {pauseCountdown}
             {restActions()}
             <button
               type="button"
@@ -4088,6 +4106,7 @@ export function TodayWorkout({
   };
   const [selectedExercise, setSelectedExercise] = useState<number>();
   const [overviewOpen, setOverviewOpen] = useState(false);
+  const [headerHistory, setHeaderHistory] = useState<number>();
   const [selectedRow, selectRow] = useState<number>();
   const currentSet = (() => {
     if (!workout.data) return null;
@@ -5155,7 +5174,9 @@ export function TodayWorkout({
                     setGuide({ id: exercise.exercise_id, title: exercise.exercise_title })
                   }
                 >
-                  <span>{exercise.has_guide ? 'Техника' : 'Подробнее'}</span>
+                  <span>
+                    {exercise.has_guide || metricType === 'strength' ? 'Техника' : 'Подробнее'}
+                  </span>
                 </button>
               );
               const focus = started && isCurrentExercise;
@@ -5507,9 +5528,7 @@ export function TodayWorkout({
                           <button
                             type="button"
                             aria-haspopup="dialog"
-                            onClick={() =>
-                              document.getElementById(`history-${currentSetId}`)?.click()
-                            }
+                            onClick={() => setHeaderHistory(currentSetId)}
                           >
                             История
                           </button>
@@ -5650,6 +5669,14 @@ export function TodayWorkout({
                           />
                         ) : (
                           <WorkoutSetRow
+                            exerciseHistory={
+                              compact && currentSetId === set.id
+                                ? {
+                                    open: headerHistory === set.id,
+                                    close: () => setHeaderHistory(undefined),
+                                  }
+                                : undefined
+                            }
                             syncConflict={activeSync.planConflict?.setId === set.id}
                             selectRow={compact ? () => selectRow(set.id) : undefined}
                             exerciseId={exercise.exercise_id}

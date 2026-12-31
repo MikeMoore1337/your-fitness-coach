@@ -121,6 +121,7 @@ describe('RestTimer', () => {
     const panel = screen.getByRole('complementary');
     expect(screen.getByRole('button', { name: '+30 сек' })).toBeEnabled();
     expect(screen.getByRole('button', { name: 'Стоп: завершить отдых' })).toBeEnabled();
+    expect(within(panel).getByRole('button', { name: 'Пауза обратного отсчёта' })).toBeEnabled();
     fireEvent.click(screen.getByRole('button', { name: 'Управление отдыхом' }));
     fireEvent.click(screen.getByRole('button', { name: 'Показать оба таймера' }));
     const actions = panel.querySelector('.active-workout-rest__actions')!;
@@ -128,13 +129,8 @@ describe('RestTimer', () => {
       Array.from(actions.querySelectorAll('button')).map(
         (button) => button.getAttribute('aria-label') ?? button.textContent?.trim(),
       ),
-    ).toEqual([
-      '+30 сек',
-      '+60 сек',
-      'Стоп: завершить отдых',
-      'Пауза обратного отсчёта',
-      'Пропустить',
-    ]);
+    ).toEqual(['+30 сек', '+60 сек', 'Стоп: завершить отдых', 'Пропустить']);
+
     expect(panel.querySelector('.active-workout-rest__stop')).toHaveClass('ui-button--primary');
     expect(panel).not.toHaveTextContent('Жим штанги лёжа');
     expect(screen.getByRole('timer', { name: 'Отдых' })).toHaveTextContent('1:30');

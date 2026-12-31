@@ -322,9 +322,17 @@ test('@critical active workout keeps controls, keyboard and dock usable on mobil
   await expect(finish).toBeVisible();
   await expectNoOverlap(finish, page.locator('#appBottomNav'));
   await expectTouchTargets(page.locator('.active-workout-set__done'));
-  const editPlan = page.getByRole('button', { name: 'Изменить план подхода' });
+  await page
+    .locator('.active-workout-set.is-current')
+    .getByRole('button', { name: 'Ещё', exact: true })
+    .click();
+  const editPlan = page
+    .getByRole('dialog', { name: 'Ещё' })
+    .getByRole('button', { name: 'Изменить план подхода' });
   await expect(editPlan).toBeVisible();
   await expectTouchTargets(editPlan);
+  await page.keyboard.press('Escape');
+  await expect(editPlan).not.toBeVisible();
 
   const reps = page.getByRole('spinbutton', { name: /Повторы, .*подход 1/ });
   await reps.focus();
@@ -490,9 +498,14 @@ test('@critical active workout keeps the current set primary across mobile width
     const currentSet = page.locator('.active-workout-set.is-current');
     const currentSetDone = currentSet.locator('.active-workout-set__done');
     await expect(currentSet).toBeVisible();
-    await expect(currentSet).toContainText(/Подход \d+ из \d+/);
+    await expect(currentSet.locator('.set-summary')).toHaveAccessibleName(/^Подход 1,/);
+    await expect(page.locator('.compact-exercise .active-workout-exercise__copy')).toContainText(
+      /Выполнено 0 из \d+/,
+    );
     await expect(currentSet).toContainText(/(?:повторений|Повторы по плану)/);
-    await expect(currentSet).toContainText(/Отдых \d+ с/);
+    await expect(page.locator('.compact-exercise .active-workout-exercise__copy')).toContainText(
+      /Отдых \d+ с/,
+    );
     await expect(currentSetDone).toBeVisible();
     await expect(page.locator('.app-bottom-nav__quick-add')).toBeVisible();
 
