@@ -480,6 +480,9 @@ for (const theme of ['dark', 'light'] as const) {
     await expect(conflict).toBeVisible();
     await expect(conflict).toContainText('18 кг × 10');
     await expect(conflict).toContainText('22 кг × 7');
+    const finish = page.locator('.active-workout-finish');
+    await expect(finish).toContainText('Сравните версии в упражнении.');
+    await expect(finish.getByRole('button', { name: 'Завершить тренировку' })).toBeDisabled();
     await capture832(page, browserName, theme, 'conflict');
     await conflict.getByRole('button', { name: 'Оставить эту версию' }).click();
     await expect.poll(() => server.readSet(201).sides?.left?.actual_weight).toBe(18);
@@ -4273,6 +4276,9 @@ test('P1 combined API and storage failure never claims durable completion', asyn
   await first.getByRole('button', { name: /^Завершить:/ }).click();
   await expect(page.locator('.active-workout-sync')).toContainText('Требуется действие');
   await expect(first.locator('.active-workout-set__complete-label')).toHaveText(/Не сохранено/);
+  const footer = page.locator('.active-workout-finish');
+  await expect(footer).toContainText('Хранилище недоступно');
+  await expect(footer).not.toContainText('На устройстве');
   await expect(page.locator('.active-workout-sync')).toContainText('Не закрывайте приложение');
   await expect(page.getByRole('timer', { name: 'Отдых' })).toHaveCount(0);
   await expect(first.getByLabel(/^Вес,/)).toHaveValue('42.5');
@@ -5743,7 +5749,7 @@ test('one action repeats the previous strength set and starts rest', async ({ pa
   await second.getByRole('button', { name: '2 — ещё примерно 2 повтора' }).click();
   await Promise.all([
     waitForCompletedSetPatch(page, 202),
-    second.getByRole('button', { name: /^Повторить .* и завершить/ }).click(),
+    second.getByRole('button', { name: /^Повторить и записать/ }).click(),
   ]);
   await expect.poll(() => server.readSet(202).is_completed).toBe(true);
   expect(server.readSet(202)).toMatchObject({ actual_weight: 40, actual_reps: 8, rir: '2' });
@@ -5810,6 +5816,32 @@ test('#1858 rejected weight never enters the offline queue and correction syncs 
   expect(server.patches.filter((patch) => patch.setId === 201)).toHaveLength(1);
 });
 
+test('early finish still requires explicit confirmation after reconnect with no pending sets', async ({
+  page,
+}) => {
+  await mockActiveWorkout(page);
+  await page.goto('/app');
+  await page.getByRole('button', { name: 'Клиент' }).click();
+  await page.getByRole('button', { name: 'Продолжить тренировку' }).click();
+  const footer = page.locator('.active-workout-finish');
+  const finish = footer.getByRole('button', { name: 'Завершить тренировку' });
+  await expect(footer).toContainText('Без результата: 3 подхода');
+  await setNetworkOffline(page, true);
+  await expect(finish).toBeDisabled();
+  await expect(footer).toContainText('Нет сети');
+  await setNetworkOffline(page, false);
+  await expect(finish).toBeEnabled();
+  await finish.click();
+  const dialog = page.getByRole('dialog', { name: 'Завершить неполную тренировку?' });
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole('button', { name: 'Отмена' }).click();
+  await expect(finish).toBeEnabled();
+  await finish.click();
+  const request = page.waitForRequest((r) => r.url().endsWith('/workouts/42/finish'));
+  await dialog.getByRole('button', { name: 'Завершить', exact: true }).click();
+  expect((await request).postDataJSON()).toEqual({ confirm_incomplete: true });
+});
+
 test('one-action repeat is queued offline and synchronizes once after reconnect', async ({
   page,
 }) => {
@@ -5819,7 +5851,7 @@ test('one-action repeat is queued offline and synchronizes once after reconnect'
   await page.getByRole('button', { name: 'Клиент' }).click();
   await page.getByRole('button', { name: 'Продолжить тренировку' }).click();
   const current = page.locator('[data-workout-set-id="202"]');
-  const quick = current.getByRole('button', { name: /^Повторить .* и завершить/ });
+  const quick = current.getByRole('button', { name: /^Повторить и записать/ });
   await expect(quick).toBeVisible();
 
   await page.context().setOffline(true);
@@ -5830,6 +5862,16 @@ test('one-action repeat is queued offline and synchronizes once after reconnect'
   await quick.click();
   await expect(page.locator('.active-workout-sync')).toContainText('Сохранено на устройстве');
   expect(server.readSet(202).is_completed).toBe(false);
+  const footer = page.locator('.active-workout-finish');
+  await expect(footer).toContainText('На устройстве 1 подход');
+  await page
+    .locator('[data-workout-set-id="203"]')
+    .getByRole('button', { name: /^Повторить и записать/ })
+    .click();
+  await footer.scrollIntoViewIfNeeded();
+  await expect(footer).toContainText('На устройстве 2 подхода');
+  await expect(footer).not.toContainText('Тренировка готова');
+  await expect(footer.getByRole('button', { name: 'Завершить тренировку' })).toBeDisabled();
 
   await page.context().setOffline(false);
   await page.evaluate(() => {
@@ -5842,6 +5884,8 @@ test('one-action repeat is queued offline and synchronizes once after reconnect'
   expect(
     server.patches.filter((patch) => patch.setId === 202 && patch.body.is_completed === true),
   ).toHaveLength(1);
+  await expect(footer).toContainText('Тренировка готова');
+  expect(server.patches.filter((p) => p.setId === 203 && p.body.is_completed)).toHaveLength(1);
 });
 
 for (const theme of ['light', 'dark'] as const) {
@@ -5862,7 +5906,7 @@ for (const theme of ['light', 'dark'] as const) {
       await page.getByRole('button', { name: 'Клиент' }).click();
       await page.getByRole('button', { name: 'Продолжить тренировку' }).click();
       const current = page.locator('[data-workout-set-id="202"]');
-      const quick = current.getByRole('button', { name: /^Повторить .* и завершить/ });
+      const quick = current.getByRole('button', { name: /^Повторить и записать/ });
       await quick.scrollIntoViewIfNeeded();
       await expect(quick).toBeVisible();
       expect((await quick.boundingBox())!.height).toBeGreaterThanOrEqual(44);
@@ -5912,7 +5956,7 @@ test('compares repeat-set actions on the same synthetic workout', async ({ page 
 
   const third = page.locator('[data-workout-set-id="203"]');
   await expect(third).toHaveAttribute('aria-current', 'step');
-  const quick = third.getByRole('button', { name: /^Повторить .* и завершить/ });
+  const quick = third.getByRole('button', { name: /^Повторить и записать/ });
   await quick.scrollIntoViewIfNeeded();
   const quickStart = performance.now();
   await Promise.all([waitForCompletedSetPatch(page, 203), quick.click()]);
@@ -8184,6 +8228,9 @@ test('save failure stays compact, keeps controls open and retries explicitly', a
   const firstSet = page.locator('[data-workout-set-id="201"]');
   await firstSet.getByLabel('Вес, Жим штанги лёжа, подход 1').fill('40');
   await expect(page.getByText('Требуется действие')).toBeVisible();
+  const footer = page.locator('.active-workout-finish');
+  await expect(footer).toContainText('Не удалось отправить результаты.');
+  await expect(footer.getByRole('button', { name: 'Отправить ещё раз' })).toBeEnabled();
   await expect(
     firstSet.getByRole('button', { name: 'Завершить: Жим штанги лёжа, подход 1' }),
   ).toBeEnabled();
@@ -9244,7 +9291,7 @@ for (const theme of ['light', 'dark'] as const) {
       });
       expect(layout.history.bottom).toBeLessThanOrEqual(layout.controls.top + 1);
       expect(layout.buttons).toHaveLength(2);
-      const repeat = third.getByRole('button', { name: /^Повторить .* и завершить/ });
+      const repeat = third.getByRole('button', { name: /^Повторить и записать/ });
       const repeatBox = await repeat.boundingBox();
       expect(repeatBox?.height).toBeGreaterThanOrEqual(44);
       expect(repeatBox?.height).toBeLessThanOrEqual(60);
@@ -9324,7 +9371,7 @@ for (const theme of ['light', 'dark'] as const) {
     await third.getByRole('button', { name: 'Закрыть', exact: true }).click();
     await third.getByRole('button', { name: 'Завершить: Жим штанги лёжа, подход 3' }).focus();
     await page.keyboard.press('Tab');
-    await expect(third.getByRole('button', { name: /^Повторить .* и завершить/ })).toBeFocused();
+    await expect(third.getByRole('button', { name: /^Повторить и записать/ })).toBeFocused();
     await third.getByRole('button', { name: '2 — ещё примерно 2 повтора' }).click();
     await third.getByText('Дополнительно', { exact: true }).click();
     await third.getByLabel('Подход до отказа').check();
@@ -9746,7 +9793,7 @@ for (const theme of ['light', 'dark'] as const) {
     await capture('prefill-collapsed');
 
     await done.focus();
-    const quick = row.getByRole('button', { name: /^Повторить .* и завершить/ });
+    const quick = row.getByRole('button', { name: /^Повторить и записать/ });
     for (const next of [
       quick,
       ...(await row.locator('.workout-tools button:visible').all()),
@@ -10988,7 +11035,7 @@ for (const [width, height] of [
     await reps.fill('7');
     await done.click();
     await expect(current).toHaveAttribute('data-workout-set-id', '202');
-    const repeat = current.getByRole('button', { name: /^Повторить .* и завершить/ });
+    const repeat = current.getByRole('button', { name: /^Повторить и записать/ });
     await expect(repeat).toContainText('12,5 кг × 7');
     await expectReachable(repeat);
     await repeat.click();

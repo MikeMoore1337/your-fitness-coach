@@ -77,6 +77,7 @@ import { WorkoutCompletionSummary } from './WorkoutCompletionSummary';
 import { PreviousWorkoutNote } from './PreviousWorkoutNote';
 import { WorkoutRecovery } from './WorkoutRecovery';
 import { WorkoutSetPlanEditor } from './WorkoutSetPlanEditor';
+import { plural } from './progressFormat';
 import { reconcileFinishedWorkout } from './finishWorkoutRecovery';
 import { useActiveWorkoutQueue } from './useActiveWorkoutQueue';
 import { ActiveWorkoutSyncContext } from './ActiveWorkoutSync';
@@ -1057,12 +1058,19 @@ function WorkoutSetRow({
                 className="active-workout-set__repeat"
                 type="button"
                 disabled={!canRepeatAndComplete || completing}
-                aria-label={`Повторить ${previousResult} и завершить подход ${set.set_number}, ${exerciseTitle}`}
+                aria-label={`Повторить и записать Сегодня · подход ${previousSetNumber} · ${previousResult?.replace('.', ',')}. Завершить подход ${set.set_number}, ${exerciseTitle}`}
                 onClick={() => {
                   repeatPrevious();
                 }}
               >
-                <Icon name="sync" size={16} /> Повторить {previousResult?.replace('.', ',')}
+                <Icon name="sync" size={16} />
+                <span>
+                  Повторить и записать
+                  <br />
+                  <small>
+                    Сегодня · подход {previousSetNumber} · {previousResult?.replace('.', ',')}
+                  </small>
+                </span>
               </button>
             )}
           </>
@@ -1323,7 +1331,7 @@ function WorkoutSetRow({
                   План<strong>{timed ? `${set.hold_seconds} с` : target}</strong>
                 </div>
                 <div>
-                  В прошлый раз
+                  Прошлая тренировка
                   <strong className={!pastResult ? 'is-empty' : ''}>
                     {pastResult?.replace('.', ',') ??
                       (historyState === 'ready'
@@ -2472,7 +2480,9 @@ function CardioWorkoutRow({
       )}
 
       {isCurrent && previousResult && (
-        <p className="active-workout-set__previous">Предыдущий интервал: {previousResult}</p>
+        <p className="active-workout-set__previous">
+          Сегодня · предыдущий интервал: {previousResult}
+        </p>
       )}
       {canPrefill && (
         <div className="active-workout-set__prefill-actions">
@@ -4280,16 +4290,48 @@ export function TodayWorkout({
   const syncFailed = activeSync.syncState === 'error' || activeSync.syncState === 'conflict';
   const syncInProgress = activeSync.syncState === 'syncing';
   const syncOffline = activeSync.syncState === 'offline';
-  const syncText = syncFailed
-    ? 'Требуется действие'
+  const needsComparison = !!(activeSync.planConflict || activeSync.sideConflict);
+  const count = activeSync.pendingCount;
+  const waiting =
+    !online ||
+    count > 0 ||
+    syncFailed ||
+    syncInProgress ||
+    syncOffline ||
+    needsComparison ||
+    activeSync.syncState === 'pending';
+  const unit =
+    count !== activeSync.pendingBySet.size
+      ? plural(count, 'изменение', 'изменения', 'изменений')
+      : hasCardio
+        ? plural(count, 'этап', 'этапа', 'этапов')
+        : plural(count, 'подход', 'подхода', 'подходов');
+  const syncText =
+    !activeSync.durable && waiting && !syncFailed
+      ? 'Хранилище недоступно'
+      : !online && !count && !syncFailed
+        ? 'Нет сети'
+        : syncFailed
+          ? 'Требуется действие'
+          : syncInProgress
+            ? 'Синхронизация…'
+            : activeSync.pendingCount > 0
+              ? syncOffline
+                ? 'Сохранено на устройстве'
+                : 'Сохранение…'
+              : 'Синхронизировано';
+  const syncNeedsAction = syncFailed || (activeSync.pendingCount > 0 && syncOffline);
+  const finishHint = needsComparison
+    ? 'Сравните версии в упражнении.'
     : syncInProgress
       ? 'Синхронизация…'
-      : activeSync.pendingCount > 0
-        ? syncOffline
-          ? 'Сохранено на устройстве'
-          : 'Сохранение…'
-        : 'Синхронизировано';
-  const syncNeedsAction = syncFailed || (activeSync.pendingCount > 0 && syncOffline);
+      : !online
+        ? 'Нет сети. Дождитесь подключения.'
+        : syncOffline || syncFailed
+          ? activeSync.syncState === 'conflict'
+            ? 'Изменения не совпадают. Проверьте результаты.'
+            : 'Не удалось отправить результаты.'
+          : 'Ожидаем подтверждения сервера.';
   const adaptationEntry =
     (data.status === 'planned' && isWorkoutDay) || started ? (
       capabilities.canMutatePrograms ? (
@@ -4342,10 +4384,10 @@ export function TodayWorkout({
   const isDone = (set: WorkoutSet) =>
     activeSync.pendingBySet.get(set.id)?.values.is_completed ?? set.is_completed;
   const finishWorkout = async () => {
-    if (mutation.isPending) return;
+    if (waiting || mutation.isPending) return;
     if (!(await activeSync.flushNow())) {
       haptic('error');
-      toast('Сначала синхронизируйте сохранённые на устройстве подходы.', 'error');
+      toast('Сначала синхронизируйте результаты.', 'error');
       return;
     }
     const incomplete = total - completed;
@@ -4445,7 +4487,7 @@ export function TodayWorkout({
                   role={syncNeedsAction ? 'alert' : 'status'}
                   aria-live="polite"
                 >
-                  {!activeSync.pendingCount && !syncFailed && !syncInProgress ? (
+                  {!waiting ? (
                     <Icon name="check" size={16} />
                   ) : (
                     <span className="active-workout-sync__dot" aria-hidden="true" />
@@ -4455,7 +4497,7 @@ export function TodayWorkout({
                     {activeSync.message && <span>{activeSync.message}</span>}
                   </div>
                   {syncNeedsAction &&
-                    !activeSync.planConflict &&
+                    !needsComparison &&
                     activeSync.pendingCount > 0 &&
                     navigator.onLine && (
                       <button
@@ -5552,24 +5594,50 @@ export function TodayWorkout({
 
         {started && (
           <footer className="active-workout-finish">
-            <div>
-              <strong>{currentSet ? 'Закончить раньше' : 'Тренировка готова'}</strong>
-              <span>
-                {currentSet
-                  ? `${total - completed} ${hasCardio ? 'незаполненных этапов' : 'незаполненных подходов'} останутся в плане без результата.`
-                  : hasCardio
-                    ? 'Все результаты отмечены — можно завершать.'
-                    : 'Все подходы отмечены — можно завершать.'}
-              </span>
-            </div>
-            <Button
-              variant={currentSet ? 'secondary' : 'primary'}
-              glass={currentSet ? 'regular' : undefined}
-              disabled={mutation.isPending}
-              onClick={finishWorkout}
-            >
-              Завершить тренировку
-            </Button>
+            {waiting ? (
+              <div role="status">
+                <strong>
+                  {count
+                    ? activeSync.durable
+                      ? `На устройстве ${count} ${unit}`
+                      : `Без подтверждения: ${count} ${unit}`
+                    : 'Завершение пока недоступно'}
+                </strong>
+                <span>
+                  {!activeSync.durable && 'Хранилище недоступно. Оставьте приложение открытым. '}
+                  {finishHint}
+                </span>
+              </div>
+            ) : (
+              <div>
+                <strong>{currentSet ? 'Закончить раньше' : 'Тренировка готова'}</strong>
+                <span>
+                  {currentSet
+                    ? `Без результата: ${total - completed} ${hasCardio ? plural(total - completed, 'этап', 'этапа', 'этапов') : plural(total - completed, 'подход', 'подхода', 'подходов')}.`
+                    : hasCardio
+                      ? 'Все результаты отмечены — можно завершать.'
+                      : 'Все подходы отмечены — можно завершать.'}
+                </span>
+              </div>
+            )}
+            {waiting && !needsComparison && !syncInProgress && online ? (
+              <Button
+                variant="secondary"
+                disabled={mutation.isPending}
+                onClick={() => void activeSync.retry()}
+              >
+                {syncFailed || syncOffline ? 'Отправить ещё раз' : 'Синхронизировать'}
+              </Button>
+            ) : (
+              <Button
+                variant={currentSet ? 'secondary' : 'primary'}
+                glass={currentSet ? 'regular' : undefined}
+                disabled={waiting || mutation.isPending}
+                onClick={finishWorkout}
+              >
+                Завершить тренировку
+              </Button>
+            )}
           </footer>
         )}
         <PreviousWorkoutNote workoutId={data.id} />
