@@ -15,6 +15,7 @@ describe('ExerciseMediaAsset', () => {
     expect(Object.keys(catalog.exercises)).toHaveLength(206);
     for (const [slug, entry] of Object.entries(catalog.exercises)) {
       const [media] = entry.media;
+      if (!media) throw new Error(`Missing media for ${slug}`);
       for (const path of [media.path, media.poster_path]) {
         expect(path, slug).toBeTruthy();
         expect(hasMismatchedPoster('/static/exercise-guides/' + path), slug).toBe(false);
