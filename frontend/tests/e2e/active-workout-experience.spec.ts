@@ -5830,6 +5830,16 @@ test('one-action repeat is queued offline and synchronizes once after reconnect'
   await quick.click();
   await expect(page.locator('.active-workout-sync')).toContainText('Сохранено на устройстве');
   expect(server.readSet(202).is_completed).toBe(false);
+  const footer = page.locator('.active-workout-finish');
+  await expect(footer).toContainText('На устройстве 1 подход');
+  await page
+    .locator('[data-workout-set-id="203"]')
+    .getByRole('button', { name: /^Повторить .* и завершить/ })
+    .click();
+  await footer.scrollIntoViewIfNeeded();
+  await expect(footer).toContainText('На устройстве 2 подхода');
+  await expect(footer).not.toContainText('Тренировка готова');
+  await expect(footer.getByRole('button', { name: 'Завершить тренировку' })).toBeDisabled();
 
   await page.context().setOffline(false);
   await page.evaluate(() => {
@@ -5842,6 +5852,8 @@ test('one-action repeat is queued offline and synchronizes once after reconnect'
   expect(
     server.patches.filter((patch) => patch.setId === 202 && patch.body.is_completed === true),
   ).toHaveLength(1);
+  await expect(footer).toContainText('Тренировка готова');
+  expect(server.patches.filter((p) => p.setId === 203 && p.body.is_completed)).toHaveLength(1);
 });
 
 for (const theme of ['light', 'dark'] as const) {
