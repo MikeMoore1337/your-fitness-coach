@@ -170,14 +170,15 @@ export function ProgramDiscovery(props: Props) {
     recommendation.data?.status === 'recommended'
       ? recommendation.data.recommendation?.template
       : null;
-  const alternative = library.find((item) => item.id === service?.id);
-  const first =
-    suitable.find((item) => item.id === service?.id) ??
-    suitable.find((item) => !requirements(item).unknown) ??
-    suitable[0];
+  const serviceOptions = service
+    ? [service, ...(recommendation.data?.alternatives ?? []).map((option) => option.template)]
+    : [];
+  const alternative = serviceOptions
+    .map((option) => library.find((item) => item.id === option.id))
+    .find((item) => item && !requirements(item).blocked);
+  const first = suitable.find((item) => item.id === service?.id) ?? suitable[0];
   const example =
-    !first &&
-    (library.find((item) => matchesPreferences(item, profile)) ?? alternative ?? library[0]);
+    !first && (library.find((item) => matchesPreferences(item, profile)) ?? library[0]);
   const facts = example && requirements(example);
   const other = library.filter(
     (item) =>
@@ -250,7 +251,7 @@ export function ProgramDiscovery(props: Props) {
                 : 'Частота в неделю не указана.'}{' '}
               Занятий в цикле — {preview.days.length}.
             </p>
-            {info.restrictions.map((reason, i) => (
+            {[...info.differences, ...info.restrictions].map((reason, i) => (
               <p key={i}>{reason}</p>
             ))}
             {stale && <p role="status">Данные обновились. Проверьте состав и повторите выбор.</p>}
@@ -378,18 +379,22 @@ export function ProgramDiscovery(props: Props) {
                         Проверить инвентарь
                       </AppLink>
                     )}
-                    <button
-                      type="button"
-                      data-preview-id={example.id}
-                      onClick={() => open(example)}
-                    >
-                      Посмотреть условия программы
-                    </button>
+                    {example.id !== alternative?.id && (
+                      <button
+                        type="button"
+                        data-preview-id={example.id}
+                        onClick={() => open(example)}
+                      >
+                        Посмотреть условия программы
+                      </button>
+                    )}
                   </>
                 )}
-                <button type="button" className="secondary" onClick={showAll}>
-                  Показать все программы
-                </button>
+                {library.length > 0 && (
+                  <button type="button" className="secondary" onClick={showAll}>
+                    Показать все программы
+                  </button>
+                )}
               </div>
             )}
             {recommendation.isError && (
@@ -398,31 +403,28 @@ export function ProgramDiscovery(props: Props) {
                 retry={() => void recommendation.refetch()}
               />
             )}
-            {!isBusy &&
-              alternative &&
-              alternative.id !== first?.id &&
-              !requirements(alternative).blocked && (
-                <button
-                  type="button"
-                  data-preview-id={alternative.id}
-                  className="discovery-link"
-                  onClick={() => open(alternative)}
-                >
-                  <Icon name="info" size={20} />
-                  <span>
-                    Подбор сервиса · {alternative.title}
-                    <small>
-                      {alternative.goal !== profile?.goal
-                        ? 'Другой акцент — ' +
-                          label('goal', alternative.goal).toLocaleLowerCase('ru') +
-                          '. '
-                        : ''}
-                      {label('level', alternative.level)} · {frequency(alternative)}
-                    </small>
-                  </span>
-                  <Icon name="chevron-right" size={16} />
-                </button>
-              )}
+            {!isBusy && alternative && alternative.id !== first?.id && (
+              <button
+                type="button"
+                data-preview-id={alternative.id}
+                className="discovery-link"
+                onClick={() => open(alternative)}
+              >
+                <Icon name="info" size={20} />
+                <span>
+                  Подбор сервиса · {alternative.title}
+                  <small>
+                    {alternative.goal !== profile?.goal
+                      ? 'Другой акцент — ' +
+                        label('goal', alternative.goal).toLocaleLowerCase('ru') +
+                        '. '
+                      : ''}
+                    {label('level', alternative.level)} · {frequency(alternative)}
+                  </small>
+                </span>
+                <Icon name="chevron-right" size={16} />
+              </button>
+            )}
           </section>
           <aside className="stack">
             <h2>Ваши параметры</h2>
