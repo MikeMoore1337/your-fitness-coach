@@ -2037,6 +2037,27 @@ body:has(.app-shell--design-v2) {
   background: var(--v2-surface-secondary);
 }
 
+.nutrition-entry-editor.nutrition-entry-editor--quick {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--v2-space-3);
+}
+
+.nutrition-entry-editor--quick > p,
+.nutrition-entry-editor--quick .nutrition-entry-editor__actions {
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 480px) {
+  .nutrition-entry[data-manual] .nutrition-entry__content {
+    grid-column: 1 / -1;
+  }
+
+  .nutrition-entry[data-manual] .nutrition-entry__actions {
+    grid-column: 1 / -1;
+    justify-content: flex-end;
+  }
+}
+
 .nutrition-diary--design-v2 .nutrition-day-summary {
   top: var(--v2-space-4);
   gap: var(--v2-space-3);

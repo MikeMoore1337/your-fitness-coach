@@ -46,6 +46,7 @@ from fitminiapp_api.services.progress import build_progress_summary_for_range
 from fitminiapp_api.services.progress_weekly_action import (
     build_progress_weekly_action,
     derive_progress_weekly_action_kind,
+    initialize_nutrition_target,
 )
 
 SUMMARY_VERSION = "weekly-review-summary-v2"
@@ -482,7 +483,7 @@ def get_current_weekly_check_in(db: Session, user: User) -> dict:
         "timezone": get_user_timezone_name(user),
         "existing": serialize_weekly_check_in(existing) if existing else None,
         "summary": summary,
-        "progress_action": build_progress_weekly_action(summary, existing=existing),
+        "progress_action": build_progress_weekly_action(db, user, existing=existing),
     }
 
 
@@ -586,6 +587,7 @@ def submit_weekly_check_in(
         ),
         created_at=now_for_user_naive(user),
     )
+    initialize_nutrition_target(row)
     db.add(row)
     if payload.status == "completed":
         record_lifecycle_milestone(

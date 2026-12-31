@@ -48,15 +48,24 @@ def test_hermes_alpine_security_updates_are_pinned_and_recorded(
             "sha256": "f854b75592662f5cf4057386deda2af70b88cf24c688ab516c45bb08039534a4",
         },
     ]
+    sqlite_version = "3.54.1-r2"
     patches.append(
         {
             "name": "sqlite-libs",
-            "version": "3.54.1-r1",
-            "sha256": "62a785ac27234323eff314f85dde8ab5f90b5a85874d7823e796707a77b209e5",
+            "version": sqlite_version,
+            "sha256": "93d16d4a173b7aedc8942e3601a097ecab66968d51ab6b7155e9e5052836f64e",
         }
     )
     assert dependencies["apkPatchRepository"] == repository
     assert dependencies["apkPatches"] == patches
+    workflow = yaml.safe_load((ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8"))
+    probe = next(
+        step["run"]
+        for step in workflow["jobs"]["containers"]["steps"]
+        if step.get("name") == "Verify Hermes SBOM includes patched sqlite"
+    )
+    assert 'item.get("name") == "sqlite-libs"' in probe
+    assert f'len(matches) != 1 or matches[0].get("version") != "{sqlite_version}"' in probe
     for package in patches:
         filename = f"{package['name']}-{package['version']}.apk"
         assert f"{repository}/{filename}" in dockerfile

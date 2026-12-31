@@ -5,7 +5,7 @@ export { periodPreset } from './ComparisonPeriods';
 import { useState, useRef, useEffect, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { AppLink } from '../../shared/navigation/router';
-import { progressViewPath } from './progressPeriods';
+import { progressViewPath, weeklyNutritionPath } from './progressPeriods';
 import { sampleCoverage } from './progressFormat';
 import { api } from '../../shared/api/client';
 import type { ApiSchemas } from '../../shared/api/types';
@@ -313,7 +313,7 @@ function Summary({
                 to={
                   {
                     today: '/app?section=today',
-                    nutrition: '/app?section=nutrition',
+                    nutrition: weeklyNutritionPath(action.diary_date),
                     body: progressViewPath(window.location.search, 'body'),
                     weekly_review: progressViewPath(window.location.search, 'wellbeing'),
                     progress: '/app?section=progress',
@@ -323,7 +323,7 @@ function Summary({
                 {
                   {
                     workout: 'Сверьтесь с планом тренировки',
-                    nutrition: 'Запишите питание',
+                    nutrition: action.diary_date ? 'Запишите питание' : 'Выберите день',
                     measurement: 'Добавьте замер',
                     weekly_review: 'Подведите итоги недели',
                     none: '',

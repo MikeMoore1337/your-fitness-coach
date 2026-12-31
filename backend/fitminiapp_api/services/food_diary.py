@@ -43,6 +43,7 @@ from fitminiapp_api.schemas.food_diary import (
     FoodDiaryMeal,
     FoodDiaryNutrition,
     FoodDiaryQuickAdd,
+    FoodDiaryQuickAddUpdate,
     FoodDiaryRepeatCandidate,
     FoodDiaryTargets,
     MealType,
@@ -517,7 +518,9 @@ def create_food_diary_entry(
         "nutrition_entry_confirmed",
         day_scope=True,
     )
-    record_progress_weekly_action_completion(db, user, "nutrition")
+    record_progress_weekly_action_completion(
+        db, user, "nutrition", diary_dates=frozenset({entry.diary_date})
+    )
     try:
         _check_batch_balance(db, user, {entry.recipe_id})
         if commit:
@@ -695,7 +698,9 @@ def create_food_diary_batch(
                 "nutrition_entry_confirmed",
                 day_scope=True,
             )
-            record_progress_weekly_action_completion(db, user, "nutrition")
+            record_progress_weekly_action_completion(
+                db, user, "nutrition", diary_dates=frozenset({diary_date})
+            )
         db.flush()
         _check_batch_balance(db, user, {item.recipe_id for item in items})
         response = _batch_response(db, operation, replayed=False)
@@ -711,6 +716,23 @@ def create_food_diary_batch(
             raise FoodDiaryConflictError("batch diary request could not be completed")
         return replay
     return response
+
+
+def _edit_manual_nutrition(entry: FoodDiaryEntry, patch: FoodDiaryQuickAddUpdate) -> None:
+    if entry.entry_kind != "quick_add" or entry.nutrition_source != "manual":
+        raise FoodDiaryError("only a manual quick add supports nutrition edits")
+    if patch.expected_version != entry.updated_at:
+        raise FoodDiaryConflictError("diary entry was changed")
+
+    if patch.energy_kcal is not None:
+        entry.quick_energy_kcal = patch.energy_kcal
+    if "protein_g" in patch.model_fields_set:
+        entry.quick_protein_g = patch.protein_g
+    if "fat_g" in patch.model_fields_set:
+        entry.quick_fat_g = patch.fat_g
+    if "carbs_g" in patch.model_fields_set:
+        entry.quick_carbs_g = patch.carbs_g
+    entry.nutrition_amount = _entry_nutrition(entry).model_dump(mode="json")
 
 
 def update_food_diary_entry(
@@ -744,6 +766,8 @@ def update_food_diary_entry(
     _validate_diary_date(user, diary_date)
     if diary_date != entry.diary_date:
         _ensure_day_accepts_entries(db, user, diary_date)
+    if payload.quick_add is not None:
+        _edit_manual_nutrition(entry, payload.quick_add)
     food = _visible_food(db, user, payload.food_id) if payload.food_id is not None else None
     recipe = _owned_recipe(db, user, payload.recipe_id) if payload.recipe_id is not None else None
     amount = payload.amount if payload.amount is not None else entry.amount
@@ -784,7 +808,7 @@ def update_food_diary_entry(
             )
         except (ValueError, ArithmeticError) as exc:
             raise FoodDiaryError("invalid recipe snapshot") from exc
-    elif not photo_quick_add and not imported:
+    elif entry.entry_kind != "quick_add" and not imported:
         calculation = _calculate_amount(_entry_snapshot_as_food(entry), amount, amount_unit)
     if imported:
         imported_nutrition = _scale_imported_nutrition(entry, amount)
@@ -806,7 +830,7 @@ def update_food_diary_entry(
     elif imported:
         entry.weight_g = amount if amount_unit == "g" else None
         entry.nutrition_amount = imported_nutrition
-    else:
+    elif entry.entry_kind != "quick_add":
         entry.weight_g = calculation.weight_g
         _set_nutrition_amount(entry, calculation)
     entry.updated_at = max(now_msk_naive(), entry.updated_at + timedelta(microseconds=1))
@@ -817,7 +841,9 @@ def update_food_diary_entry(
         "nutrition_entry_confirmed",
         day_scope=True,
     )
-    record_progress_weekly_action_completion(db, user, "nutrition")
+    record_progress_weekly_action_completion(
+        db, user, "nutrition", diary_dates=frozenset({entry.diary_date})
+    )
     db.commit()
     db.refresh(entry)
     return _serialize_entry(entry)
@@ -954,6 +980,10 @@ def set_food_diary_day_status(
     _lock_diary_user(db, user)
     _validate_diary_date(user, payload.diary_date)
     stored = _stored_day_status(db, user, payload.diary_date)
+    if payload.expected_explicit_status is not None and (
+        stored is None or stored.status != payload.expected_explicit_status
+    ):
+        raise FoodDiaryConflictError("Отметка уже изменилась. Проверьте статус дня.")
     has_entries = (
         db.query(FoodDiaryEntry.id)
         .filter(
@@ -989,8 +1019,10 @@ def set_food_diary_day_status(
             "nutrition_entry_confirmed",
             day_scope=True,
         )
-    if payload.status in {"complete", "fasted"}:
-        record_progress_weekly_action_completion(db, user, "nutrition")
+    if payload.status != "unlogged":
+        record_progress_weekly_action_completion(
+            db, user, "nutrition", diary_dates=frozenset({payload.diary_date})
+        )
     db.commit()
     return get_food_diary_day(db, user, payload.diary_date)
 
@@ -1415,7 +1447,9 @@ def _perform_copy(
         "nutrition_entry_confirmed",
         day_scope=True,
     )
-    record_progress_weekly_action_completion(db, user, "nutrition")
+    record_progress_weekly_action_completion(
+        db, user, "nutrition", diary_dates=frozenset({target_date})
+    )
     _check_batch_balance(db, user, {entry.recipe_id for entry in source_entries})
     preview.confirmed_at = now_msk_naive()
     try:

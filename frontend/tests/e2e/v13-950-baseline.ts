@@ -656,7 +656,7 @@ for (let repetition = 1; repetition <= 3; repetition += 1) {
       .getByRole('textbox', { name: 'Название или контекст (необязательно)' })
       .fill('Тестовый приём');
     await page.getByRole('spinbutton', { name: 'Калории' }).fill('640');
-    await page.getByRole('button', { name: 'Сохранить Quick Add' }).click();
+    await page.getByRole('button', { name: 'Сохранить запись' }).click();
     await expect(page.getByRole('dialog')).not.toBeAttached();
     await expect(page.getByText('Тестовый приём', { exact: true })).toBeVisible();
     const elapsedMs = Math.round(performance.now() - start);

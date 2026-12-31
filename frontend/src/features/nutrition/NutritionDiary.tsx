@@ -28,7 +28,9 @@ import {
   Select,
 } from '../../shared/ui/common';
 import { useFeedback } from '../../shared/ui/FeedbackProvider';
+import { useDiaryStatusUpdate } from './useDiaryStatusUpdate';
 import { FoodPickerDialog, type MealType } from './FoodPickerDialog';
+import { QuickAddEditor } from './QuickAddEditor';
 import { CopyDiaryDialog, type CopySubject } from './CopyDiaryDialog';
 import { HydrationTracker } from './HydrationTracker';
 import { NutritionSuggestions } from './NutritionSuggestions';
@@ -427,6 +429,13 @@ function EntryRow({
   const queryClient = useQueryClient();
   const { confirm, toast } = useFeedback();
   const [editing, setEditing] = useState(false);
+  const editButton = useRef<HTMLButtonElement>(null);
+  const wasEditing = useRef(false);
+  useLayoutEffect(() => {
+    if (wasEditing.current && !editing) editButton.current?.focus({ preventScroll: true });
+    wasEditing.current = editing;
+  }, [editing]);
+  const manual = entry.entry_kind === 'quick_add' && entry.nutrition_source === 'manual';
   const [amount, setAmount] = useState(entry.amount);
   const [amountUnit, setAmountUnit] = useState<FoodDiaryEntry['amount_unit']>(entry.amount_unit);
   const motion = useSemanticMotion<HTMLLIElement>(
@@ -467,6 +476,7 @@ function EntryRow({
   return (
     <li
       className="nutrition-entry"
+      data-manual={manual || undefined}
       data-nutrition-entry={entry.id}
       data-partial={missingMacros(entry.nutrition).length > 0 || undefined}
       tabIndex={-1}
@@ -499,7 +509,7 @@ function EntryRow({
           <span>У {formatNumber(entry.nutrition.carbs_g, 1)}</span>
         </div>
       </div>
-      {!editing ? (
+      {!editing || readOnly ? (
         <div className="nutrition-entry__actions">
           <button
             type="button"
@@ -510,9 +520,10 @@ function EntryRow({
           >
             <Icon name="sync" size={20} />
           </button>
-          {entry.entry_kind !== 'quick_add' && (
+          {(entry.entry_kind !== 'quick_add' || manual) && (
             <button
               type="button"
+              ref={editButton}
               onClick={() => setEditing(true)}
               disabled={readOnly || remove.isPending}
               aria-label={`Изменить ${entry.food_name}`}
@@ -531,6 +542,8 @@ function EntryRow({
             <Icon name={remove.isPending ? 'loading' : 'trash'} size={20} />
           </button>
         </div>
+      ) : manual ? (
+        <QuickAddEditor entry={entry} onClose={() => setEditing(false)} />
       ) : (
         <form
           className="nutrition-entry-editor"
@@ -796,33 +809,10 @@ function DayCompleteness({
   onOpenEntry: (meal: FoodDiaryMeal, entry: FoodDiaryEntry) => void;
 }) {
   const toggle = useRef<HTMLButtonElement>(null);
-  const queryClient = useQueryClient();
-  const { toast } = useFeedback();
   const [expanded, setExpanded] = useState(false);
-  const update = useMutation({
-    mutationFn: (status: FoodDiaryDay['status']) =>
-      api<FoodDiaryDay>('/api/v1/nutrition/diary/status', {
-        method: 'PUT',
-        body: { diary_date: day.diary_date, status },
-      }),
-    onSuccess: async (updated, status) => {
-      if (status === 'incomplete') {
-        trackProductEvent({
-          name: 'nutrition_incomplete_day_confirmed',
-          surface: productEventSurface(),
-        });
-      }
-      trackProductEvent({
-        name: 'nutrition_food_completeness_set',
-        surface: productEventSurface(),
-        status,
-      });
-      queryClient.setQueryData(queryKeys.nutrition.diaryDate(updated.diary_date), updated);
-      setExpanded(false);
-      toggle.current?.focus({ preventScroll: true });
-      await invalidateNutritionSummaries(queryClient);
-      toast('Полнота дня обновлена');
-    },
+  const update = useDiaryStatusUpdate(day.diary_date, day.status, () => {
+    setExpanded(false);
+    toggle.current?.focus({ preventScroll: true });
   });
   const hasEntries = day.meals.some((meal) => meal.entries.length > 0);
   // Observe the existing tracker without making another hydration request.
@@ -836,7 +826,7 @@ function DayCompleteness({
     : readOnly
       ? 'Подробнее'
       : day.status_is_explicit
-        ? 'Изменить'
+        ? 'Изменить отметку'
         : 'Отметить';
   const motion = useSemanticMotion<HTMLElement>(`${day.status}|${day.status_is_explicit}`, {
     animateInitial: false,
@@ -956,7 +946,7 @@ function DayCompleteness({
   );
 }
 
-function NutritionWeekSelector({
+export function NutritionWeekSelector({
   selectedDate,
   today,
   onSelect,
@@ -965,6 +955,8 @@ function NutritionWeekSelector({
   today: string;
   onSelect: (value: string) => void;
 }) {
+  const week = calendarWeek(selectedDate);
+  const nextDate = addCalendarDays(selectedDate, 7);
   return (
     <WeekStrip
       anchorDate={selectedDate}
@@ -972,13 +964,13 @@ function NutritionWeekSelector({
       isDateDisabled={(date) => date > today}
       mode="picker"
       navigation={{
-        nextDisabled: addCalendarDays(selectedDate, 7) > today,
-        onNext: () => onSelect(addCalendarDays(selectedDate, 7)),
+        nextDisabled: addCalendarDays(week[0] ?? selectedDate, 7) > today,
+        onNext: () => onSelect(nextDate > today ? today : nextDate),
         onPrevious: () => onSelect(addCalendarDays(selectedDate, -7)),
       }}
       onSelect={onSelect}
       selectedDate={selectedDate}
-      title={calendarWeek(selectedDate).includes(today) ? 'Эта неделя' : 'Неделя'}
+      title={week.includes(today) ? 'Эта неделя' : 'Неделя'}
       today={today}
     />
   );
@@ -1568,8 +1560,10 @@ export function NutritionDiary({
         </>
       )}
 
-      {addingTo && (
+      {addingTo && diary.data && (
         <FoodPickerDialog
+          key={selectedDate}
+          canChangeStatus={!demoSafeMode && !readOnlyEntries}
           today={today}
           diaryDate={selectedDate}
           mealType={addingTo.mealType}
@@ -1577,7 +1571,7 @@ export function NutritionDiary({
             diary.data?.meals.find((meal) => meal.meal_type === addingTo.mealType)?.entries ?? []
           }
           initialView={addingTo.initialView}
-          disabled={diary.data?.status === 'fasted'}
+          disabled={diary.data.status === 'fasted'}
           demoSafeMode={demoSafeMode}
           demoGeneration={diary.data?.demo_generation}
           onAdded={(entry) => {

@@ -613,6 +613,20 @@ describe('TodayDashboard', () => {
     expect(await screen.findByText('Активная тренировка открыта')).toBeInTheDocument();
   });
 
+  it('links an explicitly marked day to its own change action', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2030-01-10T12:00:00Z'));
+    useAvailableData({ diaryDay: { ...diary, status: 'fasted', status_is_explicit: true } });
+    renderDashboard();
+    const nutrition = await screen.findByRole('region', { name: 'Питание на сегодня' });
+    expect(nutrition).toHaveTextContent('Без приёмов пищи');
+    expect(nutrition).not.toHaveTextContent('Записей пока нет');
+    expect(screen.getByRole('link', { name: 'Изменить отметку' })).toHaveAttribute(
+      'href',
+      '/app?section=nutrition&date=2030-01-10&quick_add=food',
+    );
+  });
+
   it('shows recorded calories, macro targets and a mathematically valid remainder', async () => {
     useAvailableData({ diaryDay: loggedDiary });
     renderDashboard();
@@ -676,7 +690,7 @@ describe('TodayDashboard', () => {
     expect(future).toHaveTextContent('По программе');
     expect(future).not.toHaveTextContent('1450');
     expect(future).not.toHaveTextContent('Осталось');
-    expect(future).not.toHaveTextContent('День отмечен как постный');
+    expect(future).not.toHaveTextContent('Без приёмов пищи');
     expect(future.querySelector('a')).toBeNull();
     expect(apiMock).not.toHaveBeenCalledWith('/api/v1/nutrition/diary?diary_date=2030-01-11');
     expect(apiMock).not.toHaveBeenCalledWith('/api/v1/nutrition/hydration?diary_date=2030-01-11');

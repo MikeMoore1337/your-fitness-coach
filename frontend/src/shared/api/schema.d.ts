@@ -4777,6 +4777,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/check-ins/weekly/nutrition-date": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Select Weekly Nutrition Date */
+        put: operations["select_weekly_nutrition_date_api_v1_check_ins_weekly_nutrition_date_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/check-ins/weekly": {
         parameters: {
             query?: never;
@@ -14444,6 +14461,8 @@ export interface components {
              * @enum {string}
              */
             status: "complete" | "incomplete" | "unlogged" | "fasted";
+            /** Expected Explicit Status */
+            expected_explicit_status?: ("complete" | "incomplete" | "fasted") | null;
         };
         /** FoodDiaryEntryCreate */
         FoodDiaryEntryCreate: {
@@ -14541,6 +14560,7 @@ export interface components {
         };
         /** FoodDiaryEntryUpdate */
         FoodDiaryEntryUpdate: {
+            quick_add?: components["schemas"]["FoodDiaryQuickAddUpdate"] | null;
             /** Food Id */
             food_id?: number | null;
             /** Recipe Id */
@@ -14592,6 +14612,25 @@ export interface components {
             nutrition_source: "manual" | "restaurant" | "photo";
             /** Energy Kcal */
             energy_kcal: number | string;
+            /** Protein G */
+            protein_g?: number | string | null;
+            /** Fat G */
+            fat_g?: number | string | null;
+            /** Carbs G */
+            carbs_g?: number | string | null;
+        };
+        /**
+         * FoodDiaryQuickAddUpdate
+         * @description Omission preserves a value. Only a macro can explicitly become unknown.
+         */
+        FoodDiaryQuickAddUpdate: {
+            /**
+             * Expected Version
+             * Format: date-time
+             */
+            expected_version: string;
+            /** Energy Kcal */
+            energy_kcal?: number | string | null;
             /** Protein G */
             protein_g?: number | string | null;
             /** Fat G */
@@ -20808,6 +20847,10 @@ export interface components {
             detail: string;
             /** Completed At */
             completed_at?: string | null;
+            /** Diary Date */
+            diary_date?: string | null;
+            /** Missing Dates */
+            missing_dates?: string[];
         };
         /** ProgressWeightPoint */
         ProgressWeightPoint: {
@@ -23599,6 +23642,16 @@ export interface components {
             /** Completed Workouts */
             completed_workouts: number;
             adherence: components["schemas"]["AdherenceComponent"];
+        };
+        /** WeeklyNutritionSelection */
+        WeeklyNutritionSelection: {
+            /** Check In Id */
+            check_in_id: number;
+            /**
+             * Diary Date
+             * Format: date
+             */
+            diary_date: string;
         };
         /** WeeklyPlanningAdjustment */
         WeeklyPlanningAdjustment: {
@@ -35173,6 +35226,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WeeklyPlanningReviewConfirmResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    select_weekly_nutrition_date_api_v1_check_ins_weekly_nutrition_date_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WeeklyNutritionSelection"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WeeklyCheckInCurrentResponse"];
                 };
             };
             /** @description Validation Error */
