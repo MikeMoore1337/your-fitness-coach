@@ -291,10 +291,10 @@ function RirContextualHelp({ inline = false } = {}) {
           aria-label="Справка о повторах в запасе"
           onClick={() => setOpen(true)}
         >
-          RIR <Icon name="info" size={16} />
+          Запас <Icon name="info" size={16} />
         </button>
         {open && (
-          <WorkoutSheet title="Что такое RIR?" onClose={() => setOpen(false)}>
+          <WorkoutSheet title="Повторы в запасе" onClose={() => setOpen(false)}>
             {description}
           </WorkoutSheet>
         )}
@@ -2934,7 +2934,7 @@ export function RestTimer({
   const restSpacer = useRef<HTMLDivElement>(null);
   const pressedPointers = useRef(new Set<number>());
   const compactWhenPointersRelease = useRef(false);
-  const layoutAnchor = useRef<number | null>(null);
+  const layoutAnchor = useRef<{ top: number; scrollY: number } | null>(null);
   const wasBackgrounded = useRef(
     typeof document !== 'undefined' && document.visibilityState === 'hidden',
   );
@@ -3028,7 +3028,9 @@ export function RestTimer({
       : 0;
   const captureLayoutAnchor = useCallback(() => {
     const element = panel.current?.parentElement?.querySelector('.active-workout-exercises');
-    layoutAnchor.current = element?.getBoundingClientRect().top ?? null;
+    layoutAnchor.current = element
+      ? { top: element.getBoundingClientRect().top, scrollY: window.scrollY }
+      : null;
   }, []);
   const restoreLayoutAnchor = useCallback(() => {
     const before = layoutAnchor.current;
@@ -3044,7 +3046,9 @@ export function RestTimer({
     )
       return;
     layoutAnchor.current = null;
-    const delta = element.getBoundingClientRect().top - before;
+    // A later field focus or explicit scroll supersedes the timer's old position.
+    if (Math.abs(window.scrollY - before.scrollY) > 1) return;
+    const delta = element.getBoundingClientRect().top - before.top;
     if (delta) window.scrollBy({ top: delta, behavior: 'instant' });
   }, []);
   const compactNotice = useCallback(() => {
@@ -3364,7 +3368,7 @@ export function RestTimer({
       element.style.removeProperty('--yfc-active-workout-rest-fixed-left');
       element.style.removeProperty('--yfc-active-workout-rest-fixed-width');
     };
-  }, [hasDeadline, collapsed, showCompact, completedNotice, restoreLayoutAnchor]);
+  }, [hasDeadline, allTimes, collapsed, showCompact, completedNotice, restoreLayoutAnchor]);
 
   useLayoutEffect(() => {
     restoreLayoutAnchor();

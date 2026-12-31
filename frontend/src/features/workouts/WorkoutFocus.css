@@ -1424,6 +1424,9 @@ html[data-yfc-keyboard='visible']:not([data-yfc-pwa-focus-placement='true'])
 
 @media (min-width: 320px) and (max-width: 380px) {
   .active-workout.active-workout--focused .compact-set.is-current .active-workout-rir--quick {
+    .rir-info {
+      flex-direction: column;
+    }
     legend:has(.rir-info) {
       position: absolute;
       width: 44px;
