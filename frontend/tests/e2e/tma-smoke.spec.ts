@@ -3146,7 +3146,10 @@ test('contextual help covers workout, nutrition and Progress without a TMA libra
   await tmaPage.getByRole('button', { name: 'Начать тренировку' }).click();
   const currentSet = tmaPage.locator('[aria-current="step"]');
   await expect(currentSet).toHaveCount(1);
-  const rirDetails = currentSet.locator('.active-workout-set__contextual-help .contextual-help');
+  const rirDetails = tmaPage
+    .locator('.compact-exercise')
+    .filter({ has: currentSet })
+    .locator('.compact-extras .active-workout-set__contextual-help .contextual-help');
   const rirHelp = rirDetails.getByText('Что такое RIR?', { exact: true });
   await expect(rirHelp).toBeVisible();
   await rirHelp.click();

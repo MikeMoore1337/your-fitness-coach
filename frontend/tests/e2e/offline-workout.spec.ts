@@ -156,7 +156,9 @@ test('active workout переживает offline edit, refresh и reconnect б�
   });
   await page.getByRole('spinbutton', { name: 'Повторы, Жим штанги лежа, подход 1' }).fill('8');
   await page.getByLabel('Вес, Жим штанги лежа, подход 1').fill('40');
-  await expect(page.getByText('Сохранено на устройстве')).toBeVisible();
+  await expect(
+    page.locator('.active-workout-sync').getByText('Сохранено на устройстве'),
+  ).toBeVisible();
   await expect
     .poll(() =>
       page.evaluate(() => {

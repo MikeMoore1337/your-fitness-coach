@@ -663,10 +663,11 @@ test('planned workout starts from the primary Today CTA', async ({ page }) => {
   await page.getByRole('button', { name: 'Начать тренировку' }).click();
 
   await expect(page.getByText('Текущая тренировка')).toBeVisible();
-  // The start response already contains the first result. Keep it editable below the current set.
+  // The start response already contains the first result. Open the recorded row to edit it.
   await expect(
     page.getByRole('spinbutton', { name: 'Повторы, Приседания, подход 2' }),
   ).toBeVisible();
+  await page.getByRole('button', { name: /^Подход 1, прошлая тренировка:/ }).click();
   await page.getByRole('button', { name: 'Редактировать', exact: true }).click();
   const edit = page.getByRole('dialog', { name: 'Изменить подход 1' });
   await expect(edit.getByRole('spinbutton', { name: 'Повторы, Приседания, подход 1' })).toHaveValue(

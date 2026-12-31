@@ -272,7 +272,10 @@ for (const theme of ['dark', 'light'] as const) {
       await enterWorkout(page);
       await completeFirst(page);
       const row = page.locator('[data-workout-set-id="202"]');
-      const note = row.locator('.exercise-execution-note');
+      const note = page
+        .locator('.compact-exercise')
+        .filter({ has: row })
+        .locator('.exercise-execution-note');
       await expect(note).toContainText('Легко, в следующий раз попробовать 105 кг');
       await expect(row.locator('.active-workout-set__history')).toContainText('100 кг × 10');
       await expect(row.locator('.active-workout-set__history')).toContainText(
@@ -390,7 +393,9 @@ for (const theme of ['dark', 'light'] as const)
     await page.addInitScript((value) => localStorage.setItem('app-theme', value), theme);
     const state = await setup(page);
     await enterWorkout(page);
-    const note = page.locator('[data-workout-set-id="201"] .exercise-execution-note');
+    const note = page.locator(
+      '.compact-exercise:has([data-workout-set-id="201"]) .exercise-execution-note',
+    );
     await expect(note).toContainText('Легко, в следующий раз');
     await note.locator('summary').click();
     await note.locator('textarea').fill('Мой вариант');
@@ -458,7 +463,9 @@ for (const theme of ['dark', 'light'] as const) {
     const state = await setup(page, true, theme);
     state.clearPrevious();
     await enterWorkout(page);
-    const note = page.locator('[data-workout-set-id="201"] .exercise-execution-note');
+    const note = page.locator(
+      '.compact-exercise:has([data-workout-set-id="201"]) .exercise-execution-note',
+    );
     await expect(note).toContainText('Подходящих заметок пока нет');
     await note.locator('summary').click();
     await note.evaluate((element) =>

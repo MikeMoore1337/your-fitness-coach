@@ -67,6 +67,7 @@ import {
   recoverRestAfterAbsence,
   syncRestJournal,
   updateMeasuredRest,
+  toggleRestCountdown,
 } from './restSessions';
 import {
   canReplaceRemaining,
@@ -253,7 +254,7 @@ function focusWorkoutControl(
 ) {
   if (field === 'rir') {
     row
-      ?.querySelector<HTMLElement>('.active-workout-set__rir-row button')
+      ?.querySelector<HTMLElement>('.active-workout-rir__options button')
       ?.focus({ preventScroll: true });
     return;
   }
@@ -273,16 +274,38 @@ function formatWorkoutNumber(value: number): string {
   return Number.isInteger(value) ? String(value) : value.toFixed(2).replace(/\.?0+$/, '');
 }
 
-function RirContextualHelp() {
+function RirContextualHelp({ inline = false } = {}) {
+  const [open, setOpen] = useState(false);
+  const description = (
+    <p>
+      Повторы в запасе — субъективная оценка того, сколько качественных повторов вы ещё могли бы
+      выполнить после подхода. Поле необязательное: отсутствие оценки не равно нулю.
+    </p>
+  );
+  if (inline)
+    return (
+      <>
+        <button
+          type="button"
+          className="rir-info"
+          aria-label="Справка о повторах в запасе"
+          onClick={() => setOpen(true)}
+        >
+          Запас <Icon name="info" size={16} />
+        </button>
+        {open && (
+          <WorkoutSheet title="Повторы в запасе" onClose={() => setOpen(false)}>
+            {description}
+          </WorkoutSheet>
+        )}
+      </>
+    );
   return (
     <ContextualHelp
       articlePath="/knowledge/training/repetitions-in-reserve"
       summary="Что такое RIR?"
     >
-      <p>
-        Повторы в запасе — субъективная оценка того, сколько качественных повторов вы ещё могли бы
-        выполнить после подхода. Поле необязательное: отсутствие оценки не равно нулю.
-      </p>
+      {description}
     </ContextualHelp>
   );
 }
@@ -306,7 +329,7 @@ function RirSelector({
         {compact ? (
           <>
             <span className="sr-only">Повторы в запасе</span>
-            <span aria-hidden="true">В запасе</span>
+            <RirContextualHelp inline />
           </>
         ) : (
           'Повторы в запасе'
@@ -468,6 +491,10 @@ function parseSetWeight(draft: string) {
 }
 
 function WorkoutSetRow({
+  extrasHost,
+  selectRow,
+  exerciseHistory,
+  syncConflict,
   exerciseId,
   set,
   setPosition,
@@ -499,6 +526,10 @@ function WorkoutSetRow({
   onConfirmed,
   enqueue,
 }: {
+  extrasHost?: HTMLDivElement | null;
+  selectRow?: () => void;
+  exerciseHistory?: { open: boolean; close: () => void; results: ReactNode };
+  syncConflict: boolean;
   exerciseId: number;
   set: WorkoutSet;
   setPosition: number;
@@ -580,6 +611,13 @@ function WorkoutSetRow({
   const editing = useRef(false);
   const rowRef = useRef<HTMLDivElement | null>(null);
   const serverVersion = set.version ?? 1;
+  const [includeReps, setIncludeReps] = useState(false);
+  const [undo, setUndo] = useState<{
+    weight: string;
+    reps: string;
+    localOnly: boolean;
+    error: boolean;
+  }>();
   const canPrefillReps = !timed && reps === '' && previousValues?.actual_reps != null;
   const canPrefillWeight = weight === '' && previousValues?.actual_weight != null;
   const canPrefill =
@@ -667,6 +705,7 @@ function WorkoutSetRow({
     const nextSetKind = next.setKind ?? setKind;
     const nextReachedFailure = next.reachedFailure ?? reachedFailure;
     const nextCompleted = next.completed ?? completed;
+    setUndo(undefined);
     setLocalOnly(false);
     if (immediate) {
       completionInFlight.current = true;
@@ -866,6 +905,7 @@ function WorkoutSetRow({
             <PreviousSetDetails
               edit={() => {
                 setHistoryOpen(false);
+                exerciseHistory?.close();
                 requestAnimationFrame(() => focusWorkoutControl(rowRef.current, 'weight'));
               }}
               format={formatSetResult}
@@ -907,6 +947,8 @@ function WorkoutSetRow({
               const nextWeight = canPrefillWeight ? String(previousValues?.actual_weight) : weight;
               editing.current = true;
               setHistoryOpen(false);
+              exerciseHistory?.close();
+              if (selectRow) setUndo({ weight, reps, localOnly, error: showWeightError });
               setLocalOnly(true);
               setReps(nextReps);
               setWeight(nextWeight);
@@ -925,6 +967,7 @@ function WorkoutSetRow({
             onClick={() => {
               if (!past) return;
               setHistoryOpen(false);
+              exerciseHistory?.close();
               const nextReps =
                 !timed && reps === '' && past.actual_reps != null ? String(past.actual_reps) : reps;
               const nextWeight =
@@ -932,7 +975,10 @@ function WorkoutSetRow({
               editing.current = true;
               setReps(nextReps);
               setWeight(nextWeight);
-              void enqueueSave({ reps: nextReps, weight: nextWeight });
+              if (selectRow) {
+                setUndo({ weight, reps, localOnly, error: showWeightError });
+                setLocalOnly(true);
+              } else void enqueueSave({ reps: nextReps, weight: nextWeight });
             }}
           >
             Подставить из прошлой тренировки
@@ -941,72 +987,144 @@ function WorkoutSetRow({
       )}
     </>
   );
+  const sourceButton = (
+    label: string,
+    source: { actual_weight?: number | null; actual_reps?: number | null } | null | undefined,
+  ) => {
+    const load = source?.actual_weight;
+    if (load == null) return null;
+    const count = source?.actual_reps;
+    return (
+      <button
+        type="button"
+        aria-label={`${label} ${String(load).replace('.', ',')} кг${includeReps && count != null ? ' × ' + count : ''}`}
+        disabled={disabled || completing || (includeReps && count == null)}
+        onClick={() => {
+          setUndo({ weight, reps, localOnly, error: showWeightError });
+          editing.current = true;
+          setLocalOnly(true);
+          setWeight(String(load).replace('.', ','));
+          setShowWeightError(false);
+          if (includeReps && count != null) setReps(String(count));
+          if (source === previousValues)
+            trackProductEvent({ name: 'previous_set_reuse_used', surface: productEventSurface() });
+        }}
+      >
+        <span>{label}</span>
+        <strong>
+          <Icon name="move-down" size={16} />
+          {String(load).replace('.', ',')} кг{includeReps && count != null ? ` × ${count}` : ''}
+        </strong>
+      </button>
+    );
+  };
+  const todaySource = sourceButton(`Сегодня · подход ${previousSetNumber}`, previousValues);
+  const pastSource = sourceButton('Прошлая тренировка', past?.sides ? null : past);
+  const step = (field: 'weight' | 'reps', direction: 1 | -1) => {
+    if (!selectRow || editingCompleted) return null;
+    const load = field === 'weight';
+    const value = load ? parseSetWeight(weight).value : Number(reps);
+    return (
+      <button
+        type="button"
+        className="set-adjust"
+        disabled={completedFieldsDisabled || (load && !!parseSetWeight(weight).error)}
+        aria-label={`${direction === 1 ? 'Увеличить' : 'Уменьшить'} ${load ? 'вес' : 'повторы'}`}
+        onClick={() => {
+          const next = String(
+            Math.max(
+              load ? 0 : 1,
+              Math.round(((value ?? 0) + direction * (load ? 2.5 : 1)) * 100) / 100,
+            ),
+          ).replace('.', ',');
+          editing.current = true;
+          if (load) setWeight(next);
+          else setReps(next);
+          if (!editingCompleted) void enqueueSave({ [field]: next });
+        }}
+      >
+        <Icon name={direction === 1 ? 'plus' : 'minus'} size={16} />
+      </button>
+    );
+  };
+  const result = formatSetResult(
+    reps === '' ? null : Number(reps),
+    weight === '' ? null : parseSetWeight(weight).value,
+  )?.replace('.', ',');
   const controls = (
     <>
       <div className={`active-workout-set__controls${isCurrent ? ' has-rir' : ''}`}>
-        <label className="active-workout-input">
+        <div className="active-workout-input">
           <span>Вес, кг</span>
           {weightError && (
             <small id={weightErrorId} className="ui-field__error" role="alert">
               {weightError}
             </small>
           )}
-          <input
-            placeholder="—"
-            data-workout-field="weight"
-            disabled={completedFieldsDisabled}
-            aria-label={`Вес, ${exerciseTitle}, подход ${set.set_number}`}
-            aria-invalid={weightError ? true : undefined}
-            aria-describedby={weightError ? weightErrorId : undefined}
-            enterKeyHint="next"
-            inputMode="decimal"
-            type="text"
-            min="0"
-            step="0.01"
-            value={weight}
-            onKeyDown={(event) => {
-              if (event.key === 'Enter') {
-                event.preventDefault();
-                focusWorkoutControl(rowRef.current, 'reps');
-              }
-            }}
-            onChange={(event) => {
-              const nextWeight = event.target.value;
-              editing.current = true;
-              setWeight(nextWeight);
-              if (showWeightError && !parseSetWeight(nextWeight).error) setShowWeightError(false);
-              if (!editingCompleted) enqueueSave({ weight: nextWeight });
-            }}
-          />
-        </label>
-        <label className="active-workout-input">
+          <div className="set-stepper">
+            {step('weight', -1)}
+            <input
+              placeholder="—"
+              data-workout-field="weight"
+              disabled={completedFieldsDisabled}
+              aria-label={`Вес, ${exerciseTitle}, подход ${set.set_number}`}
+              aria-invalid={weightError ? true : undefined}
+              aria-describedby={weightError ? weightErrorId : undefined}
+              enterKeyHint="next"
+              inputMode="decimal"
+              type="text"
+              min="0"
+              step="0.01"
+              value={weight}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter') {
+                  event.preventDefault();
+                  focusWorkoutControl(rowRef.current, 'reps');
+                }
+              }}
+              onChange={(event) => {
+                const nextWeight = event.target.value;
+                editing.current = true;
+                setWeight(nextWeight);
+                if (showWeightError && !parseSetWeight(nextWeight).error) setShowWeightError(false);
+                if (!editingCompleted) enqueueSave({ weight: nextWeight });
+              }}
+            />
+            {step('weight', 1)}
+          </div>
+        </div>
+        <div className="active-workout-input">
           <span>{timed ? 'Время, с' : 'Повторы'}</span>
-          <input
-            placeholder="—"
-            data-workout-field="reps"
-            disabled={completedFieldsDisabled}
-            aria-label={`${timed ? 'Длительность в секундах' : 'Повторы'}, ${exerciseTitle}, подход ${set.set_number}`}
-            enterKeyHint="done"
-            inputMode="numeric"
-            type="number"
-            min={timed ? 1 : 0}
-            max={timed ? 3600 : undefined}
-            step="1"
-            value={reps}
-            onKeyDown={(event) => {
-              if (event.key === 'Enter') {
-                event.preventDefault();
-                focusWorkoutControl(rowRef.current, 'rir');
-              }
-            }}
-            onChange={(event) => {
-              const nextReps = event.target.value;
-              editing.current = true;
-              setReps(nextReps);
-              if (!editingCompleted) enqueueSave({ reps: nextReps });
-            }}
-          />
-        </label>
+          <div className="set-stepper">
+            {step('reps', -1)}
+            <input
+              placeholder="—"
+              data-workout-field="reps"
+              disabled={completedFieldsDisabled}
+              aria-label={`${timed ? 'Длительность в секундах' : 'Повторы'}, ${exerciseTitle}, подход ${set.set_number}`}
+              enterKeyHint="done"
+              inputMode="numeric"
+              type="number"
+              min={timed ? 1 : 0}
+              max={timed ? 3600 : undefined}
+              step="1"
+              value={reps}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter') {
+                  event.preventDefault();
+                  focusWorkoutControl(rowRef.current, 'rir');
+                }
+              }}
+              onChange={(event) => {
+                const nextReps = event.target.value;
+                editing.current = true;
+                setReps(nextReps);
+                if (!editingCompleted) enqueueSave({ reps: nextReps });
+              }}
+            />
+            {step('reps', 1)}
+          </div>
+        </div>
         {isCurrent && (
           <div className="active-workout-set__rir-row">
             <RirSelector
@@ -1049,7 +1167,7 @@ function WorkoutSetRow({
                 </>
               ) : (
                 <>
-                  <CheckIcon /> Завершить подход
+                  <CheckIcon /> {selectRow && result ? `Завершить · ${result}` : 'Завершить подход'}
                 </>
               )}
             </Button>
@@ -1200,11 +1318,42 @@ function WorkoutSetRow({
     </>
   );
 
+  const extras = (
+    <div className="strength-set__extras">
+      {isCurrent && (
+        <div className="active-workout-set__contextual-help">
+          <RirContextualHelp />
+        </div>
+      )}
+
+      {isCurrent && exerciseNote}
+
+      {!selectRow && onEditPlan && !completed && (
+        <Button type="button" variant="secondary" disabled={disabled} onClick={onEditPlan}>
+          Изменить план подхода
+        </Button>
+      )}
+
+      {isCurrent && set.set_kind !== 'warmup' && set.planned_role !== 'warmup' && (
+        <WorkoutSetHelpers
+          disabled={disabled || completing}
+          exerciseTitle={exerciseTitle}
+          hasWarmupRows={hasWarmupRows}
+          targetSetId={set.id}
+          weight={weight}
+          workoutExerciseId={workoutExerciseId}
+          workoutId={workoutId}
+        />
+      )}
+      {advanced}
+    </div>
+  );
   const classes = [
     'active-workout-set',
     isCurrent ? 'is-current' : '',
     completed ? 'is-completed' : '',
     'strength-set',
+    selectRow ? 'compact-set' : '',
     compactResult ? 'is-compact-result' : '',
   ]
     .filter(Boolean)
@@ -1236,192 +1385,256 @@ function WorkoutSetRow({
         </WorkoutSheet>
       ) : (
         <>
-          {firstRecorded && compactResult && (
-            <h4 className="workout-records-title">Записано сегодня</h4>
+          {selectRow && (
+            <button
+              className="set-grid set-summary"
+              data-workout-action="select-row"
+              type="button"
+              aria-label={`Подход ${set.set_number}, прошлая тренировка: ${pastMessage}, сегодня: ${result ?? target}`}
+              aria-expanded={isCurrent || (compactResult && historyOpen)}
+              onClick={() => (compactResult ? setHistoryOpen(!historyOpen) : selectRow())}
+            >
+              <span>{set.set_number}</span>
+              <span>{pastResult?.replace('.', ',') ?? '—'}</span>
+              <strong>{result ?? target}</strong>
+              {compactResult && (!pending || durable) ? (
+                <CheckIcon />
+              ) : (
+                <Icon name={isCurrent ? 'chevron-up' : 'chevron-down'} size={16} />
+              )}
+            </button>
           )}
-          <div className="strength-set__body">
-            {(pending?.values.hold_seconds ?? set.hold_seconds) != null && (
-              <span>Удержание · {pending?.values.hold_seconds ?? set.hold_seconds} с</span>
+          {selectRow &&
+            pending &&
+            (completed || syncConflict || syncFailed || !durable || !navigator.onLine) && (
+              <small role="status" className="active-workout-set__complete-label">
+                {syncConflict
+                  ? 'Конфликт данных'
+                  : !durable
+                    ? 'Не сохранено'
+                    : syncFailed
+                      ? 'Ошибка отправки'
+                      : 'Сохранено на устройстве'}
+              </small>
             )}
-            <div className="active-workout-set__head">
-              <div className="active-workout-set__identity">
-                {!isCurrent && <span className="active-workout-set__number">{set.set_number}</span>}
-                <div>
-                  {compactResult ? (
-                    <>
-                      <strong>
-                        {timed
-                          ? `${reps} с`
-                          : (formatSetResult(
-                              reps === '' ? null : Number(reps),
-                              weight === '' ? null : parseSetWeight(weight).value,
-                            )?.replace('.', ',') ?? 'Без значений')}
-                      </strong>
-                      <small>
-                        {[
-                          rir != null && `RIR ${rir}`,
-                          reachedFailure && 'До отказа',
-                          setKind === 'warmup' && 'Разминка',
-                          setKind === 'drop' && 'Дроп-сет',
-                        ]
-                          .filter(Boolean)
-                          .join(' · ')}
-                      </small>
-                    </>
-                  ) : (
-                    <>
-                      <strong>
-                        {isCurrent
-                          ? `Подход ${setPosition} из ${setTotal}`
-                          : `Подход ${set.set_number}`}
-                      </strong>
-                    </>
-                  )}
-                </div>
-              </div>
-              {isCurrent && (
-                <span className="strength-set__rest">
-                  <Icon name="timer" size={16} /> Отдых {restSeconds} с
-                </span>
-              )}
-              {(plannedRoleLabel || plannedGroupLabel) && (
-                <div className="active-workout-set__roles" aria-label="Структура подхода">
-                  {plannedRoleLabel && (
-                    <span className="active-workout-set__role">{plannedRoleLabel}</span>
-                  )}
-                  {plannedGroupLabel && (
-                    <span className="active-workout-set__role active-workout-set__role--group">
-                      {plannedGroupLabel}
-                    </span>
-                  )}
-                </div>
-              )}
-              {completed && (
-                <span className="active-workout-set__complete-label">
-                  {compactResult ? (
-                    <button
-                      className="workout-recorded"
-                      data-workout-field="done"
-                      type="button"
-                      disabled
-                      aria-pressed="true"
-                      aria-label={`Выполнен: ${exerciseTitle}, подход ${set.set_number}`}
-                    >
-                      {(!pending || durable) && <CheckIcon />}
-                    </button>
-                  ) : (
-                    (!pending || durable) && <CheckIcon />
-                  )}
-                  {pending ? (
-                    durable ? (
-                      'Сохранено на устройстве'
-                    ) : (
-                      'Не сохранено'
-                    )
-                  ) : (
-                    <span className="sr-only">Выполнен</span>
-                  )}
-                </span>
-              )}
+          {selectRow && isCurrent && (plannedRoleLabel || plannedGroupLabel) && (
+            <div className="active-workout-set__roles">
+              {plannedRoleLabel && <span>{plannedRoleLabel}</span>}
+              {plannedGroupLabel && <span>{plannedGroupLabel}</span>}
             </div>
-            {completedActions}
-            {isCurrent && (
-              <div className="strength-set__compare">
-                <div>
-                  План<strong>{timed ? `${set.hold_seconds} с` : target}</strong>
-                </div>
-                <div>
-                  Прошлая тренировка
-                  <strong className={!pastResult ? 'is-empty' : ''}>
-                    {pastResult?.replace('.', ',') ??
-                      (historyState === 'ready'
-                        ? 'Нет результата'
-                        : historyState === 'loading'
-                          ? 'Обновляем…'
-                          : historyState === 'offline'
-                            ? 'Без сети'
-                            : 'Недоступно')}
-                  </strong>
-                </div>
-              </div>
-            )}
-            {!isCurrent && !compactResult && history}
-            {compactResult && (
-              <details className="workout-result-history">
-                <summary className="yfc-disclosure-summary">
-                  История
-                  <DisclosureIcon />
-                </summary>
-                {history}
-              </details>
-            )}
-            <div hidden={compactResult}>{controls}</div>
-          </div>
-          {isCurrent && !completed && (
+          )}
+          {(!selectRow || isCurrent || retryCompletion || (compactResult && historyOpen)) && (
             <>
-              <div className="workout-tools">
-                {guide}
-                <button type="button" aria-haspopup="dialog" onClick={() => setHistoryOpen(true)}>
-                  История
-                </button>
-                <button type="button" aria-haspopup="dialog" onClick={() => setMoreOpen(true)}>
-                  Ещё <Icon name="chevron-down" size={16} />
-                </button>
-              </div>
-              <WorkoutSheet
-                inline
-                open={historyOpen}
-                title="История"
-                onClose={() => setHistoryOpen(false)}
-              >
-                {history}
-                <ExerciseHistoryContext
-                  enabled={!disabled && historyOpen}
-                  exerciseId={exerciseId}
-                />
-              </WorkoutSheet>
-              {moreOpen && (
-                <WorkoutSheet title="Ещё" onClose={() => setMoreOpen(false)}>
-                  <div className="workout-more" onClick={() => setMoreOpen(false)}>
-                    {onEditPlan && (
-                      <button type="button" disabled={disabled} onClick={onEditPlan}>
-                        Изменить план подхода
+              {firstRecorded && compactResult && (
+                <h4 className="workout-records-title">Записано сегодня</h4>
+              )}
+              <div className="strength-set__body">
+                {selectRow && !completed && (todaySource || pastSource) && (
+                  <div className="set-copy">
+                    <div>
+                      <strong>Подставить вес</strong>
+                      <label>
+                        <input
+                          type="checkbox"
+                          checked={includeReps}
+                          onChange={(event) => setIncludeReps(event.target.checked)}
+                        />{' '}
+                        И повторы
+                      </label>
+                    </div>
+                    <div>
+                      {todaySource}
+                      {pastSource}
+                    </div>
+                    {undo && (
+                      <button
+                        type="button"
+                        disabled={completing}
+                        onClick={() => {
+                          setWeight(undo.weight);
+                          setReps(undo.reps);
+                          setShowWeightError(undo.error);
+                          setLocalOnly(undo.localOnly);
+                          setUndo(undefined);
+                        }}
+                      >
+                        Отменить подстановку
                       </button>
                     )}
-                    {more}
                   </div>
-                </WorkoutSheet>
+                )}
+                {(!selectRow || compactResult) && (
+                  <>
+                    {(pending?.values.hold_seconds ?? set.hold_seconds) != null && (
+                      <span>Удержание · {pending?.values.hold_seconds ?? set.hold_seconds} с</span>
+                    )}
+                    <div className="active-workout-set__head">
+                      <div className="active-workout-set__identity">
+                        {!isCurrent && (
+                          <span className="active-workout-set__number">{set.set_number}</span>
+                        )}
+                        <div>
+                          {compactResult ? (
+                            <>
+                              <strong>
+                                {timed
+                                  ? `${reps} с`
+                                  : (formatSetResult(
+                                      reps === '' ? null : Number(reps),
+                                      weight === '' ? null : parseSetWeight(weight).value,
+                                    )?.replace('.', ',') ?? 'Без значений')}
+                              </strong>
+                              <small>
+                                {[
+                                  rir != null && `RIR ${rir}`,
+                                  reachedFailure && 'До отказа',
+                                  setKind === 'warmup' && 'Разминка',
+                                  setKind === 'drop' && 'Дроп-сет',
+                                ]
+                                  .filter(Boolean)
+                                  .join(' · ')}
+                              </small>
+                            </>
+                          ) : (
+                            <>
+                              <strong>
+                                {isCurrent
+                                  ? `Подход ${setPosition} из ${setTotal}`
+                                  : `Подход ${set.set_number}`}
+                              </strong>
+                            </>
+                          )}
+                        </div>
+                      </div>
+                      {isCurrent && (
+                        <span className="strength-set__rest">
+                          <Icon name="timer" size={16} /> Отдых {restSeconds} с
+                        </span>
+                      )}
+                      {(plannedRoleLabel || plannedGroupLabel) && (
+                        <div className="active-workout-set__roles" aria-label="Структура подхода">
+                          {plannedRoleLabel && (
+                            <span className="active-workout-set__role">{plannedRoleLabel}</span>
+                          )}
+                          {plannedGroupLabel && (
+                            <span className="active-workout-set__role active-workout-set__role--group">
+                              {plannedGroupLabel}
+                            </span>
+                          )}
+                        </div>
+                      )}
+                      {completed && (
+                        <span className="active-workout-set__complete-label">
+                          {compactResult ? (
+                            <button
+                              className="workout-recorded"
+                              data-workout-field="done"
+                              type="button"
+                              disabled
+                              aria-pressed="true"
+                              aria-label={`Выполнен: ${exerciseTitle}, подход ${set.set_number}`}
+                            >
+                              {(!pending || durable) && <CheckIcon />}
+                            </button>
+                          ) : (
+                            (!pending || durable) && <CheckIcon />
+                          )}
+                          {pending ? (
+                            durable ? (
+                              'Сохранено на устройстве'
+                            ) : (
+                              'Не сохранено'
+                            )
+                          ) : (
+                            <span className="sr-only">Выполнен</span>
+                          )}
+                        </span>
+                      )}
+                    </div>
+                    {completedActions}
+                    {isCurrent && (
+                      <div className="strength-set__compare">
+                        <div>
+                          План<strong>{timed ? `${set.hold_seconds} с` : target}</strong>
+                        </div>
+                        <div>
+                          Прошлая тренировка
+                          <strong className={!pastResult ? 'is-empty' : ''}>
+                            {pastResult?.replace('.', ',') ??
+                              (historyState === 'ready'
+                                ? 'Нет результата'
+                                : historyState === 'loading'
+                                  ? 'Обновляем…'
+                                  : historyState === 'offline'
+                                    ? 'Без сети'
+                                    : 'Недоступно')}
+                          </strong>
+                        </div>
+                      </div>
+                    )}
+                    {!isCurrent && !compactResult && history}
+                    {compactResult && (
+                      <details className="workout-result-history">
+                        <summary className="yfc-disclosure-summary">
+                          История
+                          <DisclosureIcon />
+                        </summary>
+                        {history}
+                      </details>
+                    )}
+                  </>
+                )}
+                <div hidden={compactResult}>{controls}</div>
+              </div>
+              {isCurrent && !completed && (
+                <>
+                  <div className="workout-tools">
+                    {!selectRow && guide}
+                    <button
+                      type="button"
+                      aria-haspopup="dialog"
+                      onClick={() => setHistoryOpen(true)}
+                    >
+                      История
+                    </button>
+                    <button type="button" aria-haspopup="dialog" onClick={() => setMoreOpen(true)}>
+                      Ещё <Icon name="chevron-down" size={16} />
+                    </button>
+                  </div>
+                  <WorkoutSheet
+                    inline
+                    open={historyOpen || !!exerciseHistory?.open}
+                    title="История"
+                    onClose={() => {
+                      setHistoryOpen(false);
+                      exerciseHistory?.close();
+                    }}
+                  >
+                    {exerciseHistory?.results}
+                    {history}
+                    <ExerciseHistoryContext
+                      enabled={!disabled && (historyOpen || !!exerciseHistory?.open)}
+                      exerciseId={exerciseId}
+                    />
+                  </WorkoutSheet>
+                  {moreOpen && (
+                    <WorkoutSheet title="Ещё" onClose={() => setMoreOpen(false)}>
+                      <div className="workout-more" onClick={() => setMoreOpen(false)}>
+                        {selectRow && <p>План: {target}</p>}
+                        {onEditPlan && (
+                          <button type="button" disabled={disabled} onClick={onEditPlan}>
+                            Изменить план подхода
+                          </button>
+                        )}
+                        {more}
+                      </div>
+                    </WorkoutSheet>
+                  )}
+                </>
               )}
+              {selectRow && isCurrent ? extrasHost && createPortal(extras, extrasHost) : extras}
             </>
           )}
-          <div className="strength-set__extras">
-            {isCurrent && (
-              <div className="active-workout-set__contextual-help">
-                <RirContextualHelp />
-              </div>
-            )}
-
-            {isCurrent && exerciseNote}
-
-            {onEditPlan && !completed && (
-              <Button type="button" variant="secondary" disabled={disabled} onClick={onEditPlan}>
-                Изменить план подхода
-              </Button>
-            )}
-
-            {isCurrent && set.set_kind !== 'warmup' && set.planned_role !== 'warmup' && (
-              <WorkoutSetHelpers
-                disabled={disabled || completing}
-                exerciseTitle={exerciseTitle}
-                hasWarmupRows={hasWarmupRows}
-                targetSetId={set.id}
-                weight={weight}
-                workoutExerciseId={workoutExerciseId}
-                workoutId={workoutId}
-              />
-            )}
-            {advanced}
-          </div>
         </>
       )}
     </div>
@@ -2723,11 +2936,12 @@ export function RestTimer({
   const restSpacer = useRef<HTMLDivElement>(null);
   const pressedPointers = useRef(new Set<number>());
   const compactWhenPointersRelease = useRef(false);
-  const layoutAnchor = useRef<number | null>(null);
+  const layoutAnchor = useRef<{ top: number; scrollY: number } | null>(null);
   const wasBackgrounded = useRef(
     typeof document !== 'undefined' && document.visibilityState === 'hidden',
   );
-  const seconds = Math.max(0, Math.ceil((deadline - now) / 1000));
+  const pausedAt = measuredRest?.countdown_paused_at;
+  const seconds = Math.max(0, Math.ceil((deadline - (pausedAt ?? now)) / 1000));
   const hasDeadline = Boolean(deadline);
   const latestRest = restRecords.at(-1) ?? null;
   const restartCandidate =
@@ -2816,7 +3030,9 @@ export function RestTimer({
       : 0;
   const captureLayoutAnchor = useCallback(() => {
     const element = panel.current?.parentElement?.querySelector('.active-workout-exercises');
-    layoutAnchor.current = element?.getBoundingClientRect().top ?? null;
+    layoutAnchor.current = element
+      ? { top: element.getBoundingClientRect().top, scrollY: window.scrollY }
+      : null;
   }, []);
   const restoreLayoutAnchor = useCallback(() => {
     const before = layoutAnchor.current;
@@ -2832,7 +3048,9 @@ export function RestTimer({
     )
       return;
     layoutAnchor.current = null;
-    const delta = element.getBoundingClientRect().top - before;
+    // A later field focus or explicit scroll supersedes the timer's old position.
+    if (Math.abs(window.scrollY - before.scrollY) > 1) return;
+    const delta = element.getBoundingClientRect().top - before.top;
     if (delta) window.scrollBy({ top: delta, behavior: 'instant' });
   }, []);
   const compactNotice = useCallback(() => {
@@ -3047,7 +3265,7 @@ export function RestTimer({
       const currentTime = Date.now();
       setNow(currentTime);
       if (measuredRest?.status === 'running') {
-        if (measuredRest.needs_review) return;
+        if (measuredRest.needs_review || measuredRest.countdown_paused_at != null) return;
         if (deadline <= currentTime && !measuredRest.notified) {
           acknowledgeRestPlan(userId, workoutId, measuredRest.source_set_id);
           setAnnouncement('Плановый отдых завершён');
@@ -3152,7 +3370,7 @@ export function RestTimer({
       element.style.removeProperty('--yfc-active-workout-rest-fixed-left');
       element.style.removeProperty('--yfc-active-workout-rest-fixed-width');
     };
-  }, [hasDeadline, collapsed, showCompact, completedNotice, restoreLayoutAnchor]);
+  }, [hasDeadline, allTimes, collapsed, showCompact, completedNotice, restoreLayoutAnchor]);
 
   useLayoutEffect(() => {
     restoreLayoutAnchor();
@@ -3181,9 +3399,35 @@ export function RestTimer({
   }, [hasDeadline, collapsed, showCompact, completedNotice]);
 
   if (!deadline && !completedNotice && !restartCandidate) return null;
+  const pauseCountdown = measuredRest && !measuredRest.needs_review && (
+    <Button
+      type="button"
+      variant="secondary"
+      className="countdown-pause"
+      disabled={seconds === 0}
+      aria-label={pausedAt == null ? 'Пауза обратного отсчёта' : 'Продолжить обратный отсчёт'}
+      onClick={() => {
+        const at = Date.now();
+        const updated = toggleRestCountdown(userId, workoutId, measuredRest.start_mutation_id, at);
+        if (!updated) return;
+        setMeasuredRest(updated);
+        setNow(at);
+        setDeadline(updated.deadline);
+        writeStorage(storageKey, updated.deadline);
+        setAnnouncement(
+          updated.countdown_paused_at == null
+            ? 'Отсчёт продолжен'
+            : 'Отсчёт приостановлен. Фактический отдых продолжает измеряться.',
+        );
+      }}
+    >
+      <span className="countdown-label">{pausedAt == null ? 'Пауза' : 'Продолжить'}</span>
+      <Icon name={pausedAt == null ? 'week-nutrition-fasted' : 'week-in-progress'} size={20} />
+    </Button>
+  );
   const restActions = (quick = false) => (
     <>
-      {(quick ? [30] : [30, 60]).map((extraSeconds) => (
+      {[30, 60].map((extraSeconds) => (
         <Button
           key={extraSeconds}
           aria-label={`+${extraSeconds} сек`}
@@ -3244,28 +3488,27 @@ export function RestTimer({
           Стоп
         </Button>
       )}
-      {!quick && (
-        <Button
-          type="button"
-          variant="secondary"
-          aria-disabled={Boolean(completedNotice)}
-          tabIndex={completedNotice ? -1 : undefined}
-          onClick={() => {
-            if (completedNotice) return;
-            if (measuredRest) {
-              updateMeasuredRest(userId, workoutId, measuredRest.source_set_id, 'skip');
-              setMeasuredRest(null);
-            }
-            removeStorage(storageKey);
-            setDeadline(0);
-            setNow(Date.now());
-            setCompletedNotice(`Отдых пропущен · ${nextPosition}`);
-            compactNotice();
-          }}
-        >
-          Пропустить
-        </Button>
-      )}
+
+      <Button
+        type="button"
+        variant="secondary"
+        aria-disabled={Boolean(completedNotice)}
+        tabIndex={completedNotice ? -1 : undefined}
+        onClick={() => {
+          if (completedNotice) return;
+          if (measuredRest) {
+            updateMeasuredRest(userId, workoutId, measuredRest.source_set_id, 'skip');
+            setMeasuredRest(null);
+          }
+          removeStorage(storageKey);
+          setDeadline(0);
+          setNow(Date.now());
+          setCompletedNotice(`Отдых пропущен · ${nextPosition}`);
+          compactNotice();
+        }}
+      >
+        Пропустить
+      </Button>
     </>
   );
   const collapseRest = (
@@ -3398,8 +3641,17 @@ export function RestTimer({
                 </div>
               )}
               {!quickRest && restStatus}
+              {quickRest && pauseCountdown}
               {!quickRest && isRunningRest && collapseRest}
             </div>
+          )}
+          {quickRest && measuredRest && (
+            <progress
+              className="rest-progress"
+              aria-label="Осталось до конца планового отдыха"
+              max={Math.max(seconds, measuredRest.adjusted_seconds)}
+              value={seconds}
+            />
           )}
           <div className="active-workout-rest__actions" hidden={showCompact}>
             {restActions(quickRest && !desktopRest)}
@@ -3530,6 +3782,7 @@ export function RestTimer({
             <div>
               По таймеру<strong>{formatWorkoutDuration(measuredElapsedSeconds)}</strong>
             </div>
+            {pauseCountdown}
             {restActions()}
             <button
               type="button"
@@ -3586,6 +3839,7 @@ export function RestTimer({
                   <CloseIcon />
                 </IconButton>
               </header>
+              {!quickRest && isRunningRest && pauseCountdown}
               {recoveryDialogOpen && measuredRest?.needs_review && (
                 <section
                   className="active-workout-rest__recovery"
@@ -3883,10 +4137,13 @@ export function TodayWorkout({
   };
   const [selectedExercise, setSelectedExercise] = useState<number>();
   const [overviewOpen, setOverviewOpen] = useState(false);
+  const [headerHistory, setHeaderHistory] = useState<number>();
+  const [extrasHost, setExtrasHost] = useState<HTMLDivElement | null>(null);
+  const [selectedRow, selectRow] = useState<number>();
   const currentSet = (() => {
     if (!workout.data) return null;
     for (const { item: exercise } of currentFirst(workout.data.exercises, selectedExercise)) {
-      for (const set of exercise.sets) {
+      for (const { item: set } of currentFirst(exercise.sets, selectedRow)) {
         const isCompleted =
           activeSync.pendingBySet.get(set.id)?.values.is_completed ?? set.is_completed;
         if (
@@ -3999,6 +4256,27 @@ export function TodayWorkout({
           box.height + 8 <= bottom - safeTop
         )
           bottom -= 8;
+        // The dock can return after focus leaves a number field for RIR.
+        // Include the following summary only when both controls fit together.
+        if (editingRir && !standalonePwa) {
+          const dock = document.getElementById('appBottomNav')?.getBoundingClientRect();
+          const next = controls
+            .closest('.compact-set')
+            ?.nextElementSibling?.querySelector('.set-summary')
+            ?.getBoundingClientRect();
+          if (dock?.height && dock.top > safeTop) {
+            bottom = Math.min(bottom, dock.top - 8);
+            if (
+              next &&
+              next.top < dock.bottom &&
+              next.bottom - box.top <= bottom - safeTop &&
+              next.bottom > bottom
+            ) {
+              window.scrollBy({ top: Math.ceil(next.bottom - bottom), behavior: 'instant' });
+              return;
+            }
+          }
+        }
         const topOccluded = inputBox.top < safeTop - visibilityTolerance;
         const target =
           standalonePwa && !topOccluded
@@ -4085,6 +4363,9 @@ export function TodayWorkout({
           focusedRow = row;
         }
         observer.observe(row);
+        const dock = document.getElementById('appBottomNav');
+        if (dock && document.activeElement?.matches('.active-workout-rir button'))
+          observer.observe(dock);
       } else {
         focusedRow = null;
       }
@@ -4185,11 +4466,16 @@ export function TodayWorkout({
         );
         // On exercise change keep its name in view when it fits together with the controls.
         const heading = !sameExercise && exercise?.querySelector('.active-workout-exercise__head');
-        const start = heading ? heading.getBoundingClientRect().top : fields.top;
-        const box =
-          fields.bottom - start <= safeBottom - safeTop
-            ? { top: start, bottom: fields.bottom, height: fields.bottom - start }
-            : fields;
+        const next = row?.nextElementSibling
+          ?.querySelector('.set-summary')
+          ?.getBoundingClientRect();
+        const available = safeBottom - safeTop;
+        const end = next && next.bottom - fields.top <= available ? next.bottom : fields.bottom;
+        const start = heading
+          ? heading.getBoundingClientRect().top
+          : (row?.getBoundingClientRect().top ?? fields.top);
+        const first = end - start <= available ? start : fields.top;
+        const box = { top: first, bottom: end, height: end - first };
         if (box.top >= safeTop && box.bottom <= safeBottom) return;
         const targetTop = safeTop + Math.max(0, (safeBottom - safeTop - box.height) / 2);
         let delta = box.top - targetTop;
@@ -4227,7 +4513,12 @@ export function TodayWorkout({
       const top = Math.max(viewport?.offsetTop ?? 0, timer.bottom);
       const viewportBottom = (viewport?.offsetTop ?? 0) + (viewport?.height ?? innerHeight);
       const bottom = Math.min(viewportBottom, dock.top > top ? dock.top : viewportBottom) - 8;
-      const delta = Math.min(controls.bottom - bottom, controls.top - top);
+      const next = row.nextElementSibling?.querySelector('.set-summary')?.getBoundingClientRect();
+      const last =
+        next && next.top < dock.bottom && next.bottom - controls.top <= bottom - top
+          ? next.bottom
+          : controls.bottom;
+      const delta = Math.min(last - bottom, controls.top - top);
       if (delta > 0) window.scrollBy({ top: Math.ceil(delta), behavior: 'instant' });
     });
     return () => window.cancelAnimationFrame(frame);
@@ -4941,6 +5232,12 @@ export function TodayWorkout({
                   )}
                 </>
               );
+              const focus = started && isCurrentExercise;
+              const compact =
+                focus &&
+                metricType === 'strength' &&
+                executionMode === 'bilateral' &&
+                exercise.sets.every((item) => item.hold_seconds == null && !item.sides);
               const guide = (
                 <button
                   type="button"
@@ -4949,10 +5246,12 @@ export function TodayWorkout({
                     setGuide({ id: exercise.exercise_id, title: exercise.exercise_title })
                   }
                 >
-                  <span>{exercise.has_guide ? 'Техника' : 'Подробнее'}</span>
+                  {compact && <Icon name="week-in-progress" size={16} />}
+                  <span>
+                    {exercise.has_guide || metricType === 'strength' ? 'Техника' : 'Подробнее'}
+                  </span>
                 </button>
               );
-              const focus = started && isCurrentExercise;
               const reveal = (selector: string) => () =>
                 requestAnimationFrame(() => {
                   const target = document
@@ -4982,7 +5281,11 @@ export function TodayWorkout({
                 <>
                   <button
                     type="button"
-                    onClick={reveal('.is-current .active-workout-set__advanced')}
+                    onClick={reveal(
+                      compact
+                        ? '.compact-extras .active-workout-set__advanced'
+                        : '.is-current .active-workout-set__advanced',
+                    )}
                   >
                     Параметры подхода
                   </button>
@@ -5018,7 +5321,7 @@ export function TodayWorkout({
 
               return (
                 <article
-                  className={`active-workout-exercise ${isCurrentExercise ? 'is-current' : ''} ${exerciseCompleted === exercise.sets.length ? 'is-completed' : ''} ${groupLabel ? 'is-superset' : ''}`}
+                  className={`active-workout-exercise ${compact ? 'compact-exercise' : ''} ${isCurrentExercise ? 'is-current' : ''} ${exerciseCompleted === exercise.sets.length ? 'is-completed' : ''} ${groupLabel ? 'is-superset' : ''}`}
                   key={exercise.id}
                   data-motion-confirm={
                     (!exerciseOpen && completionFeedback?.exerciseId === exercise.id) || undefined
@@ -5097,7 +5400,7 @@ export function TodayWorkout({
                       </div>
                     )}
                     <div className="active-workout-exercise__copy">
-                      <span className="active-workout-exercise__step">
+                      <span className={compact ? 'sr-only' : 'active-workout-exercise__step'}>
                         Упражнение {exerciseIndex + 1} из {data.exercises.length}
                       </span>
                       <h3 id={`exercise-title-${exercise.id}`} tabIndex={-1}>
@@ -5111,12 +5414,23 @@ export function TodayWorkout({
                         </p>
                       ) : (
                         <p>
-                          {exercise.prescribed_sets} × {exercise.prescribed_reps}
+                          {compact ? (
+                            <>
+                              Выполнено {exerciseCompleted} из {exercise.sets.length} · Отдых{' '}
+                              {exercise.rest_seconds} с
+                            </>
+                          ) : (
+                            <>
+                              {exercise.prescribed_sets} × {exercise.prescribed_reps}
+                            </>
+                          )}
                           {!focus && ` · отдых ${exercise.rest_seconds} сек`}
                         </p>
                       )}
                       {groupLabel && <span className="active-workout-superset">{groupLabel}</span>}
-                      {exercise.notes && <p className="exercise-note">{exercise.notes}</p>}
+                      {!compact && exercise.notes && (
+                        <p className="exercise-note">{exercise.notes}</p>
+                      )}
                       {!isCurrentExercise && (
                         <ExerciseSetupMemory
                           key={`setup-memory-${exercise.exercise_id}-${exercise.setup_memory?.version ?? 'none'}`}
@@ -5136,7 +5450,7 @@ export function TodayWorkout({
                           aria-haspopup="dialog"
                           onClick={() => setOverviewOpen(true)}
                         >
-                          <Icon name="checklist" size={20} />
+                          <Icon name={compact ? 'more-horizontal' : 'checklist'} size={20} />
                         </button>
                       )}
                       {(!isCurrentExercise || isPersistedComplete) && (
@@ -5267,185 +5581,259 @@ export function TodayWorkout({
                     )}
                     {!isCurrentExercise && guidanceElement}
 
+                    {compact && (
+                      <>
+                        <div className="set-progress" aria-hidden="true">
+                          {exercise.sets.map((item) => (
+                            <span
+                              key={item.id}
+                              className={
+                                (activeSync.pendingBySet.get(item.id)?.values.is_completed ??
+                                item.is_completed)
+                                  ? 'is-done'
+                                  : ''
+                              }
+                            />
+                          ))}
+                        </div>
+                        <div className="workout-tools exercise-actions">
+                          {guide}
+                          <button
+                            type="button"
+                            aria-haspopup="dialog"
+                            onClick={() => setHeaderHistory(currentSetId)}
+                          >
+                            <Icon name="confidence-stale" size={16} /> История
+                          </button>
+                          {exerciseNote && (
+                            <button type="button" onClick={reveal('.exercise-execution-note')}>
+                              <Icon name="edit" size={16} /> Заметки
+                            </button>
+                          )}
+                        </div>
+                      </>
+                    )}
                     <div className="active-workout-exercise__sets">
-                      {currentFirst(exercise.sets, focus ? currentSetId : undefined).map(
-                        ({ item: set, index: setIndex }) => {
-                          const onConfirmed = () => {
-                            if (
-                              !expandedExercises.has(exercise.id) &&
-                              exercise.sets.every(
-                                (item) =>
-                                  item.id === set.id ||
-                                  (activeSync.pendingBySet.get(item.id)?.values.is_completed ??
-                                    item.is_completed),
-                              )
-                            )
-                              setCompletionFeedback({ exerciseId: exercise.id });
-                          };
-                          const previousStrength =
-                            metricType === 'strength'
-                              ? previousCompletedSet(
-                                  exercise.sets,
-                                  setIndex,
-                                  activeSync.pendingBySet,
-                                )
-                              : undefined;
-                          const previousSet =
-                            metricType === 'strength'
-                              ? previousStrength?.set
-                              : setIndex > 0
-                                ? exercise.sets[setIndex - 1]
-                                : undefined;
-                          const previousPending =
-                            metricType === 'strength'
-                              ? previousStrength?.pending
-                              : previousSet
-                                ? activeSync.pendingBySet.get(previousSet.id)
-                                : undefined;
-                          const previousValues = previousSet
-                            ? resolvePreviousSetValues(previousSet, previousPending)
-                            : undefined;
-                          const previousSides = previousPending?.values.sides ?? previousSet?.sides;
-                          const previousResult =
-                            previousSides && metricType === 'strength'
-                              ? sideHistoryText(previousSides)
-                              : previousValues
-                                ? metricType === 'cardio'
-                                  ? formatCardioResult(
-                                      previousValues.duration_minutes,
-                                      previousValues.distance_km,
-                                    )
-                                  : formatSetResult(
-                                      previousValues.actual_reps,
-                                      previousValues.actual_weight,
-                                    )
-                                : null;
-                          const pastHistory =
-                            metricType === 'strength' && historyState === 'ready'
-                              ? boundSetHistory(setHistory.data, data.id, exercise, set)
-                              : undefined;
-                          const pendingValues = activeSync.pendingBySet.get(set.id)?.values;
-                          const savedMode = pendingValues?.execution_mode ?? set.execution_mode;
-                          const scalar = pendingValues ?? set;
-                          const hasScalarFacts =
-                            scalar.actual_reps != null ||
-                            scalar.actual_weight != null ||
-                            scalar.rir != null ||
-                            scalar.reached_failure != null;
-                          const rowMode =
-                            savedMode === 'per_side' || savedMode === 'alternating'
-                              ? savedMode
-                              : savedMode === 'bilateral' || hasScalarFacts || set.is_completed
-                                ? 'bilateral'
-                                : executionMode;
-                          return metricType === 'cardio' ? (
-                            <CardioWorkoutRow
-                              key={set.id}
-                              set={set}
-                              disabled={!started}
-                              exerciseTitle={exercise.exercise_title}
-                              isCurrent={currentSet?.set.id === set.id}
-                              previousResult={previousResult}
-                              previousValues={previousValues}
-                              pending={activeSync.pendingBySet.get(set.id)}
-                              durable={activeSync.durable}
-                              syncing={activeSync.syncState === 'syncing'}
-                              syncFailed={syncFailed}
-                              exerciseNote={
-                                currentSet?.set.id === set.id ? exerciseNote : undefined
-                              }
-                              onConfirmed={onConfirmed}
-                              enqueue={enqueueSet}
-                            />
-                          ) : rowMode === 'per_side' || rowMode === 'alternating' ? (
-                            <SideWorkoutSetRow
-                              key={set.id}
-                              set={set}
-                              mode={rowMode}
-                              setPosition={setIndex + 1}
-                              setTotal={exercise.sets.length}
-                              prescribedReps={exercise.prescribed_reps}
-                              disabled={
-                                !started ||
-                                modeBusy ||
-                                activeSync.sideConflict?.setId === set.id ||
-                                activeSync.planConflict?.setId === set.id
-                              }
-                              isCurrent={currentSet?.set.id === set.id}
-                              previousSet={previousSet}
-                              previousPending={previousPending}
-                              pastHistory={pastHistory}
-                              historyState={
-                                historyState === 'ready' && !pastHistory
-                                  ? 'unavailable'
-                                  : historyState
-                              }
-                              restSeconds={exercise.rest_seconds}
-                              userId={user?.id}
-                              workoutId={data.id}
-                              exerciseTitle={exercise.exercise_title}
-                              pending={activeSync.pendingBySet.get(set.id)}
-                              durable={activeSync.durable}
-                              syncing={activeSync.syncState === 'syncing'}
-                              exerciseNote={
-                                currentSet?.set.id === set.id ? exerciseNote : undefined
-                              }
-                              onConfirmed={onConfirmed}
-                              enqueue={enqueueSet}
-                            />
-                          ) : (
-                            <WorkoutSetRow
-                              exerciseId={exercise.exercise_id}
-                              key={set.id}
-                              set={set}
-                              setPosition={setIndex + 1}
-                              setTotal={exercise.sets.length}
-                              target={setTarget(exercise, set)}
-                              firstRecorded={firstRecordedId === set.id}
-                              guide={guide}
-                              more={more}
-                              restSeconds={exercise.rest_seconds}
-                              userId={user?.id}
-                              disabled={
-                                !started || modeBusy || activeSync.planConflict?.setId === set.id
-                              }
-                              workoutId={data.id}
-                              workoutExerciseId={exercise.id}
-                              exerciseTitle={exercise.exercise_title}
-                              hasWarmupRows={exercise.sets.some(
-                                (item) =>
-                                  item.set_kind === 'warmup' || item.planned_role === 'warmup',
-                              )}
-                              isCurrent={currentSet?.set.id === set.id}
-                              previousResult={previousResult}
-                              previousValues={previousValues}
-                              previousSetNumber={previousSet?.set_number}
-                              previousPending={Boolean(previousPending)}
-                              pastHistory={pastHistory}
-                              historyState={
-                                historyState === 'ready' && !pastHistory
-                                  ? 'unavailable'
-                                  : historyState
-                              }
-                              pending={activeSync.pendingBySet.get(set.id)}
-                              durable={activeSync.durable}
-                              syncing={activeSync.syncState === 'syncing'}
-                              syncFailed={syncFailed}
-                              exerciseNote={
-                                currentSet?.set.id === set.id ? exerciseNote : undefined
-                              }
-                              onEditPlan={
-                                started && capabilities.canMutatePrograms
-                                  ? () => setPlanEdit({ exerciseId: exercise.id, setId: set.id })
-                                  : undefined
-                              }
-                              onConfirmed={onConfirmed}
-                              enqueue={enqueueSet}
-                            />
-                          );
-                        },
+                      {compact && (
+                        <div className="set-grid set-columns">
+                          <span>№</span>
+                          <span>Прошлая тренировка</span>
+                          <span>Сегодня</span>
+                        </div>
                       )}
+                      {currentFirst(
+                        exercise.sets,
+                        focus && !compact ? currentSetId : undefined,
+                      ).map(({ item: set, index: setIndex }) => {
+                        const onConfirmed = () => {
+                          if (
+                            !expandedExercises.has(exercise.id) &&
+                            exercise.sets.every(
+                              (item) =>
+                                item.id === set.id ||
+                                (activeSync.pendingBySet.get(item.id)?.values.is_completed ??
+                                  item.is_completed),
+                            )
+                          )
+                            setCompletionFeedback({ exerciseId: exercise.id });
+                        };
+                        const previousStrength =
+                          metricType === 'strength'
+                            ? previousCompletedSet(exercise.sets, setIndex, activeSync.pendingBySet)
+                            : undefined;
+                        const previousSet =
+                          metricType === 'strength'
+                            ? previousStrength?.set
+                            : setIndex > 0
+                              ? exercise.sets[setIndex - 1]
+                              : undefined;
+                        const previousPending =
+                          metricType === 'strength'
+                            ? previousStrength?.pending
+                            : previousSet
+                              ? activeSync.pendingBySet.get(previousSet.id)
+                              : undefined;
+                        const previousValues = previousSet
+                          ? resolvePreviousSetValues(previousSet, previousPending)
+                          : undefined;
+                        const previousSides = previousPending?.values.sides ?? previousSet?.sides;
+                        const previousResult =
+                          previousSides && metricType === 'strength'
+                            ? sideHistoryText(previousSides)
+                            : previousValues
+                              ? metricType === 'cardio'
+                                ? formatCardioResult(
+                                    previousValues.duration_minutes,
+                                    previousValues.distance_km,
+                                  )
+                                : formatSetResult(
+                                    previousValues.actual_reps,
+                                    previousValues.actual_weight,
+                                  )
+                              : null;
+                        const pastHistory =
+                          metricType === 'strength' && historyState === 'ready'
+                            ? boundSetHistory(setHistory.data, data.id, exercise, set)
+                            : undefined;
+                        const pendingValues = activeSync.pendingBySet.get(set.id)?.values;
+                        const savedMode = pendingValues?.execution_mode ?? set.execution_mode;
+                        const scalar = pendingValues ?? set;
+                        const hasScalarFacts =
+                          scalar.actual_reps != null ||
+                          scalar.actual_weight != null ||
+                          scalar.rir != null ||
+                          scalar.reached_failure != null;
+                        const rowMode =
+                          savedMode === 'per_side' || savedMode === 'alternating'
+                            ? savedMode
+                            : savedMode === 'bilateral' || hasScalarFacts || set.is_completed
+                              ? 'bilateral'
+                              : executionMode;
+                        return metricType === 'cardio' ? (
+                          <CardioWorkoutRow
+                            key={set.id}
+                            set={set}
+                            disabled={!started}
+                            exerciseTitle={exercise.exercise_title}
+                            isCurrent={currentSet?.set.id === set.id}
+                            previousResult={previousResult}
+                            previousValues={previousValues}
+                            pending={activeSync.pendingBySet.get(set.id)}
+                            durable={activeSync.durable}
+                            syncing={activeSync.syncState === 'syncing'}
+                            syncFailed={syncFailed}
+                            exerciseNote={currentSet?.set.id === set.id ? exerciseNote : undefined}
+                            onConfirmed={onConfirmed}
+                            enqueue={enqueueSet}
+                          />
+                        ) : rowMode === 'per_side' || rowMode === 'alternating' ? (
+                          <SideWorkoutSetRow
+                            key={set.id}
+                            set={set}
+                            mode={rowMode}
+                            setPosition={setIndex + 1}
+                            setTotal={exercise.sets.length}
+                            prescribedReps={exercise.prescribed_reps}
+                            disabled={
+                              !started ||
+                              modeBusy ||
+                              activeSync.sideConflict?.setId === set.id ||
+                              activeSync.planConflict?.setId === set.id
+                            }
+                            isCurrent={currentSet?.set.id === set.id}
+                            previousSet={previousSet}
+                            previousPending={previousPending}
+                            pastHistory={pastHistory}
+                            historyState={
+                              historyState === 'ready' && !pastHistory
+                                ? 'unavailable'
+                                : historyState
+                            }
+                            restSeconds={exercise.rest_seconds}
+                            userId={user?.id}
+                            workoutId={data.id}
+                            exerciseTitle={exercise.exercise_title}
+                            pending={activeSync.pendingBySet.get(set.id)}
+                            durable={activeSync.durable}
+                            syncing={activeSync.syncState === 'syncing'}
+                            exerciseNote={currentSet?.set.id === set.id ? exerciseNote : undefined}
+                            onConfirmed={onConfirmed}
+                            enqueue={enqueueSet}
+                          />
+                        ) : (
+                          <WorkoutSetRow
+                            exerciseHistory={
+                              compact && currentSetId === set.id
+                                ? {
+                                    open: headerHistory === set.id,
+                                    results: headerHistory === set.id &&
+                                      historyState === 'ready' && (
+                                        <section className="past-workout-list">
+                                          <h3>Прошлая тренировка</h3>
+                                          {exercise.sets.map((item) => {
+                                            const match = boundSetHistory(
+                                              setHistory.data,
+                                              data.id,
+                                              exercise,
+                                              item,
+                                            );
+                                            const source =
+                                              match?.history_status === 'matched'
+                                                ? match.previous_workout
+                                                : null;
+                                            const result =
+                                              source && !source.sides && source.hold_seconds == null
+                                                ? formatSetResult(
+                                                    source.actual_reps,
+                                                    source.actual_weight,
+                                                  )
+                                                : null;
+                                            return (
+                                              <div key={item.id}>
+                                                <span>Подход {item.set_number}</span>
+                                                <strong>{result?.replace('.', ',') ?? '—'}</strong>
+                                              </div>
+                                            );
+                                          })}
+                                        </section>
+                                      ),
+                                    close: () => setHeaderHistory(undefined),
+                                  }
+                                : undefined
+                            }
+                            syncConflict={activeSync.planConflict?.setId === set.id}
+                            extrasHost={extrasHost}
+                            selectRow={compact ? () => selectRow(set.id) : undefined}
+                            exerciseId={exercise.exercise_id}
+                            key={set.id}
+                            set={set}
+                            setPosition={setIndex + 1}
+                            setTotal={exercise.sets.length}
+                            target={setTarget(exercise, set)}
+                            firstRecorded={firstRecordedId === set.id}
+                            guide={guide}
+                            more={more}
+                            restSeconds={exercise.rest_seconds}
+                            userId={user?.id}
+                            disabled={
+                              !started || modeBusy || activeSync.planConflict?.setId === set.id
+                            }
+                            workoutId={data.id}
+                            workoutExerciseId={exercise.id}
+                            exerciseTitle={exercise.exercise_title}
+                            hasWarmupRows={exercise.sets.some(
+                              (item) =>
+                                item.set_kind === 'warmup' || item.planned_role === 'warmup',
+                            )}
+                            isCurrent={currentSet?.set.id === set.id}
+                            previousResult={previousResult}
+                            previousValues={previousValues}
+                            previousSetNumber={previousSet?.set_number}
+                            previousPending={Boolean(previousPending)}
+                            pastHistory={pastHistory}
+                            historyState={
+                              historyState === 'ready' && !pastHistory
+                                ? 'unavailable'
+                                : historyState
+                            }
+                            pending={activeSync.pendingBySet.get(set.id)}
+                            durable={activeSync.durable}
+                            syncing={activeSync.syncState === 'syncing'}
+                            syncFailed={syncFailed}
+                            exerciseNote={currentSet?.set.id === set.id ? exerciseNote : undefined}
+                            onEditPlan={
+                              started && capabilities.canMutatePrograms
+                                ? () => setPlanEdit({ exerciseId: exercise.id, setId: set.id })
+                                : undefined
+                            }
+                            onConfirmed={onConfirmed}
+                            enqueue={enqueueSet}
+                          />
+                        );
+                      })}
                     </div>
+                    {compact && <div ref={setExtrasHost} className="compact-extras" />}
+                    {compact && exercise.notes && <p className="exercise-note">{exercise.notes}</p>}
                     {isCurrentExercise && currentSet && (
                       <ActiveSessionSummary
                         key={`active-session-summary-${exercise.id}-${exercise.exercise_id}`}

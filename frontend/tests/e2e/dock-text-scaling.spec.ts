@@ -223,7 +223,9 @@ test('Active Workout keeps editable fields reachable above the enlarged dock', a
     document.documentElement.style.fontSize = '32px';
   });
   await page.getByRole('button', { name: 'Продолжить тренировку', exact: true }).click();
-  const field = page.locator('.active-workout-exercise input:not([type="checkbox"])').first();
+  const field = page
+    .locator('.active-workout-set.is-current input[data-workout-field="weight"]')
+    .first();
   await expect(field).toBeVisible();
   await field.scrollIntoViewIfNeeded();
   await field.focus();
@@ -253,7 +255,9 @@ test('Active Workout restores navigation after keyboard input at a narrow zoom v
   });
   await page.goto('/app?section=today');
   await page.getByRole('button', { name: 'Продолжить тренировку', exact: true }).click();
-  const field = page.locator('.active-workout-exercise input:not([type="checkbox"])').first();
+  const field = page
+    .locator('.active-workout-set.is-current input[data-workout-field="weight"]')
+    .first();
   await expect(field).toBeVisible();
   await field.scrollIntoViewIfNeeded();
   await field.focus();
