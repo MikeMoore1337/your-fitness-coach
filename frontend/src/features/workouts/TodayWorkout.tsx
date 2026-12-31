@@ -4248,6 +4248,27 @@ export function TodayWorkout({
           box.height + 8 <= bottom - safeTop
         )
           bottom -= 8;
+        // The dock can return after focus leaves a number field for RIR.
+        // Include the following summary only when both controls fit together.
+        if (editingRir && !standalonePwa) {
+          const dock = document.getElementById('appBottomNav')?.getBoundingClientRect();
+          const next = controls
+            .closest('.compact-set')
+            ?.nextElementSibling?.querySelector('.set-summary')
+            ?.getBoundingClientRect();
+          if (dock?.height && dock.top > safeTop) {
+            bottom = Math.min(bottom, dock.top - 8);
+            if (
+              next &&
+              next.top < dock.bottom &&
+              next.bottom - box.top <= bottom - safeTop &&
+              next.bottom > bottom
+            ) {
+              window.scrollBy({ top: Math.ceil(next.bottom - bottom), behavior: 'instant' });
+              return;
+            }
+          }
+        }
         const topOccluded = inputBox.top < safeTop - visibilityTolerance;
         const target =
           standalonePwa && !topOccluded
@@ -4334,6 +4355,9 @@ export function TodayWorkout({
           focusedRow = row;
         }
         observer.observe(row);
+        const dock = document.getElementById('appBottomNav');
+        if (dock && document.activeElement?.matches('.active-workout-rir button'))
+          observer.observe(dock);
       } else {
         focusedRow = null;
       }
