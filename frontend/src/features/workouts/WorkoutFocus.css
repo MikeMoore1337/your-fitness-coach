@@ -2054,6 +2054,7 @@ html[data-color-scheme='light']
     display: none !important;
   }
   .close-tool {
+    scroll-margin-top: calc(12px + var(--yfc-active-workout-rest-clearance, 0px));
     display: flex;
     align-items: center;
     gap: 8px;

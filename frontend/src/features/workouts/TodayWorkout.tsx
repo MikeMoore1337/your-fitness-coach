@@ -5384,7 +5384,10 @@ export function TodayWorkout({
                     (section.querySelector<HTMLElement>('summary, textarea') ?? section).focus({
                       preventScroll: true,
                     });
-                    section.scrollIntoView({ block: 'center' });
+                    // Keep the return control in view even as an expanded helper loads its contents.
+                    const back = section.closest('.exercise-tools')?.querySelector('.close-tool');
+                    if (back) back.scrollIntoView({ block: 'start', behavior: 'instant' });
+                    else section.scrollIntoView({ block: 'center', behavior: 'instant' });
                   });
                 };
               const more = compact ? (
