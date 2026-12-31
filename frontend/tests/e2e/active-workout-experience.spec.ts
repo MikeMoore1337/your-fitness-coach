@@ -11153,6 +11153,52 @@ for (const [width, height] of [
   });
 }
 
+for (const width of [390, 1440]) {
+  test(`compact second set keeps both actions in view at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+    const server = await mockActiveWorkout(page);
+    server.addFourthSet();
+    Object.assign(server.readSet(201), {
+      actual_weight: 92.5,
+      actual_reps: 10,
+      rir: '2',
+      is_completed: true,
+    });
+    Object.assign(server.readSet(202), { actual_weight: 87.5, actual_reps: 8, rir: '2' });
+    await mockSetHistory(page, server);
+    await mockRestSessions(page);
+    await page.goto('/app');
+    await page.getByRole('button', { name: 'Клиент' }).click();
+    await page.getByRole('button', { name: 'Продолжить тренировку' }).click();
+    const row = page.locator('[data-workout-set-id="202"]');
+    await expect(row.locator('.set-copy')).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    await expect
+      .poll(() =>
+        row.evaluate((el) => {
+          const bounds = el.getBoundingClientRect();
+          return (
+            bounds.width <= 480 &&
+            el.scrollWidth <= el.clientWidth &&
+            ['.active-workout-set__repeat', '[aria-label^="Завершить:"]'].every((selector) => {
+              const button = el.querySelector(selector);
+              if (!button) return false;
+              const rect = button.getBoundingClientRect();
+              return (
+                rect.top >= 0 &&
+                rect.bottom <= innerHeight &&
+                button.contains(
+                  document.elementFromPoint(rect.left + rect.width / 2, rect.bottom - 3),
+                )
+              );
+            })
+          );
+        }),
+      )
+      .toBe(true);
+  });
+}
+
 for (const theme of ['dark', 'light'] as const)
   for (const width of [390, 1440])
     test(`#1977 compact strength rows preserve explicit drafts ${theme} ${width}`, async ({

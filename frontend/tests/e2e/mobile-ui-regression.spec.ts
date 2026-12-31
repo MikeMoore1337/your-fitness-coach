@@ -385,6 +385,9 @@ for (const theme of ['light', 'dark'] as const) {
       await page.setViewportSize({ width, height: 844 });
       await expect(controls).toBeVisible();
       await expectNoHorizontalOverflow(page);
+      await page.evaluate(async () => {
+        await document.fonts.ready;
+      });
       await controls.scrollIntoViewIfNeeded();
       const geometry = () =>
         controls.evaluate((element) => {

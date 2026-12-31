@@ -528,7 +528,7 @@ function WorkoutSetRow({
 }: {
   extrasHost?: HTMLDivElement | null;
   selectRow?: () => void;
-  exerciseHistory?: { open: boolean; close: () => void };
+  exerciseHistory?: { open: boolean; close: () => void; results: ReactNode };
   syncConflict: boolean;
   exerciseId: number;
   set: WorkoutSet;
@@ -1012,6 +1012,7 @@ function WorkoutSetRow({
       >
         <span>{label}</span>
         <strong>
+          <Icon name="move-down" size={16} />
           {String(load).replace('.', ',')} кг{includeReps && count != null ? ` × ${count}` : ''}
         </strong>
       </button>
@@ -1609,6 +1610,7 @@ function WorkoutSetRow({
                       exerciseHistory?.close();
                     }}
                   >
+                    {exerciseHistory?.results}
                     {history}
                     <ExerciseHistoryContext
                       enabled={!disabled && (historyOpen || !!exerciseHistory?.open)}
@@ -3401,6 +3403,7 @@ export function RestTimer({
     <Button
       type="button"
       variant="secondary"
+      className="countdown-pause"
       disabled={seconds === 0}
       aria-label={pausedAt == null ? 'Пауза обратного отсчёта' : 'Продолжить обратный отсчёт'}
       onClick={() => {
@@ -3418,7 +3421,8 @@ export function RestTimer({
         );
       }}
     >
-      {pausedAt == null ? 'Пауза' : 'Продолжить'}
+      <span className="countdown-label">{pausedAt == null ? 'Пауза' : 'Продолжить'}</span>
+      <Icon name={pausedAt == null ? 'week-nutrition-fasted' : 'week-in-progress'} size={20} />
     </Button>
   );
   const restActions = (quick = false) => (
@@ -5228,6 +5232,12 @@ export function TodayWorkout({
                   )}
                 </>
               );
+              const focus = started && isCurrentExercise;
+              const compact =
+                focus &&
+                metricType === 'strength' &&
+                executionMode === 'bilateral' &&
+                exercise.sets.every((item) => item.hold_seconds == null && !item.sides);
               const guide = (
                 <button
                   type="button"
@@ -5236,17 +5246,12 @@ export function TodayWorkout({
                     setGuide({ id: exercise.exercise_id, title: exercise.exercise_title })
                   }
                 >
+                  {compact && <Icon name="week-in-progress" size={16} />}
                   <span>
                     {exercise.has_guide || metricType === 'strength' ? 'Техника' : 'Подробнее'}
                   </span>
                 </button>
               );
-              const focus = started && isCurrentExercise;
-              const compact =
-                focus &&
-                metricType === 'strength' &&
-                executionMode === 'bilateral' &&
-                exercise.sets.every((item) => item.hold_seconds == null && !item.sides);
               const reveal = (selector: string) => () =>
                 requestAnimationFrame(() => {
                   const target = document
@@ -5276,7 +5281,11 @@ export function TodayWorkout({
                 <>
                   <button
                     type="button"
-                    onClick={reveal('.is-current .active-workout-set__advanced')}
+                    onClick={reveal(
+                      compact
+                        ? '.compact-extras .active-workout-set__advanced'
+                        : '.is-current .active-workout-set__advanced',
+                    )}
                   >
                     Параметры подхода
                   </button>
@@ -5391,7 +5400,7 @@ export function TodayWorkout({
                       </div>
                     )}
                     <div className="active-workout-exercise__copy">
-                      <span className="active-workout-exercise__step">
+                      <span className={compact ? 'sr-only' : 'active-workout-exercise__step'}>
                         Упражнение {exerciseIndex + 1} из {data.exercises.length}
                       </span>
                       <h3 id={`exercise-title-${exercise.id}`} tabIndex={-1}>
@@ -5419,7 +5428,9 @@ export function TodayWorkout({
                         </p>
                       )}
                       {groupLabel && <span className="active-workout-superset">{groupLabel}</span>}
-                      {exercise.notes && <p className="exercise-note">{exercise.notes}</p>}
+                      {!compact && exercise.notes && (
+                        <p className="exercise-note">{exercise.notes}</p>
+                      )}
                       {!isCurrentExercise && (
                         <ExerciseSetupMemory
                           key={`setup-memory-${exercise.exercise_id}-${exercise.setup_memory?.version ?? 'none'}`}
@@ -5439,7 +5450,7 @@ export function TodayWorkout({
                           aria-haspopup="dialog"
                           onClick={() => setOverviewOpen(true)}
                         >
-                          <Icon name="checklist" size={20} />
+                          <Icon name={compact ? 'more-horizontal' : 'checklist'} size={20} />
                         </button>
                       )}
                       {(!isCurrentExercise || isPersistedComplete) && (
@@ -5585,18 +5596,18 @@ export function TodayWorkout({
                             />
                           ))}
                         </div>
-                        <div className="workout-tools">
+                        <div className="workout-tools exercise-actions">
                           {guide}
                           <button
                             type="button"
                             aria-haspopup="dialog"
                             onClick={() => setHeaderHistory(currentSetId)}
                           >
-                            История
+                            <Icon name="confidence-stale" size={16} /> История
                           </button>
                           {exerciseNote && (
                             <button type="button" onClick={reveal('.exercise-execution-note')}>
-                              Заметки
+                              <Icon name="edit" size={16} /> Заметки
                             </button>
                           )}
                         </div>
@@ -5735,6 +5746,37 @@ export function TodayWorkout({
                               compact && currentSetId === set.id
                                 ? {
                                     open: headerHistory === set.id,
+                                    results: headerHistory === set.id &&
+                                      historyState === 'ready' && (
+                                        <section className="past-workout-list">
+                                          <h3>Прошлая тренировка</h3>
+                                          {exercise.sets.map((item) => {
+                                            const match = boundSetHistory(
+                                              setHistory.data,
+                                              data.id,
+                                              exercise,
+                                              item,
+                                            );
+                                            const source =
+                                              match?.history_status === 'matched'
+                                                ? match.previous_workout
+                                                : null;
+                                            const result =
+                                              source && !source.sides && source.hold_seconds == null
+                                                ? formatSetResult(
+                                                    source.actual_reps,
+                                                    source.actual_weight,
+                                                  )
+                                                : null;
+                                            return (
+                                              <div key={item.id}>
+                                                <span>Подход {item.set_number}</span>
+                                                <strong>{result?.replace('.', ',') ?? '—'}</strong>
+                                              </div>
+                                            );
+                                          })}
+                                        </section>
+                                      ),
                                     close: () => setHeaderHistory(undefined),
                                   }
                                 : undefined
@@ -5791,6 +5833,7 @@ export function TodayWorkout({
                       })}
                     </div>
                     {compact && <div ref={setExtrasHost} className="compact-extras" />}
+                    {compact && exercise.notes && <p className="exercise-note">{exercise.notes}</p>}
                     {isCurrentExercise && currentSet && (
                       <ActiveSessionSummary
                         key={`active-session-summary-${exercise.id}-${exercise.exercise_id}`}
