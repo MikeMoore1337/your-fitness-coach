@@ -2779,7 +2779,10 @@ test('nutrition quick paths recover in TMA and match Mobile Web before core navi
   await tmaPage.screenshot({ path: testInfo.outputPath('tma-nutrition-search-390x844-dark.png') });
   await tmaPage.getByRole('button', { name: 'Выбрать Овсяная каша', exact: true }).click();
   await tmaPage.getByRole('button', { name: 'Добавить в дневник' }).click();
-  await expect(tmaPage.getByText('Овсяная каша')).toBeVisible();
+  await expect(tmaPage.getByRole('dialog')).not.toBeAttached();
+  await expect(
+    breakfast.getByRole('listitem').getByText('Овсяная каша', { exact: true }),
+  ).toBeVisible();
   await breakfast.getByRole('button', { name: /Добавить/ }).click();
   await expect(tmaPage.getByRole('button', { name: 'Избранное' })).not.toBeVisible();
   await tmaPage.getByText('Каталог и фильтры', { exact: true }).click();
