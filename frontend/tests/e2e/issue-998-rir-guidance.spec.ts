@@ -57,6 +57,7 @@ for (const theme of ['dark', 'light'] as const) {
     test(`@critical Issue #998 ${viewport.label}px ${theme}`, async ({ page }) => {
       await preparePage(page, theme, viewport);
       const currentSet = await enterWorkout(page);
+      await page.locator('.workout-mark').click();
       await expectNoHorizontalOverflow(page);
 
       const weight = currentSet.getByLabel(/^Вес,/);
@@ -120,6 +121,7 @@ test('@critical Issue #998 preserves input order and keyboard disclosure control
 }) => {
   await preparePage(page, 'dark', VIEWPORTS[2]);
   const currentSet = await enterWorkout(page);
+  await page.locator('.workout-mark').click();
   const weight = currentSet.getByLabel(/^Вес,/);
   const reps = currentSet.getByRole('spinbutton', { name: /^Повторы,/ });
   const complete = currentSet.getByRole('button', { name: /^Завершить:/ });
@@ -187,6 +189,7 @@ test('@critical Issue #998 mocked TMA safe-area keeps the contextual action in t
     progressionOutcome: 'consider_progressing',
   });
   const currentSet = await enterWorkout(page);
+  await page.locator('.workout-mark').click();
   const rirSummary = page
     .locator('.compact-exercise')
     .filter({ has: currentSet })

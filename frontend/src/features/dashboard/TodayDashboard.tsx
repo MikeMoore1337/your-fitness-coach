@@ -1,3 +1,4 @@
+import { BrandLockup } from '../../shared/ui/BrandLogo';
 import { ExerciseShortcut, ProgramShortcuts } from '../programs/ProgramShortcuts';
 import { BreakfastAction } from './BreakfastAction';
 import { FastEntry } from '../cardio/FastEntry';
@@ -1557,6 +1558,7 @@ export function TodayDashboard({
       <div className="today-workout-focus" ref={detailsRef}>
         <header className="today-workout-focus__header">
           <button className="today-text-link" type="button" onClick={() => setView('dashboard')}>
+            <BrandLockup className="workout-brand" />
             <Icon name="arrow-left" size={16} /> К сводке
           </button>
           <div>

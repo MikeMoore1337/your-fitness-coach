@@ -288,6 +288,7 @@ test('@critical active workout keeps controls, keyboard and dock usable on mobil
   const continueWorkout = page.getByRole('button', { name: 'Продолжить тренировку' });
   await expect(continueWorkout).toBeVisible();
   await continueWorkout.click();
+  await page.locator('.workout-mark').click();
   const summary = page.getByRole('region', { name: 'Что делать сейчас?' });
   const toggle = summary.getByRole('button', { name: 'Что делать сейчас?' });
   const assertSharedSummaryFrame = async () => {
@@ -317,7 +318,6 @@ test('@critical active workout keeps controls, keyboard and dock usable on mobil
   await expect(
     page.locator('.exercise-execution-note > summary').getByText('Подходящих заметок пока нет'),
   ).toBeVisible();
-  await page.locator('.workout-mark').click();
   await expect(page.locator('.workout-mark')).toHaveAttribute('aria-expanded', 'true');
   await assertMobileShellGeometry(page);
   const finish = page.getByRole('button', { name: 'Завершить тренировку' });
@@ -326,8 +326,9 @@ test('@critical active workout keeps controls, keyboard and dock usable on mobil
   await expectTouchTargets(page.locator('.active-workout-set__done'));
   await page.getByRole('button', { name: 'Меню упражнения', exact: true }).click();
   const editPlan = page
-    .getByRole('dialog', { name: 'Меню упражнения' })
-    .getByRole('button', { name: 'Изменить план подхода' });
+    .getByRole('dialog')
+    .filter({ has: page.locator('.exercise-menu') })
+    .getByRole('button', { name: 'Изменить план', exact: true });
   await expect(editPlan).toBeVisible();
   await expectTouchTargets(editPlan);
   await page.keyboard.press('Escape');

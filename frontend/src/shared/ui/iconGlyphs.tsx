@@ -5,6 +5,13 @@ import type { ReactNode } from 'react';
  * Общие размер, цвет и stroke задаёт Icon.
  */
 const glyphs = {
+  // Workout actions from the approved #1977 reference.
+  'set-options': <path d="M3 7H8M12 7H21M3 17H14M18 17H21M8 4V10H12V4ZM14 14V20H18V14Z" />,
+  'text-entry': <path d="M4 5H20M12 5V20M8 20H16" />,
+  'finish-flag': <path d="M4 3V21M4 4Q8 2 12 4T20 4V14Q16 16 12 14T4 14" />,
+  'question-circle': (
+    <path d="M21 12A9 9 0 1 1 3 12A9 9 0 1 1 21 12M9 9A3 3 0 1 1 13 12Q12 13 12 14M12 17V17.1" />
+  ),
   // Lucide: arrow-left.
   'arrow-left': (
     <>

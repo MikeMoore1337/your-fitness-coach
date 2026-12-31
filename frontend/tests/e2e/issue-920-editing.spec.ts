@@ -137,8 +137,8 @@ test('начатый подход меняется только после пр�
   await page.getByRole('button', { name: 'Продолжить тренировку' }).click();
   await page.getByRole('button', { name: 'Меню упражнения', exact: true }).click();
   await page
-    .getByRole('dialog', { name: 'Меню упражнения' })
-    .getByRole('button', { name: 'Изменить план подхода' })
+    .getByRole('dialog', { name: /Жим|Приседания/ })
+    .getByRole('button', { name: 'Изменить план' })
     .click();
   await page.getByLabel('Плановый вес, кг').fill('37,5');
   await page.getByLabel('План повторов').fill('8');
@@ -308,8 +308,8 @@ for (const theme of ['dark', 'light'] as const) {
       await page.getByRole('button', { name: 'Продолжить тренировку' }).click();
       await page.getByRole('button', { name: 'Меню упражнения', exact: true }).click();
       await page
-        .getByRole('dialog', { name: 'Меню упражнения' })
-        .getByRole('button', { name: 'Изменить план подхода' })
+        .getByRole('dialog', { name: /Жим|Приседания/ })
+        .getByRole('button', { name: 'Изменить план' })
         .click();
       const editor = page.getByRole('region', { name: 'Изменение плана подхода' });
       await page.getByLabel('Плановый вес, кг').fill('37,5');
