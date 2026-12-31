@@ -927,6 +927,52 @@ def workout_exercise_alternatives(
         raise HTTPException(status_code=exc.status_code, detail=exc.detail) from exc
 
 
+@router.post("/{workout_id}/exercises/{row_id}/working-sets", response_model=WorkoutTodayResponse)
+def append_working_set(
+    workout_id: int,
+    row_id: int,
+    after_set_id: int,
+    current_user: User = Depends(require_user),
+    db: Session = Depends(get_db),
+):
+    from fitminiapp_api.core.timezone import today_for_user
+
+    workout = _get_user_workout_or_404(db, current_user, workout_id, refresh=True, lock=True)
+    if (
+        workout.status != "in_progress"
+        or workout.scheduled_date != today_for_user(current_user)
+        or not _workout_program_or_404(workout).is_active
+    ):
+        raise HTTPException(status_code=409, detail="Откройте активную тренировку")
+    row = next((item for item in workout.exercises if item.id == row_id), None)
+    if row is None:
+        raise HTTPException(status_code=404, detail="Упражнение не найдено")
+    # Read the tail after acquiring the program lock. A retry with the old tail cannot append twice.
+    db.refresh(row, ["sets"])
+    tail = max(row.sets, key=lambda item: item.set_number, default=None)
+    if tail is None or tail.id != after_set_id:
+        raise HTTPException(
+            status_code=409, detail="Список подходов изменился. Обновите тренировку"
+        )
+    if workout_exercise_metric_type(row) != "strength" or any(
+        item.execution_mode in SIDE_MODES or item.hold_seconds is not None or item.side_results
+        for item in row.sets
+    ):
+        raise HTTPException(status_code=409, detail="Для этого упражнения нужен другой тип подхода")
+    db.add(
+        UserWorkoutSet(
+            workout_exercise_id=row.id,
+            set_number=tail.set_number + 1,
+            set_kind="working",
+            execution_mode="bilateral",
+            is_completed=False,
+        )
+    )
+    db.commit()
+    updated = _get_user_workout_or_404(db, current_user, workout_id, refresh=True, lock=True)
+    return _serialize_workout(updated, db, current_user)
+
+
 @router.post(
     "/{workout_id}/exercises/{workout_exercise_id}/warmup-proposals/preview",
     response_model=WarmupProposalPreviewResponse,

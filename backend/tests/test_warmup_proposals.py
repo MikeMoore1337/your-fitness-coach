@@ -268,3 +268,27 @@ def test_warmup_rounding_boundaries_are_deterministic() -> None:
     assert _warmup_weights(50) == [20, 30, 37.5]
     assert _warmup_weights(80) == [32, 48, 60]
     assert _warmup_weights(1000) == [400, 600, 750]
+
+
+def test_append_working_set_requires_current_tail_and_active_owner(client) -> None:
+    headers = _auth(client, 29_591)
+    workout = _create_today_workout(client, headers)
+    row = workout["exercises"][0]
+    base = f"/api/v1/workouts/{workout['id']}"
+    url = f"{base}/exercises/{row['id']}/working-sets?after_set_id={row['sets'][0]['id']}"
+    assert client.post(url, headers=headers).status_code == 409
+    assert client.post(f"{base}/start", headers=headers).status_code == 200
+    assert client.post(url, headers=_auth(client, 29_592)).status_code == 404
+    response = client.post(url, headers=headers)
+    assert response.status_code == 200, response.text
+    rows = response.json()["exercises"][0]["sets"]
+    assert len(rows) == 2
+    assert rows[-1]["set_kind"] == "working"
+    assert not rows[-1]["is_completed"]
+    assert rows[-1]["actual_weight"] is None
+    assert rows[-1]["actual_reps"] is None
+    assert client.post(url, headers=headers).status_code == 409
+    assert (
+        len(client.get("/api/v1/workouts/today", headers=headers).json()["exercises"][0]["sets"])
+        == 2
+    )

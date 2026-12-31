@@ -144,12 +144,13 @@ test('@critical Issue #998 preserves input order and keyboard disclosure control
   await tabTo(rirButtons.first());
   await rirButtons.last().focus();
   await tabTo(complete);
-  await tabTo(currentSet.getByRole('button', { name: 'История', exact: true }));
-  await tabTo(currentSet.getByRole('button', { name: 'Ещё', exact: true }));
+
   for (const summary of await page
     .locator('.compact-set.is-current ~ .compact-set .set-summary:visible')
     .all())
     await tabTo(summary);
+  await expect(page.locator('.compact-exercise .workout-append')).toBeEnabled();
+  await tabTo(page.locator('.compact-exercise .workout-append'));
   await tabTo(rirSummary);
 
   await rirSummary.press('Enter');

@@ -291,7 +291,10 @@ for (const theme of ['dark', 'light'] as const) {
       await expect(
         row.locator('.active-workout-set__controls .active-workout-set__repeat'),
       ).toBeVisible();
-      await row.getByRole('button', { name: 'История', exact: true }).click();
+      await page
+        .locator('.exercise-actions')
+        .getByRole('button', { name: 'История', exact: true })
+        .click();
       const history = row.getByRole('dialog', { name: 'История' });
       await expect(history.locator('.active-workout-set__prefill-actions--history')).toHaveCount(1);
       await history.getByRole('button', { name: 'Закрыть' }).click();

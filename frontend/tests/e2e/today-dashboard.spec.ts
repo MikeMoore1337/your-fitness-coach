@@ -662,6 +662,8 @@ test('planned workout starts from the primary Today CTA', async ({ page }) => {
   }
   await page.getByRole('button', { name: 'Начать тренировку' }).click();
 
+  await expect(page.locator('.compact-exercise h3')).toHaveText('Приседания');
+  await page.locator('.workout-mark').click();
   await expect(page.getByText('Текущая тренировка')).toBeVisible();
   // The start response already contains the first result. Open the recorded row to edit it.
   await expect(
