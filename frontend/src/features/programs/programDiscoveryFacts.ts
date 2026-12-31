@@ -108,35 +108,58 @@ export function templateRequirements(
   active?: EquipmentProfile | null,
 ) {
   const avoided = profile?.training_preferences?.avoided_exercises ?? [];
-  const movements = template.days.flatMap((day) => day.exercises);
   const equipment = new Set<string>();
   const source = localizedEquipmentList(template.program_metadata?.equipment);
   if (source !== 'Нет данных') equipment.add(source);
-  let blocked = false;
+  const restrictions: string[] = [];
   let unknown = !active;
-  for (const { exercise_id } of movements) {
-    const item = items.get(exercise_id);
-    if (item?.equipment === 'Турник' || item?.equipment === 'Брусья') equipment.add(item.equipment);
-    if (avoided.some((avoid) => avoid.exercise_id === exercise_id))
-      return {
-        blocked: true,
-        note: 'В программе есть упражнения, которые вы исключили.',
-        equipment: [...equipment].join(', '),
-      };
-    if (!item || !active) {
-      unknown = true;
-      continue;
+  let missingEquipment = false;
+  const owned = new Set<string>(active?.equipment_ids);
+  for (const [i, day] of template.days.entries()) {
+    for (const row of day.exercises) {
+      const item = items.get(row.exercise_id);
+      const movement = [day.title || `День ${i + 1}`, row.exercise_title || item?.title]
+        .filter(Boolean)
+        .join(' · ');
+      if (item?.equipment === 'Турник' || item?.equipment === 'Брусья')
+        equipment.add(item.equipment);
+      if (avoided.some((avoid) => avoid.exercise_id === row.exercise_id))
+        restrictions.push(`${movement} — упражнение исключено в профиле.`);
+      if (!item || !active) {
+        unknown = true;
+        continue;
+      }
+      const status = equipmentAvailability(item, active);
+      if (status === 'unknown') unknown = true;
+      if (status === 'unavailable') {
+        missingEquipment = true;
+        const missing = item.required_equipment_ids?.filter((id) => !owned.has(id));
+        restrictions.push(
+          `${movement} — в профиле «${active.name}» нет инвентаря: ${localizedEquipmentList(missing)}.`,
+        );
+      }
     }
-    const status = equipmentAvailability(item, active);
-    if (status === 'unavailable') blocked = true;
-    if (status === 'unknown') unknown = true;
   }
+  const differences: string[] = [];
+  if (!template.days.length) differences.push('В программе нет тренировок.');
+  if (profile?.goal && template.goal !== profile.goal)
+    differences.push(`Цель программы — ${label('goal', template.goal)}.`);
+  if (profile?.level && template.level !== profile.level)
+    differences.push(`Уровень программы — ${label('level', template.level)}.`);
+  const weekly = sessionsPerWeek(template);
+  if (!weekly) differences.push('Частота в неделю не указана. Длина цикла её не определяет.');
+  else if (profile?.workouts_per_week && weekly !== profile.workouts_per_week)
+    differences.push(`Тренировок в неделю — ${weekly}, в профиле — ${profile.workouts_per_week}.`);
   return {
-    blocked,
-    note: blocked
-      ? 'Части инвентаря нет в выбранном профиле.'
-      : unknown
-        ? 'Наличие инвентаря не проверено.'
+    blocked: restrictions.length > 0,
+    differences,
+    restrictions,
+    missingEquipment,
+    unknown,
+    note: unknown
+      ? 'Наличие инвентаря не проверено.'
+      : missingEquipment
+        ? 'Части инвентаря нет в выбранном профиле.'
         : 'Инвентарь совпадает с выбранным профилем.',
     equipment: [...equipment].join(', ') || 'Инвентарь не указан',
   };

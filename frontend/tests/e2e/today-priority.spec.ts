@@ -25,7 +25,7 @@ for (const theme of ['dark', 'light'] as const)
       await page.evaluate(() => document.fonts.ready.then(() => true));
       await page.locator('.today-workout-photo').evaluate((img: HTMLImageElement) => img.decode());
       await page.screenshot({ path: info.outputPath('planned.png') });
-      await button('Подробнее').click();
+      await button('Упражнения и время').click();
       await expect(button('Посмотреть упражнения')).toBeVisible();
       await expect(button('Адаптировать тренировку')).toBeVisible();
       await page.screenshot({ path: info.outputPath('details.png') });

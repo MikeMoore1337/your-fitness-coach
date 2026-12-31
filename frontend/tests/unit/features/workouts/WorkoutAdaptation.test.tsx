@@ -93,7 +93,7 @@ const preview = {
     },
   ],
   original_exercises: [],
-  adapted_exercises: [],
+  adapted_exercises: [{ title: 'Жим штанги лежа' }],
   warnings: [],
   message: 'Проверьте изменения перед применением.',
   preview_token: 'a'.repeat(64),
@@ -174,6 +174,7 @@ describe('WorkoutAdaptation', () => {
     expect(screen.getByRole('heading', { name: 'Что изменится' })).toHaveFocus();
 
     const comparison = screen.getByRole('list', { name: 'Сравнение тренировки' });
+    expect(screen.getByText('Останутся в тренировке: Жим штанги лежа')).toBeVisible();
     expect(within(comparison).getByText('32 мин')).toBeInTheDocument();
     expect(within(comparison).getByText('18 мин')).toBeInTheDocument();
     expect(within(comparison).getByText('Разведение гантелей')).toBeInTheDocument();
