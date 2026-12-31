@@ -387,9 +387,9 @@ def test_task_120e_human_visual_manifest_provenance_and_integrity() -> None:
     assets = Path(__file__).resolve().parents[1] / "assets" / "exercise-guides"
     manifest = json.loads((assets / "manifest.json").read_text(encoding="utf-8"))
     assert manifest["schema_version"] == 3
-    assert manifest["asset_count"] == 955
-    assert manifest["derivative_count"] == 77
-    assert manifest["hq_poster_count"] == 77
+    assert manifest["asset_count"] == 906
+    assert manifest["derivative_count"] == 70
+    assert manifest["hq_poster_count"] == 70
     assert len(manifest["exercises"]) == 206
     assert manifest["counts"] == {
         "canonical_exercises": 206,
@@ -399,7 +399,7 @@ def test_task_120e_human_visual_manifest_provenance_and_integrity() -> None:
         "static_only": 0,
         "remote_runtime_assets": 0,
         "approved_static": 0,
-        "hd_coverage_percent": 37.38,
+        "hd_coverage_percent": 33.98,
     }
     approved = [item for item in manifest["exercises"].values() if item["status"] == "approved"]
     blocked = [item for item in manifest["exercises"].values() if item["status"] == "blocked"]
@@ -426,7 +426,7 @@ def test_task_120e_human_visual_manifest_provenance_and_integrity() -> None:
                     hashlib.sha256(poster_asset.read_bytes()).hexdigest() == poster_source["sha256"]
                 )
         if media["type"] == "animation":
-            if media["path"].startswith("yfc-originals/v2/"):
+            if media["variant_key"] == "yfc-original-animation":
                 assert source["name"] == "Your Fitness Coach"
                 assert source["rights_basis"] == "yfc_original_ai_generated"
             else:
@@ -623,7 +623,7 @@ def test_task_120c_lower_body_machine_batch_contract_and_workout_integration(cli
             media = guide["media"][0]
             assert media["poster_sources"]
             if item["media_state"] == "approved_animated":
-                if "/yfc-originals/v2/" in media["url"]:
+                if media["variant_key"] == "yfc-original-animation":
                     assert guide["source_name"] == "Your Fitness Coach"
                     assert guide["source_license"] == "Анимация создана для YFC с помощью ИИ"
                     assert guide["source_license_url"] is None
@@ -804,8 +804,8 @@ def test_task_120d_remaining_coverage_redirects_and_validator(client) -> None:
         "canonical_records": 206,
         "titles": 207,
         "cardio_records": 14,
-        "assets": 955,
-        "derivatives": 77,
+        "assets": 906,
+        "derivatives": 70,
         "coverage_decisions": 36,
         "guide_item_content_records": 49,
         "guide_profile_records": 206,
