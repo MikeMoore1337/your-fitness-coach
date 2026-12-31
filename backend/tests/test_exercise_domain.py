@@ -387,24 +387,24 @@ def test_task_120e_human_visual_manifest_provenance_and_integrity() -> None:
     assets = Path(__file__).resolve().parents[1] / "assets" / "exercise-guides"
     manifest = json.loads((assets / "manifest.json").read_text(encoding="utf-8"))
     assert manifest["schema_version"] == 3
-    assert manifest["asset_count"] == 881
+    assert manifest["asset_count"] == 955
     assert manifest["derivative_count"] == 77
     assert manifest["hq_poster_count"] == 77
     assert len(manifest["exercises"]) == 206
     assert manifest["counts"] == {
         "canonical_exercises": 206,
-        "approved_animated": 167,
-        "blocked": 35,
-        "approved_coverage_percent": 83.01,
-        "static_only": 4,
+        "approved_animated": 206,
+        "blocked": 0,
+        "approved_coverage_percent": 100.0,
+        "static_only": 0,
         "remote_runtime_assets": 0,
-        "approved_static": 4,
+        "approved_static": 0,
         "hd_coverage_percent": 37.38,
     }
     approved = [item for item in manifest["exercises"].values() if item["status"] == "approved"]
     blocked = [item for item in manifest["exercises"].values() if item["status"] == "blocked"]
-    assert len(approved) == 171
-    assert len(blocked) == 35
+    assert len(approved) == 206
+    assert len(blocked) == 0
     for exercise in approved:
         source = exercise["source"]
         assert len(exercise["media"]) == 1
@@ -426,8 +426,12 @@ def test_task_120e_human_visual_manifest_provenance_and_integrity() -> None:
                     hashlib.sha256(poster_asset.read_bytes()).hexdigest() == poster_source["sha256"]
                 )
         if media["type"] == "animation":
-            assert source["url"] == "https://github.com/hasaneyldrm/exercises-dataset"
-            assert source["name"] == "Gym visual"
+            if media["path"].startswith("yfc-originals/v2/"):
+                assert source["name"] == "Your Fitness Coach"
+                assert source["rights_basis"] == "yfc_original_ai_generated"
+            else:
+                assert source["url"] == "https://github.com/hasaneyldrm/exercises-dataset"
+                assert source["name"] == "Gym visual"
             assert path.suffix == ".gif"
             assert media["animated"] is True
             assert media["frame_count"] > 1
@@ -619,8 +623,13 @@ def test_task_120c_lower_body_machine_batch_contract_and_workout_integration(cli
             media = guide["media"][0]
             assert media["poster_sources"]
             if item["media_state"] == "approved_animated":
-                assert guide["source_name"] == "Gym visual"
-                assert guide["source_license"] == "Owner-purchased GymVisual license"
+                if "/yfc-originals/v2/" in media["url"]:
+                    assert guide["source_name"] == "Your Fitness Coach"
+                    assert guide["source_license"] == "Анимация создана для YFC с помощью ИИ"
+                    assert guide["source_license_url"] is None
+                else:
+                    assert guide["source_name"] == "Gym visual"
+                    assert guide["source_license"] == "Owner-purchased GymVisual license"
                 assert media["type"] == "animation"
                 assert media["url"].endswith(".gif")
                 assert media["poster"].endswith(".jpg")
@@ -795,15 +804,15 @@ def test_task_120d_remaining_coverage_redirects_and_validator(client) -> None:
         "canonical_records": 206,
         "titles": 207,
         "cardio_records": 14,
-        "assets": 881,
+        "assets": 955,
         "derivatives": 77,
         "coverage_decisions": 36,
         "guide_item_content_records": 49,
         "guide_profile_records": 206,
-        "media_approved_animated": 167,
-        "media_blocked": 35,
+        "media_approved_animated": 206,
+        "media_blocked": 0,
         "media_remote_runtime_assets": 0,
-        "media_static_only": 4,
+        "media_static_only": 0,
         "metadata_aliases_populated": 72,
         "metadata_aliases_reviewed_empty": 134,
         "metadata_execution_populated": 69,
