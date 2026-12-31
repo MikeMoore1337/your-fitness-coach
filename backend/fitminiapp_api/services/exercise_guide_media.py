@@ -76,7 +76,7 @@ def resolve_guide_source(
         str(source.get("name") or source_name),
         str(source.get("url") or source_url),
         str(source.get("license") or source_license),
-        source.get("license_url") or source_license_url,
+        source.get("license_url", source_license_url),
     )
 
 
