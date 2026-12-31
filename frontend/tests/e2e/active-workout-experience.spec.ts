@@ -8196,6 +8196,9 @@ test('save failure stays compact, keeps controls open and retries explicitly', a
   const firstSet = page.locator('[data-workout-set-id="201"]');
   await firstSet.getByLabel('Вес, Жим штанги лёжа, подход 1').fill('40');
   await expect(page.getByText('Требуется действие')).toBeVisible();
+  const footer = page.locator('.active-workout-finish');
+  await expect(footer).toContainText('Не удалось отправить результаты.');
+  await expect(footer.getByRole('button', { name: 'Отправить ещё раз' })).toBeEnabled();
   await expect(
     firstSet.getByRole('button', { name: 'Завершить: Жим штанги лёжа, подход 1' }),
   ).toBeEnabled();

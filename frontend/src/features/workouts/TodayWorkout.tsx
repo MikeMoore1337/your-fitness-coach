@@ -4297,7 +4297,7 @@ export function TodayWorkout({
         ? plural(count, 'этап', 'этапа', 'этапов')
         : plural(count, 'подход', 'подхода', 'подходов');
   const syncText =
-    !activeSync.durable && waiting
+    !activeSync.durable && waiting && !syncFailed
       ? 'Хранилище недоступно'
       : syncOffline && !count
         ? 'Нет сети'
@@ -4318,7 +4318,9 @@ export function TodayWorkout({
       : syncOffline
         ? 'Нет сети. Дождитесь подключения.'
         : syncFailed
-          ? activeSync.message || 'Не удалось отправить результаты.'
+          ? activeSync.syncState === 'conflict'
+            ? 'Изменения не совпадают. Проверьте результаты.'
+            : 'Не удалось отправить результаты.'
           : 'Ожидаем подтверждения сервера.';
   const adaptationEntry =
     (data.status === 'planned' && isWorkoutDay) || started ? (
@@ -5589,10 +5591,10 @@ export function TodayWorkout({
                     ? activeSync.durable
                       ? `На устройстве ${count} ${unit}`
                       : `Без подтверждения: ${count} ${unit}`
-                    : syncText}
+                    : 'Завершение пока недоступно'}
                 </strong>
                 <span>
-                  {!activeSync.durable && 'Хранилище недоступно. Не закрывайте приложение. '}
+                  {!activeSync.durable && 'Хранилище недоступно. Оставьте приложение открытым. '}
                   {finishHint}
                 </span>
               </div>
@@ -5614,7 +5616,7 @@ export function TodayWorkout({
                 disabled={mutation.isPending}
                 onClick={() => void activeSync.retry()}
               >
-                {syncFailed ? 'Повторить отправку' : 'Синхронизировать'}
+                {syncFailed ? 'Отправить ещё раз' : 'Синхронизировать'}
               </Button>
             ) : (
               <Button
