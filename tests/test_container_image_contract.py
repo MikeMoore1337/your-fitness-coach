@@ -51,8 +51,8 @@ def test_hermes_alpine_security_updates_are_pinned_and_recorded(
     patches.append(
         {
             "name": "sqlite-libs",
-            "version": "3.54.1-r1",
-            "sha256": "62a785ac27234323eff314f85dde8ab5f90b5a85874d7823e796707a77b209e5",
+            "version": "3.54.1-r2",
+            "sha256": "93d16d4a173b7aedc8942e3601a097ecab66968d51ab6b7155e9e5052836f64e",
         }
     )
     assert dependencies["apkPatchRepository"] == repository
