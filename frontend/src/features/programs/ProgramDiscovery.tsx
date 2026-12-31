@@ -170,8 +170,16 @@ export function ProgramDiscovery(props: Props) {
     recommendation.data?.status === 'recommended'
       ? recommendation.data.recommendation?.template
       : null;
-  const alternative = library.find((item) => item.id === service?.id);
+  const serviceOptions = service
+    ? [service, ...(recommendation.data?.alternatives ?? []).map((option) => option.template)]
+    : [];
+  const alternative = serviceOptions
+    .map((option) => library.find((item) => item.id === option.id))
+    .find((item) => item && !requirements(item).blocked);
   const first = suitable.find((item) => item.id === service?.id) ?? suitable[0];
+  const example =
+    !first && (library.find((item) => matchesPreferences(item, profile)) ?? library[0]);
+  const facts = example && requirements(example);
   const other = library.filter(
     (item) =>
       (all || item.id !== first?.id) &&
@@ -243,6 +251,9 @@ export function ProgramDiscovery(props: Props) {
                 : 'Частота в неделю не указана.'}{' '}
               Занятий в цикле — {preview.days.length}.
             </p>
+            {[...info.differences, ...info.restrictions].map((reason, i) => (
+              <p key={i}>{reason}</p>
+            ))}
             {stale && <p role="status">Данные обновились. Проверьте состав и повторите выбор.</p>}
             {warning ? (
               <p role="status">{warning}</p>
@@ -349,19 +360,41 @@ export function ProgramDiscovery(props: Props) {
               </div>
             ) : (
               <div className="card stack">
-                <h2>Точного совпадения нет</h2>
-                <p>
-                  {profile?.workouts_per_week === 8
-                    ? 'Восьмидневный цикл не означает восемь тренировок в неделю.'
-                    : 'Нет шаблона, который подходит по цели, уровню, частоте и известным ограничениям одновременно.'}{' '}
-                  Измените параметры или сравните программы в библиотеке.
-                </p>
-                <button type="button" onClick={() => change('workouts_per_week')}>
-                  Изменить частоту
-                </button>
-                <button type="button" className="secondary" onClick={showAll}>
-                  Показать все программы
-                </button>
+                <h2>{library.length ? 'Точного совпадения нет' : 'Нет шаблонов для подбора'}</h2>
+                {profile?.workouts_per_week === 8 && (
+                  <p>Восьмидневный цикл не означает восемь тренировок в неделю.</p>
+                )}
+                {example && facts && (
+                  <>
+                    <strong>Например, «{shortTitle(example)}»</strong>
+                    {facts.differences.map((reason) => (
+                      <p key={reason}>{reason}</p>
+                    ))}
+                    {facts.restrictions.slice(0, 2).map((reason, i) => (
+                      <p key={i}>{reason}</p>
+                    ))}
+                    {facts.unknown && <p>{facts.note}</p>}
+                    {facts.missingEquipment && (
+                      <AppLink className="secondary" to="/app?section=profile&view=equipment">
+                        Проверить инвентарь
+                      </AppLink>
+                    )}
+                    {example.id !== alternative?.id && (
+                      <button
+                        type="button"
+                        data-preview-id={example.id}
+                        onClick={() => open(example)}
+                      >
+                        Посмотреть условия программы
+                      </button>
+                    )}
+                  </>
+                )}
+                {library.length > 0 && (
+                  <button type="button" className="secondary" onClick={showAll}>
+                    Показать все программы
+                  </button>
+                )}
               </div>
             )}
             {recommendation.isError && (
@@ -370,31 +403,28 @@ export function ProgramDiscovery(props: Props) {
                 retry={() => void recommendation.refetch()}
               />
             )}
-            {!isBusy &&
-              alternative &&
-              alternative.id !== first?.id &&
-              !requirements(alternative).blocked && (
-                <button
-                  type="button"
-                  data-preview-id={alternative.id}
-                  className="discovery-link"
-                  onClick={() => open(alternative)}
-                >
-                  <Icon name="info" size={20} />
-                  <span>
-                    Подбор сервиса · {alternative.title}
-                    <small>
-                      {alternative.goal !== profile?.goal
-                        ? 'Другой акцент — ' +
-                          label('goal', alternative.goal).toLocaleLowerCase('ru') +
-                          '. '
-                        : ''}
-                      {label('level', alternative.level)} · {frequency(alternative)}
-                    </small>
-                  </span>
-                  <Icon name="chevron-right" size={16} />
-                </button>
-              )}
+            {!isBusy && alternative && alternative.id !== first?.id && (
+              <button
+                type="button"
+                data-preview-id={alternative.id}
+                className="discovery-link"
+                onClick={() => open(alternative)}
+              >
+                <Icon name="info" size={20} />
+                <span>
+                  Подбор сервиса · {alternative.title}
+                  <small>
+                    {alternative.goal !== profile?.goal
+                      ? 'Другой акцент — ' +
+                        label('goal', alternative.goal).toLocaleLowerCase('ru') +
+                        '. '
+                      : ''}
+                    {label('level', alternative.level)} · {frequency(alternative)}
+                  </small>
+                </span>
+                <Icon name="chevron-right" size={16} />
+              </button>
+            )}
           </section>
           <aside className="stack">
             <h2>Ваши параметры</h2>
