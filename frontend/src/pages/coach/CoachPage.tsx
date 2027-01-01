@@ -819,18 +819,25 @@ function CoachClientDetail({
     queryFn: ({ signal }) => api<CoachInbox>('/api/v1/coach/inbox?limit=50', { signal }),
     enabled: !isDemo && destination?.section === 'client',
     retry: false,
-    staleTime: 15000,
+    refetchOnMount: 'always',
+    refetchOnWindowFocus: 'always',
   });
-  const pending =
-    !queue.isError &&
-    queue.data?.items?.find(
-      (i) =>
-        i.kind === 'check_in' &&
-        i.action === 'review_check_in' &&
-        i.client.id === client.id &&
-        i.source_id,
-    );
-  const week = pending && pending.evidence?.find((e) => e.label === 'Неделя')?.value;
+  const ready = !queue.isError && queue.isFetchedAfterMount && !queue.isFetching;
+  const pending = ready
+    ? queue.data?.pending_by_client?.find((row) => row.client_id === client.id)
+    : undefined;
+  const action =
+    ready && !queue.data?.pending_by_client
+      ? queue.data?.items?.find(
+          (i) =>
+            i.action === 'review_check_in' &&
+            i.source_kind === 'weekly_check_in' &&
+            i.client.id === client.id &&
+            i.source_id,
+        )
+      : undefined;
+  const checkInId = pending?.check_in_id ?? action?.source_id;
+  const week = pending?.week_start ?? action?.evidence?.find((e) => e.label === 'Неделя')?.value;
   const feedback =
     !queue.isError &&
     queue.data?.items?.find(
@@ -963,14 +970,22 @@ function CoachClientDetail({
         />
       )}
       <section className="coach-client-overview" aria-label="Контекст клиента">
-        {pending && pending.source_id && (
+        {queue.isError && section === 'client' && (
+          <ErrorState
+            message="Не удалось загрузить очередь анкет."
+            retry={() => void queue.refetch()}
+          />
+        )}
+        {checkInId && section === 'client' && (
           <div>
             <span>
-              Анкета к проверке
+              {pending && pending.count > 1
+                ? `Анкет к проверке: ${pending.count}`
+                : 'Анкета к проверке'}
               <br />
               <strong>{week ? 'Неделя с ' + formatCoachDate(week) : 'Отчёт за неделю'}</strong>
             </span>
-            <Button onClick={() => onFocusCheckIn(pending.source_id!)}>Проверить</Button>
+            <Button onClick={() => onFocusCheckIn(checkInId)}>Проверить</Button>
           </div>
         )}
         {feedback && feedback.source_id && (

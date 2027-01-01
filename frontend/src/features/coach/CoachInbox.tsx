@@ -144,7 +144,7 @@ export function CoachInbox({
   const restored = useRef(false);
   const inbox = useQuery<CoachInbox>({
     queryKey: queryKeys.trainer.inbox,
-    queryFn: () => api<CoachInbox>('/api/v1/coach/inbox?limit=50'),
+    queryFn: ({ signal }) => api<CoachInbox>('/api/v1/coach/inbox?limit=50', { signal }),
     refetchOnMount: 'always',
     staleTime: 15_000,
     refetchOnWindowFocus: true,
@@ -183,9 +183,10 @@ export function CoachInbox({
     return filter === 'all' || item.kind === filter;
   });
 
-  const pending = inbox.data?.counts.pending_reviews ?? 0;
+  const current = inbox.isFetchedAfterMount && !inbox.isError && !inbox.isFetching;
+  const pending = current ? (inbox.data?.counts.pending_reviews ?? 0) : 0;
   const partial = (inbox.data?.total ?? 0) > source.length || pending > source.length;
-  const remote = filter === 'reviews' && partial && pending > matches.length;
+  const remote = current && filter === 'reviews' && partial && pending > matches.length;
   const requestedOffset =
     Math.min(
       requestedPage ?? initialPage,
@@ -203,11 +204,17 @@ export function CoachInbox({
         { signal },
       ),
     enabled: remote,
+    // This query becomes enabled after the inbox loads, even on a cached Back navigation.
+    staleTime: 0,
     refetchOnMount: 'always',
     refetchOnWindowFocus: true,
     retry: false,
   });
-  const total = remote ? (reviews.data?.total ?? pending) : matches.length;
+  const total = remote
+    ? reviews.isError || !reviews.isFetchedAfterMount || reviews.isFetching
+      ? pending
+      : (reviews.data?.total ?? pending)
+    : matches.length;
   // The review API permits an offset of at most 10,000.
   const pages = Math.max(
     1,
@@ -335,7 +342,7 @@ export function CoachInbox({
           <option value="payment">Оплаты</option>
         </Select>
       </header>
-      {!inbox.error && inbox.data && (
+      {current && inbox.data && (
         <>
           <SegmentedControl
             ariaLabel="Быстрые фильтры"
@@ -343,7 +350,10 @@ export function CoachInbox({
             onChange={changeFilter}
             options={[
               { value: 'all', label: partial ? 'Все' : 'Все ' + visible.length },
-              { value: 'reviews', label: 'Анкеты ' + (remote ? total : pending) },
+              {
+                value: 'reviews',
+                label: 'Анкеты ' + (remote && reviews.isError ? '—' : remote ? total : pending),
+              },
               {
                 value: 'feedback',
                 label:
@@ -371,7 +381,7 @@ export function CoachInbox({
         </>
       )}
       {handled.isError && <p role="alert">Сигнал изменился или недоступен. Обновите список.</p>}
-      {inbox.isPending ? (
+      {inbox.isPending || (!inbox.error && !current) ? (
         <LoadingState label="Собираем рабочие факты клиентов…" />
       ) : inbox.error ? (
         <ErrorState
@@ -384,7 +394,7 @@ export function CoachInbox({
         ) : (
           <CoachProgressionInbox programs={programs} />
         )
-      ) : remote && reviews.isPending ? (
+      ) : remote && !reviews.isError && loadingRemote ? (
         <LoadingState label="Загружаем анкеты…" />
       ) : remote && reviews.error ? (
         <ErrorState message="Не удалось загрузить анкеты." retry={() => void reviews.refetch()} />
@@ -509,7 +519,11 @@ export function CoachInbox({
           )}
         </>
       )}
-      {!inbox.error && inbox.data && <InboxCounts counts={inbox.data.counts} />}
+      {current && inbox.data && (
+        <InboxCounts
+          counts={remote ? { ...inbox.data.counts, pending_reviews: total } : inbox.data.counts}
+        />
+      )}
     </section>
   );
 }

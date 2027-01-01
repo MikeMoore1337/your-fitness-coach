@@ -244,3 +244,92 @@ def test_coach_inbox_query_count_is_bounded_for_10_30_and_100_clients(client) ->
 
     assert max(query_counts) <= 24
     assert max(query_counts) - min(query_counts) <= 2
+
+
+def test_complete_counts_over_mixed_queue_pages_and_repeated_review(client) -> None:
+    from fitminiapp_api.models.coach_crm import CoachTask
+    from fitminiapp_api.models.coach_reviews import CoachCheckInReview
+
+    owner = _login(client, 981_301, is_coach=True)
+    other = _login(client, 981_302, is_coach=True)
+    now = now_msk_naive()
+
+    def compare(expected: int, headers=owner):
+        inbox = client.get("/api/v1/coach/inbox?limit=50", headers=headers).json()
+        signals = client.get("/api/v1/coach/attention?limit=1", headers=headers).json()
+        page = client.get(
+            "/api/v1/coach/check-ins/review?status=pending&limit=1", headers=headers
+        ).json()
+        assert inbox["counts"]["pending_reviews"] == page["total"] == expected
+        assert signals["pending_by_client"] == inbox["pending_by_client"]
+        assert sum(entry["count"] for entry in signals["pending_by_client"]) == expected
+        assert len(signals["pending_by_client"]) == int(expected > 0)
+        if expected:
+            assert signals["pending_by_client"][0]["check_in_id"] == page["items"][0]["check_in_id"]
+        return inbox
+
+    compare(0)
+    with get_session_context() as db:
+        coach_id = _user(db, 981_301).id
+        user = User(telegram_user_id=981_303)
+        db.add(user)
+        db.flush()
+        uid = user.id
+        db.add(CoachClient(coach_user_id=coach_id, client_user_id=uid))
+    for n in (1, 2):
+        with get_session_context() as db:
+            start = today_msk() - timedelta(weeks=n)
+            db.add(
+                WeeklyCheckIn(
+                    user_id=uid,
+                    week_start=start,
+                    week_end=start + timedelta(days=6),
+                    submitted_on=start + timedelta(days=6),
+                    timezone="Europe/Moscow",
+                    status="completed",
+                    summary_version="legacy",
+                    summary={},
+                    created_at=now - timedelta(hours=n),
+                )
+            )
+        inbox = compare(n)
+    before = inbox["total"]
+    for size in (49, 50, 51, 107):
+        with get_session_context() as db:
+            for index in range(before, size):
+                db.add(
+                    CoachTask(
+                        coach_user_id=coach_id,
+                        client_user_id=uid,
+                        title=f"Шаг {index}",
+                        due_at_utc=now - timedelta(days=1),
+                        timezone="Europe/Moscow",
+                    )
+                )
+        inbox = compare(2)
+        assert inbox["total"] == size
+        assert len(inbox["items"]) == min(size, 50)
+        before = size
+    compare(0, other)
+    first = inbox["pending_by_client"][0]["check_in_id"]
+    second = client.get(
+        "/api/v1/coach/check-ins/review?status=pending&limit=1&offset=1", headers=owner
+    ).json()["items"][0]["check_in_id"]
+    assert second != first
+    for _ in range(2):
+        assert (
+            client.post(
+                f"/api/v1/coach/check-ins/{first}/review", json={"client_id": uid}, headers=owner
+            ).status_code
+            == 200
+        )
+        assert compare(1)["pending_by_client"][0]["check_in_id"] == second
+    with get_session_context() as db:
+        assert (
+            db.query(CoachCheckInReview).filter_by(coach_user_id=coach_id).one().check_in_id
+            == first
+        )
+    for visible in (False, True):
+        with get_session_context() as db:
+            db.query(CoachClient).filter_by(client_user_id=uid).one().nutrition_access = visible
+        compare(int(visible))

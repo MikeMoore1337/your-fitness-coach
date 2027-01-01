@@ -6,6 +6,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 from fitminiapp_api.schemas.coach_attention import CoachAttentionClient, CoachAttentionEvidence
+from fitminiapp_api.schemas.coach_reviews import PendingClientReviews
 
 CoachInboxItemKind = Literal["attention", "check_in", "task", "session", "package", "payment"]
 CoachInboxPriority = Literal["urgent", "soon", "normal"]
@@ -51,6 +52,7 @@ class CoachInboxCounts(BaseModel):
 
 class CoachInboxResponse(BaseModel):
     model_config = ConfigDict(extra="forbid")
+    pending_by_client: list[PendingClientReviews] = Field(default_factory=list)
 
     date: date
     timezone: str
