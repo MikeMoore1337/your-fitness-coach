@@ -1,0 +1,609 @@
+<!doctype html>
+<html lang="ru" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' file: 'unsafe-inline'; font-src 'self' file:; img-src 'self' file:; base-uri 'none'; form-action 'none'">
+<title>Пакет 15 · Отчёт и экраны · Your Fitness Coach</title>
+<link rel="stylesheet" href="style.css">
+<style>
+body{font-size:16px;line-height:1.55}
+nav{display:flex;flex-wrap:wrap;gap:4px 20px;align-items:center;margin:20px auto}
+nav a,.back{display:inline-flex;align-items:center;min-height:44px}
+nav a:first-child{color:var(--ink);font-weight:700}
+section{padding:30px 0 42px;border-top:1px solid var(--line);scroll-margin-top:14px}
+h1,h2{line-height:1.2;font-family:Oswald,Arial,sans-serif;font-weight:500;max-width:36em}
+h1{font-size:clamp(28px,4.1vw,46px);margin:0 0 22px}
+h2{font-size:clamp(22px,3vw,30px);margin:30px 0 14px}
+p,li{max-width:80ch;color:var(--ink);margin:12px 0}
+li{margin:8px 0}
+b,strong{font-weight:700}
+ol,ul{padding-left:22px}
+a{color:var(--accent);text-decoration:underline;text-underline-offset:3px}
+a:focus-visible,summary:focus-visible,.scroll:focus-visible{outline:2px solid var(--lime);outline-offset:-2px}
+code,pre{font:14px/1.5 monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+pre{background:var(--panel);padding:16px}
+.scroll{overflow:auto;max-width:100%;margin:12px 0 20px}
+table{width:100%;border-spacing:0;font-size:14px;text-align:left}
+th,td{min-width:9em;padding:12px 10px;vertical-align:top;overflow-wrap:normal;hyphens:auto;border-bottom:1px solid var(--line)}
+th{color:var(--dim);background:var(--panel)}
+td:first-child,th:first-child{min-width:5em}
+figure{margin:0}
+figure img{display:block;width:100%;height:auto;border-radius:12px;border:1px solid var(--line)}
+figcaption{font-size:14px;margin:10px 0 16px;color:var(--dim)}
+.shots{display:grid;grid-template-columns: minmax(0,1fr) minmax(0,2.4fr);gap:20px;margin-top:16px}
+details{border-bottom:1px solid var(--line);padding:8px 0}
+summary{cursor:pointer;min-height:48px;color:var(--accent);padding:10px 0}
+main{width:min(100%,1400px)}
+.label{display:none}
+td:first-child,th:first-child{min-width:6.25em}
+td,th{hyphens:manual}
+nav a{text-decoration:none}
+nav a:hover{text-decoration:underline}
+@media(max-width:1340px){.cols10,.cols10 tbody,.cols10 tr{display:block;width:100%}.cols10 thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.cols10 td{display:grid;grid-template-columns: minmax(110px,31%) 1fr;gap:12px;padding:8px 0}.cols10 .label{display:block;color:var(--dim)}.cols10 tr+tr{margin-top:24px}}
+@media(max-width:780px){table,tbody,tr{display:block;width:100%}thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}table tr td{display:grid;grid-template-columns:minmax(104px,31%) 1fr;gap:12px;padding:8px 0;overflow-wrap:anywhere}.label{display:block;color:var(--dim)}tr+tr{margin-top:24px}}
+@media(max-width:680px){main{padding:0 16px}.shots{grid-template-columns:minmax(0,1fr);gap:4px}.shots figure{max-width:400px}section{padding:22px 0}th,td{padding:8px}}
+</style>
+</head>
+<body><main id="top">
+<nav aria-label="Разделы отчёта"><a href="index.html">К прототипам</a>
+<a href="#issue-1944">15.1 Тренажёры</a><a href="#issue-1945">15.2 Время</a><a href="#issue-1946">15.3 Встреча</a><a href="#issue-1947">15.4 Программа</a><a href="#screens">Галерея</a><a href="#method">Методика</a><a href="#qa">Проверки</a></nav>
+<section id="summary">
+<h1>Пакет 15 · Что стоит добавить в Your Fitness Coach</h1>
+<p>Из четырёх гипотез <strong>только оценку оставшегося времени</strong> стоит вынести в отдельную задачу на разработку. Её можно показать по запросу, сохранив план и записи. Для тренажёров и версий программы сначала стоит упростить доступ к истории. У двустороннего переноса пока не доказано сокращение переписки.</p>
+
+<h2>Как посмотреть</h2>
+<p>Распакуйте архив целиком и откройте <strong>index.html</strong> в браузере. В копии репозитория откройте этот файл из <code>docs/evidence/package-15</code>. Установка, вход и сеть не нужны. В веб-интерфейсе GitHub HTML открывается как исходный текст.</p>
+<p>Выберите пример и сценарий. В разделе «Что проверяем · сравнение» доступны исходный экран и выводы. «Сброс» вернёт исходное состояние выбранного сценария. В третьем примере переключайте клиента и тренера в одной вкладке. Для сравнения используйте условные часы. Смена темы сохраняет текущий шаг.</p>
+<h2>Решения по соотношению пользы и затрат</h2>
+<div class="scroll" tabindex="0" role="region" aria-label="Сравнительная таблица"><table role="table" class="cols10">
+<thead role="rowgroup">
+<tr role="row">
+<th role="columnheader" scope="col">Задача</th>
+<th role="columnheader" scope="col">Функция</th>
+<th role="columnheader" scope="col">Проверенная проблема</th>
+<th role="columnheader" scope="col">Что уже есть</th>
+<th role="columnheader" scope="col">Ожидаемая польза</th>
+<th role="columnheader" scope="col">Что добавится в интерфейс</th>
+<th role="columnheader" scope="col">Трудоёмкость</th>
+<th role="columnheader" scope="col">Риск регрессии</th>
+<th role="columnheader" scope="col">Качество данных</th>
+<th role="columnheader" scope="col">Рекомендация</th>
+</tr>
+</thead>
+<tbody role="rowgroup">
+<tr role="row">
+<td role="cell"><span aria-hidden="true" class="label">Задача</span><span><a href="#issue-1945">#1945</a></span></td>
+<td role="cell"><span aria-hidden="true" class="label">Функция</span><span>Осталось мало времени</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Проверенная проблема</span><span>Сколько займёт остаток, не видно</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Что уже есть</span><span>Лимит до старта, сводка, раннее завершение</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Ожидаемая польза</span><span>Выбрать следующее целое упражнение</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Что добавится в интерфейс</span><span>Пункт меню и оценка по запросу</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Трудоёмкость</span><span>S при готовых нормативах, иначе M</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Риск регрессии</span><span>Средний, таймер и очередь</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Качество данных</span><span>Расчёт воспроизведён, понимание не измерено</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Рекомендация</span><span><strong>Внедрять</strong></span></td>
+</tr>
+<tr role="row">
+<td role="cell"><span aria-hidden="true" class="label">Задача</span><span><a href="#issue-1947">#1947</a></span></td>
+<td role="cell"><span aria-hidden="true" class="label">Функция</span><span>Проверка правки</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Проверенная проблема</span><span>В версии нет сопоставления рабочих подходов по условиям</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Что уже есть</span><span>Причина, даты, отличия, история занятий</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Ожидаемая польза</span><span>Быстрее проверить основание решения</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Что добавится в интерфейс</span><span>Ссылка из версии</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Трудоёмкость</span><span>M для переходов</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Риск регрессии</span><span>Высокий для автоматических выводов</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Качество данных</span><span>Причина проверена, условия заданы вручную</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Рекомендация</span><span><strong>Изменить</strong></span></td>
+</tr>
+<tr role="row">
+<td role="cell"><span aria-hidden="true" class="label">Задача</span><span><a href="#issue-1944">#1944</a></span></td>
+<td role="cell"><span aria-hidden="true" class="label">Функция</span><span>Тренажёры</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Проверенная проблема</span><span>Последний результат может быть с другой машины</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Что уже есть</span><span>Памятка и заметки, история</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Ожидаемая польза</span><span>Найти настройку и результат вместе</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Что добавится в интерфейс</span><span>Необязательный фильтр и ввод метки</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Трудоёмкость</span><span>M</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Риск регрессии</span><span>Средний, неверная метка</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Качество данных</span><span>Путаница воспроизведена, спрос неизвестен</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Рекомендация</span><span><strong>Изменить</strong></span></td>
+</tr>
+<tr role="row">
+<td role="cell"><span aria-hidden="true" class="label">Задача</span><span><a href="#issue-1946">#1946</a></span></td>
+<td role="cell"><span aria-hidden="true" class="label">Функция</span><span>Перенос встречи</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Проверенная проблема</span><span>В записи нет ответа клиента</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Что уже есть</span><span>Просмотр и перенос тренером</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Ожидаемая польза</span><span>Согласовать время в одном месте</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Что добавится в интерфейс</span><span>Две роли, срок, конфликты и отказы</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Трудоёмкость</span><span>L</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Риск регрессии</span><span>Высокий, конкуренция и списания</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Качество данных</span><span>Интерфейс проверен, переписка смоделирована</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Рекомендация</span><span><strong>Отложить</strong></span></td>
+</tr>
+</tbody>
+</table></div>
+<p>Порядок учитывает цену дальнейшей поддержки. В #1945 достаточно проверять согласованность расчёта. В #1947 уже есть исходная версия. В #1944 потребуется поддерживать личные метки. В #1946 придётся обеспечивать целостность состояния у двух участников даже при запоздалом ответе. Частота этих ситуаций неизвестна.</p>
+<h2>Быстрый просмотр</h2>
+<div class="scroll" tabindex="0" role="region" aria-label="Сравнительная таблица"><table role="table" class="cols5">
+<thead role="rowgroup">
+<tr role="row">
+<th role="columnheader" scope="col">Пример</th>
+<th role="columnheader" scope="col">Попробуйте</th>
+<th role="columnheader" scope="col">Исходный экран A</th>
+<th role="columnheader" scope="col">Прототип B · WebKit 393×852, тёмная</th>
+<th role="columnheader" scope="col">Прототип B · Chromium 1440×900, светлая</th>
+</tr>
+</thead>
+<tbody role="rowgroup">
+<tr role="row">
+<td role="cell"><span aria-hidden="true" class="label">Пример</span><span><a href="index.html#1">15.1 · Тренажёры</a></span></td>
+<td role="cell"><span aria-hidden="true" class="label">Попробуйте</span><span>В истории выберите место у окна, затем все записи</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Исходный экран A</span><span><a href="screens/paired-history-393.png">Предыдущие подходы</a></span></td>
+<td role="cell"><span aria-hidden="true" class="label">Прототип B · WebKit 393×852, тёмная</span><span><a href="screens/1-webkit-393-dark.png">Место и настройка</a></span></td>
+<td role="cell"><span aria-hidden="true" class="label">Прототип B · Chromium 1440×900, светлая</span><span><a href="screens/1-chromium-1440-light.png">История</a></span></td>
+</tr>
+<tr role="row">
+<td role="cell"><span aria-hidden="true" class="label">Пример</span><span><a href="index.html#2">15.2 · Время</a></span></td>
+<td role="cell"><span aria-hidden="true" class="label">Попробуйте</span><span>В меню выберите «Сколько успею?», сравните 15 и 5 минут</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Исходный экран A</span><span><a href="screens/paired-finish-393.png">Завершение</a></span></td>
+<td role="cell"><span aria-hidden="true" class="label">Прототип B · WebKit 393×852, тёмная</span><span><a href="screens/2-webkit-393-dark.png">Оценка</a></span></td>
+<td role="cell"><span aria-hidden="true" class="label">Прототип B · Chromium 1440×900, светлая</span><span><a href="screens/2-chromium-1440-light.png">Остаток плана</a></span></td>
+</tr>
+<tr role="row">
+<td role="cell"><span aria-hidden="true" class="label">Пример</span><span><a href="index.html#3">15.3 · Встреча</a></span></td>
+<td role="cell"><span aria-hidden="true" class="label">Попробуйте</span><span>Попросите перенос, предложите варианты за тренера и ответьте за клиента</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Исходный экран A</span><span><a href="screens/paired-profile-393.png">Профиль</a> · <a href="screens/paired-calendar-1440.png">Календарь</a></span></td>
+<td role="cell"><span aria-hidden="true" class="label">Прототип B · WebKit 393×852, тёмная</span><span><a href="screens/3-webkit-393-dark.png">Клиент</a></span></td>
+<td role="cell"><span aria-hidden="true" class="label">Прототип B · Chromium 1440×900, светлая</span><span><a href="screens/3-chromium-1440-light-coach.png">Тренер</a></span></td>
+</tr>
+<tr role="row">
+<td role="cell"><span aria-hidden="true" class="label">Пример</span><span><a href="index.html#4">15.4 · Изменение</a></span></td>
+<td role="cell"><span aria-hidden="true" class="label">Попробуйте</span><span>Откройте проверку и исходные строки. Повторите с разными тренажёрами</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Исходный экран A</span><span><a href="screens/paired-client-393.png">Версия</a></span></td>
+<td role="cell"><span aria-hidden="true" class="label">Прототип B · WebKit 393×852, тёмная</span><span><a href="screens/4-webkit-393-dark.png">Условия</a></span></td>
+<td role="cell"><span aria-hidden="true" class="label">Прототип B · Chromium 1440×900, светлая</span><span><a href="screens/4-chromium-1440-light.png">Сопоставление</a></span></td>
+</tr>
+</tbody>
+</table></div>
+<h2>Матрица приёмки</h2>
+<p>Номера условий соответствуют порядку в каждой задаче. PASS означает проверенный синтетический результат. Реальных участников не было.</p>
+<div class="scroll" tabindex="0" role="region" aria-label="Сравнительная таблица"><table role="table" class="cols5">
+<thead role="rowgroup">
+<tr role="row">
+<th role="columnheader" scope="col">Задача</th>
+<th role="columnheader" scope="col">Условие 1</th>
+<th role="columnheader" scope="col">Условие 2</th>
+<th role="columnheader" scope="col">Условие 3</th>
+<th role="columnheader" scope="col">Что осталось проверить с людьми</th>
+</tr>
+</thead>
+<tbody role="rowgroup">
+<tr role="row">
+<td role="cell"><span aria-hidden="true" class="label">Задача</span><span><a href="https://github.com/MikeMoore1337/your-fitness-coach/issues/1944">#1944</a></span></td>
+<td role="cell"><span aria-hidden="true" class="label">Условие 1</span><span>PASS · тип, слот, личный текст</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Условие 2</span><span>PASS · даты, настройки, фильтр, старые записи</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Условие 3</span><span>PASS · повторный выбор и возврат, формулы не менялись</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Что осталось проверить с людьми</span><span>NOT_RUN · ошибки выбора и лишние действия</span></td>
+</tr>
+<tr role="row">
+<td role="cell"><span aria-hidden="true" class="label">Задача</span><span><a href="https://github.com/MikeMoore1337/your-fitness-coach/issues/1945">#1945</a></span></td>
+<td role="cell"><span aria-hidden="true" class="label">Условие 1</span><span>PASS · граница плана и допущения</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Условие 2</span><span>PASS · отмена, сеть, подход, таймер, назначение</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Условие 3</span><span>PASS · два пути без правки нагрузки</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Что осталось проверить с людьми</span><span>NOT_RUN · время решения и неверные ожидания в условии 3</span></td>
+</tr>
+<tr role="row">
+<td role="cell"><span aria-hidden="true" class="label">Задача</span><span><a href="https://github.com/MikeMoore1337/your-fitness-coach/issues/1946">#1946</a></span></td>
+<td role="cell"><span aria-hidden="true" class="label">Условие 1</span><span>PASS · обе роли, отмена, истечение, смена дня</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Условие 2</span><span>PASS · проверка времени, повтора, идентификатора и счётчика в модели</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Условие 3</span><span>PASS · шаги и модель реплик</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Что осталось проверить с людьми</span><span>NOT_RUN · фактические уточнения и выбор записи</span></td>
+</tr>
+<tr role="row">
+<td role="cell"><span aria-hidden="true" class="label">Задача</span><span><a href="https://github.com/MikeMoore1337/your-fitness-coach/issues/1947">#1947</a></span></td>
+<td role="cell"><span aria-hidden="true" class="label">Условие 1</span><span>PASS · версия, причина и сопоставимость</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Условие 2</span><span>PASS · отказ от сравнения при нехватке фактов</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Условие 3</span><span>PASS · обратимое мнение без записи</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Что осталось проверить с людьми</span><span>NOT_RUN · время поиска и ошибки трактовки в условии 3</span></td>
+</tr>
+</tbody>
+</table></div>
+<h2>Решение владельца</h2>
+<ul>
+<li>Принять исследование или указать, какие условия нужно проверить повторно. Отдельно решить, нужны ли наблюдения по <a href="#method">протоколу</a> до приёмки.</li>
+<li>Решить, готовить ли отдельную задачу по <a href="#issue-1945">узкому варианту #1945</a>. Исключить автоматическое изменение плана.</li>
+<li>Выбрать, проверять ли переходы из версии #1947 и личные метки #1944. Не добавлять второй журнал, автоматический вывод о пользе или каталог тренажёров.</li>
+<li>Подтвердить отсрочку #1946 либо задать условия для проверки спроса на подтверждение присутствия.</li>
+</ul>
+<p>В <a href="https://github.com/MikeMoore1337/your-fitness-coach/issues/1919">эпике #1919</a> достаточно принятого отчёта. Решения по макетам, отдельной разработке и выпуску принимаются раздельно. Функции в приложении не включены.</p>
+</section>
+<section id="issue-1944">
+<h1>15.1 · На каком тренажёре я занимался?</h1>
+<p><a href="https://github.com/MikeMoore1337/your-fitness-coach/issues/1944">Задача #1944</a> · <a href="index.html#1">Пример</a> · <a href="screens/1-webkit-393-dark.png">Телефон</a> · <a href="screens/1-chromium-1440-light.png">ПК</a> · <a href="qa/results-1.json">Прогоны</a></p>
+<div class="shots"><figure><a href="screens/1-webkit-393-dark.png"><img src="screens/1-webkit-393-dark.png" alt="История у окна · WebKit 393×852, тёмная" loading="lazy"></a><figcaption>История у окна · WebKit 393×852, тёмная</figcaption></figure><figure><a href="screens/1-chromium-1440-light.png"><img src="screens/1-chromium-1440-light.png" alt="История у окна · Chromium 1440×900, светлая" loading="lazy"></a><figcaption>История у окна · Chromium 1440×900, светлая</figcaption></figure></div>
+<p><strong>Изменить.</strong> Сначала проверить добровольную метку в истории у тех, кто действительно чередует тренажёры. Создавать каталог или дублировать памятку преждевременно.</p>
+<h2>Что удалось воспроизвести</h2>
+<ol>
+<li><a href="screens/dev-sets-393.png">Windows DEV</a> → «Продолжить тренировку» → <a href="screens/dev-history-393.png">«История»</a>. Для текущего жима контекст предыдущей записи недоступен. Это отрицательный контроль, а не пример двух машин.</li>
+<li><a href="screens/paired-sets-393.png">Парный пример</a>. В слоте 3 одного дня плана «Жим сидя» 18 декабря у окна выполнены 3 подхода 60 кг × 10, 25 декабря у входа — 3 по 45 кг × 12. В <a href="screens/paired-history-393.png">истории</a> последнее занятие вернуло 45 × 12 для всех трёх сопоставленных позиций. <a href="screens/paired-notes-393.png">Заметка</a> показала «У входа, сиденье 7». В тестовых записях принадлежность к месту известна из текста.</li>
+<li><a href="https://github.com/MikeMoore1337/your-fitness-coach/blob/7b6ce28ca685175417f43ecad412ae7364f96066/backend/fitminiapp_api/models/exercise_setup_memory.py">Памятка</a> уникальна по пользователю и упражнению, до 240 знаков. В ней можно написать обе настройки. <a href="https://github.com/MikeMoore1337/your-fitness-coach/blob/7b6ce28ca685175417f43ecad412ae7364f96066/backend/fitminiapp_api/services/workout_exercise_notes.py#L128">Заметка к выполнению</a> учитывает слот, день и контекст. <a href="https://github.com/MikeMoore1337/your-fitness-coach/blob/7b6ce28ca685175417f43ecad412ae7364f96066/backend/fitminiapp_api/models/exercise.py">Тип оборудования</a> и варианты каталога не идентифицируют физический экземпляр. <a href="https://github.com/MikeMoore1337/your-fitness-coach/blob/7b6ce28ca685175417f43ecad412ae7364f96066/backend/fitminiapp_api/services/workout_set_history.py#L265">Подходы</a> проверяют день, идентификатор упражнения, слот шаблона или назначения, сопоставимость структуры и позиции. <a href="https://github.com/MikeMoore1337/your-fitness-coach/blob/7b6ce28ca685175417f43ecad412ae7364f96066/backend/fitminiapp_api/services/exercise_history.py#L531">Общая история</a> учитывает доступные версии упражнения, ограничивает выборку и хранит идентификатор выполнения. При неизвестном слоте подстановка может отсутствовать, даже когда последний общий результат есть.</li>
+</ol>
+<h2>Сравнение</h2>
+<p>A от экрана упражнения — «История», закрыть, «Заметки» (3 действия, 2 открытия и возврат). Видна вторая машина. Число действий до правильного результата неизвестно. Для поиска первой надо снова найти прошлую тренировку либо заранее обновлять памятку вручную. B — «История» и «У окна» (2 действия, 1 открытие). Дата, сиденье 4 и 60 × 10 вместе. Повторный выбор окна после входа и возврат к общей истории работают. Дополнительных действий в обычной записи нет. Действие для ручной метки в будущем понадобится при смене места. Доля правильных выборов и время у людей неизвестны.</p>
+<div class="scroll" tabindex="0" role="region" aria-label="Сравнительная таблица"><table role="table" class="cols2">
+<thead role="rowgroup">
+<tr role="row">
+<th role="columnheader" scope="col">Условие</th>
+<th role="columnheader" scope="col">Ожидаемый и полученный исход B</th>
+</tr>
+</thead>
+<tbody role="rowgroup">
+<tr role="row">
+<td role="cell"><span aria-hidden="true" class="label">Условие</span><span>Одинаковое название, разные места и настройки, равный вес, деления вместо кг</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Ожидаемый и полученный исход B</span><span>Фильтр использует метку, сохраняет единицу и повторы. Разные шкалы не пересчитываются.</span></td>
+</tr>
+<tr role="row">
+<td role="cell"><span aria-hidden="true" class="label">Условие</span><span>Неизвестная или старая запись, новый тренажёр, нет настроек</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Ожидаемый и полученный исход B</span><span>«Без отметки» и пустой результат остаются разными состояниями. Нет догадок о прошлом.</span></td>
+</tr>
+<tr role="row">
+<td role="cell"><span aria-hidden="true" class="label">Условие</span><span>Без памятки, длинное имя, ошибка чтения, отмена</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Ожидаемый и полученный исход B</span><span>Результат доступен отдельно, имя переносится, повтор восстанавливает список, повторный вход показывает все записи.</span></td>
+</tr>
+</tbody>
+</table></div>
+<h2>Цена и проверка</h2>
+<p>Польза вероятна в залах с похожими машинами. Частота неизвестна. Новичок видит понятные места, опытный пользователь открывает фильтр за два действия. Слабое место — доверие к устаревшей метке. В B настройки заранее разложены по местам вручную. Из свободного текста их автоматически получить нельзя. Для проверки достаточно показывать исходную памятку целиком. Не передавать её тренеру и не выводить адрес зала. Если пользователям хватает текста, отказаться от разработки.</p>
+<p>Усилие M, риск средний, уверенность в пробеле высокая, в спросе низкая. Хранение меток потребует правил удаления, переименования и работы без сети. Снять фильтр должно быть возможно без потери истории. Для следующей проверки оставить метку только внутри «Истории» v6. При отключении должны совпадать повтор и подстановка #1928, объём и источник #1933, зачёт #1934 и последний рабочий подход #1943. Не менять формулы #1736, выбор упражнения, отдых, RIR, медиа, недельный снимок или видимость заметок. Спрос проверять по <a href="#method">протоколу</a>.</p>
+<a class="back" href="#top">К началу отчёта</a>
+</section>
+<section id="issue-1945">
+<h1>15.2 · Что останется после 15 минут?</h1>
+<p><a href="https://github.com/MikeMoore1337/your-fitness-coach/issues/1945">Задача #1945</a> · <a href="index.html#2">Пример</a> · <a href="screens/2-webkit-393-dark.png">Телефон</a> · <a href="screens/2-chromium-1440-light.png">ПК</a> · <a href="qa/results-2.json">Прогоны</a></p>
+<div class="shots"><figure><a href="screens/2-webkit-393-dark.png"><img src="screens/2-webkit-393-dark.png" alt="Остаток плана · WebKit 393×852, тёмная" loading="lazy"></a><figcaption>Остаток плана · WebKit 393×852, тёмная</figcaption></figure><figure><a href="screens/2-chromium-1440-light.png"><img src="screens/2-chromium-1440-light.png" alt="Остаток плана · Chromium 1440×900, светлая" loading="lazy"></a><figcaption>Остаток плана · Chromium 1440×900, светлая</figcaption></figure></div>
+<p><strong>Внедрять</strong> в отдельной задаче только чтение простой силовой тренировки. Польза — заранее увидеть границу следующего целого упражнения. Внедрение не разрешено этим отчётом.</p>
+<h2>Сравнение</h2>
+<p>A. <a href="screens/dev-menu-393.png">Текущий DEV</a> и <a href="screens/paired-sets-393.png">парная запись</a>. После двух упражнений записано 6 из 15 подходов. В <a href="screens/paired-menu-393.png">меню</a> есть «Что делать сейчас?» и «Закончить раньше». Первый путь объясняет <a href="https://github.com/MikeMoore1337/your-fitness-coach/blob/7b6ce28ca685175417f43ecad412ae7364f96066/frontend/src/features/workouts/ActiveSessionSummary.tsx#L126">следующий подход, план, запас и отдых</a>. Второй за 2 действия открывает <a href="screens/paired-finish-393.png">предупреждение о 9 неотмеченных подходах</a>. На экране есть и отдельная кнопка завершения. Расчёт времени для остатка не показан. <a href="https://github.com/MikeMoore1337/your-fitness-coach/blob/7b6ce28ca685175417f43ecad412ae7364f96066/backend/fitminiapp_api/services/workout_adaptation.py#L787">Лимит до старта</a> меняет состав по правилам адаптации. Применять это посреди тренировки нельзя.</p>
+<p>B. Меню → «Сколько успею?» (2 действия, 2 открытия). Другое значение — ещё одно действие. Обратный путь — одно. На экране подходов не нужен новый постоянный элемент. Порядок плана задаёт приоритет, спортивную ценность упражнений не ранжируем. Плюс подсказки для новичка — виден и остаток. Минус для опытного — ещё одна строка в меню. Если большинству достаточно обычного завершения, эту строку можно оставить внутри существующей сводки.</p>
+<div class="scroll" tabindex="0" role="region" aria-label="Сравнительная таблица"><table role="table" class="cols2">
+<thead role="rowgroup">
+<tr role="row">
+<th role="columnheader" scope="col">Проверка</th>
+<th role="columnheader" scope="col">Ожидание и результат макета</th>
+</tr>
+</thead>
+<tbody role="rowgroup">
+<tr role="row">
+<td role="cell"><span aria-hidden="true" class="label">Проверка</span><span>Обычный план и план тренера</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Ожидание и результат макета</span><span>3 × 45 с + 2 × 120 с + 60 с = 7 мин 15 с. Следующее упражнение с отдыхом 90 с занимает 6 мин 15 с. За 15 мин ориентир — два упражнения за 13 мин 30 с. Останется тяга к поясу. Весь остаток — 20 мин 45 с.</span></td>
+</tr>
+<tr role="row">
+<td role="cell"><span aria-hidden="true" class="label">Проверка</span><span>5, 10, 20 и 30 мин</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Ожидание и результат макета</span><span>Ни одного целого упражнения, одно, два и три соответственно. Без обещания закончить.</span></td>
+</tr>
+<tr role="row">
+<td role="cell"><span aria-hidden="true" class="label">Проверка</span><span>Остаток отдыха 90 с или пауза</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Ожидание и результат макета</span><span>Ровно 15 минут на первые два, показано предупреждение об отсутствии запаса. Длина паузы неизвестна. Шаг времени 30 с задаётся явно.</span></td>
+</tr>
+<tr role="row">
+<td role="cell"><span aria-hidden="true" class="label">Проверка</span><span>Дополнительный подход, ручная правка, активный подход</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Ожидание и результат макета</span><span>Дополнительные 165 с дают 23 мин 30 с. Черновик считается целым подходом, его вес и RIR не заменяются.</span></td>
+</tr>
+<tr role="row">
+<td role="cell"><span aria-hidden="true" class="label">Проверка</span><span>Нет отдыха в исходных данных, всё выполнено, ошибка, отсутствие сети, очередь</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Ожидание и результат макета</span><span>Нет ложной точности. Локальная запись подписана, отправка из подсказки отсутствует. Выход, отмена и повтор оставляют снимок состояния неизменным.</span></td>
+</tr>
+</tbody>
+</table></div>
+<p><a href="https://github.com/MikeMoore1337/your-fitness-coach/blob/7b6ce28ca685175417f43ecad412ae7364f96066/backend/fitminiapp_api/services/workout_adaptation.py#L196">Правило расчёта</a> использует 45 секунд на подход, полный отдых между подходами и 60 секунд на переход. Это плановая оценка. Она не знает темпа человека, занятости оборудования и фактического времени смены веса. Повторный поиск при штатном пути не нужен. Время решения и ошибки понимания у людей — NOT_RUN.</p>
+<h2>Черновик будущей задачи</h2>
+<ul>
+<li>Использовать действующее меню v6 и нижнюю панель. Единственная основная кнопка возвращает в активное упражнение. Сохранить стандартное подтверждение раннего завершения и проверку отправки #1929. В примере процесс обрывается до сохранения.</li>
+<li>Только простые последовательные силовые подходы с известной длительностью и отдыхом. Считать по текущей версии плана, незавершённым позициям, локальным черновикам и текущему остатку отдыха. Не дублировать нормативы сервера. Для суперсетов, сложных назначений и недостоверного снимка скрыть расчёт или явно отказаться от него. Точное согласование времени с общей функцией и обновление работающего таймера проверить отдельно.</li>
+<li>Не вызывать адаптацию, замену, пропуск, запись или завершение. Не сохранять лимиты в профиле. До и после открытия совпадают план, упражнение, RIR, черновик, очередь и таймер с учётом только реального хода времени. Выход из режима без сети не должен инициировать вторую отправку.</li>
+<li>Приёмка — все строки таблицы, отсутствие новых сетевых записей, клавиатура и касания, обе темы, проверка на реальной тренировке с тестовыми данными. Пользователь должен уметь назвать, что останется, и понимать, что план не меняется. Если путает оценку с назначением, пересмотреть подачу до выпуска.</li>
+</ul>
+<p>S для узкого варианта при доступных нормативах, M если понадобится передача параметров через API. Уверенность средняя, частота проблемы неизвестна. Цена сопровождения — согласованность расчёта с #1738 и таймером. Риск средний из-за устаревшей очереди. Новое хранилище не требуется, убрать пункт можно без миграции. Не меняются приоритет «Продолжить» на <a href="https://github.com/MikeMoore1337/your-fitness-coach/blob/7b6ce28ca685175417f43ecad412ae7364f96066/frontend/src/features/dashboard/TodayDashboard.tsx#L810">«Сегодня»</a>, назначение #1941, результаты #1933–1934, снимок #1939 и доказательство #1943.</p>
+<a class="back" href="#top">К началу отчёта</a>
+</section>
+<section id="issue-1946">
+<h1>15.3 · Договориться о времени одной встречи</h1>
+<p><a href="https://github.com/MikeMoore1337/your-fitness-coach/issues/1946">Задача #1946</a> · <a href="index.html#3">Пример</a> · <a href="screens/3-webkit-393-dark.png">Телефон клиента</a> · <a href="screens/3-chromium-1440-light-coach.png">ПК тренера</a> · <a href="qa/results-3.json">Прогоны</a></p>
+<div class="shots"><figure><a href="screens/3-webkit-393-dark.png"><img src="screens/3-webkit-393-dark.png" alt="Перенос встречи · WebKit 393×852, тёмная" loading="lazy"></a><figcaption>Перенос встречи · WebKit 393×852, тёмная</figcaption></figure><figure><a href="screens/3-chromium-1440-light-coach.png"><img src="screens/3-chromium-1440-light-coach.png" alt="Тренер · Chromium 1440×900, светлая" loading="lazy"></a><figcaption>Тренер · Chromium 1440×900, светлая</figcaption></figure></div>
+<p><strong>Отложить</strong> двустороннее согласование. Перенос в существующем календаре работает. Сколько времени уходит на переписку и как часто два предложенных окна подходят, пока неизвестно. Для повторной оценки отдельно проверить спрос на простое подтверждение присутствия.</p>
+<h2>Действующий путь</h2>
+<p><a href="screens/dev-profile-393.png">DEV клиента</a> показывает пустое состояние, <a href="screens/dev-calendar-393.png">DEV тренера</a> — календарь. В парной записи Иван видит <a href="screens/paired-profile-393.png">2 января, 18:00, 60 минут</a>. Ольга раскрывает <a href="screens/paired-schedule-393.png">эту встречу</a> и открывает <a href="screens/paired-calendar-393.png">существующую форму</a>. Нажатия «Сохранить перенос» не было.</p>
+<p><a href="https://github.com/MikeMoore1337/your-fitness-coach/blob/7b6ce28ca685175417f43ecad412ae7364f96066/frontend/src/features/profile/CoachInvites.tsx#L273">Профиль</a> получает через GET /me/trainer/meetings действующую связь, идентификатор, дату, длительность, формат и статус. <a href="https://github.com/MikeMoore1337/your-fitness-coach/blob/7b6ce28ca685175417f43ecad412ae7364f96066/backend/fitminiapp_api/services/coach_crm.py#L78">Сервис</a> ограничивает окно от вчера до 42 дней вперёд и не возвращает приватную заметку. Статуса ответа клиента нет. <a href="https://github.com/MikeMoore1337/your-fitness-coach/blob/7b6ce28ca685175417f43ecad412ae7364f96066/frontend/src/features/coach/CoachOperationsPanel.tsx#L197">Форма</a> умеет создавать встречу, изменять, завершать, отменять и отмечать неявку. Для нового времени тренеру нужна договорённость с клиентом, канал произвольный.</p>
+<p><a href="https://github.com/MikeMoore1337/your-fitness-coach/blob/7b6ce28ca685175417f43ecad412ae7364f96066/backend/fitminiapp_api/services/coach_crm.py#L719">Обновление</a> проверяет тренера, текущую связь и пересечения, блокирует запись, исключает саму встречу при проверке, не переносит целую серию одним временем. Изменение только даты не вызывает списание. Завершение либо явно оплачиваемая неявка и обратная операция имеют отдельные правила. Ответ на предложение не равен бизнес-статусу, оплате или прочтению уведомления.</p>
+<h2>Сравнение на одной паре</h2>
+<div class="scroll" tabindex="0" role="region" aria-label="Сравнительная таблица"><table role="table" class="cols3">
+<thead role="rowgroup">
+<tr role="row">
+<th role="columnheader" scope="col">От уже найденной записи</th>
+<th role="columnheader" scope="col">A · вручную</th>
+<th role="columnheader" scope="col">B · макет</th>
+</tr>
+</thead>
+<tbody role="rowgroup">
+<tr role="row">
+<td role="cell"><span aria-hidden="true" class="label">От уже найденной записи</span><span>Клиент</span></td>
+<td role="cell"><span aria-hidden="true" class="label">A · вручную</span><span>Просмотр, 0 внутренних действий. Два модельных сообщения — просьба и выбор.</span></td>
+<td role="cell"><span aria-hidden="true" class="label">B · макет</span><span>3 действия — запрос, выбор, подтверждение. Отдельно подтверждение без переноса — 1.</span></td>
+</tr>
+<tr role="row">
+<td role="cell"><span aria-hidden="true" class="label">От уже найденной записи</span><span>Тренер</span></td>
+<td role="cell"><span aria-hidden="true" class="label">A · вручную</span><span>1 наблюдаемое действие «Изменить». Две правки полей и сохранение — ещё 3 предполагаемых операции.</span></td>
+<td role="cell"><span aria-hidden="true" class="label">B · макет</span><span>1 действие на уже подготовленной паре окон. Поиск двух свободных интервалов не измерен.</span></td>
+</tr>
+<tr role="row">
+<td role="cell"><span aria-hidden="true" class="label">От уже найденной записи</span><span>Внешние реплики</span></td>
+<td role="cell"><span aria-hidden="true" class="label">A · вручную</span><span>В минимальном сценарии 4 — просьба, варианты, выбор, подтверждение. Дополнительных уточнений 0.</span></td>
+<td role="cell"><span aria-hidden="true" class="label">B · макет</span><span>В сценарии 0 внешних, 3 внутренних действия согласования сторон и видимый исход. Дополнительных уточнений 0.</span></td>
+</tr>
+<tr role="row">
+<td role="cell"><span aria-hidden="true" class="label">От уже найденной записи</span><span>Поиск и статусы</span></td>
+<td role="cell"><span aria-hidden="true" class="label">A · вручную</span><span>В обоих случаях 1 целевая запись. Ошибку выбора между одноимёнными клиентами эта фикстура не проверяет.</span></td>
+<td role="cell"><span aria-hidden="true" class="label">B · макет</span><span>Переключения ролей не считаются шагами пользователя. До финального ответа на экране прежнее время.</span></td>
+</tr>
+</tbody>
+</table></div>
+<p>Уменьшение <strong>уточнений</strong> не доказано. Четыре реплики — условный сценарий, не наблюдение. Любой из двух участников может предпочесть одну короткую переписку. Если оба окна заняты, нужны новые варианты.</p>
+<h2>Проверка модели</h2>
+<ul>
+<li>Базовая запись №42 на 2 января, 18:00 в Москве. Окна 3 января в 19:00 и 4 января в 20:00. В Москве 3 января 19:00 соответствует 4 января 02:00 во Владивостоке. Представление пересчитывается из одного момента. Предложение действует час модельного времени. Окна не резервируются.</li>
+<li>Отказ от обоих, отзыв просьбы, истечение, занятость до и после выбора, повтор, старая версия и недоступность сети не переносят исходную запись. Можно выбрать второе окно или повторить после восстановления. При конкурирующей успешной правке сохраняется более новая дата. Отмена встречи требует отдельного подтверждения тренера. При отзыве доступа пропадают данные обеих ролей.</li>
+<li>Автотест проверяет единственный идентификатор, версию, дату, счётчик и условный остаток. Это одиночная модель в памяти. В парном примере A пакет не подключён. В B счётчик списаний изначально нулевой и отсутствует операция списания. Это не доказательство отсутствия дублей в распределённой системе. Правила существующей базы проверяет отдельный test_coach_crm.py. В прототипе нет сетевых запросов, реальных броней, календарей и финансов.</li>
+</ul>
+<h2>Цена и совместимость</h2>
+<p>Если потребность подтвердится, расширять только точную запись #1867/#1936. #1999 отвечает за вход из «Сегодня», #2006 за действие с выбранным объектом, #2007 за обзор и остаток. Ни одна из трёх задач не реализует эти переговоры. Не заводить второй календарь. Сохранять #1938, #1940–1943 и раздельную видимость записей. Новичку нужны подписи «Встреча по плану» и «Ответ до». Для опытных тренеров выгоднее оставить прямой перенос без обязательного подтверждения.</p>
+<p>L, высокий риск. Потребуются хранение версии предложения и срока, проверка обоих участников, отзыв, однократное применение, атомарное повторное чтение доступности и защита от устаревших ответов. Нельзя раскрывать сведения о занявшем окно, приватные заметки или баланс. Отключение потребует корректного завершения открытых предложений. Уверенность в рекомендации средняя. Спрос, частота переносов, задержки доставки и затраты на повторные предложения требуют <a href="#method">наблюдений</a>.</p>
+<a class="back" href="#top">К началу отчёта</a>
+</section>
+<section id="issue-1947">
+<h1>15.4 · Что видно после одной правки плана</h1>
+<p><a href="https://github.com/MikeMoore1337/your-fitness-coach/issues/1947">Задача #1947</a> · <a href="index.html#4">Пример</a> · <a href="screens/4-webkit-393-dark.png">Телефон</a> · <a href="screens/4-chromium-1440-light.png">ПК</a> · <a href="qa/results-4.json">Прогоны</a></p>
+<div class="shots"><figure><a href="screens/4-webkit-393-dark.png"><img src="screens/4-webkit-393-dark.png" alt="Факты до и после правки · WebKit 393×852, тёмная" loading="lazy"></a><figcaption>Факты до и после правки · WebKit 393×852, тёмная</figcaption></figure><figure><a href="screens/4-chromium-1440-light.png"><img src="screens/4-chromium-1440-light.png" alt="Факты до и после правки · Chromium 1440×900, светлая" loading="lazy"></a><figcaption>Факты до и после правки · Chromium 1440×900, светлая</figcaption></figure></div>
+<p><strong>Изменить.</strong> Оставить причину в версии. Сначала проверить короткий путь к первичным подходам из истории тренера. Отдельный журнал решений и автоматическая оценка эффективности пока не оправданы.</p>
+<h2>Что уже есть</h2>
+<p><a href="https://github.com/MikeMoore1337/your-fitness-coach/blob/7b6ce28ca685175417f43ecad412ae7364f96066/backend/fitminiapp_api/models/program.py#L314">ProgramRevision</a> хранит номер в рамках назначения, автора, вид, необязательную причину, изменённые поля, снимок и дату. <a href="https://github.com/MikeMoore1337/your-fitness-coach/blob/7b6ce28ca685175417f43ecad412ae7364f96066/backend/fitminiapp_api/services/program_versioning.py#L3033">Запись версии</a> и <a href="https://github.com/MikeMoore1337/your-fitness-coach/blob/7b6ce28ca685175417f43ecad412ae7364f96066/backend/fitminiapp_api/services/program_versioning.py#L118">доступ</a> уже существуют. <a href="https://github.com/MikeMoore1337/your-fitness-coach/blob/7b6ce28ca685175417f43ecad412ae7364f96066/frontend/src/features/programs/AssignedProgramDetails.tsx#L1134">Общий экран истории</a> показывает причину, различия и занятия, сравнение завершённых блоков решает соседнюю задачу #1666. Ссылка открытия зависит от переданного пути возврата. В <a href="screens/paired-program-393.png">парном примере клиента</a> она есть, <a href="screens/paired-client-393.png">в карточке тренера</a> показаны даты. В <a href="screens/dev-program-393.png">Windows DEV</a> использована текущая личная программа. Тренер не получает право на произвольную чужую версию.</p>
+<p>От списка клиентов A — выбрать Ивана, «Программа тренировок», «Все этапы и изменения», раскрыть версию. За 4 действия найдены причина и даты, но нет сопоставления конкретных рабочих подходов по условиям. Для фактов нужен отдельный поиск. B начинает с уже выбранной версии. Одно действие до сводки, ещё одно до первичных строк. Это разные точки входа. На общем участке от истории версий A требует раскрыть версию, B — перейти к проверке. Экономию трёх действий или времени не заявляем. Ввод причины и даты — дополнительная работа, особенно если причина записана ранее.</p>
+<h2>Как читать факты</h2>
+<p>Пример — изменение диапазона тяги блока 17 декабря. До правки три занятия, по три рабочих подхода с 8, 9 и 10 повторами соответственно. После — два занятия с 10 и 11 повторами. Сравнение средних за занятие даёт 27 и 31,5 повтора при 35 кг, запасе 2, одинаковом месте упражнения и одинаковой частоте. Сырые суммы 81 и 63 отражают разное число занятий. Изменился сам план повторений. Рост среднего не доказывает пользу правки. Исходные строки, числа занятий и подходов всегда можно раскрыть.</p>
+<p>Условия примера B подготовлены явно. Пара A подтверждает сохранённую причину и доступные занятия, но не хранение идентификатора физической машины или всех условий. Проверка сопоставимости не должна извлекать их из личной памятки. Для замен #1737 разное движение нельзя сравнивать напрямую даже после двух занятий. Полезнее спросить, сохранилась ли проблема, из-за которой меняли упражнение.</p>
+<div class="scroll" tabindex="0" role="region" aria-label="Сравнительная таблица"><table role="table" class="cols2">
+<thead role="rowgroup">
+<tr role="row">
+<th role="columnheader" scope="col">Пример</th>
+<th role="columnheader" scope="col">Что проверили</th>
+</tr>
+</thead>
+<tbody role="rowgroup">
+<tr role="row">
+<td role="cell"><span aria-hidden="true" class="label">Пример</span><span>Одна правка, две сопоставимые тренировки</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Что проверили</span><span>Выводы «Оставить» и «Пересмотреть» обратимы. «Мало данных» доступно всегда. Никаких изменений программы.</span></td>
+</tr>
+<tr role="row">
+<td role="cell"><span aria-hidden="true" class="label">Пример</span><span>Дата до второй тренировки, одно или ноль занятий, нет причины или снимка</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Что проверили</span><span>Причина ограничения указана, неподтверждённое среднее скрыто. Недопустимая дата отклоняется.</span></td>
+</tr>
+<tr role="row">
+<td role="cell"><span aria-hidden="true" class="label">Пример</span><span>Прерванное занятие, только разминка, разные диапазоны вне плана, отсутствующий RIR</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Что проверили</span><span>Нельзя считать записи сопоставимыми. Количество рабочих подходов проверяется отдельно от числа посещений.</span></td>
+</tr>
+<tr role="row">
+<td role="cell"><span aria-hidden="true" class="label">Пример</span><span>Другая машина, слот неизвестен, новое движение, одновременная вторая правка, смена места или частоты</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Что проверили</span><span>Показываются исходные факты и «Мало данных». Прямая склейка запрещена.</span></td>
+</tr>
+<tr role="row">
+<td role="cell"><span aria-hidden="true" class="label">Пример</span><span>Исходная версия, отзыв доступа</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Что проверили</span><span>Нет выдуманной прошлой версии. После отзыва карточка скрыта, данные сравнения удаляются из текущего состояния.</span></td>
+</tr>
+</tbody>
+</table></div>
+<h2>Следующая проверка</h2>
+<p>Новичку важно видеть причину ограничения, опытному тренеру — переходы без повторного поиска. Скрывать проверку внутри истории. Не добавлять блок на главную. Вариант M — открыть допустимую запись с сохранением клиента, связи, номера версии и возврата. Сохранить #1769 и #1933–1934, недельный снимок #1939, аудиторию и проверку #1940–1943. Не подменять задание автоматически рассчитанным исходом. При отказе от перехода данные не меняются.</p>
+<p>Полноценный процесс L потребовал бы источников условий, правил доступа к контексту тренера, версионирования ручных решений и их пересмотра. Риск ложной уверенности высокий. Частота таких решений, время поиска и число неверных трактовок неизвестны. Уверенность в дублировании причины высокая, в ценности нового процесса низкая. Проверить на <a href="#method">парных заданиях</a> с заменой движения и сменой числа занятий.</p>
+<a class="back" href="#top">К началу отчёта</a>
+</section>
+<section id="screens"><h1>Галерея · 78 экранов</h1><p>Откройте группу и нажмите на снимок для просмотра в полном размере. В парных примерах A используется отдельная тестовая база.</p>
+<details><summary>Windows DEV · Chromium</summary>
+<div class="shots"><figure><a href="screens/dev-sets-393.png"><img src="screens/dev-sets-393.png" alt="Подходы · 393×852, тёмная" loading="lazy"></a><figcaption>Подходы · 393×852, тёмная</figcaption></figure><figure><a href="screens/dev-sets-1440.png"><img src="screens/dev-sets-1440.png" alt="Подходы · 1440×900, светлая" loading="lazy"></a><figcaption>Подходы · 1440×900, светлая</figcaption></figure></div>
+<div class="shots"><figure><a href="screens/dev-history-393.png"><img src="screens/dev-history-393.png" alt="История · 393×852, тёмная" loading="lazy"></a><figcaption>История · 393×852, тёмная</figcaption></figure><figure><a href="screens/dev-history-1440.png"><img src="screens/dev-history-1440.png" alt="История · 1440×900, светлая" loading="lazy"></a><figcaption>История · 1440×900, светлая</figcaption></figure></div>
+<div class="shots"><figure><a href="screens/dev-notes-393.png"><img src="screens/dev-notes-393.png" alt="Заметка · 393×852, тёмная" loading="lazy"></a><figcaption>Заметка · 393×852, тёмная</figcaption></figure><figure><a href="screens/dev-notes-1440.png"><img src="screens/dev-notes-1440.png" alt="Заметка · 1440×900, светлая" loading="lazy"></a><figcaption>Заметка · 1440×900, светлая</figcaption></figure></div>
+<div class="shots"><figure><a href="screens/dev-menu-393.png"><img src="screens/dev-menu-393.png" alt="Меню · 393×852, тёмная" loading="lazy"></a><figcaption>Меню · 393×852, тёмная</figcaption></figure><figure><a href="screens/dev-menu-1440.png"><img src="screens/dev-menu-1440.png" alt="Меню · 1440×900, светлая" loading="lazy"></a><figcaption>Меню · 1440×900, светлая</figcaption></figure></div>
+<div class="shots"><figure><a href="screens/dev-finish-393.png"><img src="screens/dev-finish-393.png" alt="Завершение · 393×852, тёмная" loading="lazy"></a><figcaption>Завершение · 393×852, тёмная</figcaption></figure><figure><a href="screens/dev-finish-1440.png"><img src="screens/dev-finish-1440.png" alt="Завершение · 1440×900, светлая" loading="lazy"></a><figcaption>Завершение · 1440×900, светлая</figcaption></figure></div>
+<div class="shots"><figure><a href="screens/dev-profile-393.png"><img src="screens/dev-profile-393.png" alt="Профиль · 393×852, тёмная" loading="lazy"></a><figcaption>Профиль · 393×852, тёмная</figcaption></figure><figure><a href="screens/dev-profile-1440.png"><img src="screens/dev-profile-1440.png" alt="Профиль · 1440×900, светлая" loading="lazy"></a><figcaption>Профиль · 1440×900, светлая</figcaption></figure></div>
+<div class="shots"><figure><a href="screens/dev-calendar-393.png"><img src="screens/dev-calendar-393.png" alt="Календарь · 393×852, тёмная" loading="lazy"></a><figcaption>Календарь · 393×852, тёмная</figcaption></figure><figure><a href="screens/dev-calendar-1440.png"><img src="screens/dev-calendar-1440.png" alt="Календарь · 1440×900, светлая" loading="lazy"></a><figcaption>Календарь · 1440×900, светлая</figcaption></figure></div>
+<div class="shots"><figure><a href="screens/dev-client-393.png"><img src="screens/dev-client-393.png" alt="Клиент · 393×852, тёмная" loading="lazy"></a><figcaption>Клиент · 393×852, тёмная</figcaption></figure><figure><a href="screens/dev-client-1440.png"><img src="screens/dev-client-1440.png" alt="Клиент · 1440×900, светлая" loading="lazy"></a><figcaption>Клиент · 1440×900, светлая</figcaption></figure></div>
+<div class="shots"><figure><a href="screens/dev-program-393.png"><img src="screens/dev-program-393.png" alt="Программа · 393×852, тёмная" loading="lazy"></a><figcaption>Программа · 393×852, тёмная</figcaption></figure><figure><a href="screens/dev-program-1440.png"><img src="screens/dev-program-1440.png" alt="Программа · 1440×900, светлая" loading="lazy"></a><figcaption>Программа · 1440×900, светлая</figcaption></figure></div>
+</details>
+<details><summary>Парное сравнение A · Chromium</summary>
+<div class="shots"><figure><a href="screens/paired-sets-393.png"><img src="screens/paired-sets-393.png" alt="Подходы · 393×852, тёмная" loading="lazy"></a><figcaption>Подходы · 393×852, тёмная</figcaption></figure><figure><a href="screens/paired-sets-1440.png"><img src="screens/paired-sets-1440.png" alt="Подходы · 1440×900, светлая" loading="lazy"></a><figcaption>Подходы · 1440×900, светлая</figcaption></figure></div>
+<div class="shots"><figure><a href="screens/paired-history-393.png"><img src="screens/paired-history-393.png" alt="История · 393×852, тёмная" loading="lazy"></a><figcaption>История · 393×852, тёмная</figcaption></figure><figure><a href="screens/paired-history-1440.png"><img src="screens/paired-history-1440.png" alt="История · 1440×900, светлая" loading="lazy"></a><figcaption>История · 1440×900, светлая</figcaption></figure></div>
+<div class="shots"><figure><a href="screens/paired-notes-393.png"><img src="screens/paired-notes-393.png" alt="Заметка · 393×852, тёмная" loading="lazy"></a><figcaption>Заметка · 393×852, тёмная</figcaption></figure><figure><a href="screens/paired-notes-1440.png"><img src="screens/paired-notes-1440.png" alt="Заметка · 1440×900, светлая" loading="lazy"></a><figcaption>Заметка · 1440×900, светлая</figcaption></figure></div>
+<div class="shots"><figure><a href="screens/paired-menu-393.png"><img src="screens/paired-menu-393.png" alt="Меню · 393×852, тёмная" loading="lazy"></a><figcaption>Меню · 393×852, тёмная</figcaption></figure><figure><a href="screens/paired-menu-1440.png"><img src="screens/paired-menu-1440.png" alt="Меню · 1440×900, светлая" loading="lazy"></a><figcaption>Меню · 1440×900, светлая</figcaption></figure></div>
+<div class="shots"><figure><a href="screens/paired-finish-393.png"><img src="screens/paired-finish-393.png" alt="Завершение · 393×852, тёмная" loading="lazy"></a><figcaption>Завершение · 393×852, тёмная</figcaption></figure><figure><a href="screens/paired-finish-1440.png"><img src="screens/paired-finish-1440.png" alt="Завершение · 1440×900, светлая" loading="lazy"></a><figcaption>Завершение · 1440×900, светлая</figcaption></figure></div>
+<div class="shots"><figure><a href="screens/paired-profile-393.png"><img src="screens/paired-profile-393.png" alt="Профиль · 393×852, тёмная" loading="lazy"></a><figcaption>Профиль · 393×852, тёмная</figcaption></figure><figure><a href="screens/paired-profile-1440.png"><img src="screens/paired-profile-1440.png" alt="Профиль · 1440×900, светлая" loading="lazy"></a><figcaption>Профиль · 1440×900, светлая</figcaption></figure></div>
+<div class="shots"><figure><a href="screens/paired-calendar-393.png"><img src="screens/paired-calendar-393.png" alt="Календарь · 393×852, тёмная" loading="lazy"></a><figcaption>Календарь · 393×852, тёмная</figcaption></figure><figure><a href="screens/paired-calendar-1440.png"><img src="screens/paired-calendar-1440.png" alt="Календарь · 1440×900, светлая" loading="lazy"></a><figcaption>Календарь · 1440×900, светлая</figcaption></figure></div>
+<div class="shots"><figure><a href="screens/paired-schedule-393.png"><img src="screens/paired-schedule-393.png" alt="Встреча · 393×852, тёмная" loading="lazy"></a><figcaption>Встреча · 393×852, тёмная</figcaption></figure><figure><a href="screens/paired-schedule-1440.png"><img src="screens/paired-schedule-1440.png" alt="Встреча · 1440×900, светлая" loading="lazy"></a><figcaption>Встреча · 1440×900, светлая</figcaption></figure></div>
+<div class="shots"><figure><a href="screens/paired-client-393.png"><img src="screens/paired-client-393.png" alt="Клиент · 393×852, тёмная" loading="lazy"></a><figcaption>Клиент · 393×852, тёмная</figcaption></figure><figure><a href="screens/paired-client-1440.png"><img src="screens/paired-client-1440.png" alt="Клиент · 1440×900, светлая" loading="lazy"></a><figcaption>Клиент · 1440×900, светлая</figcaption></figure></div>
+<div class="shots"><figure><a href="screens/paired-program-393.png"><img src="screens/paired-program-393.png" alt="Программа · 393×852, тёмная" loading="lazy"></a><figcaption>Программа · 393×852, тёмная</figcaption></figure><figure><a href="screens/paired-program-1440.png"><img src="screens/paired-program-1440.png" alt="Программа · 1440×900, светлая" loading="lazy"></a><figcaption>Программа · 1440×900, светлая</figcaption></figure></div>
+</details>
+<details><summary>15.1 · История у окна</summary>
+<div class="shots"><figure><a href="screens/1-chromium-393-dark.png"><img src="screens/1-chromium-393-dark.png" alt="Chromium 393×852 · тёмная" loading="lazy"></a><figcaption>Chromium 393×852 · тёмная</figcaption></figure><figure><a href="screens/1-chromium-1440-dark.png"><img src="screens/1-chromium-1440-dark.png" alt="Chromium 1440×900 · тёмная" loading="lazy"></a><figcaption>Chromium 1440×900 · тёмная</figcaption></figure></div>
+<div class="shots"><figure><a href="screens/1-chromium-393-light.png"><img src="screens/1-chromium-393-light.png" alt="Chromium 393×852 · светлая" loading="lazy"></a><figcaption>Chromium 393×852 · светлая</figcaption></figure><figure><a href="screens/1-chromium-1440-light.png"><img src="screens/1-chromium-1440-light.png" alt="Chromium 1440×900 · светлая" loading="lazy"></a><figcaption>Chromium 1440×900 · светлая</figcaption></figure></div>
+<div class="shots"><figure><a href="screens/1-webkit-393-dark.png"><img src="screens/1-webkit-393-dark.png" alt="WebKit 393×852 · тёмная" loading="lazy"></a><figcaption>WebKit 393×852 · тёмная</figcaption></figure><figure><a href="screens/1-webkit-1440-dark.png"><img src="screens/1-webkit-1440-dark.png" alt="WebKit 1440×900 · тёмная" loading="lazy"></a><figcaption>WebKit 1440×900 · тёмная</figcaption></figure></div>
+<div class="shots"><figure><a href="screens/1-webkit-393-light.png"><img src="screens/1-webkit-393-light.png" alt="WebKit 393×852 · светлая" loading="lazy"></a><figcaption>WebKit 393×852 · светлая</figcaption></figure><figure><a href="screens/1-webkit-1440-light.png"><img src="screens/1-webkit-1440-light.png" alt="WebKit 1440×900 · светлая" loading="lazy"></a><figcaption>WebKit 1440×900 · светлая</figcaption></figure></div>
+</details>
+<details><summary>15.2 · Остаток плана</summary>
+<div class="shots"><figure><a href="screens/2-chromium-393-dark.png"><img src="screens/2-chromium-393-dark.png" alt="Chromium 393×852 · тёмная" loading="lazy"></a><figcaption>Chromium 393×852 · тёмная</figcaption></figure><figure><a href="screens/2-chromium-1440-dark.png"><img src="screens/2-chromium-1440-dark.png" alt="Chromium 1440×900 · тёмная" loading="lazy"></a><figcaption>Chromium 1440×900 · тёмная</figcaption></figure></div>
+<div class="shots"><figure><a href="screens/2-chromium-393-light.png"><img src="screens/2-chromium-393-light.png" alt="Chromium 393×852 · светлая" loading="lazy"></a><figcaption>Chromium 393×852 · светлая</figcaption></figure><figure><a href="screens/2-chromium-1440-light.png"><img src="screens/2-chromium-1440-light.png" alt="Chromium 1440×900 · светлая" loading="lazy"></a><figcaption>Chromium 1440×900 · светлая</figcaption></figure></div>
+<div class="shots"><figure><a href="screens/2-webkit-393-dark.png"><img src="screens/2-webkit-393-dark.png" alt="WebKit 393×852 · тёмная" loading="lazy"></a><figcaption>WebKit 393×852 · тёмная</figcaption></figure><figure><a href="screens/2-webkit-1440-dark.png"><img src="screens/2-webkit-1440-dark.png" alt="WebKit 1440×900 · тёмная" loading="lazy"></a><figcaption>WebKit 1440×900 · тёмная</figcaption></figure></div>
+<div class="shots"><figure><a href="screens/2-webkit-393-light.png"><img src="screens/2-webkit-393-light.png" alt="WebKit 393×852 · светлая" loading="lazy"></a><figcaption>WebKit 393×852 · светлая</figcaption></figure><figure><a href="screens/2-webkit-1440-light.png"><img src="screens/2-webkit-1440-light.png" alt="WebKit 1440×900 · светлая" loading="lazy"></a><figcaption>WebKit 1440×900 · светлая</figcaption></figure></div>
+</details>
+<details><summary>15.3 · Перенос встречи · клиент</summary>
+<div class="shots"><figure><a href="screens/3-chromium-393-dark.png"><img src="screens/3-chromium-393-dark.png" alt="Chromium 393×852 · тёмная" loading="lazy"></a><figcaption>Chromium 393×852 · тёмная</figcaption></figure><figure><a href="screens/3-chromium-1440-dark.png"><img src="screens/3-chromium-1440-dark.png" alt="Chromium 1440×900 · тёмная" loading="lazy"></a><figcaption>Chromium 1440×900 · тёмная</figcaption></figure></div>
+<div class="shots"><figure><a href="screens/3-chromium-393-light.png"><img src="screens/3-chromium-393-light.png" alt="Chromium 393×852 · светлая" loading="lazy"></a><figcaption>Chromium 393×852 · светлая</figcaption></figure><figure><a href="screens/3-chromium-1440-light.png"><img src="screens/3-chromium-1440-light.png" alt="Chromium 1440×900 · светлая" loading="lazy"></a><figcaption>Chromium 1440×900 · светлая</figcaption></figure></div>
+<div class="shots"><figure><a href="screens/3-webkit-393-dark.png"><img src="screens/3-webkit-393-dark.png" alt="WebKit 393×852 · тёмная" loading="lazy"></a><figcaption>WebKit 393×852 · тёмная</figcaption></figure><figure><a href="screens/3-webkit-1440-dark.png"><img src="screens/3-webkit-1440-dark.png" alt="WebKit 1440×900 · тёмная" loading="lazy"></a><figcaption>WebKit 1440×900 · тёмная</figcaption></figure></div>
+<div class="shots"><figure><a href="screens/3-webkit-393-light.png"><img src="screens/3-webkit-393-light.png" alt="WebKit 393×852 · светлая" loading="lazy"></a><figcaption>WebKit 393×852 · светлая</figcaption></figure><figure><a href="screens/3-webkit-1440-light.png"><img src="screens/3-webkit-1440-light.png" alt="WebKit 1440×900 · светлая" loading="lazy"></a><figcaption>WebKit 1440×900 · светлая</figcaption></figure></div>
+</details>
+<details><summary>15.3 · Перенос встречи · тренер</summary>
+<div class="shots"><figure><a href="screens/3-chromium-393-dark-coach.png"><img src="screens/3-chromium-393-dark-coach.png" alt="Chromium 393×852 · тёмная" loading="lazy"></a><figcaption>Chromium 393×852 · тёмная</figcaption></figure><figure><a href="screens/3-chromium-1440-dark-coach.png"><img src="screens/3-chromium-1440-dark-coach.png" alt="Chromium 1440×900 · тёмная" loading="lazy"></a><figcaption>Chromium 1440×900 · тёмная</figcaption></figure></div>
+<div class="shots"><figure><a href="screens/3-chromium-393-light-coach.png"><img src="screens/3-chromium-393-light-coach.png" alt="Chromium 393×852 · светлая" loading="lazy"></a><figcaption>Chromium 393×852 · светлая</figcaption></figure><figure><a href="screens/3-chromium-1440-light-coach.png"><img src="screens/3-chromium-1440-light-coach.png" alt="Chromium 1440×900 · светлая" loading="lazy"></a><figcaption>Chromium 1440×900 · светлая</figcaption></figure></div>
+<div class="shots"><figure><a href="screens/3-webkit-393-dark-coach.png"><img src="screens/3-webkit-393-dark-coach.png" alt="WebKit 393×852 · тёмная" loading="lazy"></a><figcaption>WebKit 393×852 · тёмная</figcaption></figure><figure><a href="screens/3-webkit-1440-dark-coach.png"><img src="screens/3-webkit-1440-dark-coach.png" alt="WebKit 1440×900 · тёмная" loading="lazy"></a><figcaption>WebKit 1440×900 · тёмная</figcaption></figure></div>
+<div class="shots"><figure><a href="screens/3-webkit-393-light-coach.png"><img src="screens/3-webkit-393-light-coach.png" alt="WebKit 393×852 · светлая" loading="lazy"></a><figcaption>WebKit 393×852 · светлая</figcaption></figure><figure><a href="screens/3-webkit-1440-light-coach.png"><img src="screens/3-webkit-1440-light-coach.png" alt="WebKit 1440×900 · светлая" loading="lazy"></a><figcaption>WebKit 1440×900 · светлая</figcaption></figure></div>
+</details>
+<details><summary>15.4 · Факты до и после правки</summary>
+<div class="shots"><figure><a href="screens/4-chromium-393-dark.png"><img src="screens/4-chromium-393-dark.png" alt="Chromium 393×852 · тёмная" loading="lazy"></a><figcaption>Chromium 393×852 · тёмная</figcaption></figure><figure><a href="screens/4-chromium-1440-dark.png"><img src="screens/4-chromium-1440-dark.png" alt="Chromium 1440×900 · тёмная" loading="lazy"></a><figcaption>Chromium 1440×900 · тёмная</figcaption></figure></div>
+<div class="shots"><figure><a href="screens/4-chromium-393-light.png"><img src="screens/4-chromium-393-light.png" alt="Chromium 393×852 · светлая" loading="lazy"></a><figcaption>Chromium 393×852 · светлая</figcaption></figure><figure><a href="screens/4-chromium-1440-light.png"><img src="screens/4-chromium-1440-light.png" alt="Chromium 1440×900 · светлая" loading="lazy"></a><figcaption>Chromium 1440×900 · светлая</figcaption></figure></div>
+<div class="shots"><figure><a href="screens/4-webkit-393-dark.png"><img src="screens/4-webkit-393-dark.png" alt="WebKit 393×852 · тёмная" loading="lazy"></a><figcaption>WebKit 393×852 · тёмная</figcaption></figure><figure><a href="screens/4-webkit-1440-dark.png"><img src="screens/4-webkit-1440-dark.png" alt="WebKit 1440×900 · тёмная" loading="lazy"></a><figcaption>WebKit 1440×900 · тёмная</figcaption></figure></div>
+<div class="shots"><figure><a href="screens/4-webkit-393-light.png"><img src="screens/4-webkit-393-light.png" alt="WebKit 393×852 · светлая" loading="lazy"></a><figcaption>WebKit 393×852 · светлая</figcaption></figure><figure><a href="screens/4-webkit-1440-light.png"><img src="screens/4-webkit-1440-light.png" alt="WebKit 1440×900 · светлая" loading="lazy"></a><figcaption>WebKit 1440×900 · светлая</figcaption></figure></div>
+</details>
+<a class="back" href="#top">К началу отчёта</a>
+</section>
+<section id="method">
+<h1>Методика и границы сравнения</h1>
+<p>Исходный срез 1 января 2027 г. <a href="https://github.com/MikeMoore1337/your-fitness-coach/commit/7b6ce28ca685175417f43ecad412ae7364f96066">dev</a> и <a href="https://github.com/MikeMoore1337/your-fitness-coach/commit/76b2d48ad78bcc511f5372b00556c839e211bfbf">master</a> совпадают по дереву. У master один дополнительный коммит выпуска #2014. Обе ветки проверены через fetch. <a href="https://github.com/MikeMoore1337/your-fitness-coach/issues/1919">Эпик #1919</a> допускает принятый отчёт без внедрения. Четыре самостоятельных исследования P3 без обязательных предшественников. В <a href="https://github.com/MikeMoore1337/your-fitness-coach/issues/1996">#1996</a> используются выводы 15.3 и 15.4, задачи остаются в #1919.</p>
+<h2>Совместимость и критерии до оценки</h2>
+<div class="scroll" tabindex="0" role="region" aria-label="Сравнительная таблица"><table role="table" class="cols4">
+<thead role="rowgroup">
+<tr role="row">
+<th role="columnheader" scope="col">Задача</th>
+<th role="columnheader" scope="col">A · что есть</th>
+<th role="columnheader" scope="col">B · минимальная проверка и условие отказа</th>
+<th role="columnheader" scope="col">Данные, права и риск</th>
+</tr>
+</thead>
+<tbody role="rowgroup">
+<tr role="row">
+<td role="cell"><span aria-hidden="true" class="label">Задача</span><span>#1944</span></td>
+<td role="cell"><span aria-hidden="true" class="label">A · что есть</span><span>В <a href="https://github.com/MikeMoore1337/your-fitness-coach/blob/7b6ce28ca685175417f43ecad412ae7364f96066/docs/ux/issue-1977/README.md">v6</a> есть история подходов, заметка к выполнению и одна личная памятка на упражнение. В каталоге хранится тип оборудования.</span></td>
+<td role="cell"><span aria-hidden="true" class="label">B · минимальная проверка и условие отказа</span><span>Открыть историю, указать тренажёр у окна. Найти его дату, 60 × 10 и сиденье 4. Вернуть все строки. Отказ, если метка нужна всем или меняет подстановку.</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Данные, права и риск</span><span>Только частные метки автора в пределах упражнения и конкретного выполнения. Слот плана, историческое название, повтор, прогрессия, силовая цель, неделя и задание остаются прежними. M, новая необязательная связь.</span></td>
+</tr>
+<tr role="row">
+<td role="cell"><span aria-hidden="true" class="label">Задача</span><span>#1945</span></td>
+<td role="cell"><span aria-hidden="true" class="label">A · что есть</span><span>Меню упражнения, сводка текущего подхода, завершение с подтверждением. Адаптация времени до старта.</span></td>
+<td role="cell"><span aria-hidden="true" class="label">B · минимальная проверка и условие отказа</span><span>Оценить первые целые упражнения по порядку, не обещать точности. При 5 мин не показывать первый блок как выполнимый. После выхода сравнить снимок записи, таймера и очереди. Любое изменение из подсказки недопустимо.</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Данные, права и риск</span><span>Только чтение оставшихся рабочих подходов личного или назначенного плана. Нет записи в очередь, предложения нагрузки или нового главного действия. S для простого плана.</span></td>
+</tr>
+<tr role="row">
+<td role="cell"><span aria-hidden="true" class="label">Задача</span><span>#1946</span></td>
+<td role="cell"><span aria-hidden="true" class="label">A · что есть</span><span>В профиле есть просмотр. В календаре тренера есть изменение конкретной встречи.</span></td>
+<td role="cell"><span aria-hidden="true" class="label">B · минимальная проверка и условие отказа</span><span>Согласовать один из двух интервалов. До финального подтверждения и повторной проверки доступности сохраняется исходное время. Отказ при дубле, потере времени или финансовом эффекте.</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Данные, права и риск</span><span>Отдельный ответ по версии встречи и действующей связи. Одно занятие, без операций с пакетом. L с учётом конкуренции и часовых поясов.</span></td>
+</tr>
+<tr role="row">
+<td role="cell"><span aria-hidden="true" class="label">Задача</span><span>#1947</span></td>
+<td role="cell"><span aria-hidden="true" class="label">A · что есть</span><span>В истории назначений есть причина, автор, снимок, различия и ссылки на занятия. Уже доступно сравнение блоков.</span></td>
+<td role="cell"><span aria-hidden="true" class="label">B · минимальная проверка и условие отказа</span><span>Найти исходную причину и факты для одной правки, сравнить 3 и 2 занятия. Разные движения или недоказанные условия не дают положительного заключения.</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Данные, права и риск</span><span>Только уполномоченный тренер. Без чтения частной памятки. Ручной вывод отдельно от снимка программы. M для переходов к фактам, L для самостоятельного процесса.</span></td>
+</tr>
+</tbody>
+</table></div>
+<p>Для каждой задачи сначала проверяем A, затем B. Отдельный C не нужен. Ручные альтернативы приведены в отчётах. Исход каждого запуска задают сценарий и сброс. Считаем активации действий от указанной исходной точки до видимого ответа. Раскрытие панели считается переходом, выбор внутри панели считается действием. Прокрутка, переключение роли исследователем, сброс и выбор условий исключены. Там, где A не даёт искомого ответа, фиксируем пройденный путь и отсутствие результата. Не оцениваем экономию по незавершённой попытке. Длительность автоматизации относится только к запуску теста.</p>
+<h2>Источники и пределы</h2>
+<ul>
+<li><strong>Реальный DEV.</strong> Локальный checkout Windows DEV по адресу 127.0.0.1:18080 на указанном dev. Chromium с авторизацией фиксированных синтетических ролей, проверка /me, разрешены только чтения после dev-login. Статические снимки dev-*. Данные в существующей базе не подбирались под результат. Нет доказательства бинарной идентичности работающего образа по SHA.</li>
+<li><strong>Парное воспроизведение A.</strong> Тот же интерфейс Windows DEV, запросы API направлены в отдельный FastAPI из данного дерева. База SQLite создаётся заново через модели, без миграций. Связь, календарная запись, история и версии созданы только как тестовые строки. Вход и вычисления API настоящие. Результаты paired-* не относятся к штатной базе DEV. Даты считаются от дня запуска. В B зафиксированы даты исходного прогона. У учебных версий сокращённое наполнение, сопоставляем конкретные поля и доступные действия, а не идентичность всей программы.</li>
+<li><strong>Автоматизация B.</strong> Локальные файлы без сети, тестовые роли и события. Трасса, снимки, контрольные значения и размеры окна отражают работу браузера. Гонки воспроизводятся в заданном порядке событий. Это не нагрузочный тест и не проверка базы данных.</li>
+<li><strong>Экспертная проверка.</strong> Отдельные проходы по интерфейсу, инвариантам и доказательствам в режиме SINGLE_MODEL. Ручной просмотр снимков отделён от автоматических действий. Независимые агенты, наблюдения с людьми, Telegram и физический iPhone — NOT_RUN. Исключение из пакета 14 не применяется.</li>
+</ul>
+<h2>Регрессии, которые нельзя переносить в эксперимент</h2>
+<p>Ранний цикл #1854, #1867, #1876 и пакеты 09–10 сохраняют конкретную запись, редактируемый черновик, подтверждение и различие между выполненным занятием и подходами. Мобильное меню 4+1 остаётся вне исследуемых панелей. В v6 (#1977, #1980, #1981) сохраняются техника и медиа #1964/#1969. Исследуются фрагменты, полная навигация и каталог не имитируются.</p>
+<ul>
+<li>11 (#1928–1931) — источник веса и повтора, очередь до завершения, лимит до старта и ограничения. #697, #995, #1195, #1736–1739 остаются отдельными механизмами.</li>
+<li>12 (#1932–1935, PR #1982–1985, #1989) — период, идентичность выполнения, первичный подход и цель. Прототип не пересчитывает объём, силу и историю питания.</li>
+<li>13 (#1936–1939, PR #1992–1995, #2012) — точный адрес записи, согласованность счётчиков, частичный доступ, снимок недели.</li>
+<li>14 (<a href="https://github.com/MikeMoore1337/your-fitness-coach/tree/ef771d27a9e3080b9e0614b822db38c35436536f/docs/evidence/package-14">макет</a>, <a href="https://github.com/MikeMoore1337/your-fitness-coach/tree/a8a67a68f911b9c718b4826bf8c8d9c256776ecd/docs/evidence/package-14/after">экраны</a>, #2013, #2014) — миграции 0176–0178. Личная заметка отделена от отправки (#1940). Конкретное задание вторично при активной тренировке (#1941). Показ и прочтение версии различаются (#1942). Ответ клиента, последний завершённый рабочий подход назначенного упражнения за допустимый период и проверка тренера различаются (#1943). Ни один эксперимент не изменяет эти факты.</li>
+</ul>
+<h2>Проверка с людьми после решения владельца</h2>
+<p>Набрать клиентов, которые чередуют тренажёры или ограничены во времени, и пары тренер–клиент. Для четвёртого задания нужны тренеры, меняющие планы. Только вымышленные профили и добровольное участие. Разделить начинающих и опытных. Чередовать A/B и B/A на равноценных наборах с другими именами и числами. Начинать с одного и того же экрана без подсказки пути.</p>
+<ol>
+<li>Назвать настройки и результат у окна. Повторить без метки. Записать путаницу тренажёров, повторные поиски, лишние действия и время до правильного ответа.</li>
+<li>За 15 и 5 минут выбрать следующий шаг и объяснить, что произойдёт с планом и отдыхом. Считать обещания точности и ложные ожидания автоправки ошибками.</li>
+<li>Согласовать слот после смены дня, затем получить конфликт. Назвать действующее время в обеих ролях. Считать уточняющие реплики отдельно от стандартного предложения и ответа.</li>
+<li>Найти причину правки, назвать источники и выбрать решение. Повторить с другим движением. Считать склейку и вывод о причине эффекта отдельно.</li>
+</ol>
+<p>Секундомер от показа задания до первого объяснённого ответа. Фиксировать незавершённые попытки, исправления, помощь, число участников и фактическую медиану успешных пар. Без этих данных время решения, предпочтения, частота проблемы и изменение ошибок у людей неизвестны.</p>
+</section>
+<a class="back" href="#top">К началу отчёта</a>
+<section id="qa">
+<h1>Проверка пакета 15</h1>
+<p><strong>Предмет проверки</strong> — работают ли предложенные действия на известных данных и какие ограничения видны на экране. Скорость решения задачи человеком и спрос остаются открытыми.</p>
+<h2>Где смотреть результат</h2>
+<div class="scroll" tabindex="0" role="region" aria-label="Сравнительная таблица"><table role="table" class="cols5">
+<thead role="rowgroup">
+<tr role="row">
+<th role="columnheader" scope="col">Пример</th>
+<th role="columnheader" scope="col">Сценариев в списке</th>
+<th role="columnheader" scope="col">Записей в журнале</th>
+<th role="columnheader" scope="col">Результат по сочетаниям</th>
+<th role="columnheader" scope="col">Трассы 393×852, тёмная тема</th>
+</tr>
+</thead>
+<tbody role="rowgroup">
+<tr role="row">
+<td role="cell"><span aria-hidden="true" class="label">Пример</span><span><a href="qa/results-1.json">#1944</a></span></td>
+<td role="cell"><span aria-hidden="true" class="label">Сценариев в списке</span><span>10</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Записей в журнале</span><span>52</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Результат по сочетаниям</span><span>16/16 PASS</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Трассы 393×852, тёмная тема</span><span><a href="qa/trace-1-chromium.zip">Chromium</a> · <a href="qa/trace-1-webkit.zip">WebKit</a></span></td>
+</tr>
+<tr role="row">
+<td role="cell"><span aria-hidden="true" class="label">Пример</span><span><a href="qa/results-2.json">#1945</a></span></td>
+<td role="cell"><span aria-hidden="true" class="label">Сценариев в списке</span><span>13</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Записей в журнале</span><span>88</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Результат по сочетаниям</span><span>16/16 PASS</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Трассы 393×852, тёмная тема</span><span><a href="qa/trace-2-chromium.zip">Chromium</a> · <a href="qa/trace-2-webkit.zip">WebKit</a></span></td>
+</tr>
+<tr role="row">
+<td role="cell"><span aria-hidden="true" class="label">Пример</span><span><a href="qa/results-3.json">#1946</a></span></td>
+<td role="cell"><span aria-hidden="true" class="label">Сценариев в списке</span><span>17</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Записей в журнале</span><span>104</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Результат по сочетаниям</span><span>16/16 PASS</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Трассы 393×852, тёмная тема</span><span><a href="qa/trace-3-chromium.zip">Chromium</a> · <a href="qa/trace-3-webkit.zip">WebKit</a></span></td>
+</tr>
+<tr role="row">
+<td role="cell"><span aria-hidden="true" class="label">Пример</span><span><a href="qa/results-4.json">#1947</a></span></td>
+<td role="cell"><span aria-hidden="true" class="label">Сценариев в списке</span><span>17</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Записей в журнале</span><span>116</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Результат по сочетаниям</span><span>16/16 PASS</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Трассы 393×852, тёмная тема</span><span><a href="qa/trace-4-chromium.zip">Chromium</a> · <a href="qa/trace-4-webkit.zip">WebKit</a></span></td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>B · PASS.</strong> Chromium 151.0.7922.34 и WebKit 26.5, 375×812, 393×852, 1440×900 и 1920×1080, обе темы. 64 сочетания. Все 57 сценариев проверены в обоих движках на 393 в тёмной и 1440 в светлой теме. На остальных сочетаниях пройдены основные пути. Всего 360 записей с повторами. Сценарий задаёт исходное состояние, <code>steps</code> перечисляет действия, <code>expected</code> описывает проверяемый ответ, <code>actual</code> фиксирует прохождение утверждений из <a href="qa/test.cjs">теста</a>. Дополнительные проверки, включая возврат и сброс, выполняются вне отдельных записей. <code>elapsed_ms</code> — время исполнения автоматического сценария в миллисекундах. Сопоставлять его со временем человека нельзя.</p>
+<p>Проверены касания на узких экранах, Tab и видимая рамка фокуса, Enter, Escape, отмена, смена темы, повтор, роли, пустые и ошибочные состояния, ожидание там, где оно моделируется. Проверяли перенос текста и ширину видимых элементов, высоту основных элементов управления от 44 пикселей, восстановление исходного состояния и отсутствие сетевых запросов из макетов. <a href="qa/zoom.json">Масштаб вкладки Chromium 200%</a> — PASS, 4 пути с клавиатуры, окно 1440×900 даёт 720×450 при DPR 2, переполнение 0. Аналогичный масштаб WebKit, экранный диктор, Telegram и физическое устройство — NOT_RUN.</p>
+<p><strong>A · PASS для перечисленных экранов.</strong> В <a href="qa/dev.json">Windows DEV</a> получено 18 снимков. В <a href="qa/paired.json">парном прогоне</a> — 20. Chromium, тёмная тема на 393×852 и светлая на 1440×900. Вход в тестовые роли через dev-login, проверка роли через /me. Дальше браузеру запрещены операции записи, в том числе отправка /me/acquisition. В DEV отдельно наблюдался ответ 409 при проверке предложений прогрессии в карточке тренера. Для #1947 здесь фиксируем только наличие входа в историю. Причину и даты проверяем на парных данных. Проверка всех API DEV не проводилась.</p>
+<h2>Замечания при повторном просмотре</h2>
+<p>⚠️ DEGRADED: single-context. По решению владельца проверка шла последовательно в режиме SINGLE_MODEL. Независимый эксперт и участники исследования — NOT_RUN. Вручную просмотрены репрезентативные снимки. Действия и времена взяты из автоматизации. Отдельных замеров ручного прохождения нет.</p>
+<ul>
+<li>#1944. На главном экране дополнительная строка вытеснила бы подходы. Фильтр оставили в истории. Даже точная метка не гарантирует одинаковый вес на двух машинах.</li>
+<li>#1945. Равенство оценки и лимита могло создать ощущение гарантии. Теперь видно отсутствие запаса. Проверены пустой остаток и сохранность незавершённого ввода.</li>
+<li>#1946. Истечение предложения легко принять за отмену. Действующая дата остаётся видимой. Конфликты проверены на последовательности заданных событий, реальная конкуренция транзакций в B не проверялась.</li>
+<li>#1947. В WebKit встроенной проверки даты оказалось недостаточно. Граница проверяется явно, невозможная дата отклоняется. Сырые суммы при 3 и 2 занятиях провоцировали бы неверное сравнение. Показываем размер выборки и среднее.</li>
+<li>Impeccable сообщил два предупреждения о распространённости Inter в двух объявлениях шрифта. Шрифт сохранён по стандарту YFC. Встроены локальные Inter, Oswald, знак продукта и используемые значки. Условия лицензий лежат в assets. Это исследование фрагментов интерфейса. Полная запись тренировки, техника, маршруты и серверные операции остаются в приложении.</li>
+</ul>
+<h2>Регрессия на исходном коде</h2>
+<p>Семь наборов из <a href="https://github.com/MikeMoore1337/your-fitness-coach/tree/7b6ce28ca685175417f43ecad412ae7364f96066/backend/tests">backend/tests</a> — <code>test_exercise_history.py</code>, <code>test_exercise_setup_memory.py</code>, <code>test_workout_exercise_notes.py</code>, <code>test_assignment_outcome.py</code>, <code>test_workout_adaptation.py</code>, <code>test_coach_crm.py</code>, <code>test_program_versioning.py</code>.</p>
+<ul>
+<li>PostgreSQL 16.15 в одноразовом локальном контейнере — <strong>PASS</strong>, 115 пройдено за 244,97 с.</li>
+<li>SQLite — <strong>FAIL</strong>, 112 пройдено, 2 пропущено, 1 сбой за 74,86 с. В <a href="https://github.com/MikeMoore1337/your-fitness-coach/blob/7b6ce28ca685175417f43ecad412ae7364f96066/backend/tests/test_assignment_outcome.py#L176">test_two_reporting_cycles</a> два одновременных подтверждения вернули разные <code>completed_at</code> с долями секунды 081340 и 081834. <a href="https://github.com/MikeMoore1337/your-fitness-coach/blob/7b6ce28ca685175417f43ecad412ae7364f96066/backend/fitminiapp_api/services/coach_reviews.py#L638-L662">Сервис</a> использует блокировку строки перед проверкой заполненной даты. SQLite не обеспечивает здесь ту же сериализацию, что PostgreSQL. Расхождение наблюдалось на неизменённом коде. Утверждение сохранено, исправление за пределами исследования.</li>
+</ul>
+<p>Все изменения находятся в папке доказательств. В сборки приложения макеты не входят. Браузер B открывает локальные файлы с запретом соединений. Нет отправки уведомлений, действий с реальными встречами, оплатой, программой или историей. Код, схема, конфигурация продукта и правила доступа не менялись.</p>
+<h2>Как повторить проверку</h2>
+<p>Версии A указаны в <a href="#method">методике</a>. <a href="https://github.com/MikeMoore1337/your-fitness-coach/tree/0316db1e104f5709121dfb824ed570e6ecc0f797/docs/evidence/package-15">Версия B и результаты запуска</a> закреплены на коммите <code>0316db1e104f5709121dfb824ed570e6ecc0f797</code>.</p>
+<p>Для просмотра достаточно <a href="index.html">открыть примеры</a>. Для повторных прогонов используйте отдельную копию, поскольку тесты перезаписывают снимки, трассы и журналы. Нужны установленные зависимости проекта и браузеры Playwright. Из корня репозитория в PowerShell с активным окружением Python выполните</p>
+<pre><code class="language-powershell">$qa = &quot;docs/evidence/package-15/qa&quot;
+$env:NODE_PATH = (Resolve-Path frontend/node_modules).Path
+$scratch = New-Item -ItemType Directory -Path (Join-Path ([IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString()))
+$env:TEMP = $env:TMP = $scratch.FullName
+1..4 | ForEach-Object { node &quot;$qa/test.cjs&quot; $_ }
+node &quot;$qa/zoom.cjs&quot;
+node &quot;$qa/baseline.cjs&quot; dev
+</code></pre>
+<p><a href="qa/zoom.cjs">Тест масштаба</a> использует временный профиль Chromium и локальное расширение без разрешений. <a href="qa/baseline.cjs">Проверка A</a> требует запущенного тестового Windows DEV на 127.0.0.1:18080 с фиксированными учебными аккаунтами. Для парного A запустите в отдельном терминале из корня <code>python docs/evidence/package-15/qa/fixture.py</code> и затем <code>node &quot;$qa/baseline.cjs&quot; lab</code> в первом. <a href="qa/fixture.py">Стенд</a> создаёт локальную временную базу и проверяет её путь до создания таблиц. Порт 18715, остановка Ctrl+C. Не направляйте эти команды на рабочие данные. Трассы открываются локально через Playwright <code>show-trace</code>. Они содержат действия и снимки структуры страницы. Экраны PNG хранятся отдельно.</p>
+</section>
+<a class="back" href="#top">К началу отчёта</a>
+</main></body></html>

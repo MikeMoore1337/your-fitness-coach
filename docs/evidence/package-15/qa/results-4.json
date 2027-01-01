@@ -1,0 +1,1610 @@
+[
+  {
+    "id": "4-chromium-1440-dark",
+    "engine": "151.0.7922.34",
+    "viewport": [
+      1440,
+      900
+    ],
+    "theme": "dark",
+    "touch": false,
+    "log": [
+      {
+        "scenario": "normal",
+        "role": "тренер",
+        "steps": [
+          "review",
+          "review",
+          "back",
+          "review",
+          "back",
+          "review",
+          "keep",
+          "undo",
+          "revise"
+        ],
+        "expected": "Два решения доступны, факты неизменны",
+        "actual": "PASS",
+        "elapsed_ms": 432
+      },
+      {
+        "scenario": "movement",
+        "role": "тренер",
+        "steps": [
+          "review",
+          "low"
+        ],
+        "expected": "Разные движения",
+        "actual": "PASS",
+        "elapsed_ms": 80
+      },
+      {
+        "scenario": "machines",
+        "role": "тренер",
+        "steps": [
+          "review",
+          "low"
+        ],
+        "expected": "Тренажёры различаются",
+        "actual": "PASS",
+        "elapsed_ms": 95
+      },
+      {
+        "scenario": "revoked",
+        "role": "тренер",
+        "steps": [
+          "review",
+          "revoke"
+        ],
+        "expected": "Данные скрыты",
+        "actual": "PASS",
+        "elapsed_ms": 78
+      }
+    ],
+    "status": "PASS"
+  },
+  {
+    "id": "4-chromium-1440-light",
+    "engine": "151.0.7922.34",
+    "viewport": [
+      1440,
+      900
+    ],
+    "theme": "light",
+    "touch": false,
+    "log": [
+      {
+        "scenario": "normal",
+        "role": "тренер",
+        "steps": [
+          "review",
+          "review",
+          "back",
+          "review",
+          "back",
+          "review",
+          "keep",
+          "undo",
+          "revise"
+        ],
+        "expected": "Два решения доступны, факты неизменны",
+        "actual": "PASS",
+        "elapsed_ms": 433
+      },
+      {
+        "scenario": "one",
+        "role": "тренер",
+        "steps": [
+          "review",
+          "low"
+        ],
+        "expected": "хотя бы два",
+        "actual": "PASS",
+        "elapsed_ms": 91
+      },
+      {
+        "scenario": "none",
+        "role": "тренер",
+        "steps": [
+          "review",
+          "low"
+        ],
+        "expected": "хотя бы два",
+        "actual": "PASS",
+        "elapsed_ms": 93
+      },
+      {
+        "scenario": "rir",
+        "role": "тренер",
+        "steps": [
+          "review",
+          "low"
+        ],
+        "expected": "запаса повторов",
+        "actual": "PASS",
+        "elapsed_ms": 77
+      },
+      {
+        "scenario": "machines",
+        "role": "тренер",
+        "steps": [
+          "review",
+          "low"
+        ],
+        "expected": "Тренажёры различаются",
+        "actual": "PASS",
+        "elapsed_ms": 75
+      },
+      {
+        "scenario": "movement",
+        "role": "тренер",
+        "steps": [
+          "review",
+          "low"
+        ],
+        "expected": "Разные движения",
+        "actual": "PASS",
+        "elapsed_ms": 78
+      },
+      {
+        "scenario": "two",
+        "role": "тренер",
+        "steps": [
+          "review",
+          "low"
+        ],
+        "expected": "Одновременно изменили",
+        "actual": "PASS",
+        "elapsed_ms": 77
+      },
+      {
+        "scenario": "freq",
+        "role": "тренер",
+        "steps": [
+          "review",
+          "low"
+        ],
+        "expected": "Частота изменилась",
+        "actual": "PASS",
+        "elapsed_ms": 61
+      },
+      {
+        "scenario": "context",
+        "role": "тренер",
+        "steps": [
+          "review",
+          "low"
+        ],
+        "expected": "дома",
+        "actual": "PASS",
+        "elapsed_ms": 61
+      },
+      {
+        "scenario": "partial",
+        "role": "тренер",
+        "steps": [
+          "review",
+          "low"
+        ],
+        "expected": "не завершено",
+        "actual": "PASS",
+        "elapsed_ms": 62
+      },
+      {
+        "scenario": "historic",
+        "role": "тренер",
+        "steps": [
+          "latest",
+          "review",
+          "keep",
+          "undo",
+          "revise"
+        ],
+        "expected": "Два решения доступны, факты неизменны",
+        "actual": "PASS",
+        "elapsed_ms": 247
+      },
+      {
+        "scenario": "revoked",
+        "role": "тренер",
+        "steps": [
+          "review",
+          "revoke"
+        ],
+        "expected": "Данные скрыты",
+        "actual": "PASS",
+        "elapsed_ms": 76
+      },
+      {
+        "scenario": "warmup",
+        "role": "тренер",
+        "steps": [
+          "review",
+          "low"
+        ],
+        "expected": "Разминка не учитывается",
+        "actual": "PASS",
+        "elapsed_ms": 64
+      },
+      {
+        "scenario": "range",
+        "role": "тренер",
+        "steps": [
+          "review",
+          "low"
+        ],
+        "expected": "за границы",
+        "actual": "PASS",
+        "elapsed_ms": 62
+      },
+      {
+        "scenario": "identity",
+        "role": "тренер",
+        "steps": [
+          "review",
+          "low"
+        ],
+        "expected": "Не подтверждено место",
+        "actual": "PASS",
+        "elapsed_ms": 79
+      },
+      {
+        "scenario": "missing",
+        "role": "тренер",
+        "steps": [
+          "review",
+          "low"
+        ],
+        "expected": "снимок отсутствует",
+        "actual": "PASS",
+        "elapsed_ms": 73
+      },
+      {
+        "scenario": "unknown",
+        "role": "тренер",
+        "steps": [
+          "review",
+          "low"
+        ],
+        "expected": "причину не записали",
+        "actual": "PASS",
+        "elapsed_ms": 62
+      }
+    ],
+    "status": "PASS"
+  },
+  {
+    "id": "4-chromium-1920-dark",
+    "engine": "151.0.7922.34",
+    "viewport": [
+      1920,
+      1080
+    ],
+    "theme": "dark",
+    "touch": false,
+    "log": [
+      {
+        "scenario": "normal",
+        "role": "тренер",
+        "steps": [
+          "review",
+          "review",
+          "back",
+          "review",
+          "back",
+          "review",
+          "keep",
+          "undo",
+          "revise"
+        ],
+        "expected": "Два решения доступны, факты неизменны",
+        "actual": "PASS",
+        "elapsed_ms": 397
+      },
+      {
+        "scenario": "movement",
+        "role": "тренер",
+        "steps": [
+          "review",
+          "low"
+        ],
+        "expected": "Разные движения",
+        "actual": "PASS",
+        "elapsed_ms": 63
+      },
+      {
+        "scenario": "machines",
+        "role": "тренер",
+        "steps": [
+          "review",
+          "low"
+        ],
+        "expected": "Тренажёры различаются",
+        "actual": "PASS",
+        "elapsed_ms": 78
+      },
+      {
+        "scenario": "revoked",
+        "role": "тренер",
+        "steps": [
+          "review",
+          "revoke"
+        ],
+        "expected": "Данные скрыты",
+        "actual": "PASS",
+        "elapsed_ms": 65
+      }
+    ],
+    "status": "PASS"
+  },
+  {
+    "id": "4-chromium-1920-light",
+    "engine": "151.0.7922.34",
+    "viewport": [
+      1920,
+      1080
+    ],
+    "theme": "light",
+    "touch": false,
+    "log": [
+      {
+        "scenario": "normal",
+        "role": "тренер",
+        "steps": [
+          "review",
+          "review",
+          "back",
+          "review",
+          "back",
+          "review",
+          "keep",
+          "undo",
+          "revise"
+        ],
+        "expected": "Два решения доступны, факты неизменны",
+        "actual": "PASS",
+        "elapsed_ms": 402
+      },
+      {
+        "scenario": "movement",
+        "role": "тренер",
+        "steps": [
+          "review",
+          "low"
+        ],
+        "expected": "Разные движения",
+        "actual": "PASS",
+        "elapsed_ms": 75
+      },
+      {
+        "scenario": "machines",
+        "role": "тренер",
+        "steps": [
+          "review",
+          "low"
+        ],
+        "expected": "Тренажёры различаются",
+        "actual": "PASS",
+        "elapsed_ms": 82
+      },
+      {
+        "scenario": "revoked",
+        "role": "тренер",
+        "steps": [
+          "review",
+          "revoke"
+        ],
+        "expected": "Данные скрыты",
+        "actual": "PASS",
+        "elapsed_ms": 70
+      }
+    ],
+    "status": "PASS"
+  },
+  {
+    "id": "4-chromium-375-dark",
+    "engine": "151.0.7922.34",
+    "viewport": [
+      375,
+      812
+    ],
+    "theme": "dark",
+    "touch": true,
+    "log": [
+      {
+        "scenario": "normal",
+        "role": "тренер",
+        "steps": [
+          "review",
+          "review",
+          "back",
+          "review",
+          "back",
+          "review",
+          "keep",
+          "undo",
+          "revise"
+        ],
+        "expected": "Два решения доступны, факты неизменны",
+        "actual": "PASS",
+        "elapsed_ms": 530
+      },
+      {
+        "scenario": "movement",
+        "role": "тренер",
+        "steps": [
+          "review",
+          "low"
+        ],
+        "expected": "Разные движения",
+        "actual": "PASS",
+        "elapsed_ms": 113
+      },
+      {
+        "scenario": "machines",
+        "role": "тренер",
+        "steps": [
+          "review",
+          "low"
+        ],
+        "expected": "Тренажёры различаются",
+        "actual": "PASS",
+        "elapsed_ms": 111
+      },
+      {
+        "scenario": "revoked",
+        "role": "тренер",
+        "steps": [
+          "review",
+          "revoke"
+        ],
+        "expected": "Данные скрыты",
+        "actual": "PASS",
+        "elapsed_ms": 109
+      }
+    ],
+    "status": "PASS"
+  },
+  {
+    "id": "4-chromium-375-light",
+    "engine": "151.0.7922.34",
+    "viewport": [
+      375,
+      812
+    ],
+    "theme": "light",
+    "touch": true,
+    "log": [
+      {
+        "scenario": "normal",
+        "role": "тренер",
+        "steps": [
+          "review",
+          "review",
+          "back",
+          "review",
+          "back",
+          "review",
+          "keep",
+          "undo",
+          "revise"
+        ],
+        "expected": "Два решения доступны, факты неизменны",
+        "actual": "PASS",
+        "elapsed_ms": 532
+      },
+      {
+        "scenario": "movement",
+        "role": "тренер",
+        "steps": [
+          "review",
+          "low"
+        ],
+        "expected": "Разные движения",
+        "actual": "PASS",
+        "elapsed_ms": 94
+      },
+      {
+        "scenario": "machines",
+        "role": "тренер",
+        "steps": [
+          "review",
+          "low"
+        ],
+        "expected": "Тренажёры различаются",
+        "actual": "PASS",
+        "elapsed_ms": 110
+      },
+      {
+        "scenario": "revoked",
+        "role": "тренер",
+        "steps": [
+          "review",
+          "revoke"
+        ],
+        "expected": "Данные скрыты",
+        "actual": "PASS",
+        "elapsed_ms": 96
+      }
+    ],
+    "status": "PASS"
+  },
+  {
+    "id": "4-chromium-393-dark",
+    "engine": "151.0.7922.34",
+    "viewport": [
+      393,
+      852
+    ],
+    "theme": "dark",
+    "touch": true,
+    "log": [
+      {
+        "scenario": "normal",
+        "role": "тренер",
+        "steps": [
+          "review",
+          "review",
+          "back",
+          "review",
+          "back",
+          "review",
+          "keep",
+          "undo",
+          "revise"
+        ],
+        "expected": "Два решения доступны, факты неизменны",
+        "actual": "PASS",
+        "elapsed_ms": 645
+      },
+      {
+        "scenario": "one",
+        "role": "тренер",
+        "steps": [
+          "review",
+          "low"
+        ],
+        "expected": "хотя бы два",
+        "actual": "PASS",
+        "elapsed_ms": 122
+      },
+      {
+        "scenario": "none",
+        "role": "тренер",
+        "steps": [
+          "review",
+          "low"
+        ],
+        "expected": "хотя бы два",
+        "actual": "PASS",
+        "elapsed_ms": 123
+      },
+      {
+        "scenario": "rir",
+        "role": "тренер",
+        "steps": [
+          "review",
+          "low"
+        ],
+        "expected": "запаса повторов",
+        "actual": "PASS",
+        "elapsed_ms": 120
+      },
+      {
+        "scenario": "machines",
+        "role": "тренер",
+        "steps": [
+          "review",
+          "low"
+        ],
+        "expected": "Тренажёры различаются",
+        "actual": "PASS",
+        "elapsed_ms": 128
+      },
+      {
+        "scenario": "movement",
+        "role": "тренер",
+        "steps": [
+          "review",
+          "low"
+        ],
+        "expected": "Разные движения",
+        "actual": "PASS",
+        "elapsed_ms": 171
+      },
+      {
+        "scenario": "two",
+        "role": "тренер",
+        "steps": [
+          "review",
+          "low"
+        ],
+        "expected": "Одновременно изменили",
+        "actual": "PASS",
+        "elapsed_ms": 144
+      },
+      {
+        "scenario": "freq",
+        "role": "тренер",
+        "steps": [
+          "review",
+          "low"
+        ],
+        "expected": "Частота изменилась",
+        "actual": "PASS",
+        "elapsed_ms": 145
+      },
+      {
+        "scenario": "context",
+        "role": "тренер",
+        "steps": [
+          "review",
+          "low"
+        ],
+        "expected": "дома",
+        "actual": "PASS",
+        "elapsed_ms": 125
+      },
+      {
+        "scenario": "partial",
+        "role": "тренер",
+        "steps": [
+          "review",
+          "low"
+        ],
+        "expected": "не завершено",
+        "actual": "PASS",
+        "elapsed_ms": 125
+      },
+      {
+        "scenario": "historic",
+        "role": "тренер",
+        "steps": [
+          "latest",
+          "review",
+          "keep",
+          "undo",
+          "revise"
+        ],
+        "expected": "Два решения доступны, факты неизменны",
+        "actual": "PASS",
+        "elapsed_ms": 375
+      },
+      {
+        "scenario": "revoked",
+        "role": "тренер",
+        "steps": [
+          "review",
+          "revoke"
+        ],
+        "expected": "Данные скрыты",
+        "actual": "PASS",
+        "elapsed_ms": 128
+      },
+      {
+        "scenario": "warmup",
+        "role": "тренер",
+        "steps": [
+          "review",
+          "low"
+        ],
+        "expected": "Разминка не учитывается",
+        "actual": "PASS",
+        "elapsed_ms": 140
+      },
+      {
+        "scenario": "range",
+        "role": "тренер",
+        "steps": [
+          "review",
+          "low"
+        ],
+        "expected": "за границы",
+        "actual": "PASS",
+        "elapsed_ms": 124
+      },
+      {
+        "scenario": "identity",
+        "role": "тренер",
+        "steps": [
+          "review",
+          "low"
+        ],
+        "expected": "Не подтверждено место",
+        "actual": "PASS",
+        "elapsed_ms": 137
+      },
+      {
+        "scenario": "missing",
+        "role": "тренер",
+        "steps": [
+          "review",
+          "low"
+        ],
+        "expected": "снимок отсутствует",
+        "actual": "PASS",
+        "elapsed_ms": 123
+      },
+      {
+        "scenario": "unknown",
+        "role": "тренер",
+        "steps": [
+          "review",
+          "low"
+        ],
+        "expected": "причину не записали",
+        "actual": "PASS",
+        "elapsed_ms": 138
+      }
+    ],
+    "status": "PASS"
+  },
+  {
+    "id": "4-chromium-393-light",
+    "engine": "151.0.7922.34",
+    "viewport": [
+      393,
+      852
+    ],
+    "theme": "light",
+    "touch": true,
+    "log": [
+      {
+        "scenario": "normal",
+        "role": "тренер",
+        "steps": [
+          "review",
+          "review",
+          "back",
+          "review",
+          "back",
+          "review",
+          "keep",
+          "undo",
+          "revise"
+        ],
+        "expected": "Два решения доступны, факты неизменны",
+        "actual": "PASS",
+        "elapsed_ms": 531
+      },
+      {
+        "scenario": "movement",
+        "role": "тренер",
+        "steps": [
+          "review",
+          "low"
+        ],
+        "expected": "Разные движения",
+        "actual": "PASS",
+        "elapsed_ms": 97
+      },
+      {
+        "scenario": "machines",
+        "role": "тренер",
+        "steps": [
+          "review",
+          "low"
+        ],
+        "expected": "Тренажёры различаются",
+        "actual": "PASS",
+        "elapsed_ms": 127
+      },
+      {
+        "scenario": "revoked",
+        "role": "тренер",
+        "steps": [
+          "review",
+          "revoke"
+        ],
+        "expected": "Данные скрыты",
+        "actual": "PASS",
+        "elapsed_ms": 106
+      }
+    ],
+    "status": "PASS"
+  },
+  {
+    "id": "4-webkit-1440-dark",
+    "engine": "26.5",
+    "viewport": [
+      1440,
+      900
+    ],
+    "theme": "dark",
+    "touch": false,
+    "log": [
+      {
+        "scenario": "normal",
+        "role": "тренер",
+        "steps": [
+          "review",
+          "review",
+          "back",
+          "review",
+          "back",
+          "review",
+          "keep",
+          "undo",
+          "revise"
+        ],
+        "expected": "Два решения доступны, факты неизменны",
+        "actual": "PASS",
+        "elapsed_ms": 1402
+      },
+      {
+        "scenario": "movement",
+        "role": "тренер",
+        "steps": [
+          "review",
+          "low"
+        ],
+        "expected": "Разные движения",
+        "actual": "PASS",
+        "elapsed_ms": 246
+      },
+      {
+        "scenario": "machines",
+        "role": "тренер",
+        "steps": [
+          "review",
+          "low"
+        ],
+        "expected": "Тренажёры различаются",
+        "actual": "PASS",
+        "elapsed_ms": 232
+      },
+      {
+        "scenario": "revoked",
+        "role": "тренер",
+        "steps": [
+          "review",
+          "revoke"
+        ],
+        "expected": "Данные скрыты",
+        "actual": "PASS",
+        "elapsed_ms": 231
+      }
+    ],
+    "status": "PASS"
+  },
+  {
+    "id": "4-webkit-1440-light",
+    "engine": "26.5",
+    "viewport": [
+      1440,
+      900
+    ],
+    "theme": "light",
+    "touch": false,
+    "log": [
+      {
+        "scenario": "normal",
+        "role": "тренер",
+        "steps": [
+          "review",
+          "review",
+          "back",
+          "review",
+          "back",
+          "review",
+          "keep",
+          "undo",
+          "revise"
+        ],
+        "expected": "Два решения доступны, факты неизменны",
+        "actual": "PASS",
+        "elapsed_ms": 1440
+      },
+      {
+        "scenario": "one",
+        "role": "тренер",
+        "steps": [
+          "review",
+          "low"
+        ],
+        "expected": "хотя бы два",
+        "actual": "PASS",
+        "elapsed_ms": 269
+      },
+      {
+        "scenario": "none",
+        "role": "тренер",
+        "steps": [
+          "review",
+          "low"
+        ],
+        "expected": "хотя бы два",
+        "actual": "PASS",
+        "elapsed_ms": 231
+      },
+      {
+        "scenario": "rir",
+        "role": "тренер",
+        "steps": [
+          "review",
+          "low"
+        ],
+        "expected": "запаса повторов",
+        "actual": "PASS",
+        "elapsed_ms": 313
+      },
+      {
+        "scenario": "machines",
+        "role": "тренер",
+        "steps": [
+          "review",
+          "low"
+        ],
+        "expected": "Тренажёры различаются",
+        "actual": "PASS",
+        "elapsed_ms": 307
+      },
+      {
+        "scenario": "movement",
+        "role": "тренер",
+        "steps": [
+          "review",
+          "low"
+        ],
+        "expected": "Разные движения",
+        "actual": "PASS",
+        "elapsed_ms": 262
+      },
+      {
+        "scenario": "two",
+        "role": "тренер",
+        "steps": [
+          "review",
+          "low"
+        ],
+        "expected": "Одновременно изменили",
+        "actual": "PASS",
+        "elapsed_ms": 293
+      },
+      {
+        "scenario": "freq",
+        "role": "тренер",
+        "steps": [
+          "review",
+          "low"
+        ],
+        "expected": "Частота изменилась",
+        "actual": "PASS",
+        "elapsed_ms": 278
+      },
+      {
+        "scenario": "context",
+        "role": "тренер",
+        "steps": [
+          "review",
+          "low"
+        ],
+        "expected": "дома",
+        "actual": "PASS",
+        "elapsed_ms": 283
+      },
+      {
+        "scenario": "partial",
+        "role": "тренер",
+        "steps": [
+          "review",
+          "low"
+        ],
+        "expected": "не завершено",
+        "actual": "PASS",
+        "elapsed_ms": 255
+      },
+      {
+        "scenario": "historic",
+        "role": "тренер",
+        "steps": [
+          "latest",
+          "review",
+          "keep",
+          "undo",
+          "revise"
+        ],
+        "expected": "Два решения доступны, факты неизменны",
+        "actual": "PASS",
+        "elapsed_ms": 928
+      },
+      {
+        "scenario": "revoked",
+        "role": "тренер",
+        "steps": [
+          "review",
+          "revoke"
+        ],
+        "expected": "Данные скрыты",
+        "actual": "PASS",
+        "elapsed_ms": 312
+      },
+      {
+        "scenario": "warmup",
+        "role": "тренер",
+        "steps": [
+          "review",
+          "low"
+        ],
+        "expected": "Разминка не учитывается",
+        "actual": "PASS",
+        "elapsed_ms": 377
+      },
+      {
+        "scenario": "range",
+        "role": "тренер",
+        "steps": [
+          "review",
+          "low"
+        ],
+        "expected": "за границы",
+        "actual": "PASS",
+        "elapsed_ms": 329
+      },
+      {
+        "scenario": "identity",
+        "role": "тренер",
+        "steps": [
+          "review",
+          "low"
+        ],
+        "expected": "Не подтверждено место",
+        "actual": "PASS",
+        "elapsed_ms": 258
+      },
+      {
+        "scenario": "missing",
+        "role": "тренер",
+        "steps": [
+          "review",
+          "low"
+        ],
+        "expected": "снимок отсутствует",
+        "actual": "PASS",
+        "elapsed_ms": 268
+      },
+      {
+        "scenario": "unknown",
+        "role": "тренер",
+        "steps": [
+          "review",
+          "low"
+        ],
+        "expected": "причину не записали",
+        "actual": "PASS",
+        "elapsed_ms": 335
+      }
+    ],
+    "status": "PASS"
+  },
+  {
+    "id": "4-webkit-1920-dark",
+    "engine": "26.5",
+    "viewport": [
+      1920,
+      1080
+    ],
+    "theme": "dark",
+    "touch": false,
+    "log": [
+      {
+        "scenario": "normal",
+        "role": "тренер",
+        "steps": [
+          "review",
+          "review",
+          "back",
+          "review",
+          "back",
+          "review",
+          "keep",
+          "undo",
+          "revise"
+        ],
+        "expected": "Два решения доступны, факты неизменны",
+        "actual": "PASS",
+        "elapsed_ms": 1323
+      },
+      {
+        "scenario": "movement",
+        "role": "тренер",
+        "steps": [
+          "review",
+          "low"
+        ],
+        "expected": "Разные движения",
+        "actual": "PASS",
+        "elapsed_ms": 278
+      },
+      {
+        "scenario": "machines",
+        "role": "тренер",
+        "steps": [
+          "review",
+          "low"
+        ],
+        "expected": "Тренажёры различаются",
+        "actual": "PASS",
+        "elapsed_ms": 255
+      },
+      {
+        "scenario": "revoked",
+        "role": "тренер",
+        "steps": [
+          "review",
+          "revoke"
+        ],
+        "expected": "Данные скрыты",
+        "actual": "PASS",
+        "elapsed_ms": 262
+      }
+    ],
+    "status": "PASS"
+  },
+  {
+    "id": "4-webkit-1920-light",
+    "engine": "26.5",
+    "viewport": [
+      1920,
+      1080
+    ],
+    "theme": "light",
+    "touch": false,
+    "log": [
+      {
+        "scenario": "normal",
+        "role": "тренер",
+        "steps": [
+          "review",
+          "review",
+          "back",
+          "review",
+          "back",
+          "review",
+          "keep",
+          "undo",
+          "revise"
+        ],
+        "expected": "Два решения доступны, факты неизменны",
+        "actual": "PASS",
+        "elapsed_ms": 1387
+      },
+      {
+        "scenario": "movement",
+        "role": "тренер",
+        "steps": [
+          "review",
+          "low"
+        ],
+        "expected": "Разные движения",
+        "actual": "PASS",
+        "elapsed_ms": 256
+      },
+      {
+        "scenario": "machines",
+        "role": "тренер",
+        "steps": [
+          "review",
+          "low"
+        ],
+        "expected": "Тренажёры различаются",
+        "actual": "PASS",
+        "elapsed_ms": 251
+      },
+      {
+        "scenario": "revoked",
+        "role": "тренер",
+        "steps": [
+          "review",
+          "revoke"
+        ],
+        "expected": "Данные скрыты",
+        "actual": "PASS",
+        "elapsed_ms": 253
+      }
+    ],
+    "status": "PASS"
+  },
+  {
+    "id": "4-webkit-375-dark",
+    "engine": "26.5",
+    "viewport": [
+      375,
+      812
+    ],
+    "theme": "dark",
+    "touch": true,
+    "log": [
+      {
+        "scenario": "normal",
+        "role": "тренер",
+        "steps": [
+          "review",
+          "review",
+          "back",
+          "review",
+          "back",
+          "review",
+          "keep",
+          "undo",
+          "revise"
+        ],
+        "expected": "Два решения доступны, факты неизменны",
+        "actual": "PASS",
+        "elapsed_ms": 1408
+      },
+      {
+        "scenario": "movement",
+        "role": "тренер",
+        "steps": [
+          "review",
+          "low"
+        ],
+        "expected": "Разные движения",
+        "actual": "PASS",
+        "elapsed_ms": 251
+      },
+      {
+        "scenario": "machines",
+        "role": "тренер",
+        "steps": [
+          "review",
+          "low"
+        ],
+        "expected": "Тренажёры различаются",
+        "actual": "PASS",
+        "elapsed_ms": 248
+      },
+      {
+        "scenario": "revoked",
+        "role": "тренер",
+        "steps": [
+          "review",
+          "revoke"
+        ],
+        "expected": "Данные скрыты",
+        "actual": "PASS",
+        "elapsed_ms": 255
+      }
+    ],
+    "status": "PASS"
+  },
+  {
+    "id": "4-webkit-375-light",
+    "engine": "26.5",
+    "viewport": [
+      375,
+      812
+    ],
+    "theme": "light",
+    "touch": true,
+    "log": [
+      {
+        "scenario": "normal",
+        "role": "тренер",
+        "steps": [
+          "review",
+          "review",
+          "back",
+          "review",
+          "back",
+          "review",
+          "keep",
+          "undo",
+          "revise"
+        ],
+        "expected": "Два решения доступны, факты неизменны",
+        "actual": "PASS",
+        "elapsed_ms": 1333
+      },
+      {
+        "scenario": "movement",
+        "role": "тренер",
+        "steps": [
+          "review",
+          "low"
+        ],
+        "expected": "Разные движения",
+        "actual": "PASS",
+        "elapsed_ms": 280
+      },
+      {
+        "scenario": "machines",
+        "role": "тренер",
+        "steps": [
+          "review",
+          "low"
+        ],
+        "expected": "Тренажёры различаются",
+        "actual": "PASS",
+        "elapsed_ms": 239
+      },
+      {
+        "scenario": "revoked",
+        "role": "тренер",
+        "steps": [
+          "review",
+          "revoke"
+        ],
+        "expected": "Данные скрыты",
+        "actual": "PASS",
+        "elapsed_ms": 233
+      }
+    ],
+    "status": "PASS"
+  },
+  {
+    "id": "4-webkit-393-dark",
+    "engine": "26.5",
+    "viewport": [
+      393,
+      852
+    ],
+    "theme": "dark",
+    "touch": true,
+    "log": [
+      {
+        "scenario": "normal",
+        "role": "тренер",
+        "steps": [
+          "review",
+          "review",
+          "back",
+          "review",
+          "back",
+          "review",
+          "keep",
+          "undo",
+          "revise"
+        ],
+        "expected": "Два решения доступны, факты неизменны",
+        "actual": "PASS",
+        "elapsed_ms": 1576
+      },
+      {
+        "scenario": "one",
+        "role": "тренер",
+        "steps": [
+          "review",
+          "low"
+        ],
+        "expected": "хотя бы два",
+        "actual": "PASS",
+        "elapsed_ms": 322
+      },
+      {
+        "scenario": "none",
+        "role": "тренер",
+        "steps": [
+          "review",
+          "low"
+        ],
+        "expected": "хотя бы два",
+        "actual": "PASS",
+        "elapsed_ms": 314
+      },
+      {
+        "scenario": "rir",
+        "role": "тренер",
+        "steps": [
+          "review",
+          "low"
+        ],
+        "expected": "запаса повторов",
+        "actual": "PASS",
+        "elapsed_ms": 354
+      },
+      {
+        "scenario": "machines",
+        "role": "тренер",
+        "steps": [
+          "review",
+          "low"
+        ],
+        "expected": "Тренажёры различаются",
+        "actual": "PASS",
+        "elapsed_ms": 405
+      },
+      {
+        "scenario": "movement",
+        "role": "тренер",
+        "steps": [
+          "review",
+          "low"
+        ],
+        "expected": "Разные движения",
+        "actual": "PASS",
+        "elapsed_ms": 380
+      },
+      {
+        "scenario": "two",
+        "role": "тренер",
+        "steps": [
+          "review",
+          "low"
+        ],
+        "expected": "Одновременно изменили",
+        "actual": "PASS",
+        "elapsed_ms": 372
+      },
+      {
+        "scenario": "freq",
+        "role": "тренер",
+        "steps": [
+          "review",
+          "low"
+        ],
+        "expected": "Частота изменилась",
+        "actual": "PASS",
+        "elapsed_ms": 402
+      },
+      {
+        "scenario": "context",
+        "role": "тренер",
+        "steps": [
+          "review",
+          "low"
+        ],
+        "expected": "дома",
+        "actual": "PASS",
+        "elapsed_ms": 368
+      },
+      {
+        "scenario": "partial",
+        "role": "тренер",
+        "steps": [
+          "review",
+          "low"
+        ],
+        "expected": "не завершено",
+        "actual": "PASS",
+        "elapsed_ms": 359
+      },
+      {
+        "scenario": "historic",
+        "role": "тренер",
+        "steps": [
+          "latest",
+          "review",
+          "keep",
+          "undo",
+          "revise"
+        ],
+        "expected": "Два решения доступны, факты неизменны",
+        "actual": "PASS",
+        "elapsed_ms": 1060
+      },
+      {
+        "scenario": "revoked",
+        "role": "тренер",
+        "steps": [
+          "review",
+          "revoke"
+        ],
+        "expected": "Данные скрыты",
+        "actual": "PASS",
+        "elapsed_ms": 312
+      },
+      {
+        "scenario": "warmup",
+        "role": "тренер",
+        "steps": [
+          "review",
+          "low"
+        ],
+        "expected": "Разминка не учитывается",
+        "actual": "PASS",
+        "elapsed_ms": 324
+      },
+      {
+        "scenario": "range",
+        "role": "тренер",
+        "steps": [
+          "review",
+          "low"
+        ],
+        "expected": "за границы",
+        "actual": "PASS",
+        "elapsed_ms": 383
+      },
+      {
+        "scenario": "identity",
+        "role": "тренер",
+        "steps": [
+          "review",
+          "low"
+        ],
+        "expected": "Не подтверждено место",
+        "actual": "PASS",
+        "elapsed_ms": 339
+      },
+      {
+        "scenario": "missing",
+        "role": "тренер",
+        "steps": [
+          "review",
+          "low"
+        ],
+        "expected": "снимок отсутствует",
+        "actual": "PASS",
+        "elapsed_ms": 354
+      },
+      {
+        "scenario": "unknown",
+        "role": "тренер",
+        "steps": [
+          "review",
+          "low"
+        ],
+        "expected": "причину не записали",
+        "actual": "PASS",
+        "elapsed_ms": 353
+      }
+    ],
+    "status": "PASS"
+  },
+  {
+    "id": "4-webkit-393-light",
+    "engine": "26.5",
+    "viewport": [
+      393,
+      852
+    ],
+    "theme": "light",
+    "touch": true,
+    "log": [
+      {
+        "scenario": "normal",
+        "role": "тренер",
+        "steps": [
+          "review",
+          "review",
+          "back",
+          "review",
+          "back",
+          "review",
+          "keep",
+          "undo",
+          "revise"
+        ],
+        "expected": "Два решения доступны, факты неизменны",
+        "actual": "PASS",
+        "elapsed_ms": 1351
+      },
+      {
+        "scenario": "movement",
+        "role": "тренер",
+        "steps": [
+          "review",
+          "low"
+        ],
+        "expected": "Разные движения",
+        "actual": "PASS",
+        "elapsed_ms": 267
+      },
+      {
+        "scenario": "machines",
+        "role": "тренер",
+        "steps": [
+          "review",
+          "low"
+        ],
+        "expected": "Тренажёры различаются",
+        "actual": "PASS",
+        "elapsed_ms": 231
+      },
+      {
+        "scenario": "revoked",
+        "role": "тренер",
+        "steps": [
+          "review",
+          "revoke"
+        ],
+        "expected": "Данные скрыты",
+        "actual": "PASS",
+        "elapsed_ms": 237
+      }
+    ],
+    "status": "PASS"
+  }
+]
