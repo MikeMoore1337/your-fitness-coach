@@ -5,7 +5,7 @@ from datetime import UTC, datetime
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
-from fitminiapp_api.core.timezone import MSK_TZ
+from fitminiapp_api.core.timezone import local_naive_to_utc_naive_strict
 from fitminiapp_api.models.check_in import WeeklyCheckIn
 from fitminiapp_api.models.coach_reviews import ClientCheckInFeedback
 from fitminiapp_api.models.exercise import Exercise
@@ -191,7 +191,13 @@ def previous_assignment(
     current = _selected(
         db, coach, client_id, check_in_id, relationship_id, lock=decision is not None
     )
-    cutoff = current.created_at.replace(tzinfo=MSK_TZ).astimezone(UTC).replace(tzinfo=None)
+    # Weekly submissions store wall time in the snapshot zone. Feedback and sets use UTC.
+    try:
+        cutoff = local_naive_to_utc_naive_strict(current.created_at, current.timezone)
+    except ValueError as exc:
+        if decision:
+            raise CoachReviewError("Время отправки анкеты недоступно.", 409) from exc
+        return None
     query = (
         db.query(ClientCheckInFeedback, WeeklyCheckIn)
         .join(WeeklyCheckIn, WeeklyCheckIn.id == ClientCheckInFeedback.check_in_id)

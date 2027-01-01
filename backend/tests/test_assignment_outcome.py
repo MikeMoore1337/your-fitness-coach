@@ -6,7 +6,7 @@ from datetime import timedelta
 
 from test_coach_program_rollout import _auth, _setup_coach_clients, _template_payload
 
-from fitminiapp_api.core.timezone import today_msk
+from fitminiapp_api.core.timezone import local_naive_to_utc_naive, today_msk
 from fitminiapp_api.db.session import get_session_context
 from fitminiapp_api.models.check_in import WeeklyCheckIn
 from fitminiapp_api.models.coach_reviews import ClientCheckInFeedback
@@ -148,8 +148,13 @@ def test_two_reporting_cycles(client, monkeypatch):
     post("check-ins/weekly", athlete, weekly)
     second = get(pending)["items"][0]["check_in_id"]
     outcome = f"coach/check-ins/{second}/previous-assignment"
+    # Same submission instant, recorded in UTC while the current profile uses Moscow.
+    with get_session_context() as db:
+        submission = db.get(WeeklyCheckIn, second)
+        submission.created_at = local_naive_to_utc_naive(submission.created_at, submission.timezone)
+        submission.timezone = "UTC"
     result = get(outcome + scope)
-    assert result["id"] == feedback_id and result["origin_id"] == first
+    assert result is not None and result["id"] == feedback_id and result["origin_id"] == first
     assert (
         result["due_at"] == reply["due_at"]
         and result["verified_at"] is None
@@ -187,6 +192,12 @@ def test_two_reporting_cycles(client, monkeypatch):
         db.get(ClientCheckInFeedback, feedback_id).target_exercise_id = exercise
     assert client.post(base + verify, headers=coach, json=decision).status_code == 409
     decision["due_at"] = changed["due_at"]
+    with get_session_context() as db:
+        db.get(WeeklyCheckIn, second).timezone = "Unavailable/Legacy"
+    assert get(outcome + scope) is None
+    assert client.post(base + verify, headers=coach, json=decision).status_code == 409
+    with get_session_context() as db:
+        db.get(WeeklyCheckIn, second).timezone = "UTC"
     confirmed = post(verify, coach, decision)
     assert confirmed["verified_at"] and confirmed == post(verify, coach, decision)
     assert get(pending)["total"] == 1
