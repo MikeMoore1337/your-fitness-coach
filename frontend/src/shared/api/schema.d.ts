@@ -2657,6 +2657,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/coach/clients/{client_id}/operations/{kind}/{operation_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Coach Operation */
+        get: operations["coach_operation_api_v1_coach_clients__client_id__operations__kind___operation_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/coach/agenda": {
         parameters: {
             query?: never;
@@ -30699,6 +30716,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CoachOperationsTodayResponse"];
+                };
+            };
+        };
+    };
+    coach_operation_api_v1_coach_clients__client_id__operations__kind___operation_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                client_id: number;
+                kind: "task" | "session" | "package" | "payment";
+                operation_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CoachTaskResponse"] | components["schemas"]["CoachSessionResponse"] | components["schemas"]["CoachPackageResponse"] | components["schemas"]["CoachPaymentResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

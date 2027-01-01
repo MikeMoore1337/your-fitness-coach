@@ -1,7 +1,7 @@
 from datetime import date, timedelta
-from typing import Annotated
+from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Query, Response, status
+from fastapi import APIRouter, Depends, Header, HTTPException, Path, Query, Response, status
 from sqlalchemy.orm import Session
 
 from fitminiapp_api.api.dependencies.auth import require_coach
@@ -158,6 +158,7 @@ from fitminiapp_api.services.coach_crm import (
     list_sessions,
     list_tasks,
     operations_today,
+    read_operation,
     update_client_operational_status,
     update_package_state,
     update_payment,
@@ -895,6 +896,20 @@ def coach_operations_today(
 ) -> dict[str, object]:
     try:
         return operations_today(db, current_user)
+    except CoachCrmError as exc:
+        raise _crm_error(exc) from exc
+
+
+@router.get("/clients/{client_id}/operations/{kind}/{operation_id}")
+def coach_operation(
+    client_id: Annotated[int, Path(gt=0, le=2147483647)],
+    kind: Literal["task", "session", "package", "payment"],
+    operation_id: Annotated[int, Path(gt=0, le=2147483647)],
+    current_user: User = Depends(require_coach),
+    db: Session = Depends(get_db),
+) -> CoachTaskResponse | CoachSessionResponse | CoachPackageResponse | CoachPaymentResponse:
+    try:
+        return read_operation(db, current_user, client_id, kind, operation_id)
     except CoachCrmError as exc:
         raise _crm_error(exc) from exc
 
