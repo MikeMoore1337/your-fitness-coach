@@ -221,7 +221,15 @@ function Events({
         ))
       ) : (
         events.data?.map((e, i) => (
-          <Row key={i} title={date(e.day) + ' · ' + sources[e.source]}>
+          <Row
+            key={i}
+            title={
+              date(e.day) +
+              ' · ' +
+              sources[e.source] +
+              (e.version != null ? ' · версия ' + e.version : '')
+            }
+          >
             <EventDetail event={e} />
           </Row>
         ))

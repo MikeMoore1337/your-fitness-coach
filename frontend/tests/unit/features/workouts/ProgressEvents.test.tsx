@@ -55,7 +55,7 @@ it('opens period B directly on nutrition, keeps the changed filter and distingui
                   { day, source, kind: 'archived', after: 123 },
                 ]
               : source === 'program'
-                ? [{ day, source, kind: 'assigned', title: 'Для дома', after: 123 }]
+                ? [{ day, source, kind: 'assigned', title: 'Для дома', version: 3 }]
                 : [],
         );
       }
@@ -83,13 +83,15 @@ it('opens period B directly on nutrition, keeps the changed filter and distingui
   expect(events).toEqual(['?date_from=2025-12-29&date_to=2026-01-03&source=nutrition']);
   fireEvent.change(select, { target: { value: 'program' } });
   expect(await screen.findByText('Для дома')).toBeVisible();
-  expect(screen.queryByText(/123/)).toBeNull();
+  expect(screen.getByText(/Программа · версия 3/)).toBeVisible();
   fireEvent.change(select, { target: { value: 'adaptation' } });
   expect(await screen.findByText(/таких событий нет/)).toBeVisible();
   fireEvent.change(select, { target: { value: 'goal' } });
   expect(await screen.findByText('70,5 кг → 75 кг')).toBeVisible();
   expect(screen.getByText('Сила → Жим')).toBeVisible();
-  expect(screen.queryByText(/123/)).toBeNull();
+  expect(screen.getByText(/Цель · версия 123/)).toBeVisible();
+  expect(screen.queryByText('123')).toBeNull();
+  expect(screen.queryByText(/В архиве 123|Цель в архиве 123/)).toBeNull();
   fireEvent.click(screen.getByText('Все показатели'));
   expect(details.mock.calls[0]?.[0]).toContain('event_source=goal');
   expect(details.mock.calls[0]?.[0]).toContain(params);
