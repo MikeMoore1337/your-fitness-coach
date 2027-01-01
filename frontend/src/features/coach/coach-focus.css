@@ -280,10 +280,19 @@
 }
 .client-review-facts {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  overflow-wrap: anywhere;
   gap: 6px;
   border-block: 1px solid var(--coach-line);
   padding: 12px 0;
+}
+.client-review-facts__row {
+  grid-column: 1 / -1;
+}
+.client-review-facts__nutrition {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 5rem), 1fr));
+  gap: 6px;
 }
 .client-review-facts span {
   display: grid;

@@ -237,3 +237,56 @@ it('preserves both drafts on invalid local time, then confirms one linked task',
     follow_up_timezone: 'Europe/Moscow',
   });
 });
+
+it('shows only the selected snapshot, including zeros, partial dates and unknown legacy counts', async () => {
+  const saved = await report(1, 11).json();
+  const partial = {
+    ...saved.current_check_in,
+    period_start: '2026-12-07',
+    period_end: '2026-12-09',
+  };
+  const full = {
+    ...saved,
+    training_actuals: {
+      completed_workouts: 1,
+      planned_workouts: 1,
+      performed_sets: 2,
+      planned_sets: 21,
+      warmup_sets: 1,
+      additional_sets: 1,
+    },
+    nutrition: {
+      eligible_days: 7,
+      sample_days: { calories: 4, protein_g: 2, fat_g: 3, carbs_g: 0 },
+    },
+  };
+  vi.spyOn(globalThis, 'fetch')
+    .mockResolvedValueOnce(Response.json(full))
+    .mockResolvedValueOnce(
+      Response.json({
+        ...saved,
+        current_check_in: { ...partial, id: 12 },
+        training_actuals: { completed_workouts: 1 },
+      }),
+    );
+  const open = mount();
+  const facts = await screen.findByTestId('weekly-report-facts');
+  for (const value of [
+    '1/1',
+    '2/21',
+    '4/7',
+    '2/7',
+    '3/7',
+    '0/7',
+    'разминочных — 1',
+    'дополнительных — 1',
+  ]) {
+    expect(facts).toHaveTextContent(value);
+  }
+  open(1, 12);
+  await screen.findByText(/Данные за период/);
+  expect(screen.getByTestId('weekly-report-facts')).toHaveTextContent('1/—');
+  expect(screen.getByTestId('weekly-report-facts')).toHaveTextContent('ПодходыНет данных');
+  expect(screen.queryByRole('group', { name: 'Дни с записями о питании' })).toBeNull();
+  expect(screen.queryByText('2/21')).toBeNull();
+});

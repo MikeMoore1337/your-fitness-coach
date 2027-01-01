@@ -51,6 +51,62 @@ function valueLabel(value: number | null | undefined, suffix = ''): string {
   return value == null ? 'Нет данных' : `${value}${suffix}`;
 }
 
+function countLabel(value?: number | null, total?: number | null) {
+  if (value == null && total == null) return 'Нет данных';
+  return `${value ?? '—'}/${total ?? '—'}`;
+}
+
+function WeeklyFacts({ data }: { data: CoachReviewWorkspace }) {
+  const { training_actuals: training, nutrition } = data;
+  const samples = nutrition.sample_days;
+  return (
+    <div className="client-review-facts" data-testid="weekly-report-facts">
+      <span>
+        Занятия<strong>{countLabel(training.completed_workouts, training.planned_workouts)}</strong>
+      </span>
+      <span>
+        Подходы<strong>{countLabel(training.performed_sets, training.planned_sets)}</strong>
+      </span>
+      {(training.warmup_sets ?? 0) > 0 && (
+        <span className="client-review-facts__row">
+          В том числе разминочных — {training.warmup_sets}
+        </span>
+      )}
+      {(training.additional_sets ?? 0) > 0 && (
+        <span className="client-review-facts__row">
+          В том числе дополнительных — {training.additional_sets}
+        </span>
+      )}
+      <span>
+        Нагрузка<strong>{valueLabel(training.training_load, ' из 5')}</strong>
+      </span>
+      <span>
+        Восстановление<strong>{valueLabel(training.recovery, ' из 5')}</strong>
+      </span>
+      {samples && (
+        <div
+          className="client-review-facts__row client-review-facts__nutrition"
+          role="group"
+          aria-label="Дни с записями о питании"
+        >
+          <span>
+            Ккал, дни<strong>{countLabel(samples.calories, nutrition.eligible_days)}</strong>
+          </span>
+          <span>
+            Белок, дни<strong>{countLabel(samples.protein_g, nutrition.eligible_days)}</strong>
+          </span>
+          <span>
+            Жиры, дни<strong>{countLabel(samples.fat_g, nutrition.eligible_days)}</strong>
+          </span>
+          <span>
+            Углеводы, дни<strong>{countLabel(samples.carbs_g, nutrition.eligible_days)}</strong>
+          </span>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function weeklyDraft(data: CoachReviewWorkspace) {
   const { completed_workouts: done, planned_workouts: planned } = data.training_actuals;
   const days = data.nutrition.observed_days;
@@ -438,6 +494,15 @@ function ReviewContent({
           ) : (
             <span>Текущий итог: {current ? dateLabel(current.submitted_on) : 'нет'}</span>
           )}
+          {checkInId &&
+            current?.period_start &&
+            current.period_end &&
+            (current.period_start !== current.week_start ||
+              current.period_end !== current.week_end) && (
+              <span>
+                Данные за период {dateLabel(current.period_start)} — {dateLabel(current.period_end)}
+              </span>
+            )}
           <span>
             Статус проверки:{' '}
             {data.actions.review_status === 'reviewed'
@@ -454,23 +519,7 @@ function ReviewContent({
             <p className="coach-weekly-check-in__note">{data.selected_check_in_note}</p>
           </div>
         )}
-        {checkInId && (
-          <div className="client-review-facts">
-            <span>
-              Тренировки
-              <strong>
-                {valueLabel(data.training_actuals.completed_workouts)} из{' '}
-                {valueLabel(data.training_actuals.planned_workouts)}
-              </strong>
-            </span>
-            <span>
-              Нагрузка<strong>{valueLabel(data.training_actuals.training_load, ' из 5')}</strong>
-            </span>
-            <span>
-              Восстановление<strong>{valueLabel(data.training_actuals.recovery, ' из 5')}</strong>
-            </span>
-          </div>
-        )}
+        {checkInId && current && <WeeklyFacts data={data} />}
         {current ? (
           <div className="coach-review-workspace__action-form">
             <details open={!checkInId || undefined}>

@@ -103,7 +103,8 @@ def _item(
         hunger=check_in.hunger,
         adherence_difficulty=check_in.adherence_difficulty,
         note=check_in.note,
-        summary=check_in.summary,
+        # Only the selected, permission-checked workspace projects the extended facts.
+        summary={key: value for key, value in check_in.summary.items() if key != "weekly_facts"},
         review_status="reviewed" if review is not None else "pending",
         review_response=review.response if review else None,
         reviewed_at=review.reviewed_at if review else None,

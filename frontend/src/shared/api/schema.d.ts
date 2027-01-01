@@ -11786,6 +11786,10 @@ export interface components {
              * Format: date
              */
             week_end: string;
+            /** Period Start */
+            period_start?: string | null;
+            /** Period End */
+            period_end?: string | null;
             /**
              * Submitted On
              * Format: date
@@ -11814,6 +11818,12 @@ export interface components {
         };
         /** CoachReviewNutritionFacts */
         CoachReviewNutritionFacts: {
+            /** Eligible Days */
+            eligible_days?: number | null;
+            /** Sample Days */
+            sample_days?: {
+                [key: string]: number;
+            } | null;
             /** Observed Days */
             observed_days?: number | null;
             /** Missing Weekdays */
@@ -11884,6 +11894,14 @@ export interface components {
         };
         /** CoachReviewTrainingFacts */
         CoachReviewTrainingFacts: {
+            /** Performed Sets */
+            performed_sets?: number | null;
+            /** Planned Sets */
+            planned_sets?: number | null;
+            /** Warmup Sets */
+            warmup_sets?: number | null;
+            /** Additional Sets */
+            additional_sets?: number | null;
             /** Planned Workouts */
             planned_workouts?: number | null;
             /** Completed Workouts */
@@ -23540,6 +23558,23 @@ export interface components {
             summary: components["schemas"]["WeeklyCheckInSummary"];
             progress_action: components["schemas"]["ProgressWeeklyActionResponse"];
         };
+        /** WeeklyCheckInFacts */
+        WeeklyCheckInFacts: {
+            /** Performed Sets */
+            performed_sets: number;
+            /** Planned Sets */
+            planned_sets: number | null;
+            /** Warmup Sets */
+            warmup_sets: number;
+            /** Additional Sets */
+            additional_sets: number;
+            /** Eligible Days */
+            eligible_days: number;
+            /** Sample Days */
+            sample_days: {
+                [key: string]: number;
+            };
+        };
         /** WeeklyCheckInHistoryResponse */
         WeeklyCheckInHistoryResponse: {
             /** Items */
@@ -23693,6 +23728,7 @@ export interface components {
         };
         /** WeeklyCheckInSummary */
         WeeklyCheckInSummary: {
+            weekly_facts?: components["schemas"]["WeeklyCheckInFacts"] | null;
             /**
              * Ruleset Version
              * @enum {string}

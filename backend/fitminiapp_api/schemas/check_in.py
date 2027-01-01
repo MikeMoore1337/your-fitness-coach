@@ -107,7 +107,17 @@ class WeeklyCheckInProgressionSummary(BaseModel):
     new_personal_records: int = Field(ge=0)
 
 
+class WeeklyCheckInFacts(BaseModel):
+    performed_sets: int = Field(ge=0)
+    planned_sets: int | None = Field(ge=0)
+    warmup_sets: int = Field(ge=0)
+    additional_sets: int = Field(ge=0)
+    eligible_days: int = Field(ge=1, le=7)
+    sample_days: dict[Literal["calories", "protein_g", "fat_g", "carbs_g"], int]
+
+
 class WeeklyCheckInSummary(BaseModel):
+    weekly_facts: WeeklyCheckInFacts | None = None
     ruleset_version: Literal["weekly-check-in-summary-v1", "weekly-review-summary-v2"]
     period_start: date
     period_end: date
