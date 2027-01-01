@@ -1,3 +1,5 @@
+import { calendarDay, comparisonContext } from '../../shared/navigation/comparisonRoute';
+import { hasNoDuplicateParams } from '../../shared/navigation/routeParams';
 import { addCalendarDays } from '../../shared/dateTime';
 
 export function weeklyNutritionPath(diaryDate?: string | null): string {
@@ -30,8 +32,6 @@ export const progressPeriodOptions = [
   { value: 'custom', label: 'Свой период' },
 ] as const;
 
-const datePattern = /^\d{4}-\d{2}-\d{2}$/;
-
 function preset(value: string | null): ProgressSelection | null {
   if (value === 'days_7' || value === '7') return { kind: 'preset', days: 7 };
   if (value === 'days_30' || value === '30') return { kind: 'preset', days: 30 };
@@ -41,6 +41,17 @@ function preset(value: string | null): ProgressSelection | null {
 
 export function parseProgressSelection(search: string): ProgressSelection {
   const params = new URLSearchParams(search);
+  if (
+    !hasNoDuplicateParams(params, [
+      'progress_period',
+      'period',
+      'progress_from',
+      'progress_to',
+      'date_from',
+      'date_to',
+    ])
+  )
+    return { kind: 'preset', days: 30 };
   const rawPeriod = params.get('progress_period') ?? params.get('period');
   const selectedPreset = preset(rawPeriod);
   if (selectedPreset) return selectedPreset;
@@ -48,7 +59,11 @@ export function parseProgressSelection(search: string): ProgressSelection {
   if (rawPeriod === 'custom') {
     const dateFrom = params.get('progress_from') ?? params.get('date_from') ?? '';
     const dateTo = params.get('progress_to') ?? params.get('date_to') ?? '';
-    if (datePattern.test(dateFrom) && datePattern.test(dateTo)) {
+    if (
+      calendarDay(dateFrom) &&
+      calendarDay(dateTo) &&
+      !validateCustomProgressRange(dateFrom, dateTo, dateTo)
+    ) {
       return { kind: 'custom', dateFrom, dateTo };
     }
   }
@@ -125,6 +140,7 @@ export function progressViewPath(search: string, view: ProgressView, hash = ''):
 export function progressReportPath(
   selection: ProgressSelection,
   view: ProgressView = 'overview',
+  search = '',
 ): string {
   const params = new URLSearchParams({
     period: selection.kind === 'custom' ? 'custom' : `days_${selection.days}`,
@@ -134,6 +150,7 @@ export function progressReportPath(
     params.set('date_to', selection.dateTo);
   }
   if (view !== 'overview') params.set('progress_view', view);
+  comparisonContext(search).forEach((value, key) => params.set(key, value));
   return `/app/report?${params.toString()}`;
 }
 
@@ -172,6 +189,7 @@ export function validateCustomProgressRange(
   today: string,
 ): string | null {
   if (!dateFrom || !dateTo) return 'Укажите дату начала и окончания.';
+  if (!calendarDay(dateFrom) || !calendarDay(dateTo)) return 'Проверьте даты периода.';
   const days = inclusiveDays(dateFrom, dateTo);
   if (!Number.isFinite(days) || days < 1) {
     return 'Дата окончания не может быть раньше даты начала.';

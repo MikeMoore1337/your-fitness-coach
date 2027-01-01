@@ -136,6 +136,9 @@ function Records({
 }
 
 interface TimelineProps {
+  initialDay?: string | null;
+  initialRange?: string;
+  onSelect?: (day: string) => void;
   today: string;
   host: HTMLDivElement | null;
   data: Comparison | undefined;
@@ -144,10 +147,22 @@ interface TimelineProps {
   retry: () => void;
 }
 
-export function WeightTimeline({ today, host, data, report, failed, retry }: TimelineProps) {
+export function WeightTimeline({
+  initialDay,
+  initialRange,
+  onSelect,
+  today,
+  host,
+  data,
+  report,
+  failed,
+  retry,
+}: TimelineProps) {
   const heading = useRef<HTMLDivElement>(null);
-  const [choice, choose] = useState<{ day: string; gapIn?: string } | null>(null);
   const range = data?.current;
+  const [choice, choose] = useState<{ day: string; gapIn?: string } | null>(() =>
+    initialDay ? { day: initialDay, gapIn: initialRange } : null,
+  );
   const trend = report?.body.trends.find(
     (t) => t.metric === 'weight_kg' && t.definition_id == null,
   );
@@ -172,7 +187,10 @@ export function WeightTimeline({ today, host, data, report, failed, retry }: Tim
     else if (choice.gapIn && values.has(choice.day)) choose({ day: choice.day });
   }
   if (!data || !range) return <p role="status">Загружаем записи…</p>;
-  const select = (day: string) => choose(values.has(day) ? { day } : { day, gapIn: period });
+  const select = (day: string) => {
+    onSelect?.(day);
+    choose(values.has(day) ? { day } : { day, gapIn: period });
+  };
   const value = values.get(selected);
   const previous = points.filter((p) => p.measured_on < selected).at(-1);
   const next = points.find((p) => p.measured_on > selected);

@@ -1541,27 +1541,34 @@ function useTrainingAnalytics(selection: ProgressSelection, enabled: boolean) {
   });
 }
 
+import { comparisonContext } from '../../shared/navigation/comparisonRoute';
 import { PersonalProgress } from './PersonalProgress';
 export function ProgressExperience({
   personal = false,
   ...props
 }: Parameters<typeof ProgressDetails>[0] & { personal?: boolean }) {
-  const [details, setDetails] = useState(false);
+  const { search, navigate } = useNavigation();
+  const context = comparisonContext(search);
+  const query = new URLSearchParams(search);
   if (
     !personal ||
     props.focusMeasurements ||
     props.progressView !== 'overview' ||
-    new URLSearchParams(window.location.search).has('progress_period')
-  )
+    query.has('progress_period') ||
+    query.has('period')
+  ) {
+    if (personal && context.has('compare'))
+      return (
+        <>
+          <button onClick={() => navigate('/app?section=progress&' + context.toString())}>
+            Личный прогресс
+          </button>
+          <ProgressDetails {...props} />
+        </>
+      );
     return <ProgressDetails {...props} />;
-  return details ? (
-    <>
-      <button onClick={() => setDetails(false)}>Личный прогресс</button>
-      <ProgressDetails {...props} />
-    </>
-  ) : (
-    <PersonalProgress timeZone={props.timeZone} details={() => setDetails(true)} />
-  );
+  }
+  return <PersonalProgress timeZone={props.timeZone} details={navigate} />;
 }
 function ProgressDetails({
   canExport = true,
@@ -1734,6 +1741,10 @@ function ProgressDetails({
 
   return (
     <div className="progress-experience progress-experience--approved">
+      {new URLSearchParams(search).get('progress_period') === 'custom' &&
+        selection.kind !== 'custom' && (
+          <p role="alert">Проверьте даты. Показаны последние 30 дней.</p>
+        )}
       <header className="progress-hero" ref={heroRef}>
         <div className="progress-hero__heading">
           <div className="progress-hero__copy">
@@ -1774,7 +1785,7 @@ function ProgressDetails({
           canExport ? (
             <AppLink
               className="button-link secondary-link"
-              to={progressReportPath(selection, view)}
+              to={progressReportPath(selection, view, search)}
             >
               <Icon name="print" size={16} /> Скачать отчёт
             </AppLink>
