@@ -107,6 +107,7 @@ export type InboxPosition = {
   index: number;
   top: number;
   destination: string;
+  shortcut?: boolean;
 };
 
 export function CoachInbox({
@@ -118,7 +119,7 @@ export function CoachInbox({
 }: {
   clients?: Client[];
   position?: InboxPosition;
-  onAction?: (position: InboxPosition) => void;
+  onAction?: (position: InboxPosition) => boolean | void;
   programs?: CoachAssignedProgram[];
   loadingPrograms?: boolean;
 }) {
@@ -284,7 +285,11 @@ export function CoachInbox({
     const frame = requestAnimationFrame(() => {
       const row =
         root.current?.querySelectorAll<HTMLAnchorElement>('.coach-inbox__item > a')[index];
-      const target = row ?? root.current?.querySelector<HTMLElement>('[data-inbox-empty]');
+      const shortcut = initial.shortcut
+        ? root.current?.querySelector<HTMLAnchorElement>('.coach-day-next')
+        : null;
+      const target =
+        shortcut ?? row ?? root.current?.querySelector<HTMLElement>('[data-inbox-empty]');
       if (!target) return;
       restored.current = true;
       setRequestedPage(page);
@@ -305,6 +310,26 @@ export function CoachInbox({
     page,
   ]);
 
+  function open(
+    event: React.MouseEvent<HTMLAnchorElement>,
+    item: CoachInboxItem,
+    index: number,
+    shortcut = false,
+  ) {
+    if (event.button !== 0 || event.ctrlKey || event.shiftKey || event.metaKey || event.altKey)
+      return;
+    if (
+      onAction?.({
+        filter,
+        key: item.key,
+        index,
+        top: event.currentTarget.getBoundingClientRect().top,
+        destination: item.destination,
+        shortcut,
+      })
+    )
+      event.preventDefault();
+  }
   return (
     <section
       ref={root}
@@ -313,7 +338,11 @@ export function CoachInbox({
       aria-labelledby="coach-inbox-title"
     >
       {meeting && !inbox.error && (
-        <AppLink className="coach-day-next" to={meeting.destination}>
+        <AppLink
+          className="coach-day-next"
+          to={meeting.destination}
+          onClick={(event) => open(event, meeting, offset, true)}
+        >
           <Icon name="clock" size={16} />
           <span>
             {meeting.reason} · {identity(meeting)}
@@ -446,27 +475,15 @@ export function CoachInbox({
                 <AppLink
                   className={index === 0 ? 'button-link' : 'button-link secondary-link'}
                   to={item.destination}
-                  onClick={(event) => {
-                    if (
-                      event.button !== 0 ||
-                      event.ctrlKey ||
-                      event.shiftKey ||
-                      event.metaKey ||
-                      event.altKey
-                    )
-                      return;
-                    onAction?.({
-                      filter,
-                      key: item.key,
-                      index: offset + index,
-                      top: event.currentTarget.getBoundingClientRect().top,
-                      destination: item.destination,
-                    });
-                  }}
+                  onClick={(event) => open(event, item, offset + index)}
                 >
                   {item.key.startsWith('attention:workout_feedback:')
                     ? 'Ответить'
-                    : actionLabels[item.action]}
+                    : item.kind === 'payment'
+                      ? 'К платежу'
+                      : item.kind === 'package'
+                        ? 'К пакету'
+                        : actionLabels[item.action]}
                 </AppLink>
                 {/^attention:(missed_workout|skipped_workout|inactive_week|program_ending_soon):/.test(
                   item.key,

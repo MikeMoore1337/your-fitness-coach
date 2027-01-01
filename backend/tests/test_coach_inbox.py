@@ -236,6 +236,40 @@ def test_coach_inbox_composes_sources_without_duplicate_or_private_notes(client)
         "payment",
     }
     assert len({item["key"] for item in payload["items"]}) == len(payload["items"])
+    other = _login(client, 986_099, is_coach=True)
+    for kind, tool, result in [
+        ("task", "tasks", task),
+        ("session", "schedule", session),
+        ("package", "finance", package),
+        ("payment", "finance", payment),
+    ]:
+        record = result.json()[0] if kind == "session" else result.json()
+        row = next(item for item in payload["items"] if item["kind"] == kind)
+        uid, rid = record["client_id"], record["id"]
+        assert row["destination"] == (
+            f"/coach?tab=tools&tool={tool}&operation={kind}&operation_id={rid}&client_id={uid}"
+        )
+        path = f"/api/v1/coach/clients/{uid}/operations/{kind}/{rid}"
+        for _ in range(2):
+            read = client.get(path, headers=coach_headers)
+            assert read.status_code == 200
+            assert read.json() == record
+        assert client.get(path, headers=other).status_code == 404
+        assert (
+            client.get(path.replace(f"/{uid}/", "/99999/"), headers=coach_headers).status_code
+            == 404
+        )
+        assert client.get(path + "99", headers=coach_headers).status_code == 404
+    assert (
+        client.get("/api/v1/coach/inbox?limit=100", headers=coach_headers).json()["counts"]
+        == payload["counts"]
+    )
+    with get_session_context() as db:
+        db.query(CoachClient).filter_by(client_user_id=uid).one().status = "ended"
+    for item in payload["items"]:
+        if item["kind"] != "attention":
+            path = f"/api/v1/coach/clients/{uid}/operations/{item['kind']}/{item['source_id']}"
+            assert client.get(path, headers=coach_headers).status_code == 404
     encoded = json.dumps(payload, ensure_ascii=False)
     assert "Секретный" not in encoded
     assert "private_note" not in encoded

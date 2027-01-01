@@ -26,6 +26,7 @@ import type { InboxPosition } from '../../features/coach/CoachInbox';
 import { CoachToday } from '../../features/coach/CoachToday';
 import {
   CoachClientOperationsCard,
+  CoachOperationDetail,
   CoachOperationsPanel,
 } from '../../features/coach/CoachOperationsPanel';
 import { CoachToolsHub, type CoachTool } from '../../features/coach/CoachToolsHub';
@@ -67,6 +68,7 @@ import {
 import { LIVE_DATA_REFETCH_INTERVAL_MS } from '../../shared/sync';
 import {
   coachDestination,
+  operationDestination,
   coachCheckInPath,
   type CoachDestination,
 } from '../../features/coach/coachDestination';
@@ -1425,13 +1427,18 @@ export default function CoachPage({
   const { toast, confirm } = useFeedback();
   const queryClient = useQueryClient();
   const searchParams = new URLSearchParams(search);
-  const routeDestination = coachDestination(searchParams);
+  const operation = runtime.kind !== 'demo' ? operationDestination(searchParams) : null;
+  const routeDestination = operation ? null : coachDestination(searchParams);
   // DemoCabinet remounts this page on URL changes, then handles local selections in place.
   const [demoDestination, setDemoDestination] = useState(routeDestination);
   const target = runtime.kind === 'demo' ? demoDestination : routeDestination;
   const invalidDestination = target === 'invalid';
   const destination = invalidDestination ? null : target;
-  const routeTab = invalidDestination ? 'clients' : coachTabFromSearch(search);
+  const routeTab = operation
+    ? 'tools'
+    : invalidDestination
+      ? 'clients'
+      : coachTabFromSearch(search);
   const routeTool = coachToolFromSearch(searchParams.get('tool'));
   const [localTab, setLocalTab] = useState<CoachTab>(routeTab);
   const [localTool, setLocalTool] = useState<CoachTool | null>(routeTool);
@@ -1444,14 +1451,23 @@ export default function CoachPage({
   const clientDetailOpen = Boolean(destination || invalidDestination);
   const usefulActionStartedAt = useRef<number | null>(null);
   const usefulActionTracked = useRef(false);
-  const [inboxPosition, setInboxPosition] = useState<InboxPosition>();
+  const inboxPosition: InboxPosition | undefined =
+    user && window.history.state?.inboxOwner === user.id
+      ? window.history.state.inboxPosition
+      : undefined;
+  const returnToInbox = () =>
+    navigate(
+      coachPathForTab('today'),
+      false,
+      fromInbox && user ? { inboxOwner: user.id, inboxPosition } : undefined,
+    );
   const fromInbox = inboxPosition?.destination === path + search;
   const leaveDetail = () => {
     if (runtime.kind === 'demo') setDemoDestination(null);
-    else if (fromInbox) navigate(coachPathForTab('today'));
+    else if (fromInbox || operation) returnToInbox();
     else navigate(coachPathForTab('clients'), true);
   };
-  useTelegramOverlayBackButton(clientDetailOpen, leaveDetail);
+  useTelegramOverlayBackButton(clientDetailOpen || Boolean(operation), leaveDetail);
 
   const markDemoStep = useCallback(
     (step: 'attention' | 'client' | 'workout' | 'progress' | 'task' | 'return') => {
@@ -1549,7 +1565,10 @@ export default function CoachPage({
       ),
     [clientSummaries.data?.items],
   );
-  const selectedId = destination?.clientId ?? (activeTool === 'catalog' ? catalogClientId : null);
+  const selectedId =
+    operation && operation !== 'invalid'
+      ? operation.clientId
+      : (destination?.clientId ?? (activeTool === 'catalog' ? catalogClientId : null));
   const candidate =
     invalidDestination || clients.isError
       ? null
@@ -1826,7 +1845,11 @@ export default function CoachPage({
             </p>
           )}
         </div>
-        {tab === 'tools' && activeTool && !demo ? (
+        {operation ? (
+          <Button variant="ghost" onClick={returnToInbox}>
+            <Icon name="arrow-left" size={16} />К событиям
+          </Button>
+        ) : tab === 'tools' && activeTool && !demo ? (
           <Button variant="ghost" onClick={() => navigateCoach('tools')}>
             <Icon name="arrow-left" size={16} />К инструментам
           </Button>
@@ -1938,8 +1961,12 @@ export default function CoachPage({
                 onNavigate={(destination, filter) => navigateCoach(destination, filter)}
                 inboxPosition={inboxPosition}
                 onAttentionAction={(position) => {
-                  if (runtime.kind !== 'demo') setInboxPosition(position);
                   markDemoStep('attention');
+                  if (runtime.kind === 'demo') return false;
+                  const state = { inboxOwner: user.id, inboxPosition: position };
+                  window.history.replaceState({ ...window.history.state, ...state }, '');
+                  navigate(position.destination, false, state);
+                  return true;
                 }}
               />
             </>
@@ -2340,7 +2367,21 @@ export default function CoachPage({
         )}
         {tab === 'tools' && (
           <>
-            {activeTool === 'reviews' ? (
+            {operation ? (
+              <CoachOperationDetail
+                key={search}
+                target={operation}
+                owner={user.id}
+                clients={
+                  clients.isError || access.failed
+                    ? []
+                    : access.allowed
+                      ? roster && activeClients
+                      : undefined
+                }
+                timezone={user.profile?.timezone}
+              />
+            ) : activeTool === 'reviews' ? (
               <CoachCheckInReviews timezone={user.profile?.timezone} />
             ) : activeTool === 'templates' ? (
               <CoachCheckInTemplates
