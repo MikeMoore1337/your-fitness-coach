@@ -25,6 +25,7 @@ class PersonalGoalVersion(Base):
     metric: Mapped[str] = mapped_column(String(32))
     baseline: Mapped[Decimal] = mapped_column(Numeric(8, 2))
     target: Mapped[Decimal] = mapped_column(Numeric(8, 2))
+    baseline_set_id: Mapped[int | None] = mapped_column(nullable=True)
     started_on: Mapped[date] = mapped_column(Date)
     deadline: Mapped[date] = mapped_column(Date)
     exercise_id: Mapped[int | None]

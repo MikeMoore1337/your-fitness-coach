@@ -122,7 +122,7 @@ def test_activity_and_cycle_migrations_converge_without_rewriting_facts(starting
         command.upgrade(config, "head")
         connection.commit()
         assert connection.exec_driver_sql("SELECT version_num FROM alembic_version").all() == [
-            ("0173_weekly_diary_date",)
+            ("0175_goal_baseline",)
         ]
         assert connection.exec_driver_sql(
             "SELECT summary, progress_action_diary_date FROM weekly_check_ins"

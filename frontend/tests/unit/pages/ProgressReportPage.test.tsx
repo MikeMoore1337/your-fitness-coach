@@ -191,6 +191,18 @@ describe('ProgressReportPage', () => {
     );
   });
 
+  it('refuses to print a response from another date range', async () => {
+    window.history.replaceState(
+      null,
+      '',
+      '/app/report?period=custom&date_from=2024-12-30&date_to=2025-01-02',
+    );
+    installApi();
+    renderPage();
+    expect(await screen.findByText(/В отчёте другой период/)).toBeVisible();
+    expect(screen.getByRole('button', { name: /Печать/ })).toBeDisabled();
+  });
+
   it('hands a short-lived PDF file to native Telegram download', async () => {
     window.history.replaceState(
       null,
@@ -205,7 +217,11 @@ describe('ProgressReportPage', () => {
       configurable: true,
       value: { WebApp: { initData: 'signed-test-data', downloadFile } },
     });
-    installApi();
+    installApi({
+      ...makeProgressReportFixture(),
+      period_start: '2026-08-01',
+      period_end: '2026-08-20',
+    });
     const print = vi.spyOn(window, 'print').mockImplementation(() => undefined);
     renderPage();
     await screen.findByRole('heading', { name: 'Отчёт о прогрессе' });

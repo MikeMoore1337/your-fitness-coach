@@ -1,3 +1,4 @@
+import { HistoricalSet, movementTitle, SetFacts } from './HistoricalSet';
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useQuery } from '@tanstack/react-query';
@@ -17,6 +18,13 @@ const count = (value: number, plan: number | null) =>
   plan == null ? value : `${value} из ${plan}`;
 
 function WorkoutDetail({ session, close }: { session: Session; close: () => void }) {
+  const groups = new Map<number, Session['sets']>();
+  session.sets.forEach((entry, index) => {
+    const key = entry.workout_exercise_id ?? -index - 1;
+    const rows = groups.get(key) ?? [];
+    rows.push(entry);
+    groups.set(key, rows);
+  });
   const panel = useModalA11y<HTMLDivElement>(true, close);
   return createPortal(
     <div className="modal" role="dialog" aria-modal="true" aria-labelledby="performed-title">
@@ -31,18 +39,30 @@ function WorkoutDetail({ session, close }: { session: Session; close: () => void
         ) : session.sets.length === 0 ? (
           <p>Нет выполненных подходов.</p>
         ) : (
-          <ol className={s.sets} aria-label="Выполненные подходы">
-            {session.sets.map((set, index) => (
-              <li key={index}>
-                {set.warmup && 'Разминка · '}
-                {set.weight_kg != null && set.weight_kg > 0 && (
-                  <>{set.weight_kg.toLocaleString('ru-RU')} кг × </>
-                )}
-                {set.reps ?? 'Повторения не указаны'}
-                {!set.weight_kg && set.reps != null && ' повт.'}
-              </li>
-            ))}
-          </ol>
+          <>
+            <p>Считаем отмеченные подходы, включая разминку. Пропуски не входят в итог.</p>
+            <ol className={s.sets} aria-label="Выполненные подходы">
+              {Array.from(groups, ([id, entries]) => (
+                <li key={id}>
+                  <b>{movementTitle(entries[0]!)}</b>
+                  {entries.map((entry, index) => (
+                    <div key={entry.set_id ?? index}>
+                      <SetFacts entry={entry} />
+                      {entry.set_id &&
+                        entry.workout_exercise_id &&
+                        entry.exercise_id &&
+                        entry.set_number && (
+                          <HistoricalSet
+                            setId={entry.set_id}
+                            label={'Запись подхода ' + entry.set_number}
+                          />
+                        )}
+                    </div>
+                  ))}
+                </li>
+              ))}
+            </ol>
+          </>
         )}
         <button type="button" className="secondary" onClick={close}>
           К итогу недели

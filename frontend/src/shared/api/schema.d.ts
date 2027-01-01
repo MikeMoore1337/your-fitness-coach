@@ -818,6 +818,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/goals/strength-baseline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Suggested Baseline */
+        get: operations["suggested_baseline_api_v1_me_goals_strength_baseline_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/goals/{goal_id}": {
         parameters: {
             query?: never;
@@ -4317,6 +4334,23 @@ export interface paths {
         put?: never;
         /** Skip Workout */
         post: operations["skip_workout_api_v1_workouts__workout_id__skip_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workouts/history/sets/{set_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Completed Set */
+        get: operations["read_completed_set_api_v1_workouts_history_sets__set_id__get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -14903,6 +14937,8 @@ export interface components {
             exercise_id?: number | null;
             /** Condition Value */
             condition_value?: number | string | null;
+            /** Baseline Set Id */
+            baseline_set_id?: number | null;
             /** Baseline */
             baseline: number | string;
             /**
@@ -14931,6 +14967,8 @@ export interface components {
             exercise_id?: number | null;
             /** Condition Value */
             condition_value?: string | null;
+            /** Baseline Set Id */
+            baseline_set_id?: number | null;
             /** Baseline */
             baseline: string;
             /**
@@ -14972,6 +15010,9 @@ export interface components {
         /** GoalView */
         GoalView: {
             goal: components["schemas"]["GoalRecord"];
+            /** Exercise Title */
+            exercise_title?: string | null;
+            credited_set?: components["schemas"]["StrengthResult"] | null;
             /** Unit */
             unit: string;
             /** Current */
@@ -15298,6 +15339,19 @@ export interface components {
             editorial_value: number;
             /** Web Article Potential Reasons */
             web_article_potential_reasons?: string[];
+        };
+        /** HistoricalSet */
+        HistoricalSet: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Workout Id */
+            workout_id: number;
+            /** Workout Title */
+            workout_title: string;
+            entry: components["schemas"]["PerformedSet"];
         };
         /** HistoryConfirmRequest */
         HistoryConfirmRequest: {
@@ -18616,6 +18670,27 @@ export interface components {
             weight_kg: number | null;
             /** Warmup */
             warmup: boolean;
+            /** Set Id */
+            set_id?: number | null;
+            /** Set Number */
+            set_number?: number | null;
+            /** Workout Exercise Id */
+            workout_exercise_id?: number | null;
+            /** Exercise Id */
+            exercise_id?: number | null;
+            /** Exercise Order */
+            exercise_order?: number | null;
+            /** Exercise Title */
+            exercise_title?: string | null;
+            /** Catalog Title */
+            catalog_title?: string | null;
+            /** Set Kind */
+            set_kind?: string | null;
+            sides?: components["schemas"]["WorkoutSideResults"] | null;
+            /** Duration Minutes */
+            duration_minutes?: number | null;
+            /** Hold Seconds */
+            hold_seconds?: number | null;
         };
         /** PeriodView */
         PeriodView: {
@@ -20573,6 +20648,14 @@ export interface components {
             before?: string | number | null;
             /** After */
             after?: string | number | null;
+            /** Title */
+            title?: string | null;
+            /** Version */
+            version?: number | null;
+            /** Unit */
+            unit?: string | null;
+            /** Previous Title */
+            previous_title?: string | null;
         };
         /**
          * ProgressPeriodDays
@@ -22444,6 +22527,24 @@ export interface components {
             sodium_mg?: components["schemas"]["NutrientFact"] | null;
             cholesterol_mg?: components["schemas"]["NutrientFact"] | null;
             potassium_mg?: components["schemas"]["NutrientFact"] | null;
+        };
+        /** StrengthResult */
+        StrengthResult: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Value */
+            value: string;
+            /** Set Id */
+            set_id: number;
+            /** Set Number */
+            set_number: number;
+            /** Workout Title */
+            workout_title: string;
+            /** Exercise Title */
+            exercise_title: string | null;
         };
         /** SummaryAggregation */
         SummaryAggregation: {
@@ -26735,6 +26836,40 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GoalRecord"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    suggested_baseline_api_v1_me_goals_strength_baseline_get: {
+        parameters: {
+            query: {
+                metric: "working_kg" | "reps";
+                started_on: string;
+                exercise_id: number;
+                condition_value: number | string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StrengthResult"] | null;
                 };
             };
             /** @description Validation Error */
@@ -34069,6 +34204,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WorkoutScheduleItem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_completed_set_api_v1_workouts_history_sets__set_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                set_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HistoricalSet"];
                 };
             };
             /** @description Validation Error */
