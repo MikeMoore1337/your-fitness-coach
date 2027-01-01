@@ -1,5 +1,9 @@
 import { WeeklyWork } from './WeeklyWork';
-import { comparisonPath, personalLocation } from '../../shared/navigation/comparisonRoute';
+import {
+  comparisonContext,
+  comparisonPath,
+  personalLocation,
+} from '../../shared/navigation/comparisonRoute';
 import { comparisonQuery, datesFor, PeriodForm, WeightPeriods } from './ComparisonPeriods';
 import { WeightTimeline } from './WeightTimeline';
 export { periodPreset } from './ComparisonPeriods';
@@ -99,15 +103,56 @@ const sources = {
   goal: 'Цель',
 };
 const kinds: Record<string, string> = {
-  created: 'Создание',
-  archived: 'В архиве',
-  updated: 'Обновление',
-  replaced: 'Замена',
-  reduced: 'Подходы',
-  removed: 'Удаление',
-  calories: 'Калорийность',
   ...labels,
+  created: 'Цель создана',
+  archived: 'Цель в архиве',
+  updated: 'Цель изменена',
+  replaced: 'Замена упражнения',
+  reduced: 'Меньше подходов',
+  removed: 'Упражнение убрано',
+  calories: 'Калорийность',
+  assigned: 'Программа назначена',
+  program_archived: 'Программа в архиве',
+  plan_updated: 'План изменён',
+  block_created: 'Блок добавлен',
+  block_updated: 'Блок изменён',
+  block_status_changed: 'Статус блока изменён',
+  program_lifecycle: 'Статус программы изменён',
+  program_restarted: 'Программа начата заново',
 };
+const eventUnits: Record<string, string> = {
+  kg: 'кг',
+  g: 'г',
+  kcal: 'ккал',
+  cm: 'см',
+  reps: 'повт.',
+  sets: 'подх.',
+  min: 'мин',
+  weeks: 'нед.',
+  sessions: 'трен.',
+};
+function EventDetail({ event: e }: { event: ApiSchemas['ProgressEvent'] }) {
+  const unit = e.unit ? eventUnits[e.unit] : undefined;
+  const value = (v: string | number) =>
+    unit && Number.isFinite(Number(v)) ? fmt(Number(v), 3) + ' ' + unit : String(v);
+  // Older program and goal events used the revision number as "after".
+  const changes =
+    e.source === 'program' || (e.source === 'goal' && !unit)
+      ? []
+      : [e.before, e.after].filter((v): v is number | string => v != null).map(value);
+  return (
+    <>
+      {kinds[e.kind] ?? (e.source === 'program' ? 'Программа изменена' : 'Изменение')}
+      {e.title && (
+        <small className={s.samples}>
+          {e.previous_title && e.previous_title + ' → '}
+          {e.title}
+        </small>
+      )}
+      {changes.length > 0 && <small className={s.samples}>{changes.join(' → ')}</small>}
+    </>
+  );
+}
 function Events({
   range,
   params,
@@ -117,7 +162,14 @@ function Events({
   params: string;
   insights: boolean;
 }) {
-  const [source, set] = useState('');
+  const { search, navigate } = useNavigation();
+  const source = comparisonContext(search).get('event_source') ?? '';
+  function setSource(next: string) {
+    const query = new URLSearchParams(search);
+    if (next) query.set('event_source', next);
+    else query.delete('event_source');
+    navigate('/app?' + query.toString(), false, undefined, { preserveScroll: true });
+  }
   const events = useProgress<ApiSchemas['ProgressEvent'][]>(
     'events?date_from=' +
       range.start +
@@ -131,7 +183,7 @@ function Events({
   return (
     <>
       {!insights && (
-        <select aria-label="Источник" value={source} onChange={(e) => set(e.target.value)}>
+        <select aria-label="Источник" value={source} onChange={(e) => setSource(e.target.value)}>
           <option value="">Все события</option>
           {Object.entries(sources).map(([v, l]) => (
             <option key={v} value={v}>
@@ -146,7 +198,11 @@ function Events({
         <p role="status">Загружаем записи…</p>
       ) : !q.data.length ? (
         <p>
-          {insights ? 'Недостаточно данных для объяснения динамики.' : 'За эти дни событий нет.'}
+          {insights
+            ? 'Недостаточно данных для объяснения динамики.'
+            : source
+              ? 'За период Б таких событий нет. Выберите другой источник или измените даты.'
+              : 'За период Б событий нет. Попробуйте выбрать другие даты.'}
         </p>
       ) : insights ? (
         tips.data?.map((t) => (
@@ -166,8 +222,7 @@ function Events({
       ) : (
         events.data?.map((e, i) => (
           <Row key={i} title={date(e.day) + ' · ' + sources[e.source]}>
-            {kinds[e.kind] ?? 'Версия программы'} {e.before != null ? String(e.before) + ' → ' : ''}
-            {e.after}
+            <EventDetail event={e} />
           </Row>
         ))
       )}
@@ -185,13 +240,13 @@ function Summary({
   today: string;
   page: number;
   data: Comparison;
-  go: (n: number) => void;
+  go: (n: number, eventSource?: string) => void;
   params: string;
   choose: (dates: string) => void;
 }) {
   const { previous: a, current: b, metrics: m } = data;
-  const cta = (n: number, text = names[n]) => (
-    <button className={s.cta} onClick={() => go(n)}>
+  const cta = (n: number, text = names[n], eventSource?: string) => (
+    <button className={s.cta} onClick={() => go(n, eventSource)}>
       {text}
     </button>
   );
@@ -381,7 +436,7 @@ function Summary({
             {a.target_met_days.calories} из {a.evaluated_days.calories} и{' '}
             {b.target_met_days.calories} из {b.evaluated_days.calories}.
           </p>
-          {cta(7, 'Изменения калорийности')}
+          {cta(7, 'Изменения калорийности', 'nutrition')}
         </>
       )}
       {page >= 7 && (
@@ -418,10 +473,13 @@ export function PersonalProgress({
     return () => window.removeEventListener('beforeunload', warn);
   }, [goalDirty]);
   const params = location.query;
+  const eventSource = comparisonContext(search).get('event_source') ?? '';
   function change(query: string) {
     point.current = null;
     set(4);
-    navigate(comparisonPath(4, query), false, undefined, { preserveScroll: true });
+    navigate(comparisonPath(4, query, null, undefined, eventSource), false, undefined, {
+      preserveScroll: true,
+    });
   }
   useEffect(() => {
     const restore = () => {
@@ -452,11 +510,16 @@ export function PersonalProgress({
     });
     return () => cancelAnimationFrame(frame);
   }, [q.data, page, reportReady]);
-  function go(n: number) {
+  function go(n: number, source = eventSource) {
     if (n < 9 || location.page) {
-      navigate(comparisonPath(n, n < 3 ? '' : params, point.current), false, undefined, {
-        preserveScroll: true,
-      });
+      navigate(
+        comparisonPath(n, n < 3 ? '' : params, point.current, undefined, source),
+        false,
+        undefined,
+        {
+          preserveScroll: true,
+        },
+      );
     }
     if (n < 9 || n > 11) selectGoal('');
     setGoalDirty(false);
@@ -509,9 +572,14 @@ export function PersonalProgress({
                   onSelect={(day) => {
                     point.current = day;
                     if (params)
-                      navigate(comparisonPath(page, params, day), true, undefined, {
-                        preserveScroll: true,
-                      });
+                      navigate(
+                        comparisonPath(page, params, day, undefined, eventSource),
+                        true,
+                        undefined,
+                        {
+                          preserveScroll: true,
+                        },
+                      );
                   }}
                   report={report.data}
                   failed={report.isError}
@@ -576,7 +644,13 @@ export function PersonalProgress({
               onClick={() =>
                 void leavePage(() => {
                   const query = q.data && page >= 3 ? comparisonQuery(datesFor(q.data)) : params;
-                  const from = comparisonPath(page, query, point.current, window.scrollY);
+                  const from = comparisonPath(
+                    page,
+                    query,
+                    point.current,
+                    window.scrollY,
+                    eventSource,
+                  );
                   navigate(from, true, undefined, { preserveScroll: true });
                   const current = q.data?.current;
                   details(

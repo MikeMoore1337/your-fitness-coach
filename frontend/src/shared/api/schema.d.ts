@@ -20573,6 +20573,14 @@ export interface components {
             before?: string | number | null;
             /** After */
             after?: string | number | null;
+            /** Title */
+            title?: string | null;
+            /** Version */
+            version?: number | null;
+            /** Unit */
+            unit?: string | null;
+            /** Previous Title */
+            previous_title?: string | null;
         };
         /**
          * ProgressPeriodDays

@@ -2,7 +2,7 @@ from datetime import date, datetime, time, timedelta
 from typing import Literal
 
 from pydantic import BaseModel
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, aliased
 
 from fitminiapp_api.core.timezone import MSK_TZ, get_timezone, get_user_timezone_name
 from fitminiapp_api.models.nutrition import NutritionTarget
@@ -16,6 +16,7 @@ from fitminiapp_api.models.program import (
 from fitminiapp_api.models.user import User
 from fitminiapp_api.schemas.progress import NutritionReportPeriod
 from fitminiapp_api.services.period_bounds import PeriodBoundsError, resolve_report_bounds
+from fitminiapp_api.services.personal_goals import UNITS
 
 Source = Literal["program", "adaptation", "nutrition", "goal"]
 
@@ -27,6 +28,10 @@ class ProgressEvent(BaseModel):
     kind: str
     before: str | int | None = None
     after: str | int | None = None
+    title: str | None = None
+    version: int | None = None
+    unit: str | None = None
+    previous_title: str | None = None
 
 
 def timeline(
@@ -44,21 +49,39 @@ def timeline(
         return t.replace(tzinfo=local).astimezone(MSK_TZ).replace(tzinfo=None)
 
     if source in (None, "goal"):
+        previous_goal = aliased(Goal)
         goals = (
-            db.query(Goal.goal_id, Goal.version, Goal.archived, Goal.created_at)
+            db.query(Goal, previous_goal)
+            .outerjoin(
+                previous_goal,
+                (previous_goal.user_id == Goal.user_id)
+                & (previous_goal.goal_id == Goal.goal_id)
+                & (previous_goal.version == Goal.version - 1),
+            )
             .filter(
                 Goal.user_id == user.id, Goal.created_at >= moscow(lo), Goal.created_at < moscow(hi)
             )
             .order_by(Goal.created_at, Goal.goal_id, Goal.version)
         )
-        for goal_id, version, archived, created in goals:
+        for goal, old in goals:
+            changed = old is not None and old.target != goal.target and old.metric == goal.metric
+            renamed = old is not None and old.title != goal.title
             events.append(
                 ProgressEvent(
-                    day=created.replace(tzinfo=MSK_TZ).astimezone(local).date(),
+                    day=goal.created_at.replace(tzinfo=MSK_TZ).astimezone(local).date(),
                     source="goal",
-                    object_id=goal_id,
-                    kind="archived" if archived else "created" if version == 1 else "updated",
-                    after=version,
+                    object_id=goal.goal_id,
+                    kind="archived"
+                    if goal.archived
+                    else "created"
+                    if goal.version == 1
+                    else "updated",
+                    title=goal.title,
+                    previous_title=old.title if renamed else None,
+                    version=goal.version,
+                    before=str(old.target) if changed else None,
+                    after=str(goal.target) if changed or goal.version == 1 else None,
+                    unit=UNITS.get(goal.metric),
                 )
             )
     if source in (None, "program"):
@@ -68,6 +91,7 @@ def timeline(
                 ProgramRevision.created_at,
                 ProgramRevision.change_kind,
                 ProgramRevision.revision_number,
+                ProgramRevision.snapshot["program"]["title"].as_string(),
             )
             .join(UserProgram, UserProgram.id == ProgramRevision.user_program_id)
             .filter(
@@ -77,10 +101,17 @@ def timeline(
             )
             .order_by(ProgramRevision.created_at, ProgramRevision.id)
         )
-        for program, stamp, kind, number in revisions:
+        for program, stamp, kind, number, title in revisions:
             day = stamp.replace(tzinfo=MSK_TZ).astimezone(local).date()
             events.append(
-                ProgressEvent(day=day, source="program", object_id=program, kind=kind, after=number)
+                ProgressEvent(
+                    day=day,
+                    source="program",
+                    object_id=program,
+                    kind=kind,
+                    version=number,
+                    title=title,
+                )
             )
     if source in (None, "adaptation"):
         rows = (
@@ -110,6 +141,8 @@ def timeline(
                         source="adaptation",
                         object_id=workout,
                         kind=kind,
+                        title=change.get("from_title") if kind == "reduced" else None,
+                        unit="sets" if kind == "reduced" else None,
                         before=change.get("from_" + suffix),
                         after=change.get("to_" + suffix) if kind != "removed" else None,
                     )
@@ -143,6 +176,7 @@ def timeline(
                                 source="nutrition",
                                 object_id=target.id,
                                 kind=key,
+                                unit="kcal" if key == "calories" else "g",
                                 before=old,
                                 after=value,
                             )
