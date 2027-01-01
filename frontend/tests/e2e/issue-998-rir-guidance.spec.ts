@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { resolve } from 'node:path';
 import { installPlatformApi } from './fixtures/platform-api';
 import { expectNoHorizontalOverflow, installTelegramHarness } from './fixtures/mobile-tma';
@@ -57,6 +57,7 @@ for (const theme of ['dark', 'light'] as const) {
     test(`@critical Issue #998 ${viewport.label}px ${theme}`, async ({ page }) => {
       await preparePage(page, theme, viewport);
       const currentSet = await enterWorkout(page);
+      await page.locator('.workout-mark').click();
       await expectNoHorizontalOverflow(page);
 
       const weight = currentSet.getByLabel(/^Вес,/);
@@ -68,9 +69,9 @@ for (const theme of ['dark', 'light'] as const) {
       await expect(page.locator('body')).not.toContainText('AI Coach');
 
       if (STAGE !== 'before') {
-        const rirDetails = currentSet.locator(
-          '.active-workout-set__contextual-help .contextual-help',
-        );
+        const rirDetails = page
+          .locator('.compact-extras')
+          .locator('.active-workout-set__contextual-help .contextual-help');
         const rirSummary = rirDetails.getByText('Что такое RIR?', { exact: true });
         await expect(rirSummary).toBeVisible();
         await expect(rirDetails).not.toHaveAttribute('open', '');
@@ -120,33 +121,39 @@ test('@critical Issue #998 preserves input order and keyboard disclosure control
 }) => {
   await preparePage(page, 'dark', VIEWPORTS[2]);
   const currentSet = await enterWorkout(page);
+  await page.locator('.workout-mark').click();
   const weight = currentSet.getByLabel(/^Вес,/);
   const reps = currentSet.getByRole('spinbutton', { name: /^Повторы,/ });
   const complete = currentSet.getByRole('button', { name: /^Завершить:/ });
-  const rirDetails = currentSet.locator('.active-workout-set__contextual-help .contextual-help');
+  const rirDetails = page
+    .locator('.compact-extras')
+    .locator('.active-workout-set__contextual-help .contextual-help');
   const rirSummary = rirDetails.getByText('Что такое RIR?', { exact: true });
 
   await weight.fill('40');
   await reps.fill('8');
   await weight.focus();
-  await page.keyboard.press('Tab');
-  await expect(reps).toBeFocused();
-  await page.keyboard.press('Tab');
-  const rirButtons = currentSet.locator('.active-workout-set__rir-row button');
-  await expect(rirButtons.first()).toBeFocused();
-  await rirButtons.last().focus();
-  await page.keyboard.press('Tab');
-  await expect(complete).toBeFocused();
-  for (const action of [
-    '.exercise-guide-trigger',
-    'button[aria-haspopup="dialog"]:nth-child(2)',
-    'button[aria-haspopup="dialog"]:nth-child(3)',
-  ]) {
+  const tabTo = async (target: Locator) => {
     await page.keyboard.press('Tab');
-    await expect(currentSet.locator('.workout-tools').locator(action)).toBeFocused();
-  }
-  await page.keyboard.press('Tab');
-  await expect(rirSummary).toBeFocused();
+    await expect(target).toBeFocused();
+  };
+  await tabTo(currentSet.getByRole('button', { name: 'Увеличить вес' }));
+  await tabTo(currentSet.getByRole('button', { name: 'Уменьшить повторы' }));
+  await tabTo(reps);
+  await tabTo(currentSet.getByRole('button', { name: 'Увеличить повторы' }));
+  await tabTo(currentSet.getByRole('button', { name: 'Справка о повторах в запасе' }));
+  const rirButtons = currentSet.locator('.active-workout-rir__options button');
+  await tabTo(rirButtons.first());
+  await rirButtons.last().focus();
+  await tabTo(complete);
+
+  for (const summary of await page
+    .locator('.compact-set.is-current ~ .compact-set .set-summary:visible')
+    .all())
+    await tabTo(summary);
+  await expect(page.locator('.compact-exercise .workout-append')).toBeEnabled();
+  await tabTo(page.locator('.compact-exercise .workout-append'));
+  await tabTo(rirSummary);
 
   await rirSummary.press('Enter');
   await expect(rirDetails).toHaveAttribute('open', '');
@@ -182,7 +189,10 @@ test('@critical Issue #998 mocked TMA safe-area keeps the contextual action in t
     progressionOutcome: 'consider_progressing',
   });
   const currentSet = await enterWorkout(page);
-  const rirSummary = currentSet
+  await page.locator('.workout-mark').click();
+  const rirSummary = page
+    .locator('.compact-exercise')
+    .filter({ has: currentSet })
     .locator('.active-workout-set__contextual-help .contextual-help')
     .getByText('Что такое RIR?', { exact: true });
   await rirSummary.scrollIntoViewIfNeeded();

@@ -3796,6 +3796,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/workouts/{workout_id}/exercises/{row_id}/working-sets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Append Working Set */
+        post: operations["append_working_set_api_v1_workouts__workout_id__exercises__row_id__working_sets_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/workouts/{workout_id}/exercises/{workout_exercise_id}/warmup-proposals/preview": {
         parameters: {
             query?: never;
@@ -33033,6 +33050,40 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WorkoutAlternativeItem"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    append_working_set_api_v1_workouts__workout_id__exercises__row_id__working_sets_post: {
+        parameters: {
+            query: {
+                after_set_id: number;
+            };
+            header?: never;
+            path: {
+                workout_id: number;
+                row_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkoutTodayResponse"];
                 };
             };
             /** @description Validation Error */

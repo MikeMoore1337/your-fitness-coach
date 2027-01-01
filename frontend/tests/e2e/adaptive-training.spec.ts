@@ -87,6 +87,7 @@ for (const theme of ['dark', 'light'] as const)
         await expect(button('Вернуть план')).toHaveCount(0);
         await expect(page.locator('.toast')).toHaveCount(0);
         await button('Начать тренировку').click();
+        await page.locator('.workout-mark').click();
         await button('Что делать сейчас?').click();
         const guidance = page.getByRole('region', { name: 'Рекомендация по следующей нагрузке' });
         await capture('guidance', guidance);
@@ -141,6 +142,7 @@ test('#1863 keeps the active set open but stops replacement across the profile�
   await page.goto('/app?section=today');
   const resume = page.getByRole('button', { name: 'Продолжить тренировку' });
   await resume.click();
+  await page.locator('.workout-mark').click();
   const replace = page.getByRole('button', { name: 'Заменить только в этой тренировке' });
   await replace.click();
   await page.getByRole('checkbox', { name: 'Гантели' }).check();
@@ -158,6 +160,7 @@ test('#1863 keeps the active set open but stops replacement across the profile�
   await expect(page.locator('[data-workout-set-id="201"]')).toBeVisible();
   await page.getByRole('button', { name: 'К сводке' }).click();
   await resume.click();
+  await page.locator('.workout-mark').click();
   await expect(restriction).toBeVisible();
   await expect(replace).toHaveCount(0);
   await expect(page.getByRole('checkbox', { name: 'Гантели' })).toHaveCount(0);

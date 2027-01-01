@@ -135,7 +135,11 @@ test('начатый подход меняется только после пр�
   });
   await page.goto('/app');
   await page.getByRole('button', { name: 'Продолжить тренировку' }).click();
-  await page.getByRole('button', { name: 'Изменить план подхода' }).click();
+  await page.getByRole('button', { name: 'Меню упражнения', exact: true }).click();
+  await page
+    .getByRole('dialog', { name: /Жим|Приседания/ })
+    .getByRole('button', { name: 'Изменить план' })
+    .click();
   await page.getByLabel('Плановый вес, кг').fill('37,5');
   await page.getByLabel('План повторов').fill('8');
   await page.getByRole('button', { name: 'Проверить изменение' }).click();
@@ -302,7 +306,11 @@ for (const theme of ['dark', 'light'] as const) {
       await installPlatformApi(page, { browserSession: true, workoutStatus: 'in_progress' });
       await page.goto('/app');
       await page.getByRole('button', { name: 'Продолжить тренировку' }).click();
-      await page.getByRole('button', { name: 'Изменить план подхода' }).click();
+      await page.getByRole('button', { name: 'Меню упражнения', exact: true }).click();
+      await page
+        .getByRole('dialog', { name: /Жим|Приседания/ })
+        .getByRole('button', { name: 'Изменить план' })
+        .click();
       const editor = page.getByRole('region', { name: 'Изменение плана подхода' });
       await page.getByLabel('Плановый вес, кг').fill('37,5');
       await page.getByLabel('План повторов').fill('8');

@@ -61,6 +61,7 @@ export interface LocalRestSession {
   measured_seconds?: number | null;
   source?: string;
   notified?: boolean;
+  countdown_paused_at?: number;
   /** Timestamp of entering the background; survives WebView suspend/reload. */
   background_since?: number;
   /** Variant C: owner must recover or discard this measurement. */
@@ -404,6 +405,29 @@ export function restartMeasuredRest(
   return created;
 }
 
+// Only the planned countdown pauses. Elapsed rest remains a wall-clock measurement.
+export function toggleRestCountdown(
+  userId: number,
+  workoutId: number,
+  mutationId: string,
+  at = Date.now(),
+) {
+  const records = loadRestJournal(userId, workoutId);
+  const row = records.find(
+    (item) => item.start_mutation_id === mutationId && item.status === 'running',
+  );
+  if (!row || row.needs_review) return null;
+  if (row.countdown_paused_at != null) {
+    row.deadline += Math.max(0, at - row.countdown_paused_at);
+    delete row.countdown_paused_at;
+  } else {
+    if (at >= row.deadline) return null;
+    row.countdown_paused_at = at;
+  }
+  saveRestJournal(userId, workoutId, records);
+  return row;
+}
+
 export function updateMeasuredRest(
   userId: number,
   workoutId: number,
@@ -445,10 +469,15 @@ export function updateMeasuredRest(
     entry.corrected_seconds = correctedSeconds;
   }
   if (effectiveAction === 'add30' || effectiveAction === 'add60') {
-    row.deadline = Math.max(row.deadline, at) + (action === 'add30' ? 30 : 60) * 1000;
+    const increment = action === 'add30' ? 30 : 60;
+    const reference = row.countdown_paused_at ?? at;
+    const expired = reference > row.deadline;
+    row.deadline = Math.max(row.deadline, reference) + increment * 1000;
     row.adjusted_seconds = Math.max(
       1,
-      Math.round((row.deadline - Date.parse(row.started_at)) / 1000),
+      expired
+        ? Math.round((row.deadline - Date.parse(row.started_at)) / 1000)
+        : row.adjusted_seconds + increment,
     );
   } else {
     const terminalStatus = {

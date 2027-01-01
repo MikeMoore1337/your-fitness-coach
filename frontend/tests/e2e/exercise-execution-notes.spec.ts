@@ -206,9 +206,10 @@ async function setup(page: Page, telegram = false, theme: 'dark' | 'light' = 'da
   };
 }
 
-async function enterWorkout(page: Page) {
+async function enterWorkout(page: Page, full = true) {
   await page.goto('/app');
   await page.getByRole('button', { name: 'Начать тренировку', exact: true }).first().click();
+  if (full) await page.locator('.workout-mark').click();
   await expect(page.locator('.active-workout')).toBeVisible();
 }
 
@@ -269,10 +270,13 @@ for (const theme of ['dark', 'light'] as const) {
       await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' });
       await page.addInitScript((value) => localStorage.setItem('app-theme', value), theme);
       const state = await setup(page);
-      await enterWorkout(page);
+      await enterWorkout(page, false);
       await completeFirst(page);
       const row = page.locator('[data-workout-set-id="202"]');
-      const note = row.locator('.exercise-execution-note');
+      const note = page
+        .locator('.compact-exercise')
+        .filter({ has: row })
+        .locator('.exercise-execution-note');
       await expect(note).toContainText('Легко, в следующий раз попробовать 105 кг');
       await expect(row.locator('.active-workout-set__history')).toContainText('100 кг × 10');
       await expect(row.locator('.active-workout-set__history')).toContainText(
@@ -288,7 +292,10 @@ for (const theme of ['dark', 'light'] as const) {
       await expect(
         row.locator('.active-workout-set__controls .active-workout-set__repeat'),
       ).toBeVisible();
-      await row.getByRole('button', { name: 'История', exact: true }).click();
+      await page
+        .locator('.exercise-actions')
+        .getByRole('button', { name: 'История', exact: true })
+        .click();
       const history = row.getByRole('dialog', { name: 'История' });
       await expect(history.locator('.active-workout-set__prefill-actions--history')).toHaveCount(1);
       await history.getByRole('button', { name: 'Закрыть' }).click();
@@ -301,14 +308,11 @@ for (const theme of ['dark', 'light'] as const) {
       });
       const timer = page.getByRole('complementary', { name: 'Отдых между подходами' });
       const timerBefore = await timer.boundingBox();
-      await note.evaluate((element) =>
-        window.scrollTo({
-          top: Math.max(0, element.getBoundingClientRect().bottom + scrollY - innerHeight + 110),
-          behavior: 'instant',
-        }),
-      );
+      await row.scrollIntoViewIfNeeded();
       await capture(page, `${browserName}-${theme}-${width}-collapsed`);
-      await note.locator('summary').click();
+      await expect(note).toBeHidden();
+      await page.getByRole('button', { name: 'Заметки', exact: true }).click();
+      await expect(note).toHaveAttribute('open', '');
       await note.locator('textarea').fill('100 кг легко, в следующий раз попробовать 105 кг.');
       await note.getByRole('button', { name: 'Легко', exact: true }).click();
       await note.getByRole('button', { name: 'Повысить вес' }).click();
@@ -390,7 +394,9 @@ for (const theme of ['dark', 'light'] as const)
     await page.addInitScript((value) => localStorage.setItem('app-theme', value), theme);
     const state = await setup(page);
     await enterWorkout(page);
-    const note = page.locator('[data-workout-set-id="201"] .exercise-execution-note');
+    const note = page.locator(
+      '.compact-exercise:has([data-workout-set-id="201"]) .exercise-execution-note',
+    );
     await expect(note).toContainText('Легко, в следующий раз');
     await note.locator('summary').click();
     await note.locator('textarea').fill('Мой вариант');
@@ -419,6 +425,7 @@ for (const theme of ['dark', 'light'] as const)
     await expect(recovery).toContainText('Мой вариант');
     await capture(page, `${browserName}-${theme}-393-recovery`);
     await page.getByRole('button', { name: 'Продолжить тренировку', exact: true }).click();
+    await page.locator('.workout-mark').click();
     await note.locator('summary').click();
     await expect(note.getByText(/Заметка изменилась на другом устройстве/)).toBeVisible();
     await note.getByRole('button', { name: 'Посмотреть сохранённую версию' }).click();
@@ -458,7 +465,9 @@ for (const theme of ['dark', 'light'] as const) {
     const state = await setup(page, true, theme);
     state.clearPrevious();
     await enterWorkout(page);
-    const note = page.locator('[data-workout-set-id="201"] .exercise-execution-note');
+    const note = page.locator(
+      '.compact-exercise:has([data-workout-set-id="201"]) .exercise-execution-note',
+    );
     await expect(note).toContainText('Подходящих заметок пока нет');
     await note.locator('summary').click();
     await note.evaluate((element) =>

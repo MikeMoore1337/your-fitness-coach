@@ -2294,6 +2294,7 @@ test('progression guidance applies a configured step once, stays optional and ma
     tmaPage.getByRole('button', { name: 'Продолжить тренировку' }).click(),
     mobilePage.getByRole('button', { name: 'Продолжить тренировку' }).click(),
   ]);
+  await Promise.all([tmaPage, mobilePage].map((p) => p.locator('.workout-mark').click()));
   await Promise.all([
     tmaPage
       .getByRole('region', { name: 'Что делать сейчас?' })
@@ -2348,6 +2349,7 @@ test('progression guidance applies a configured step once, stays optional and ma
   await tma.setActive(true);
   await tmaPage.reload();
   await tmaPage.getByRole('button', { name: 'Продолжить тренировку' }).click();
+  await tmaPage.locator('.workout-mark').click();
   await tmaPage
     .getByRole('region', { name: 'Что делать сейчас?' })
     .getByRole('button', { name: 'Что делать сейчас?' })
@@ -2461,6 +2463,7 @@ test('progression guidance screenshots cover outcomes, long content and responsi
     await page.goto('/app');
     await expect(page.locator('html')).toHaveAttribute('data-color-scheme', current.theme);
     await page.getByRole('button', { name: 'Продолжить тренировку' }).click();
+    await page.locator('.workout-mark').click();
     const exerciseTitle =
       'longExerciseName' in current && current.longExerciseName
         ? 'Приседания со штангой с контролируемой паузой в нижней точке'
@@ -3146,7 +3149,11 @@ test('contextual help covers workout, nutrition and Progress without a TMA libra
   await tmaPage.getByRole('button', { name: 'Начать тренировку' }).click();
   const currentSet = tmaPage.locator('[aria-current="step"]');
   await expect(currentSet).toHaveCount(1);
-  const rirDetails = currentSet.locator('.active-workout-set__contextual-help .contextual-help');
+  await tmaPage.locator('.workout-mark').click();
+  const rirDetails = tmaPage
+    .locator('.compact-exercise')
+    .filter({ has: currentSet })
+    .locator('.compact-extras .active-workout-set__contextual-help .contextual-help');
   const rirHelp = rirDetails.getByText('Что такое RIR?', { exact: true });
   await expect(rirHelp).toBeVisible();
   await rirHelp.click();

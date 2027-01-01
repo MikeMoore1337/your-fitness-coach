@@ -104,11 +104,13 @@ for (const width of [320, 360, 390, 393, 430]) {
         document.documentElement.style.fontSize = '32px';
       });
       await page.getByRole('button', { name: 'Продолжить тренировку', exact: true }).click();
+      await expectTextInsideControl(page.locator('.compact-exercise h3'));
+      await page.locator('.workout-mark').click();
       const header = page.locator('.today-workout-focus__header');
       await expect(header.getByText('Текущая тренировка', { exact: true })).toBeVisible();
-      await expectTextInsideControl(header.locator('strong'));
+      await expectTextInsideControl(header.locator(':scope > div > strong'));
       await expectTextInsideControl(header.getByRole('button', { name: 'К сводке' }));
-      const title = (await header.locator('strong').boundingBox())!;
+      const title = (await header.locator(':scope > div > strong').boundingBox())!;
       const back = (await header.getByRole('button', { name: 'К сводке' }).boundingBox())!;
       expect(title.y).toBeGreaterThanOrEqual(back.y + back.height - 1);
       await header.getByRole('button', { name: 'К сводке' }).click();
@@ -135,8 +137,9 @@ test('ordinary mobile text retains the single-row period and workout headers', a
   expect(new Set(rows).size).toBe(1);
   await page.goto('/app?section=today');
   await page.getByRole('button', { name: 'Продолжить тренировку', exact: true }).click();
+  await page.locator('.workout-mark').click();
   const header = page.locator('.today-workout-focus__header');
-  const title = (await header.locator('strong').boundingBox())!;
+  const title = (await header.locator(':scope > div > strong').boundingBox())!;
   const back = (await header.getByRole('button', { name: 'К сводке' }).boundingBox())!;
   expect(title.x).toBeGreaterThanOrEqual(back.x + back.width - 1);
 });

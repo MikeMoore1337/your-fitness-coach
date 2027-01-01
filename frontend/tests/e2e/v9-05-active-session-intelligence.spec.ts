@@ -22,6 +22,7 @@ async function openActiveWorkout(
       name: status === 'planned' ? 'Начать тренировку' : 'Продолжить тренировку',
     })
     .click();
+  await page.locator('.workout-mark').click();
   await expect(page.getByRole('region', { name: 'Что делать сейчас?' })).toBeVisible();
 }
 

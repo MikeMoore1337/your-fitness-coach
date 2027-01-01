@@ -48,6 +48,7 @@ for (const theme of ['dark', 'light'] as const) {
       );
       await page.goto('/app?section=today');
       await page.getByRole('button', { name: 'Продолжить тренировку' }).click();
+      await page.locator('.workout-mark').click();
       const hero = page.locator('.active-workout-hero');
       await expect(hero.getByText('Неделя 7 · Тяжёлая неделя')).toBeVisible();
       const summary = page.getByRole('region', { name: 'Что делать сейчас?' });
