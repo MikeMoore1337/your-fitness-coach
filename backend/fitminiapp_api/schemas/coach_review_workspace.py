@@ -13,6 +13,10 @@ ReviewWorkspaceState = Literal["available", "partial", "no_data"]
 class CoachReviewTrainingFacts(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
+    performed_sets: int | None = Field(default=None, ge=0)
+    planned_sets: int | None = Field(default=None, ge=0)
+    warmup_sets: int | None = Field(default=None, ge=0)
+    additional_sets: int | None = Field(default=None, ge=0)
     planned_workouts: int | None = Field(default=None, ge=0)
     completed_workouts: int | None = Field(default=None, ge=0)
     adherence_percent: float | None = Field(default=None, ge=0, le=100)
@@ -30,6 +34,8 @@ class CoachReviewProgressionFacts(BaseModel):
 
 
 class CoachReviewNutritionFacts(BaseModel):
+    eligible_days: int | None = Field(default=None, ge=1, le=7)
+    sample_days: dict[str, int] | None = None
     observed_days: int | None = Field(default=None, ge=0, le=7)
     missing_weekdays: list[int] | None = None
     model_config = ConfigDict(extra="forbid")
@@ -57,6 +63,8 @@ class CoachReviewCheckInSnapshot(BaseModel):
     id: int = Field(gt=0)
     week_start: date
     week_end: date
+    period_start: date | None = None
+    period_end: date | None = None
     submitted_on: date
     status: Literal["completed", "skipped"]
     training: CoachReviewTrainingFacts

@@ -280,15 +280,37 @@
 }
 .client-review-facts {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  overflow-wrap: anywhere;
   gap: 6px;
   border-block: 1px solid var(--coach-line);
-  padding: 12px 0;
+  padding: 8px 0;
+}
+.coach-os
+  .coach-client-detail
+  .coach-review-workspace[data-focused='true']
+  .coach-review-workspace__action-form
+  summary {
+  padding: 6px 0;
+  min-height: 44px;
+}
+@media (min-width: 1024px) {
+  .client-review-facts {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+.client-review-facts__row {
+  grid-column: 1 / -1;
+}
+.client-review-facts__nutrition {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 4.25rem), 1fr));
+  gap: 6px;
 }
 .client-review-facts span {
   display: grid;
   font-size: 12px;
-  gap: 6px;
+  gap: 2px;
 }
 .client-review-facts strong {
   font-size: 16px;

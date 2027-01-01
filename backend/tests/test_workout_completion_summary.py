@@ -13,6 +13,8 @@ from sqlalchemy.exc import IntegrityError
 from fitminiapp_api.api.v1 import workouts as workout_routes
 from fitminiapp_api.core.timezone import today_msk
 from fitminiapp_api.db.session import get_session_context
+from fitminiapp_api.models.check_in import WeeklyCheckIn
+from fitminiapp_api.models.food_diary import FoodDiaryDayStatus, FoodDiaryEntry
 from fitminiapp_api.models.program import (
     UserWorkout,
     UserWorkoutExercise,
@@ -20,7 +22,7 @@ from fitminiapp_api.models.program import (
     UserWorkoutSetSide,
 )
 from fitminiapp_api.models.user import CoachClient, User
-from fitminiapp_api.services import programs
+from fitminiapp_api.services import programs, weekly_check_ins
 from fitminiapp_api.services.accounts import build_account_export
 from fitminiapp_api.services.weekly_work import _session
 
@@ -567,6 +569,123 @@ def test_weekly_work_separates_sessions_and_sets_and_revokes_access(client) -> N
     assert client.delete("/api/v1/me/trainer", headers=athlete).status_code == 204
     for route in [url, f"{path}/access", f"{path}/workouts?workout_id={workout['id']}"]:
         assert client.get(route, headers=coach).status_code == 404
+
+
+def test_weekly_review_uses_only_submitted_facts_and_current_permission(client, monkeypatch):
+    athlete = _auth(client, 53_641)
+    coach = _auth(client, 53_642, is_coach=True)
+    client_id, coach_id = _user_id(53_641), _user_id(53_642)
+    workout = _assigned_workout(client, athlete, sets=7, exercise_count=3)
+    _start_and_log(client, athlete, workout, [(8, 12.5), (7, 12.5)])
+    finish = f"/api/v1/workouts/{workout['id']}/finish"
+    assert (
+        client.post(finish, json={"confirm_incomplete": True}, headers=athlete).status_code == 200
+    )
+    monday = today_msk() - timedelta(days=today_msk().weekday())
+    with get_session_context() as db:
+        db.add(CoachClient(coach_user_id=coach_id, client_user_id=client_id, nutrition_access=True))
+        for index in range(5):
+            day = monday + timedelta(days=index)
+            db.add(
+                FoodDiaryEntry(
+                    user_id=client_id,
+                    diary_date=day,
+                    meal_type="lunch",
+                    amount=100,
+                    amount_unit="g",
+                    weight_g=100,
+                    food_name="Запись дня",
+                    energy_kcal_per_100g=200,
+                    protein_g_per_100g=0 if index < 2 else None,
+                    fat_g_per_100g=4 if index < 3 else None,
+                    carbs_g_per_100g=6 if index == 0 else None,
+                )
+            )
+            db.add(
+                FoodDiaryDayStatus(
+                    user_id=client_id,
+                    diary_date=day,
+                    status="complete" if index < 4 else "incomplete",
+                )
+            )
+
+    def submit(offset, load):
+        monkeypatch.setattr(
+            weekly_check_ins, "today_for_user", lambda _: monday + timedelta(days=offset)
+        )
+        result = client.post(
+            "/api/v1/check-ins/weekly",
+            headers=athlete,
+            json={"status": "completed", "training_load": load},
+        )
+        assert result.status_code == 201, result.text
+        return result.json()
+
+    first = submit(6, 4)
+    second = submit(9, 2)
+    with get_session_context() as db:
+        db.query(FoodDiaryEntry).filter_by(user_id=client_id).update({"protein_g_per_100g": 12})
+        db.get(UserWorkout, workout["id"]).exercises[0].prescribed_sets = 5
+    path = f"/api/v1/coach/clients/{client_id}"
+    url = f"{path}/review-workspace?check_in_id="
+
+    def read(record):
+        response = client.get(url + str(record["id"]), headers=coach)
+        assert response.status_code == 200, response.text
+        return response.json()["current_check_in"]
+
+    saved = read(first)
+    assert (saved["period_start"], saved["period_end"]) == (
+        monday.isoformat(),
+        first["submitted_on"],
+    )
+    training = saved["training"]
+    assert (training["completed_workouts"], training["planned_workouts"]) == (1, 1)
+    assert (training["performed_sets"], training["planned_sets"], training["training_load"]) == (
+        2,
+        21,
+        4,
+    )
+    assert saved["nutrition"]["eligible_days"] == 7
+    assert saved["nutrition"]["sample_days"] == {
+        "calories": 4,
+        "protein_g": 2,
+        "fat_g": 3,
+        "carbs_g": 1,
+    }
+    later = read(second)
+    assert later["period_end"] == second["submitted_on"] != later["week_end"]
+    assert later["training"]["performed_sets"] == 0
+    assert later["training"]["training_load"] == 2
+    assert later["nutrition"]["sample_days"]["protein_g"] == 0
+    assert later["nutrition"]["eligible_days"] == 3
+    assert read(first) == saved
+    assert (
+        "weekly_facts"
+        not in client.get(f"{path}/weekly-check-ins", headers=coach).json()["items"][0]["summary"]
+    )
+
+    def consent(value):
+        with get_session_context() as db:
+            db.query(CoachClient).filter_by(
+                coach_user_id=coach_id, client_user_id=client_id
+            ).update({"nutrition_access": value})
+
+    consent(False)
+    assert client.get(url + str(first["id"]), headers=coach).status_code == 404
+    consent(None)
+    assert read(first)["nutrition"]["sample_days"] is None
+    consent(True)
+    assert read(first) == saved
+    with get_session_context() as db:
+        report = db.get(WeeklyCheckIn, first["id"])
+        assert report.summary == first["summary"]
+        report.summary = {"training": {"completed_workouts": 1}}
+    legacy = read(first)
+    assert legacy["training"]["completed_workouts"] == 1
+    assert legacy["training"]["performed_sets"] is None
+    assert legacy["nutrition"]["sample_days"] is None
+    assert legacy["period_end"] is None
 
 
 def test_weekly_identical_sets_keep_the_exact_historical_source(client):

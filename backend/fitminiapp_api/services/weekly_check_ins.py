@@ -344,7 +344,10 @@ def build_weekly_summary(
     week_start: date,
     period_end: date,
 ) -> dict:
-    progress = build_progress_summary_for_range(db, user, week_start, period_end)
+    progress = build_progress_summary_for_range(
+        db, user, week_start, period_end, include_weekly_work=True
+    )
+    work = progress["weekly_work"]
     body_progress = build_progress_summary_for_range(
         db,
         user,
@@ -361,6 +364,14 @@ def build_weekly_summary(
     ]
     summary = {
         "ruleset_version": SUMMARY_VERSION,
+        "weekly_facts": {
+            "performed_sets": work.performed_sets,
+            "planned_sets": work.planned_sets,
+            "warmup_sets": work.warmup_sets,
+            "additional_sets": work.additional_sets,
+            "eligible_days": (period_end - week_start).days + 1,
+            "sample_days": progress["nutrition"]["sample_days"],
+        },
         "period_start": week_start,
         "period_end": period_end,
         "goal": user.profile.goal if user.profile else None,

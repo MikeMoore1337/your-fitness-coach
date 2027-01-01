@@ -1377,6 +1377,7 @@ def coach_client_nutrition_report_export(
 @router.get(
     "/clients/{client_id}/weekly-check-ins",
     response_model=WeeklyCheckInHistoryResponse,
+    response_model_exclude={"items": {"__all__": {"summary": {"weekly_facts"}}}},
 )
 def coach_client_weekly_check_ins(
     client_id: int,
