@@ -719,6 +719,7 @@ def confirm_history_import(
                 workout_id=workout.id,
                 history_imported=True,
                 exercise_id=exercise_rows[0]["exercise_id"],
+                completed_title=exercise_rows[0]["source"]["exercise_name"],
                 metric_type="strength",
                 sort_order=sort_order,
                 prescribed_sets=None,

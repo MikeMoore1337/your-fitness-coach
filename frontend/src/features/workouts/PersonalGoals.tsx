@@ -1,3 +1,5 @@
+import { DisclosureIcon } from '../../shared/ui/common';
+import { HistoricalSet } from './HistoricalSet';
 import { DateInput } from '../../shared/ui/PickerInput';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -5,6 +7,7 @@ import { api, getUserFacingErrorMessage } from '../../shared/api/client';
 import type { ApiSchemas, Exercise } from '../../shared/api/types';
 import { queryKeys } from '../../shared/queryKeys';
 import s from './PersonalProgress.module.css';
+const numberLabel = (value: string | number) => Number(value).toLocaleString('ru-RU');
 const dayLabel = (day: string) => day.split('-').reverse().join('.');
 const units: Record<string, string> = {
   kg: 'кг',
@@ -58,6 +61,15 @@ export function PersonalGoals({
 }) {
   const client = useQueryClient();
   const [metric, set] = useState('weight_kg');
+  const [exercise, setExercise] = useState('');
+  const [condition, setCondition] = useState('');
+  const [started, setStarted] = useState(today);
+  const [baseline, setBaseline] = useState('');
+  const [baselineId, setBaselineId] = useState<number>();
+  function resetBaseline() {
+    setBaseline('');
+    setBaselineId(undefined);
+  }
   const total = ['active_weeks', 'workouts', 'cardio_minutes'].includes(metric);
   const strength = ['working_kg', 'reps'].includes(metric);
   const goals = useQuery({ queryKey: key, queryFn: () => api<ApiSchemas['GoalView'][]>(url) });
@@ -72,6 +84,24 @@ export function PersonalGoals({
     queryFn: () => api<Exercise[]>('/api/v1/programs/exercises'),
     enabled: page === 9 && strength,
   });
+  const suggestion = useQuery({
+    queryKey: [...key, 'baseline', metric, exercise, condition, started],
+    queryFn: ({ signal }) =>
+      api<ApiSchemas['StrengthResult'] | null>(
+        url +
+          '/strength-baseline?' +
+          new URLSearchParams({
+            metric,
+            exercise_id: exercise,
+            condition_value: condition,
+            started_on: started,
+          }),
+        { signal },
+      ),
+    enabled: page === 9 && !editing && strength && !!exercise && !!condition && !!started,
+    retry: false,
+  });
+  const initial = suggestion.data;
   const save = useMutation({
     mutationFn: ({ item, body }: { item: Goal | null; body: unknown }) =>
       api<Goal>(item ? url + '/' + item.goal_id : url, { method: item ? 'PUT' : 'POST', body }),
@@ -92,7 +122,11 @@ export function PersonalGoals({
               item: editing,
               body: {
                 ...Object.fromEntries(new FormData(e.currentTarget)),
-                ...(editing ? { version: editing.version } : {}),
+                ...(editing
+                  ? { version: editing.version }
+                  : strength && baselineId
+                    ? { baseline_set_id: baselineId }
+                    : {}),
               },
             },
             {
@@ -109,7 +143,16 @@ export function PersonalGoals({
         ) : (
           <label>
             Показатель
-            <select name="metric" value={metric} onChange={(e) => set(e.target.value)}>
+            <select
+              name="metric"
+              value={metric}
+              onChange={(e) => {
+                set(e.target.value);
+                setExercise('');
+                setCondition('');
+                resetBaseline();
+              }}
+            >
               {Object.entries(metrics).map(([v, l]) => (
                 <option key={v} value={v}>
                   {l}
@@ -126,7 +169,15 @@ export function PersonalGoals({
           <>
             <label>
               Упражнение
-              <select name="exercise_id" required>
+              <select
+                name="exercise_id"
+                required
+                value={exercise}
+                onChange={(e) => {
+                  setExercise(e.target.value);
+                  resetBaseline();
+                }}
+              >
                 <option value="">Выберите упражнение</option>
                 {catalog.data?.map((x) => (
                   <option key={x.id} value={x.id}>
@@ -144,18 +195,46 @@ export function PersonalGoals({
               {metric === 'working_kg' ? 'Число повторений' : 'Вес, кг'}
               <input
                 name="condition_value"
+                value={condition}
+                onChange={(e) => {
+                  setCondition(e.target.value);
+                  resetBaseline();
+                }}
                 required
                 type="number"
                 step={metric === 'working_kg' ? 1 : 0.01}
-                min={0}
+                min={metric === 'working_kg' ? 1 : 0}
               />
             </label>
+            {initial ? (
+              <p>
+                {dayLabel(initial.day)} · {initial.workout_title} · подход {initial.set_number}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setBaseline(String(initial.value));
+                    setBaselineId(initial.set_id);
+                    onChange();
+                  }}
+                >
+                  Взять из истории · {numberLabel(initial.value)}{' '}
+                  {metric === 'working_kg' ? 'кг' : 'повт.'}
+                </button>
+              </p>
+            ) : suggestion.isError ? (
+              <p role="alert">Не удалось проверить историю. Введите значение вручную.</p>
+            ) : initial === null ? (
+              <p>К дате начала цели подходящих записей нет. Введите значение вручную.</p>
+            ) : null}
+            {baselineId && (
+              <small>Начальное значение взято из истории. Его можно изменить вручную.</small>
+            )}
           </>
         )}
         <div className={s.pair}>
           {!editing && (
             <label>
-              Сейчас
+              {strength ? (metric === 'working_kg' ? 'Начало, кг' : 'Начало, повт.') : 'Сейчас'}
               <input
                 key={metric}
                 name="baseline"
@@ -164,7 +243,11 @@ export function PersonalGoals({
                 min={0}
                 required
                 readOnly={total}
-                defaultValue={total ? 0 : undefined}
+                value={total ? '0' : baseline}
+                onChange={(e) => {
+                  setBaseline(e.target.value);
+                  setBaselineId(undefined);
+                }}
               />
             </label>
           )}
@@ -183,7 +266,16 @@ export function PersonalGoals({
         {!editing && (
           <label>
             Начало
-            <DateInput name="started_on" defaultValue={today} required />
+            <DateInput
+              name="started_on"
+              value={started}
+              max={today}
+              required
+              onChange={(e) => {
+                setStarted(e.target.value);
+                if (baselineId) resetBaseline();
+              }}
+            />
           </label>
         )}
         <label>
@@ -235,72 +327,147 @@ export function PersonalGoals({
   return (
     <>
       {failure}
-      {goals.data.map(({ goal: g, current, unit, percent, status: state, measured_on }) => (
-        <section key={g.goal_id}>
-          <h3>{g.title}</h3>
-          <small>
-            {metrics[g.metric]}
-            {g.condition_value != null
-              ? ' при ' + g.condition_value + (g.metric === 'working_kg' ? ' повт.' : ' кг')
-              : ''}{' '}
-            ·{' '}
-            {Number(g.target) > Number(g.baseline)
-              ? 'Рост'
-              : Number(g.target) < Number(g.baseline)
-                ? 'Снижение'
-                : 'Поддержание'}{' '}
-            · {status[state]} · до {dayLabel(g.deadline)}
-          </small>
-          <strong>
-            {current == null ? '—' : Number(current).toLocaleString('ru-RU')} из{' '}
-            {Number(g.target).toLocaleString('ru-RU')} {units[unit] ?? unit}
-          </strong>
-          {percent != null && (
-            <>
-              <progress
-                aria-label={g.title}
-                value={Math.min(100, Math.max(0, percent))}
-                max={100}
-              />
-              <p>{percent.toLocaleString('ru-RU', { maximumFractionDigits: 2 })} % от пути</p>
-            </>
-          )}
-          <p>
-            Начало · {Number(g.baseline).toLocaleString('ru-RU')} на {dayLabel(g.started_on)}
-            {measured_on ? ' · Данные на ' + dayLabel(measured_on) : ''}
-          </p>
-          <button
-            onClick={() => {
-              select(g.goal_id);
-              go(11);
-            }}
-          >
-            История цели
-          </button>
-          {!g.archived && (
-            <>
-              <button onClick={() => onEdit(g)}>Изменить</button>
-              <button
-                disabled={save.isPending}
-                onClick={() =>
-                  save.mutate({
-                    item: g,
-                    body: {
-                      title: g.title,
-                      target: g.target,
-                      deadline: g.deadline,
-                      version: g.version,
-                      archived: true,
-                    },
-                  })
-                }
-              >
-                В архив
-              </button>
-            </>
-          )}
-        </section>
-      ))}
+      {goals.data.map(
+        ({
+          goal: g,
+          current,
+          unit,
+          percent,
+          status: state,
+          measured_on,
+          exercise_title,
+          credited_set,
+        }) => (
+          <section key={g.goal_id}>
+            <h3>{g.title}</h3>
+            {g.metric === 'working_kg' || g.metric === 'reps' ? (
+              <>
+                <p>
+                  {credited_set?.exercise_title || exercise_title || 'Упражнение недоступно'} ·{' '}
+                  {status[state]}
+                </p>
+                <small>
+                  {g.metric === 'working_kg' ? 'Лучший рабочий вес' : 'Больше всего повторений'}
+                  {g.condition_value != null &&
+                    (g.metric === 'working_kg'
+                      ? ' · ровно ' + numberLabel(g.condition_value) + ' повт.'
+                      : ' · вес ровно ' + numberLabel(g.condition_value) + ' кг')}
+                  <br />
+                  {dayLabel(g.started_on)} – {dayLabel(g.deadline)}
+                </small>
+              </>
+            ) : (
+              <small>
+                {metrics[g.metric]} ·{' '}
+                {Number(g.target) > Number(g.baseline)
+                  ? 'Рост'
+                  : Number(g.target) < Number(g.baseline)
+                    ? 'Снижение'
+                    : 'Поддержание'}{' '}
+                · {status[state]} · до {dayLabel(g.deadline)}
+              </small>
+            )}
+            <strong>
+              {current == null ? '—' : Number(current).toLocaleString('ru-RU')} из{' '}
+              {Number(g.target).toLocaleString('ru-RU')} {units[unit] ?? unit}
+            </strong>
+            {percent != null && (
+              <>
+                <progress
+                  aria-label={g.title}
+                  value={Math.min(100, Math.max(0, percent))}
+                  max={100}
+                />
+                <p>{percent.toLocaleString('ru-RU', { maximumFractionDigits: 2 })} % от пути</p>
+              </>
+            )}
+            <p>
+              Начало · {numberLabel(g.baseline)} {units[unit]} на {dayLabel(g.started_on)}
+              {g.exercise_id != null
+                ? g.baseline_set_id
+                  ? ' · из истории'
+                  : ' · указано при создании'
+                : measured_on
+                  ? ' · Данные на ' + dayLabel(measured_on)
+                  : ''}
+            </p>
+            {g.exercise_id != null && (
+              <>
+                {credited_set ? (
+                  <HistoricalSet
+                    setId={credited_set.set_id}
+                    label={
+                      'В зачёте · ' +
+                      dayLabel(credited_set.day) +
+                      ' · подход ' +
+                      credited_set.set_number
+                    }
+                  />
+                ) : (
+                  <p>
+                    {current == null
+                      ? 'За эти даты нет подхода по условию цели.'
+                      : 'Источник результата недоступен.'}
+                  </p>
+                )}
+                {g.baseline_set_id && (
+                  <HistoricalSet setId={g.baseline_set_id} label="Начальный подход" />
+                )}
+                <details className={s.rule}>
+                  <summary className="yfc-disclosure-summary">
+                    Как считается результат
+                    <DisclosureIcon />
+                  </summary>
+                  <p>
+                    Учитываем рабочие подходы на обе стороны одновременно в завершённых тренировках
+                    за указанные даты. Разминка и подходы по сторонам не входят в зачёт.
+                  </p>
+                  {g.condition_value != null && (
+                    <p>
+                      {g.metric === 'working_kg'
+                        ? 'Вес сравниваем только при точном числе повторений. При другом числе повторений подход не засчитывается.'
+                        : 'Сравниваем число повторений только с весом ' +
+                          numberLabel(g.condition_value) +
+                          ' кг.'}{' '}
+                      Цель достигнута, когда лучший результат не ниже цели.
+                    </p>
+                  )}
+                </details>
+              </>
+            )}
+            <button
+              onClick={() => {
+                select(g.goal_id);
+                go(11);
+              }}
+            >
+              История цели
+            </button>
+            {!g.archived && (
+              <>
+                <button onClick={() => onEdit(g)}>Изменить</button>
+                <button
+                  disabled={save.isPending}
+                  onClick={() =>
+                    save.mutate({
+                      item: g,
+                      body: {
+                        title: g.title,
+                        target: g.target,
+                        deadline: g.deadline,
+                        version: g.version,
+                        archived: true,
+                      },
+                    })
+                  }
+                >
+                  В архив
+                </button>
+              </>
+            )}
+          </section>
+        ),
+      )}
       <button className={s.cta} onClick={() => go(9)}>
         Новая цель
       </button>

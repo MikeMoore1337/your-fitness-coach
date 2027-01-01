@@ -64,6 +64,7 @@ class GoalCreate(GoalEdit):
     ]
     exercise_id: int | None = Field(default=None, ge=1, le=2147483647)
     condition_value: Decimal | None = Field(default=None, ge=0, max_digits=6, decimal_places=2)
+    baseline_set_id: int | None = Field(default=None, ge=1, le=2147483647)
     baseline: Decimal = Field(ge=0, max_digits=6, decimal_places=2)
     started_on: date
 
@@ -81,8 +82,19 @@ class GoalRecord(GoalCreate):
     created_at: datetime
 
 
+class StrengthResult(BaseModel):
+    day: date
+    value: Decimal
+    set_id: int
+    set_number: int
+    workout_title: str
+    exercise_title: str | None
+
+
 class GoalView(BaseModel):
     goal: GoalRecord
+    exercise_title: str | None = None
+    credited_set: StrengthResult | None = None
     unit: str
     current: Decimal | None
     measured_on: date | None
@@ -117,8 +129,76 @@ def evaluate(goal: GoalRecord, current: Decimal | None, day: date | None, today:
     return result
 
 
+def _strength_rows(db: Session, user_id: int, exercise_ids: set[int], end: date):
+    return (
+        db.query(
+            UserWorkout.scheduled_date,
+            UserWorkout.title,
+            UserWorkoutExercise.exercise_id,
+            UserWorkoutExercise.completed_title,
+            UserWorkoutSet.id,
+            UserWorkoutSet.set_number,
+            UserWorkoutSet.actual_reps,
+            UserWorkoutSet.actual_weight,
+        )
+        .select_from(UserWorkout)
+        .outerjoin(UserProgram, UserProgram.id == UserWorkout.user_program_id)
+        .outerjoin(ImportedWorkout, ImportedWorkout.workout_id == UserWorkout.id)
+        .join(UserWorkoutExercise, UserWorkoutExercise.workout_id == UserWorkout.id)
+        .join(UserWorkoutSet, UserWorkoutSet.workout_exercise_id == UserWorkoutExercise.id)
+        .filter(
+            workout_owner_id() == user_id,
+            UserWorkout.status == "completed",
+            UserWorkout.scheduled_date <= end,
+            UserWorkoutExercise.exercise_id.in_(exercise_ids),
+            UserWorkoutSet.is_completed.is_(True),
+            UserWorkoutSet.set_kind == "working",
+            func.coalesce(UserWorkoutSet.execution_mode, "bilateral") == "bilateral",
+            UserWorkoutSet.actual_reps > 0,
+            UserWorkoutSet.actual_weight.is_not(None),
+        )
+    )
+
+
+def _strength_result(row, metric: str) -> StrengthResult:
+    day, title, _, name, set_id, number, reps, kg = row
+    return StrengthResult(
+        day=day,
+        workout_title=title,
+        exercise_title=name,
+        set_id=set_id,
+        set_number=number,
+        value=kg if metric == "working_kg" else Decimal(reps),
+    )
+
+
+def strength_baseline(
+    db: Session,
+    user: User,
+    metric: str,
+    exercise_id: int,
+    condition_value: Decimal,
+    started_on: date,
+) -> StrengthResult | None:
+    if started_on > today_for_user(user) or started_on.year < 2:
+        raise HTTPException(422, "Проверьте дату начала")
+    if metric == "working_kg" and (condition_value < 1 or condition_value != int(condition_value)):
+        raise HTTPException(422, "Укажите целое число повторений")
+    condition = (
+        UserWorkoutSet.actual_reps if metric == "working_kg" else UserWorkoutSet.actual_weight
+    )
+    value = UserWorkoutSet.actual_weight if metric == "working_kg" else UserWorkoutSet.actual_reps
+    row = (
+        _strength_rows(db, user.id, {exercise_id}, started_on)
+        .filter(condition == condition_value)
+        .order_by(UserWorkout.scheduled_date.desc(), value.desc(), UserWorkoutSet.id.desc())
+        .first()
+    )
+    return _strength_result(row, metric) if row else None
+
+
 def training_points(
-    db: Session, user: User, goals: list[Goal], today: date
+    db: Session, user: User, goals: list[Goal], today: date, credited: dict[str, StrengthResult]
 ) -> dict[str, tuple[Decimal, date]]:
     facts: dict[str, tuple[Decimal, date]] = {}
     if not goals:
@@ -177,30 +257,26 @@ def training_points(
                     facts[g.goal_id] = (Decimal(n), max(active))
     exercises = [g for g in goals if g.metric in EXERCISE]
     if exercises:
-        sets = (
-            base.join(UserWorkoutExercise, UserWorkoutExercise.workout_id == UserWorkout.id)
-            .join(UserWorkoutSet, UserWorkoutSet.workout_exercise_id == UserWorkoutExercise.id)
-            .add_columns(
-                UserWorkoutExercise.exercise_id,
-                UserWorkoutSet.actual_reps,
-                UserWorkoutSet.actual_weight,
-            )
-            .filter(
-                UserWorkoutExercise.exercise_id.in_({g.exercise_id for g in exercises}),
-                UserWorkoutSet.is_completed.is_(True),
-                UserWorkoutSet.set_kind == "working",
-                func.coalesce(UserWorkoutSet.execution_mode, "bilateral") == "bilateral",
-                UserWorkoutSet.actual_reps > 0,
-                UserWorkoutSet.actual_weight.is_not(None),
-            )
-        )
-        for day, exercise, reps, kg in sets.yield_per(128):
+        sets = _strength_rows(
+            db, user.id, {g.exercise_id for g in exercises if g.exercise_id is not None}, today
+        ).filter(UserWorkout.scheduled_date >= start)
+        for row in sets.yield_per(128):
+            day, _, exercise, _, set_id, _, reps, kg = row
             for g in exercises:
                 if exercise != g.exercise_id or not g.started_on <= day <= g.deadline:
                     continue
-                value, condition = (kg, reps) if g.metric == "working_kg" else (Decimal(reps), kg)
-                if condition == g.condition_value:
-                    facts[g.goal_id] = max((value, day), facts.get(g.goal_id, (value, day)))
+                condition = reps if g.metric == "working_kg" else kg
+                if condition != g.condition_value:
+                    continue
+                candidate = _strength_result(row, g.metric)
+                best = credited.get(g.goal_id)
+                if best is None or (candidate.value, day, set_id) > (
+                    best.value,
+                    best.day,
+                    best.set_id,
+                ):
+                    credited[g.goal_id] = candidate
+                    facts[g.goal_id] = (candidate.value, day)
     return facts
 
 
@@ -221,8 +297,14 @@ def views(db: Session, user: User) -> list[GoalView]:
     )
     if not latest:
         return []
+    credited: dict[str, StrengthResult] = {}
+    names = (
+        get_visible_exercise_display_map(db, user)
+        if any(g.metric in EXERCISE for g in latest)
+        else {}
+    )
     training = training_points(
-        db, user, [g for g in latest if g.metric not in BODY_METRIC_UNITS], today
+        db, user, [g for g in latest if g.metric not in BODY_METRIC_UNITS], today, credited
     )
     metrics = sorted({g.metric for g in latest if g.metric in BODY_METRIC_UNITS})
     columns = [getattr(BodyMeasurement, k) for k in metrics]
@@ -251,7 +333,11 @@ def views(db: Session, user: User) -> list[GoalView]:
         value, day = training.get(goal.goal_id, points.get(goal.metric, (None, None)))
         if day is not None and day < goal.started_on:
             value, day = None, None
-        result.append(evaluate(GoalRecord.model_validate(goal), value, day, today))
+        view = evaluate(GoalRecord.model_validate(goal), value, day, today)
+        view.credited_set = credited.get(goal.goal_id)
+        if goal.exercise_id is not None and goal.exercise_id in names:
+            view.exercise_title = names[goal.exercise_id].title
+        result.append(view)
     return result
 
 
@@ -278,6 +364,7 @@ def save(
             goal_id=goal_id,
             version=prev.version + 1,
             baseline=prev.baseline,
+            baseline_set_id=prev.baseline_set_id,
             metric=prev.metric,
             exercise_id=prev.exercise_id,
             condition_value=prev.condition_value,
@@ -303,7 +390,23 @@ def save(
             data, GoalCreate
         ) and item.exercise_id not in get_visible_exercise_display_map(db, user):
             raise HTTPException(404, "Упражнение не найдено")
-    elif item.exercise_id is not None or item.condition_value is not None:
+        if isinstance(data, GoalCreate) and item.baseline_set_id is not None:
+            source = strength_baseline(
+                db, user, item.metric, item.exercise_id, item.condition_value, item.started_on
+            )
+            if (
+                source is None
+                or source.set_id != item.baseline_set_id
+                or source.value != item.baseline
+            ):
+                raise HTTPException(
+                    422, "Исходный подход не совпадает. Проверьте начальное значение."
+                )
+    elif (
+        item.exercise_id is not None
+        or item.condition_value is not None
+        or item.baseline_set_id is not None
+    ):
         raise HTTPException(422, "Для этого показателя не требуется упражнение")
     if (
         item.started_on.year < 2

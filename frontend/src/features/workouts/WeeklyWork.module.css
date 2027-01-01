@@ -72,6 +72,23 @@
   outline: 2px solid var(--v2-focus);
   outline-offset: 2px;
 }
+.source {
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.source > summary {
+  cursor: pointer;
+  min-height: var(--touch-target);
+  padding-block: var(--v2-space-2);
+  color: var(--v2-accent-text);
+}
+.source > summary:focus-visible {
+  outline: 2px solid var(--v2-focus);
+}
+.sets > li {
+  margin-block: var(--v2-space-3);
+  overflow-wrap: anywhere;
+}
 .sets {
   padding-inline-start: 1.5rem;
   font-variant-numeric: tabular-nums;
