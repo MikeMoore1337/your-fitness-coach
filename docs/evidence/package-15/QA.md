@@ -38,7 +38,7 @@
 
 ## Как повторить проверку
 
-Версии A указаны в [методике](METHOD.md). Версия B — исходные файлы в том же коммите, что и этот отчёт. Для 18 файлов интерфейса SHA-256 вывода Git равен `6d7ca248d5e888f81f730a0a65dafc6eafdc40739f94c9191fe32763333561e9`. Команда из корня чистого дерева — `git ls-files -s -- docs/evidence/package-15/index.html docs/evidence/package-15/assets "docs/evidence/package-15/*.js" docs/evidence/package-15/style.css` с переводами строк LF.
+Версии A указаны в [методике](METHOD.md). [Версия B и результаты запуска](https://github.com/MikeMoore1337/your-fitness-coach/tree/0316db1e104f5709121dfb824ed570e6ecc0f797/docs/evidence/package-15) закреплены на коммите `0316db1e104f5709121dfb824ed570e6ecc0f797`.
 
 Для просмотра достаточно [открыть примеры](index.html). Для повторных прогонов используйте отдельную копию, поскольку тесты перезаписывают снимки, трассы и журналы. Нужны установленные зависимости проекта и браузеры Playwright. Из корня репозитория в PowerShell с активным окружением Python выполните
 

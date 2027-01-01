@@ -34,6 +34,14 @@ figcaption{font-size:14px;margin:10px 0 16px;color:var(--dim)}
 .shots{display:grid;grid-template-columns: minmax(0,1fr) minmax(0,2.4fr);gap:20px;margin-top:16px}
 details{border-bottom:1px solid var(--line);padding:8px 0}
 summary{cursor:pointer;min-height:48px;color:var(--accent);padding:10px 0}
+main{width:min(100%,1400px)}
+.label{display:none}
+td:first-child,th:first-child{min-width:6.25em}
+td,th{hyphens:manual}
+nav a{text-decoration:none}
+nav a:hover{text-decoration:underline}
+@media(max-width:1340px){.cols10,.cols10 tbody,.cols10 tr{display:block;width:100%}.cols10 thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.cols10 td{display:grid;grid-template-columns: minmax(110px,31%) 1fr;gap:12px;padding:8px 0}.cols10 .label{display:block;color:var(--dim)}.cols10 tr+tr{margin-top:24px}}
+@media(max-width:780px){table,tbody,tr{display:block;width:100%}thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}table tr td{display:grid;grid-template-columns:minmax(104px,31%) 1fr;gap:12px;padding:8px 0;overflow-wrap:anywhere}.label{display:block;color:var(--dim)}tr+tr{margin-top:24px}}
 @media(max-width:680px){main{padding:0 16px}.shots{grid-template-columns:minmax(0,1fr);gap:4px}.shots figure{max-width:400px}section{padding:22px 0}th,td{padding:8px}}
 </style>
 </head>
@@ -43,160 +51,160 @@ summary{cursor:pointer;min-height:48px;color:var(--accent);padding:10px 0}
 <section id="summary">
 <h1>Пакет 15 · Что стоит добавить в Your Fitness Coach</h1>
 <p>Из четырёх гипотез <strong>только оценку оставшегося времени</strong> стоит вынести в отдельную задачу на разработку. Её можно показать по запросу, сохранив план и записи. Для тренажёров и версий программы сначала стоит упростить доступ к истории. У двустороннего переноса пока не доказано сокращение переписки.</p>
-<p><a href="index.html">Четыре интерактивных примера</a> · <a href="#screens">Галерея</a> · <a href="#method">Методика и совместимость</a> · <a href="#qa">Проверки</a></p>
+
 <h2>Как посмотреть</h2>
-<p>Распакуйте архив целиком и откройте <strong>index.html</strong> в браузере. В копии репозитория откройте этот файл из <code>docs/evidence/package-15</code>. Установка, вход и сеть не нужны. В веб-интерфейсе GitHub HTML открывается как исходный текст. Для переноса папки из локального Git можно выполнить <code>git archive --format=zip -o Package-15.zip HEAD:docs/evidence/package-15</code> на ревизии исследования.</p>
+<p>Распакуйте архив целиком и откройте <strong>index.html</strong> в браузере. В копии репозитория откройте этот файл из <code>docs/evidence/package-15</code>. Установка, вход и сеть не нужны. В веб-интерфейсе GitHub HTML открывается как исходный текст.</p>
 <p>Выберите пример и сценарий. В разделе «Что проверяем · сравнение» доступны исходный экран и выводы. «Сброс» вернёт исходное состояние выбранного сценария. В третьем примере переключайте клиента и тренера в одной вкладке. Для сравнения используйте условные часы. Смена темы сохраняет текущий шаг.</p>
 <h2>Решения по соотношению пользы и затрат</h2>
-<div class="scroll" tabindex="0" role="region" aria-label="Сравнительная таблица"><table>
-<thead>
-<tr>
-<th>Задача</th>
-<th>Функция</th>
-<th>Проверенная проблема</th>
-<th>Что уже есть</th>
-<th>Ожидаемая польза</th>
-<th>Что добавится в интерфейс</th>
-<th>Трудоёмкость</th>
-<th>Риск регрессии</th>
-<th>Качество данных</th>
-<th>Рекомендация</th>
+<div class="scroll" tabindex="0" role="region" aria-label="Сравнительная таблица"><table role="table" class="cols10">
+<thead role="rowgroup">
+<tr role="row">
+<th role="columnheader" scope="col">Задача</th>
+<th role="columnheader" scope="col">Функция</th>
+<th role="columnheader" scope="col">Проверенная проблема</th>
+<th role="columnheader" scope="col">Что уже есть</th>
+<th role="columnheader" scope="col">Ожидаемая польза</th>
+<th role="columnheader" scope="col">Что добавится в интерфейс</th>
+<th role="columnheader" scope="col">Трудоёмкость</th>
+<th role="columnheader" scope="col">Риск регрессии</th>
+<th role="columnheader" scope="col">Качество данных</th>
+<th role="columnheader" scope="col">Рекомендация</th>
 </tr>
 </thead>
-<tbody>
-<tr>
-<td><a href="#issue-1945">#1945</a></td>
-<td>Осталось мало времени</td>
-<td>Сколько займёт остаток, не видно</td>
-<td>Лимит до старта, сводка, раннее завершение</td>
-<td>Выбрать следующее целое упражнение</td>
-<td>Пункт меню и оценка по запросу</td>
-<td>S при готовых нормативах, иначе M</td>
-<td>Средний, таймер и очередь</td>
-<td>Расчёт воспроизведён, понимание не измерено</td>
-<td><strong>Внедрять</strong></td>
+<tbody role="rowgroup">
+<tr role="row">
+<td role="cell"><span aria-hidden="true" class="label">Задача</span><span><a href="#issue-1945">#1945</a></span></td>
+<td role="cell"><span aria-hidden="true" class="label">Функция</span><span>Осталось мало времени</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Проверенная проблема</span><span>Сколько займёт остаток, не видно</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Что уже есть</span><span>Лимит до старта, сводка, раннее завершение</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Ожидаемая польза</span><span>Выбрать следующее целое упражнение</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Что добавится в интерфейс</span><span>Пункт меню и оценка по запросу</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Трудоёмкость</span><span>S при готовых нормативах, иначе M</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Риск регрессии</span><span>Средний, таймер и очередь</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Качество данных</span><span>Расчёт воспроизведён, понимание не измерено</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Рекомендация</span><span><strong>Внедрять</strong></span></td>
 </tr>
-<tr>
-<td><a href="#issue-1947">#1947</a></td>
-<td>Проверка правки</td>
-<td>В версии нет сопоставления рабочих подходов по условиям</td>
-<td>Причина, даты, отличия, история занятий</td>
-<td>Быстрее проверить основание решения</td>
-<td>Ссылка из версии</td>
-<td>M для переходов</td>
-<td>Высокий для автоматических выводов</td>
-<td>Причина проверена, условия заданы вручную</td>
-<td><strong>Изменить</strong></td>
+<tr role="row">
+<td role="cell"><span aria-hidden="true" class="label">Задача</span><span><a href="#issue-1947">#1947</a></span></td>
+<td role="cell"><span aria-hidden="true" class="label">Функция</span><span>Проверка правки</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Проверенная проблема</span><span>В версии нет сопоставления рабочих подходов по условиям</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Что уже есть</span><span>Причина, даты, отличия, история занятий</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Ожидаемая польза</span><span>Быстрее проверить основание решения</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Что добавится в интерфейс</span><span>Ссылка из версии</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Трудоёмкость</span><span>M для переходов</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Риск регрессии</span><span>Высокий для автоматических выводов</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Качество данных</span><span>Причина проверена, условия заданы вручную</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Рекомендация</span><span><strong>Изменить</strong></span></td>
 </tr>
-<tr>
-<td><a href="#issue-1944">#1944</a></td>
-<td>Тренажёры</td>
-<td>Последний результат может быть с другой машины</td>
-<td>Памятка и заметки, история</td>
-<td>Найти настройку и результат вместе</td>
-<td>Необязательный фильтр и ввод метки</td>
-<td>M</td>
-<td>Средний, неверная метка</td>
-<td>Путаница воспроизведена, спрос неизвестен</td>
-<td><strong>Изменить</strong></td>
+<tr role="row">
+<td role="cell"><span aria-hidden="true" class="label">Задача</span><span><a href="#issue-1944">#1944</a></span></td>
+<td role="cell"><span aria-hidden="true" class="label">Функция</span><span>Тренажёры</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Проверенная проблема</span><span>Последний результат может быть с другой машины</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Что уже есть</span><span>Памятка и заметки, история</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Ожидаемая польза</span><span>Найти настройку и результат вместе</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Что добавится в интерфейс</span><span>Необязательный фильтр и ввод метки</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Трудоёмкость</span><span>M</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Риск регрессии</span><span>Средний, неверная метка</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Качество данных</span><span>Путаница воспроизведена, спрос неизвестен</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Рекомендация</span><span><strong>Изменить</strong></span></td>
 </tr>
-<tr>
-<td><a href="#issue-1946">#1946</a></td>
-<td>Перенос встречи</td>
-<td>В записи нет ответа клиента</td>
-<td>Просмотр и перенос тренером</td>
-<td>Согласовать время в одном месте</td>
-<td>Две роли, срок, конфликты и отказы</td>
-<td>L</td>
-<td>Высокий, конкуренция и списания</td>
-<td>Интерфейс проверен, переписка смоделирована</td>
-<td><strong>Отложить</strong></td>
+<tr role="row">
+<td role="cell"><span aria-hidden="true" class="label">Задача</span><span><a href="#issue-1946">#1946</a></span></td>
+<td role="cell"><span aria-hidden="true" class="label">Функция</span><span>Перенос встречи</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Проверенная проблема</span><span>В записи нет ответа клиента</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Что уже есть</span><span>Просмотр и перенос тренером</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Ожидаемая польза</span><span>Согласовать время в одном месте</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Что добавится в интерфейс</span><span>Две роли, срок, конфликты и отказы</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Трудоёмкость</span><span>L</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Риск регрессии</span><span>Высокий, конкуренция и списания</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Качество данных</span><span>Интерфейс проверен, переписка смоделирована</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Рекомендация</span><span><strong>Отложить</strong></span></td>
 </tr>
 </tbody>
 </table></div>
 <p>Порядок учитывает цену дальнейшей поддержки. В #1945 достаточно проверять согласованность расчёта. В #1947 уже есть исходная версия. В #1944 потребуется поддерживать личные метки. В #1946 придётся обеспечивать целостность состояния у двух участников даже при запоздалом ответе. Частота этих ситуаций неизвестна.</p>
 <h2>Быстрый просмотр</h2>
-<div class="scroll" tabindex="0" role="region" aria-label="Сравнительная таблица"><table>
-<thead>
-<tr>
-<th>Пример</th>
-<th>Попробуйте</th>
-<th>Исходный экран A</th>
-<th>Прототип B · WebKit 393×852, тёмная</th>
-<th>Прототип B · Chromium 1440×900, светлая</th>
+<div class="scroll" tabindex="0" role="region" aria-label="Сравнительная таблица"><table role="table" class="cols5">
+<thead role="rowgroup">
+<tr role="row">
+<th role="columnheader" scope="col">Пример</th>
+<th role="columnheader" scope="col">Попробуйте</th>
+<th role="columnheader" scope="col">Исходный экран A</th>
+<th role="columnheader" scope="col">Прототип B · WebKit 393×852, тёмная</th>
+<th role="columnheader" scope="col">Прототип B · Chromium 1440×900, светлая</th>
 </tr>
 </thead>
-<tbody>
-<tr>
-<td><a href="index.html#1">15.1 · Тренажёры</a></td>
-<td>В истории выберите место у окна, затем все записи</td>
-<td><a href="screens/paired-history-393.png">Предыдущие подходы</a></td>
-<td><a href="screens/1-webkit-393-dark.png">Место и настройка</a></td>
-<td><a href="screens/1-chromium-1440-light.png">История</a></td>
+<tbody role="rowgroup">
+<tr role="row">
+<td role="cell"><span aria-hidden="true" class="label">Пример</span><span><a href="index.html#1">15.1 · Тренажёры</a></span></td>
+<td role="cell"><span aria-hidden="true" class="label">Попробуйте</span><span>В истории выберите место у окна, затем все записи</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Исходный экран A</span><span><a href="screens/paired-history-393.png">Предыдущие подходы</a></span></td>
+<td role="cell"><span aria-hidden="true" class="label">Прототип B · WebKit 393×852, тёмная</span><span><a href="screens/1-webkit-393-dark.png">Место и настройка</a></span></td>
+<td role="cell"><span aria-hidden="true" class="label">Прототип B · Chromium 1440×900, светлая</span><span><a href="screens/1-chromium-1440-light.png">История</a></span></td>
 </tr>
-<tr>
-<td><a href="index.html#2">15.2 · Время</a></td>
-<td>В меню выберите «Сколько успею?», сравните 15 и 5 минут</td>
-<td><a href="screens/paired-finish-393.png">Завершение</a></td>
-<td><a href="screens/2-webkit-393-dark.png">Оценка</a></td>
-<td><a href="screens/2-chromium-1440-light.png">Остаток плана</a></td>
+<tr role="row">
+<td role="cell"><span aria-hidden="true" class="label">Пример</span><span><a href="index.html#2">15.2 · Время</a></span></td>
+<td role="cell"><span aria-hidden="true" class="label">Попробуйте</span><span>В меню выберите «Сколько успею?», сравните 15 и 5 минут</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Исходный экран A</span><span><a href="screens/paired-finish-393.png">Завершение</a></span></td>
+<td role="cell"><span aria-hidden="true" class="label">Прототип B · WebKit 393×852, тёмная</span><span><a href="screens/2-webkit-393-dark.png">Оценка</a></span></td>
+<td role="cell"><span aria-hidden="true" class="label">Прототип B · Chromium 1440×900, светлая</span><span><a href="screens/2-chromium-1440-light.png">Остаток плана</a></span></td>
 </tr>
-<tr>
-<td><a href="index.html#3">15.3 · Встреча</a></td>
-<td>Попросите перенос, предложите варианты за тренера и ответьте за клиента</td>
-<td><a href="screens/paired-profile-393.png">Профиль</a> · <a href="screens/paired-calendar-1440.png">Календарь</a></td>
-<td><a href="screens/3-webkit-393-dark.png">Клиент</a></td>
-<td><a href="screens/3-chromium-1440-light-coach.png">Тренер</a></td>
+<tr role="row">
+<td role="cell"><span aria-hidden="true" class="label">Пример</span><span><a href="index.html#3">15.3 · Встреча</a></span></td>
+<td role="cell"><span aria-hidden="true" class="label">Попробуйте</span><span>Попросите перенос, предложите варианты за тренера и ответьте за клиента</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Исходный экран A</span><span><a href="screens/paired-profile-393.png">Профиль</a> · <a href="screens/paired-calendar-1440.png">Календарь</a></span></td>
+<td role="cell"><span aria-hidden="true" class="label">Прототип B · WebKit 393×852, тёмная</span><span><a href="screens/3-webkit-393-dark.png">Клиент</a></span></td>
+<td role="cell"><span aria-hidden="true" class="label">Прототип B · Chromium 1440×900, светлая</span><span><a href="screens/3-chromium-1440-light-coach.png">Тренер</a></span></td>
 </tr>
-<tr>
-<td><a href="index.html#4">15.4 · Изменение</a></td>
-<td>Откройте проверку и исходные строки. Повторите с разными тренажёрами</td>
-<td><a href="screens/paired-client-393.png">Версия</a></td>
-<td><a href="screens/4-webkit-393-dark.png">Условия</a></td>
-<td><a href="screens/4-chromium-1440-light.png">Сопоставление</a></td>
+<tr role="row">
+<td role="cell"><span aria-hidden="true" class="label">Пример</span><span><a href="index.html#4">15.4 · Изменение</a></span></td>
+<td role="cell"><span aria-hidden="true" class="label">Попробуйте</span><span>Откройте проверку и исходные строки. Повторите с разными тренажёрами</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Исходный экран A</span><span><a href="screens/paired-client-393.png">Версия</a></span></td>
+<td role="cell"><span aria-hidden="true" class="label">Прототип B · WebKit 393×852, тёмная</span><span><a href="screens/4-webkit-393-dark.png">Условия</a></span></td>
+<td role="cell"><span aria-hidden="true" class="label">Прототип B · Chromium 1440×900, светлая</span><span><a href="screens/4-chromium-1440-light.png">Сопоставление</a></span></td>
 </tr>
 </tbody>
 </table></div>
 <h2>Матрица приёмки</h2>
 <p>Номера условий соответствуют порядку в каждой задаче. PASS означает проверенный синтетический результат. Реальных участников не было.</p>
-<div class="scroll" tabindex="0" role="region" aria-label="Сравнительная таблица"><table>
-<thead>
-<tr>
-<th>Задача</th>
-<th>Условие 1</th>
-<th>Условие 2</th>
-<th>Условие 3</th>
-<th>Что осталось проверить с людьми</th>
+<div class="scroll" tabindex="0" role="region" aria-label="Сравнительная таблица"><table role="table" class="cols5">
+<thead role="rowgroup">
+<tr role="row">
+<th role="columnheader" scope="col">Задача</th>
+<th role="columnheader" scope="col">Условие 1</th>
+<th role="columnheader" scope="col">Условие 2</th>
+<th role="columnheader" scope="col">Условие 3</th>
+<th role="columnheader" scope="col">Что осталось проверить с людьми</th>
 </tr>
 </thead>
-<tbody>
-<tr>
-<td><a href="https://github.com/MikeMoore1337/your-fitness-coach/issues/1944">#1944</a></td>
-<td>PASS · тип, слот, личный текст</td>
-<td>PASS · даты, настройки, фильтр, старые записи</td>
-<td>PASS · повторный выбор и возврат, формулы не менялись</td>
-<td>NOT_RUN · ошибки выбора и лишние действия</td>
+<tbody role="rowgroup">
+<tr role="row">
+<td role="cell"><span aria-hidden="true" class="label">Задача</span><span><a href="https://github.com/MikeMoore1337/your-fitness-coach/issues/1944">#1944</a></span></td>
+<td role="cell"><span aria-hidden="true" class="label">Условие 1</span><span>PASS · тип, слот, личный текст</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Условие 2</span><span>PASS · даты, настройки, фильтр, старые записи</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Условие 3</span><span>PASS · повторный выбор и возврат, формулы не менялись</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Что осталось проверить с людьми</span><span>NOT_RUN · ошибки выбора и лишние действия</span></td>
 </tr>
-<tr>
-<td><a href="https://github.com/MikeMoore1337/your-fitness-coach/issues/1945">#1945</a></td>
-<td>PASS · граница плана и допущения</td>
-<td>PASS · отмена, сеть, подход, таймер, назначение</td>
-<td>PASS · два пути без правки нагрузки</td>
-<td>NOT_RUN · время решения и неверные ожидания в условии 3</td>
+<tr role="row">
+<td role="cell"><span aria-hidden="true" class="label">Задача</span><span><a href="https://github.com/MikeMoore1337/your-fitness-coach/issues/1945">#1945</a></span></td>
+<td role="cell"><span aria-hidden="true" class="label">Условие 1</span><span>PASS · граница плана и допущения</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Условие 2</span><span>PASS · отмена, сеть, подход, таймер, назначение</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Условие 3</span><span>PASS · два пути без правки нагрузки</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Что осталось проверить с людьми</span><span>NOT_RUN · время решения и неверные ожидания в условии 3</span></td>
 </tr>
-<tr>
-<td><a href="https://github.com/MikeMoore1337/your-fitness-coach/issues/1946">#1946</a></td>
-<td>PASS · обе роли, отмена, истечение, смена дня</td>
-<td>PASS · проверка времени, повтора, идентификатора и счётчика в модели</td>
-<td>PASS · шаги и модель реплик</td>
-<td>NOT_RUN · фактические уточнения и выбор записи</td>
+<tr role="row">
+<td role="cell"><span aria-hidden="true" class="label">Задача</span><span><a href="https://github.com/MikeMoore1337/your-fitness-coach/issues/1946">#1946</a></span></td>
+<td role="cell"><span aria-hidden="true" class="label">Условие 1</span><span>PASS · обе роли, отмена, истечение, смена дня</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Условие 2</span><span>PASS · проверка времени, повтора, идентификатора и счётчика в модели</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Условие 3</span><span>PASS · шаги и модель реплик</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Что осталось проверить с людьми</span><span>NOT_RUN · фактические уточнения и выбор записи</span></td>
 </tr>
-<tr>
-<td><a href="https://github.com/MikeMoore1337/your-fitness-coach/issues/1947">#1947</a></td>
-<td>PASS · версия, причина и сопоставимость</td>
-<td>PASS · отказ от сравнения при нехватке фактов</td>
-<td>PASS · обратимое мнение без записи</td>
-<td>NOT_RUN · время поиска и ошибки трактовки в условии 3</td>
+<tr role="row">
+<td role="cell"><span aria-hidden="true" class="label">Задача</span><span><a href="https://github.com/MikeMoore1337/your-fitness-coach/issues/1947">#1947</a></span></td>
+<td role="cell"><span aria-hidden="true" class="label">Условие 1</span><span>PASS · версия, причина и сопоставимость</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Условие 2</span><span>PASS · отказ от сравнения при нехватке фактов</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Условие 3</span><span>PASS · обратимое мнение без записи</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Что осталось проверить с людьми</span><span>NOT_RUN · время поиска и ошибки трактовки в условии 3</span></td>
 </tr>
 </tbody>
 </table></div>
@@ -222,25 +230,25 @@ summary{cursor:pointer;min-height:48px;color:var(--accent);padding:10px 0}
 </ol>
 <h2>Сравнение</h2>
 <p>A от экрана упражнения — «История», закрыть, «Заметки» (3 действия, 2 открытия и возврат). Видна вторая машина. Число действий до правильного результата неизвестно. Для поиска первой надо снова найти прошлую тренировку либо заранее обновлять памятку вручную. B — «История» и «У окна» (2 действия, 1 открытие). Дата, сиденье 4 и 60 × 10 вместе. Повторный выбор окна после входа и возврат к общей истории работают. Дополнительных действий в обычной записи нет. Действие для ручной метки в будущем понадобится при смене места. Доля правильных выборов и время у людей неизвестны.</p>
-<div class="scroll" tabindex="0" role="region" aria-label="Сравнительная таблица"><table>
-<thead>
-<tr>
-<th>Условие</th>
-<th>Ожидаемый и полученный исход B</th>
+<div class="scroll" tabindex="0" role="region" aria-label="Сравнительная таблица"><table role="table" class="cols2">
+<thead role="rowgroup">
+<tr role="row">
+<th role="columnheader" scope="col">Условие</th>
+<th role="columnheader" scope="col">Ожидаемый и полученный исход B</th>
 </tr>
 </thead>
-<tbody>
-<tr>
-<td>Одинаковое название, разные места и настройки, равный вес, деления вместо кг</td>
-<td>Фильтр использует метку, сохраняет единицу и повторы. Разные шкалы не пересчитываются.</td>
+<tbody role="rowgroup">
+<tr role="row">
+<td role="cell"><span aria-hidden="true" class="label">Условие</span><span>Одинаковое название, разные места и настройки, равный вес, деления вместо кг</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Ожидаемый и полученный исход B</span><span>Фильтр использует метку, сохраняет единицу и повторы. Разные шкалы не пересчитываются.</span></td>
 </tr>
-<tr>
-<td>Неизвестная или старая запись, новый тренажёр, нет настроек</td>
-<td>«Без отметки» и пустой результат остаются разными состояниями. Нет догадок о прошлом.</td>
+<tr role="row">
+<td role="cell"><span aria-hidden="true" class="label">Условие</span><span>Неизвестная или старая запись, новый тренажёр, нет настроек</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Ожидаемый и полученный исход B</span><span>«Без отметки» и пустой результат остаются разными состояниями. Нет догадок о прошлом.</span></td>
 </tr>
-<tr>
-<td>Без памятки, длинное имя, ошибка чтения, отмена</td>
-<td>Результат доступен отдельно, имя переносится, повтор восстанавливает список, повторный вход показывает все записи.</td>
+<tr role="row">
+<td role="cell"><span aria-hidden="true" class="label">Условие</span><span>Без памятки, длинное имя, ошибка чтения, отмена</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Ожидаемый и полученный исход B</span><span>Результат доступен отдельно, имя переносится, повтор восстанавливает список, повторный вход показывает все записи.</span></td>
 </tr>
 </tbody>
 </table></div>
@@ -257,33 +265,33 @@ summary{cursor:pointer;min-height:48px;color:var(--accent);padding:10px 0}
 <h2>Сравнение</h2>
 <p>A. <a href="screens/dev-menu-393.png">Текущий DEV</a> и <a href="screens/paired-sets-393.png">парная запись</a>. После двух упражнений записано 6 из 15 подходов. В <a href="screens/paired-menu-393.png">меню</a> есть «Что делать сейчас?» и «Закончить раньше». Первый путь объясняет <a href="https://github.com/MikeMoore1337/your-fitness-coach/blob/7b6ce28ca685175417f43ecad412ae7364f96066/frontend/src/features/workouts/ActiveSessionSummary.tsx#L126">следующий подход, план, запас и отдых</a>. Второй за 2 действия открывает <a href="screens/paired-finish-393.png">предупреждение о 9 неотмеченных подходах</a>. На экране есть и отдельная кнопка завершения. Расчёт времени для остатка не показан. <a href="https://github.com/MikeMoore1337/your-fitness-coach/blob/7b6ce28ca685175417f43ecad412ae7364f96066/backend/fitminiapp_api/services/workout_adaptation.py#L787">Лимит до старта</a> меняет состав по правилам адаптации. Применять это посреди тренировки нельзя.</p>
 <p>B. Меню → «Сколько успею?» (2 действия, 2 открытия). Другое значение — ещё одно действие. Обратный путь — одно. На экране подходов не нужен новый постоянный элемент. Порядок плана задаёт приоритет, спортивную ценность упражнений не ранжируем. Плюс подсказки для новичка — виден и остаток. Минус для опытного — ещё одна строка в меню. Если большинству достаточно обычного завершения, эту строку можно оставить внутри существующей сводки.</p>
-<div class="scroll" tabindex="0" role="region" aria-label="Сравнительная таблица"><table>
-<thead>
-<tr>
-<th>Проверка</th>
-<th>Ожидание и результат макета</th>
+<div class="scroll" tabindex="0" role="region" aria-label="Сравнительная таблица"><table role="table" class="cols2">
+<thead role="rowgroup">
+<tr role="row">
+<th role="columnheader" scope="col">Проверка</th>
+<th role="columnheader" scope="col">Ожидание и результат макета</th>
 </tr>
 </thead>
-<tbody>
-<tr>
-<td>Обычный план и план тренера</td>
-<td>3 × 45 с + 2 × 120 с + 60 с = 7 мин 15 с. Следующее упражнение с отдыхом 90 с занимает 6 мин 15 с. За 15 мин ориентир — два упражнения за 13 мин 30 с. Останется тяга к поясу. Весь остаток — 20 мин 45 с.</td>
+<tbody role="rowgroup">
+<tr role="row">
+<td role="cell"><span aria-hidden="true" class="label">Проверка</span><span>Обычный план и план тренера</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Ожидание и результат макета</span><span>3 × 45 с + 2 × 120 с + 60 с = 7 мин 15 с. Следующее упражнение с отдыхом 90 с занимает 6 мин 15 с. За 15 мин ориентир — два упражнения за 13 мин 30 с. Останется тяга к поясу. Весь остаток — 20 мин 45 с.</span></td>
 </tr>
-<tr>
-<td>5, 10, 20 и 30 мин</td>
-<td>Ни одного целого упражнения, одно, два и три соответственно. Без обещания закончить.</td>
+<tr role="row">
+<td role="cell"><span aria-hidden="true" class="label">Проверка</span><span>5, 10, 20 и 30 мин</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Ожидание и результат макета</span><span>Ни одного целого упражнения, одно, два и три соответственно. Без обещания закончить.</span></td>
 </tr>
-<tr>
-<td>Остаток отдыха 90 с или пауза</td>
-<td>Ровно 15 минут на первые два, показано предупреждение об отсутствии запаса. Длина паузы неизвестна. Шаг времени 30 с задаётся явно.</td>
+<tr role="row">
+<td role="cell"><span aria-hidden="true" class="label">Проверка</span><span>Остаток отдыха 90 с или пауза</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Ожидание и результат макета</span><span>Ровно 15 минут на первые два, показано предупреждение об отсутствии запаса. Длина паузы неизвестна. Шаг времени 30 с задаётся явно.</span></td>
 </tr>
-<tr>
-<td>Дополнительный подход, ручная правка, активный подход</td>
-<td>Дополнительные 165 с дают 23 мин 30 с. Черновик считается целым подходом, его вес и RIR не заменяются.</td>
+<tr role="row">
+<td role="cell"><span aria-hidden="true" class="label">Проверка</span><span>Дополнительный подход, ручная правка, активный подход</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Ожидание и результат макета</span><span>Дополнительные 165 с дают 23 мин 30 с. Черновик считается целым подходом, его вес и RIR не заменяются.</span></td>
 </tr>
-<tr>
-<td>Нет отдыха в исходных данных, всё выполнено, ошибка, отсутствие сети, очередь</td>
-<td>Нет ложной точности. Локальная запись подписана, отправка из подсказки отсутствует. Выход, отмена и повтор оставляют снимок состояния неизменным.</td>
+<tr role="row">
+<td role="cell"><span aria-hidden="true" class="label">Проверка</span><span>Нет отдыха в исходных данных, всё выполнено, ошибка, отсутствие сети, очередь</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Ожидание и результат макета</span><span>Нет ложной точности. Локальная запись подписана, отправка из подсказки отсутствует. Выход, отмена и повтор оставляют снимок состояния неизменным.</span></td>
 </tr>
 </tbody>
 </table></div>
@@ -308,34 +316,34 @@ summary{cursor:pointer;min-height:48px;color:var(--accent);padding:10px 0}
 <p><a href="https://github.com/MikeMoore1337/your-fitness-coach/blob/7b6ce28ca685175417f43ecad412ae7364f96066/frontend/src/features/profile/CoachInvites.tsx#L273">Профиль</a> получает через GET /me/trainer/meetings действующую связь, идентификатор, дату, длительность, формат и статус. <a href="https://github.com/MikeMoore1337/your-fitness-coach/blob/7b6ce28ca685175417f43ecad412ae7364f96066/backend/fitminiapp_api/services/coach_crm.py#L78">Сервис</a> ограничивает окно от вчера до 42 дней вперёд и не возвращает приватную заметку. Статуса ответа клиента нет. <a href="https://github.com/MikeMoore1337/your-fitness-coach/blob/7b6ce28ca685175417f43ecad412ae7364f96066/frontend/src/features/coach/CoachOperationsPanel.tsx#L197">Форма</a> умеет создавать встречу, изменять, завершать, отменять и отмечать неявку. Для нового времени тренеру нужна договорённость с клиентом, канал произвольный.</p>
 <p><a href="https://github.com/MikeMoore1337/your-fitness-coach/blob/7b6ce28ca685175417f43ecad412ae7364f96066/backend/fitminiapp_api/services/coach_crm.py#L719">Обновление</a> проверяет тренера, текущую связь и пересечения, блокирует запись, исключает саму встречу при проверке, не переносит целую серию одним временем. Изменение только даты не вызывает списание. Завершение либо явно оплачиваемая неявка и обратная операция имеют отдельные правила. Ответ на предложение не равен бизнес-статусу, оплате или прочтению уведомления.</p>
 <h2>Сравнение на одной паре</h2>
-<div class="scroll" tabindex="0" role="region" aria-label="Сравнительная таблица"><table>
-<thead>
-<tr>
-<th>От уже найденной записи</th>
-<th>A · вручную</th>
-<th>B · макет</th>
+<div class="scroll" tabindex="0" role="region" aria-label="Сравнительная таблица"><table role="table" class="cols3">
+<thead role="rowgroup">
+<tr role="row">
+<th role="columnheader" scope="col">От уже найденной записи</th>
+<th role="columnheader" scope="col">A · вручную</th>
+<th role="columnheader" scope="col">B · макет</th>
 </tr>
 </thead>
-<tbody>
-<tr>
-<td>Клиент</td>
-<td>Просмотр, 0 внутренних действий. Два модельных сообщения — просьба и выбор.</td>
-<td>3 действия — запрос, выбор, подтверждение. Отдельно подтверждение без переноса — 1.</td>
+<tbody role="rowgroup">
+<tr role="row">
+<td role="cell"><span aria-hidden="true" class="label">От уже найденной записи</span><span>Клиент</span></td>
+<td role="cell"><span aria-hidden="true" class="label">A · вручную</span><span>Просмотр, 0 внутренних действий. Два модельных сообщения — просьба и выбор.</span></td>
+<td role="cell"><span aria-hidden="true" class="label">B · макет</span><span>3 действия — запрос, выбор, подтверждение. Отдельно подтверждение без переноса — 1.</span></td>
 </tr>
-<tr>
-<td>Тренер</td>
-<td>1 наблюдаемое действие «Изменить». Две правки полей и сохранение — ещё 3 предполагаемых операции.</td>
-<td>1 действие на уже подготовленной паре окон. Поиск двух свободных интервалов не измерен.</td>
+<tr role="row">
+<td role="cell"><span aria-hidden="true" class="label">От уже найденной записи</span><span>Тренер</span></td>
+<td role="cell"><span aria-hidden="true" class="label">A · вручную</span><span>1 наблюдаемое действие «Изменить». Две правки полей и сохранение — ещё 3 предполагаемых операции.</span></td>
+<td role="cell"><span aria-hidden="true" class="label">B · макет</span><span>1 действие на уже подготовленной паре окон. Поиск двух свободных интервалов не измерен.</span></td>
 </tr>
-<tr>
-<td>Внешние реплики</td>
-<td>В минимальном сценарии 4 — просьба, варианты, выбор, подтверждение. Дополнительных уточнений 0.</td>
-<td>В сценарии 0 внешних, 3 внутренних действия согласования сторон и видимый исход. Дополнительных уточнений 0.</td>
+<tr role="row">
+<td role="cell"><span aria-hidden="true" class="label">От уже найденной записи</span><span>Внешние реплики</span></td>
+<td role="cell"><span aria-hidden="true" class="label">A · вручную</span><span>В минимальном сценарии 4 — просьба, варианты, выбор, подтверждение. Дополнительных уточнений 0.</span></td>
+<td role="cell"><span aria-hidden="true" class="label">B · макет</span><span>В сценарии 0 внешних, 3 внутренних действия согласования сторон и видимый исход. Дополнительных уточнений 0.</span></td>
 </tr>
-<tr>
-<td>Поиск и статусы</td>
-<td>В обоих случаях 1 целевая запись. Ошибку выбора между одноимёнными клиентами эта фикстура не проверяет.</td>
-<td>Переключения ролей не считаются шагами пользователя. До финального ответа на экране прежнее время.</td>
+<tr role="row">
+<td role="cell"><span aria-hidden="true" class="label">От уже найденной записи</span><span>Поиск и статусы</span></td>
+<td role="cell"><span aria-hidden="true" class="label">A · вручную</span><span>В обоих случаях 1 целевая запись. Ошибку выбора между одноимёнными клиентами эта фикстура не проверяет.</span></td>
+<td role="cell"><span aria-hidden="true" class="label">B · макет</span><span>Переключения ролей не считаются шагами пользователя. До финального ответа на экране прежнее время.</span></td>
 </tr>
 </tbody>
 </table></div>
@@ -362,33 +370,33 @@ summary{cursor:pointer;min-height:48px;color:var(--accent);padding:10px 0}
 <h2>Как читать факты</h2>
 <p>Пример — изменение диапазона тяги блока 17 декабря. До правки три занятия, по три рабочих подхода с 8, 9 и 10 повторами соответственно. После — два занятия с 10 и 11 повторами. Сравнение средних за занятие даёт 27 и 31,5 повтора при 35 кг, запасе 2, одинаковом месте упражнения и одинаковой частоте. Сырые суммы 81 и 63 отражают разное число занятий. Изменился сам план повторений. Рост среднего не доказывает пользу правки. Исходные строки, числа занятий и подходов всегда можно раскрыть.</p>
 <p>Условия примера B подготовлены явно. Пара A подтверждает сохранённую причину и доступные занятия, но не хранение идентификатора физической машины или всех условий. Проверка сопоставимости не должна извлекать их из личной памятки. Для замен #1737 разное движение нельзя сравнивать напрямую даже после двух занятий. Полезнее спросить, сохранилась ли проблема, из-за которой меняли упражнение.</p>
-<div class="scroll" tabindex="0" role="region" aria-label="Сравнительная таблица"><table>
-<thead>
-<tr>
-<th>Пример</th>
-<th>Что проверили</th>
+<div class="scroll" tabindex="0" role="region" aria-label="Сравнительная таблица"><table role="table" class="cols2">
+<thead role="rowgroup">
+<tr role="row">
+<th role="columnheader" scope="col">Пример</th>
+<th role="columnheader" scope="col">Что проверили</th>
 </tr>
 </thead>
-<tbody>
-<tr>
-<td>Одна правка, две сопоставимые тренировки</td>
-<td>Выводы «Оставить» и «Пересмотреть» обратимы. «Мало данных» доступно всегда. Никаких изменений программы.</td>
+<tbody role="rowgroup">
+<tr role="row">
+<td role="cell"><span aria-hidden="true" class="label">Пример</span><span>Одна правка, две сопоставимые тренировки</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Что проверили</span><span>Выводы «Оставить» и «Пересмотреть» обратимы. «Мало данных» доступно всегда. Никаких изменений программы.</span></td>
 </tr>
-<tr>
-<td>Дата до второй тренировки, одно или ноль занятий, нет причины или снимка</td>
-<td>Причина ограничения указана, неподтверждённое среднее скрыто. Недопустимая дата отклоняется.</td>
+<tr role="row">
+<td role="cell"><span aria-hidden="true" class="label">Пример</span><span>Дата до второй тренировки, одно или ноль занятий, нет причины или снимка</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Что проверили</span><span>Причина ограничения указана, неподтверждённое среднее скрыто. Недопустимая дата отклоняется.</span></td>
 </tr>
-<tr>
-<td>Прерванное занятие, только разминка, разные диапазоны вне плана, отсутствующий RIR</td>
-<td>Нельзя считать записи сопоставимыми. Количество рабочих подходов проверяется отдельно от числа посещений.</td>
+<tr role="row">
+<td role="cell"><span aria-hidden="true" class="label">Пример</span><span>Прерванное занятие, только разминка, разные диапазоны вне плана, отсутствующий RIR</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Что проверили</span><span>Нельзя считать записи сопоставимыми. Количество рабочих подходов проверяется отдельно от числа посещений.</span></td>
 </tr>
-<tr>
-<td>Другая машина, слот неизвестен, новое движение, одновременная вторая правка, смена места или частоты</td>
-<td>Показываются исходные факты и «Мало данных». Прямая склейка запрещена.</td>
+<tr role="row">
+<td role="cell"><span aria-hidden="true" class="label">Пример</span><span>Другая машина, слот неизвестен, новое движение, одновременная вторая правка, смена места или частоты</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Что проверили</span><span>Показываются исходные факты и «Мало данных». Прямая склейка запрещена.</span></td>
 </tr>
-<tr>
-<td>Исходная версия, отзыв доступа</td>
-<td>Нет выдуманной прошлой версии. После отзыва карточка скрыта, данные сравнения удаляются из текущего состояния.</td>
+<tr role="row">
+<td role="cell"><span aria-hidden="true" class="label">Пример</span><span>Исходная версия, отзыв доступа</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Что проверили</span><span>Нет выдуманной прошлой версии. После отзыва карточка скрыта, данные сравнения удаляются из текущего состояния.</span></td>
 </tr>
 </tbody>
 </table></div>
@@ -457,39 +465,39 @@ summary{cursor:pointer;min-height:48px;color:var(--accent);padding:10px 0}
 <h1>Методика и границы сравнения</h1>
 <p>Исходный срез 1 января 2027 г. <a href="https://github.com/MikeMoore1337/your-fitness-coach/commit/7b6ce28ca685175417f43ecad412ae7364f96066">dev</a> и <a href="https://github.com/MikeMoore1337/your-fitness-coach/commit/76b2d48ad78bcc511f5372b00556c839e211bfbf">master</a> совпадают по дереву. У master один дополнительный коммит выпуска #2014. Обе ветки проверены через fetch. <a href="https://github.com/MikeMoore1337/your-fitness-coach/issues/1919">Эпик #1919</a> допускает принятый отчёт без внедрения. Четыре самостоятельных исследования P3 без обязательных предшественников. В <a href="https://github.com/MikeMoore1337/your-fitness-coach/issues/1996">#1996</a> используются выводы 15.3 и 15.4, задачи остаются в #1919.</p>
 <h2>Совместимость и критерии до оценки</h2>
-<div class="scroll" tabindex="0" role="region" aria-label="Сравнительная таблица"><table>
-<thead>
-<tr>
-<th>Задача</th>
-<th>A · что есть</th>
-<th>B · минимальная проверка и условие отказа</th>
-<th>Данные, права и риск</th>
+<div class="scroll" tabindex="0" role="region" aria-label="Сравнительная таблица"><table role="table" class="cols4">
+<thead role="rowgroup">
+<tr role="row">
+<th role="columnheader" scope="col">Задача</th>
+<th role="columnheader" scope="col">A · что есть</th>
+<th role="columnheader" scope="col">B · минимальная проверка и условие отказа</th>
+<th role="columnheader" scope="col">Данные, права и риск</th>
 </tr>
 </thead>
-<tbody>
-<tr>
-<td>#1944</td>
-<td>В <a href="https://github.com/MikeMoore1337/your-fitness-coach/blob/7b6ce28ca685175417f43ecad412ae7364f96066/docs/ux/issue-1977/README.md">v6</a> есть история подходов, заметка к выполнению и одна личная памятка на упражнение. В каталоге хранится тип оборудования.</td>
-<td>Открыть историю, указать тренажёр у окна. Найти его дату, 60 × 10 и сиденье 4. Вернуть все строки. Отказ, если метка нужна всем или меняет подстановку.</td>
-<td>Только частные метки автора в пределах упражнения и конкретного выполнения. Слот плана, историческое название, повтор, прогрессия, силовая цель, неделя и задание остаются прежними. M, новая необязательная связь.</td>
+<tbody role="rowgroup">
+<tr role="row">
+<td role="cell"><span aria-hidden="true" class="label">Задача</span><span>#1944</span></td>
+<td role="cell"><span aria-hidden="true" class="label">A · что есть</span><span>В <a href="https://github.com/MikeMoore1337/your-fitness-coach/blob/7b6ce28ca685175417f43ecad412ae7364f96066/docs/ux/issue-1977/README.md">v6</a> есть история подходов, заметка к выполнению и одна личная памятка на упражнение. В каталоге хранится тип оборудования.</span></td>
+<td role="cell"><span aria-hidden="true" class="label">B · минимальная проверка и условие отказа</span><span>Открыть историю, указать тренажёр у окна. Найти его дату, 60 × 10 и сиденье 4. Вернуть все строки. Отказ, если метка нужна всем или меняет подстановку.</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Данные, права и риск</span><span>Только частные метки автора в пределах упражнения и конкретного выполнения. Слот плана, историческое название, повтор, прогрессия, силовая цель, неделя и задание остаются прежними. M, новая необязательная связь.</span></td>
 </tr>
-<tr>
-<td>#1945</td>
-<td>Меню упражнения, сводка текущего подхода, завершение с подтверждением. Адаптация времени до старта.</td>
-<td>Оценить первые целые упражнения по порядку, не обещать точности. При 5 мин не показывать первый блок как выполнимый. После выхода сравнить снимок записи, таймера и очереди. Любое изменение из подсказки недопустимо.</td>
-<td>Только чтение оставшихся рабочих подходов личного или назначенного плана. Нет записи в очередь, предложения нагрузки или нового главного действия. S для простого плана.</td>
+<tr role="row">
+<td role="cell"><span aria-hidden="true" class="label">Задача</span><span>#1945</span></td>
+<td role="cell"><span aria-hidden="true" class="label">A · что есть</span><span>Меню упражнения, сводка текущего подхода, завершение с подтверждением. Адаптация времени до старта.</span></td>
+<td role="cell"><span aria-hidden="true" class="label">B · минимальная проверка и условие отказа</span><span>Оценить первые целые упражнения по порядку, не обещать точности. При 5 мин не показывать первый блок как выполнимый. После выхода сравнить снимок записи, таймера и очереди. Любое изменение из подсказки недопустимо.</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Данные, права и риск</span><span>Только чтение оставшихся рабочих подходов личного или назначенного плана. Нет записи в очередь, предложения нагрузки или нового главного действия. S для простого плана.</span></td>
 </tr>
-<tr>
-<td>#1946</td>
-<td>В профиле есть просмотр. В календаре тренера есть изменение конкретной встречи.</td>
-<td>Согласовать один из двух интервалов. До финального подтверждения и повторной проверки доступности сохраняется исходное время. Отказ при дубле, потере времени или финансовом эффекте.</td>
-<td>Отдельный ответ по версии встречи и действующей связи. Одно занятие, без операций с пакетом. L с учётом конкуренции и часовых поясов.</td>
+<tr role="row">
+<td role="cell"><span aria-hidden="true" class="label">Задача</span><span>#1946</span></td>
+<td role="cell"><span aria-hidden="true" class="label">A · что есть</span><span>В профиле есть просмотр. В календаре тренера есть изменение конкретной встречи.</span></td>
+<td role="cell"><span aria-hidden="true" class="label">B · минимальная проверка и условие отказа</span><span>Согласовать один из двух интервалов. До финального подтверждения и повторной проверки доступности сохраняется исходное время. Отказ при дубле, потере времени или финансовом эффекте.</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Данные, права и риск</span><span>Отдельный ответ по версии встречи и действующей связи. Одно занятие, без операций с пакетом. L с учётом конкуренции и часовых поясов.</span></td>
 </tr>
-<tr>
-<td>#1947</td>
-<td>В истории назначений есть причина, автор, снимок, различия и ссылки на занятия. Уже доступно сравнение блоков.</td>
-<td>Найти исходную причину и факты для одной правки, сравнить 3 и 2 занятия. Разные движения или недоказанные условия не дают положительного заключения.</td>
-<td>Только уполномоченный тренер. Без чтения частной памятки. Ручной вывод отдельно от снимка программы. M для переходов к фактам, L для самостоятельного процесса.</td>
+<tr role="row">
+<td role="cell"><span aria-hidden="true" class="label">Задача</span><span>#1947</span></td>
+<td role="cell"><span aria-hidden="true" class="label">A · что есть</span><span>В истории назначений есть причина, автор, снимок, различия и ссылки на занятия. Уже доступно сравнение блоков.</span></td>
+<td role="cell"><span aria-hidden="true" class="label">B · минимальная проверка и условие отказа</span><span>Найти исходную причину и факты для одной правки, сравнить 3 и 2 занятия. Разные движения или недоказанные условия не дают положительного заключения.</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Данные, права и риск</span><span>Только уполномоченный тренер. Без чтения частной памятки. Ручной вывод отдельно от снимка программы. M для переходов к фактам, L для самостоятельного процесса.</span></td>
 </tr>
 </tbody>
 </table></div>
@@ -524,44 +532,44 @@ summary{cursor:pointer;min-height:48px;color:var(--accent);padding:10px 0}
 <h1>Проверка пакета 15</h1>
 <p><strong>Предмет проверки</strong> — работают ли предложенные действия на известных данных и какие ограничения видны на экране. Скорость решения задачи человеком и спрос остаются открытыми.</p>
 <h2>Где смотреть результат</h2>
-<div class="scroll" tabindex="0" role="region" aria-label="Сравнительная таблица"><table>
-<thead>
-<tr>
-<th>Пример</th>
-<th>Сценариев в списке</th>
-<th>Записей в журнале</th>
-<th>Результат по сочетаниям</th>
-<th>Трассы 393×852, тёмная тема</th>
+<div class="scroll" tabindex="0" role="region" aria-label="Сравнительная таблица"><table role="table" class="cols5">
+<thead role="rowgroup">
+<tr role="row">
+<th role="columnheader" scope="col">Пример</th>
+<th role="columnheader" scope="col">Сценариев в списке</th>
+<th role="columnheader" scope="col">Записей в журнале</th>
+<th role="columnheader" scope="col">Результат по сочетаниям</th>
+<th role="columnheader" scope="col">Трассы 393×852, тёмная тема</th>
 </tr>
 </thead>
-<tbody>
-<tr>
-<td><a href="qa/results-1.json">#1944</a></td>
-<td>10</td>
-<td>52</td>
-<td>16/16 PASS</td>
-<td><a href="qa/trace-1-chromium.zip">Chromium</a> · <a href="qa/trace-1-webkit.zip">WebKit</a></td>
+<tbody role="rowgroup">
+<tr role="row">
+<td role="cell"><span aria-hidden="true" class="label">Пример</span><span><a href="qa/results-1.json">#1944</a></span></td>
+<td role="cell"><span aria-hidden="true" class="label">Сценариев в списке</span><span>10</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Записей в журнале</span><span>52</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Результат по сочетаниям</span><span>16/16 PASS</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Трассы 393×852, тёмная тема</span><span><a href="qa/trace-1-chromium.zip">Chromium</a> · <a href="qa/trace-1-webkit.zip">WebKit</a></span></td>
 </tr>
-<tr>
-<td><a href="qa/results-2.json">#1945</a></td>
-<td>13</td>
-<td>88</td>
-<td>16/16 PASS</td>
-<td><a href="qa/trace-2-chromium.zip">Chromium</a> · <a href="qa/trace-2-webkit.zip">WebKit</a></td>
+<tr role="row">
+<td role="cell"><span aria-hidden="true" class="label">Пример</span><span><a href="qa/results-2.json">#1945</a></span></td>
+<td role="cell"><span aria-hidden="true" class="label">Сценариев в списке</span><span>13</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Записей в журнале</span><span>88</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Результат по сочетаниям</span><span>16/16 PASS</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Трассы 393×852, тёмная тема</span><span><a href="qa/trace-2-chromium.zip">Chromium</a> · <a href="qa/trace-2-webkit.zip">WebKit</a></span></td>
 </tr>
-<tr>
-<td><a href="qa/results-3.json">#1946</a></td>
-<td>17</td>
-<td>104</td>
-<td>16/16 PASS</td>
-<td><a href="qa/trace-3-chromium.zip">Chromium</a> · <a href="qa/trace-3-webkit.zip">WebKit</a></td>
+<tr role="row">
+<td role="cell"><span aria-hidden="true" class="label">Пример</span><span><a href="qa/results-3.json">#1946</a></span></td>
+<td role="cell"><span aria-hidden="true" class="label">Сценариев в списке</span><span>17</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Записей в журнале</span><span>104</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Результат по сочетаниям</span><span>16/16 PASS</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Трассы 393×852, тёмная тема</span><span><a href="qa/trace-3-chromium.zip">Chromium</a> · <a href="qa/trace-3-webkit.zip">WebKit</a></span></td>
 </tr>
-<tr>
-<td><a href="qa/results-4.json">#1947</a></td>
-<td>17</td>
-<td>116</td>
-<td>16/16 PASS</td>
-<td><a href="qa/trace-4-chromium.zip">Chromium</a> · <a href="qa/trace-4-webkit.zip">WebKit</a></td>
+<tr role="row">
+<td role="cell"><span aria-hidden="true" class="label">Пример</span><span><a href="qa/results-4.json">#1947</a></span></td>
+<td role="cell"><span aria-hidden="true" class="label">Сценариев в списке</span><span>17</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Записей в журнале</span><span>116</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Результат по сочетаниям</span><span>16/16 PASS</span></td>
+<td role="cell"><span aria-hidden="true" class="label">Трассы 393×852, тёмная тема</span><span><a href="qa/trace-4-chromium.zip">Chromium</a> · <a href="qa/trace-4-webkit.zip">WebKit</a></span></td>
 </tr>
 </tbody>
 </table></div>
@@ -585,7 +593,7 @@ summary{cursor:pointer;min-height:48px;color:var(--accent);padding:10px 0}
 </ul>
 <p>Все изменения находятся в папке доказательств. В сборки приложения макеты не входят. Браузер B открывает локальные файлы с запретом соединений. Нет отправки уведомлений, действий с реальными встречами, оплатой, программой или историей. Код, схема, конфигурация продукта и правила доступа не менялись.</p>
 <h2>Как повторить проверку</h2>
-<p>Версии A указаны в <a href="#method">методике</a>. Версия B — исходные файлы в том же коммите, что и этот отчёт. Для 18 файлов интерфейса SHA-256 вывода Git равен <code>6d7ca248d5e888f81f730a0a65dafc6eafdc40739f94c9191fe32763333561e9</code>. Команда из корня чистого дерева — <code>git ls-files -s -- docs/evidence/package-15/index.html docs/evidence/package-15/assets &quot;docs/evidence/package-15/*.js&quot; docs/evidence/package-15/style.css</code> с переводами строк LF.</p>
+<p>Версии A указаны в <a href="#method">методике</a>. <a href="https://github.com/MikeMoore1337/your-fitness-coach/tree/0316db1e104f5709121dfb824ed570e6ecc0f797/docs/evidence/package-15">Версия B и результаты запуска</a> закреплены на коммите <code>0316db1e104f5709121dfb824ed570e6ecc0f797</code>.</p>
 <p>Для просмотра достаточно <a href="index.html">открыть примеры</a>. Для повторных прогонов используйте отдельную копию, поскольку тесты перезаписывают снимки, трассы и журналы. Нужны установленные зависимости проекта и браузеры Playwright. Из корня репозитория в PowerShell с активным окружением Python выполните</p>
 <pre><code class="language-powershell">$qa = &quot;docs/evidence/package-15/qa&quot;
 $env:NODE_PATH = (Resolve-Path frontend/node_modules).Path
