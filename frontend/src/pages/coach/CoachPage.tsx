@@ -40,7 +40,6 @@ import type {
   Client,
   CoachAssignedProgram,
   InviteLink,
-  WeeklyCheckInHistory,
   CoachInbox,
   TrainerClientProgressList,
   TrainerClientProgressSummary,
@@ -786,6 +785,8 @@ function ProgramAssignmentDisclosure({ client }: { client: Client }) {
 
 function CoachClientDetail({
   client,
+  nutritionAllowed,
+  revalidate,
   destination,
   fromInbox,
   onBack,
@@ -798,6 +799,8 @@ function CoachClientDetail({
   summary,
 }: {
   client: Client;
+  nutritionAllowed: boolean;
+  revalidate: () => void;
   destination: CoachDestination | null;
   fromInbox: boolean;
   onBack: () => void;
@@ -814,6 +817,8 @@ function CoachClientDetail({
   const { user: coach } = useAuth();
   const focusedWorkoutId = destination?.workoutId ?? null;
   const focusedProgramId = destination?.programId ?? null;
+  const [nutritionDenied, setNutritionDenied] = useState(false);
+  const nutrition = nutritionAllowed && !nutritionDenied;
   const queue = useQuery({
     queryKey: queryKeys.trainer.inbox,
     queryFn: ({ signal }) => api<CoachInbox>('/api/v1/coach/inbox?limit=50', { signal }),
@@ -822,6 +827,7 @@ function CoachClientDetail({
     staleTime: 15000,
   });
   const pending =
+    nutrition &&
     !queue.isError &&
     queue.data?.items?.find(
       (i) =>
@@ -840,11 +846,12 @@ function CoachClientDetail({
   const history = useQuery({
     queryKey: queryKeys.trainer.clientCheckIns(client.id!),
     queryFn: ({ signal }) =>
-      api<WeeklyCheckInHistory>(
-        '/api/v1/coach/clients/' + client.id + '/weekly-check-ins?limit=12',
+      api<ApiSchemas['CoachCheckInEvents']>(
+        '/api/v1/coach/clients/' + client.id + '/weekly-check-ins?limit=12&timeline=true',
         { signal },
       ),
-    enabled: !!destination?.checkInId && !isDemo,
+    enabled: nutrition && !!destination?.checkInId && !isDemo,
+    refetchOnMount: 'always',
     retry: false,
   });
   const focusedReviewWorkspace = destination?.section === 'review';
@@ -865,10 +872,12 @@ function CoachClientDetail({
   }, [section]);
   const [nutritionFocused, setNutritionFocused] = useState(false);
   const [nutritionEditing, setNutritionEditing] = useState(false);
-  const [nutritionDenied, setNutritionDenied] = useState(false);
   const nutritionTitle = useRef<HTMLHeadingElement>(null);
   const nutritionTrigger = useRef<HTMLAnchorElement>(null);
-  const denyNutrition = useCallback(() => setNutritionDenied(true), [setNutritionDenied]);
+  const denyNutrition = useCallback(() => {
+    setNutritionDenied(true);
+    revalidate();
+  }, [revalidate]);
   const closeNutrition = useCallback(() => {
     setNutritionFocused(false);
     requestAnimationFrame(() => nutritionTrigger.current?.focus());
@@ -891,7 +900,7 @@ function CoachClientDetail({
           </h1>
           <p>Отчёт, план и предложения в одном месте</p>
         </header>
-        {nutritionDenied || (summary && !summary.nutrition.visible) ? (
+        {!nutrition || (summary && !summary.nutrition.visible) ? (
           <EmptyState
             title="Доступ к питанию закрыт"
             text="Связь или разрешение изменились. Обратитесь к клиенту, чтобы уточнить доступ."
@@ -1011,27 +1020,40 @@ function CoachClientDetail({
         description="Итоги, факты, изменения и ручные действия тренера"
         open={focusedReviewWorkspace}
       >
-        {destination?.checkInId &&
+        {nutrition &&
+          destination?.checkInId &&
+          history.isFetchedAfterMount &&
           !history.error &&
-          history.data?.items?.some((x) => x.id === destination.checkInId) && (
+          history.data?.items?.some(
+            (x) =>
+              x.status === 'completed' && x.user_id === client.id && x.id === destination.checkInId,
+          ) && (
             <select
               className="ui-select"
               aria-label="Неделя отчёта"
               value={destination.checkInId}
               onChange={(e) => onFocusCheckIn(Number(e.target.value))}
             >
-              {history.data.items.map((x) => (
-                <option key={x.id} value={x.id}>
-                  {formatCoachDate(x.week_start)} — {formatCoachDate(x.week_end)}
-                </option>
-              ))}
+              {history.data.items
+                .filter((x) => x.status === 'completed' && x.user_id === client.id)
+                .map((x) => (
+                  <option key={x.id} value={x.id}>
+                    {formatCoachDate(x.week_start)} — {formatCoachDate(x.week_end)}
+                  </option>
+                ))}
             </select>
           )}
-        <CoachReviewWorkspace
-          clientId={client.id}
-          checkInId={destination?.checkInId}
-          timezone={coach?.profile?.timezone}
-        />
+        {nutrition ? (
+          <CoachReviewWorkspace
+            clientId={client.id}
+            checkInId={destination?.checkInId}
+            timezone={coach?.profile?.timezone}
+          />
+        ) : (
+          <EmptyState
+            title={destination?.checkInId ? 'Анкета недоступна.' : 'Нет доступа к недельным итогам'}
+          />
+        )}
       </ClientDataSection>
 
       <ClientDataSection
@@ -1042,6 +1064,8 @@ function CoachClientDetail({
         open={destination?.section === 'timeline'}
       >
         <CoachClientTimeline
+          nutrition={nutrition}
+          onAccessDenied={revalidate}
           clientId={client.id}
           enabled
           onOpenWorkout={onFocusWorkout}
@@ -1186,58 +1210,62 @@ function CoachClientDetail({
         <CoachReportHandoffEntry clientId={client.id} enabled />
       </ClientDataSection>
 
-      <ClientDataSection
-        id="coach-client-nutrition"
-        icon="nav-nutrition"
-        title="Питание"
-        description={
-          summary?.nutrition.visible
-            ? `${summary.nutrition.logged_days} учтённых дней питания за период`
-            : 'Агрегаты питания не доступны'
-        }
-      >
-        <Button
-          type="button"
-          variant="secondary"
-          onClick={() => {
-            setNutritionDenied(false);
-            setNutritionFocused(true);
-          }}
+      {nutrition && (
+        <ClientDataSection
+          id="coach-client-nutrition"
+          icon="nav-nutrition"
+          title="Питание"
+          description={
+            summary?.nutrition.visible
+              ? `${summary.nutrition.logged_days} учтённых дней питания за период`
+              : 'Агрегаты питания не доступны'
+          }
         >
-          Открыть питание клиента
-        </Button>
-        {summary && !summary.nutrition.visible ? (
-          <EmptyState
-            title="Нет доступа к сводке питания"
-            text="Раздел не показывает дневник или состав приёмов пищи без разрешённого доступа."
-          />
-        ) : (
-          <>
-            {client.status === 'active' && (
-              <NutritionPeriodReport
-                canExport={capabilities.canExport}
-                key={`nutrition-report-${client.id}`}
-                clientId={client.id}
-              />
-            )}
-            {client.status === 'active' && capabilities.canMutateProfile && (
-              <TrainerNutritionProposals
-                key={client.id}
-                clientId={client.id}
-                timeZone={client.timezone}
-              />
-            )}
-            <NutritionForm
-              key={JSON.stringify([client.id, client.kbju])}
-              clientId={client.id}
-              targetTelegramId={client.telegram_user_id}
-              initial={client.kbju}
-              timeZone={client.timezone}
-              readOnly
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={() => {
+              setNutritionDenied(false);
+              setNutritionFocused(true);
+            }}
+          >
+            Открыть питание клиента
+          </Button>
+          {summary && !summary.nutrition.visible ? (
+            <EmptyState
+              title="Нет доступа к сводке питания"
+              text="Раздел не показывает дневник или состав приёмов пищи без разрешённого доступа."
             />
-          </>
-        )}
-      </ClientDataSection>
+          ) : (
+            <>
+              {client.status === 'active' && (
+                <NutritionPeriodReport
+                  canExport={capabilities.canExport}
+                  key={`nutrition-report-${client.id}`}
+                  onAccessDenied={denyNutrition}
+                  clientId={client.id}
+                />
+              )}
+              {client.status === 'active' && capabilities.canMutateProfile && (
+                <TrainerNutritionProposals
+                  onAccessDenied={denyNutrition}
+                  key={client.id}
+                  clientId={client.id}
+                  timeZone={client.timezone}
+                />
+              )}
+              <NutritionForm
+                key={JSON.stringify([client.id, client.kbju])}
+                clientId={client.id}
+                targetTelegramId={client.telegram_user_id}
+                initial={client.kbju}
+                timeZone={client.timezone}
+                readOnly
+              />
+            </>
+          )}
+        </ClientDataSection>
+      )}
 
       <ClientDataSection
         id="coach-client-profile"
@@ -1303,18 +1331,20 @@ function CoachClientDetail({
         >
           Прогресс
         </a>
-        <a
-          href="#coach-client-nutrition"
-          ref={nutritionTrigger}
-          onClick={(event) => {
-            event.preventDefault();
-            onQuickAction('nutrition');
-            setNutritionDenied(false);
-            setNutritionFocused(true);
-          }}
-        >
-          Питание
-        </a>
+        {nutrition && (
+          <a
+            href="#coach-client-nutrition"
+            ref={nutritionTrigger}
+            onClick={(event) => {
+              event.preventDefault();
+              onQuickAction('nutrition');
+              setNutritionDenied(false);
+              setNutritionFocused(true);
+            }}
+          >
+            Питание
+          </a>
+        )}
         <a
           href="#coach-client-profile"
           onClick={(event) => {
@@ -2117,11 +2147,16 @@ export default function CoachPage({
               ) : (
                 selected.status === 'active' && (
                   <CoachClientDetail
-                    key={
-                      destination && destination.section !== 'client'
-                        ? `${selected.id}-${destination.section}-${destination.checkInId ?? destination.workoutId ?? destination.programId ?? ''}`
-                        : selected.id
-                    }
+                    key={[
+                      selected.id,
+                      access.relationship,
+                      destination?.section,
+                      destination?.checkInId,
+                      destination?.workoutId,
+                      destination?.programId,
+                    ].join(':')}
+                    nutritionAllowed={runtime.kind === 'demo' || access.nutrition}
+                    revalidate={access.revalidate}
                     client={selected}
                     destination={destination}
                     fromInbox={fromInbox}

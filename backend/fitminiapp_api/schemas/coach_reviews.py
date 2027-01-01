@@ -8,6 +8,25 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 from fitminiapp_api.schemas.coach_crm import CoachTaskResponse
 
 
+class CoachAccess(BaseModel):
+    relationship_id: int = Field(gt=0)
+    nutrition: bool
+
+
+class CoachCheckInEvent(BaseModel):
+    id: int
+    user_id: int
+    week_start: date
+    week_end: date
+    submitted_on: date
+    status: Literal["completed", "skipped"]
+    reviewed: bool
+
+
+class CoachCheckInEvents(BaseModel):
+    items: list[CoachCheckInEvent]
+
+
 class CoachCheckInReviewRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 

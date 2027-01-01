@@ -1,11 +1,7 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../../shared/api/client';
-import type {
-  BodyMeasurement,
-  WeeklyCheckInHistory,
-  WorkoutTimelineItem,
-} from '../../shared/api/types';
+import type { BodyMeasurement, ApiSchemas, WorkoutTimelineItem } from '../../shared/api/types';
 import { formatMeasurementDetail } from './coachMeasurementFacts';
 import { queryKeys } from '../../shared/queryKeys';
 import { Badge, EmptyState, ErrorState, LoadingState } from '../../shared/ui/common';
@@ -20,8 +16,8 @@ type TimelineEvent = {
   kind: TimelineEventKind;
   title: string;
   detail: string;
-  actionLabel: string;
-  action: () => void;
+  actionLabel?: string;
+  action?: () => void;
 };
 
 function formatDate(value: string): string {
@@ -51,39 +47,68 @@ function workoutEventLabel(workout: WorkoutTimelineItem): { title: string; detai
 export function CoachClientTimeline({
   clientId,
   enabled,
+  nutrition,
+  onAccessDenied,
   onOpenWorkout,
   onOpenCheckIn,
   onOpenProgress,
 }: {
   clientId: number;
   enabled: boolean;
+  nutrition: boolean;
+  onAccessDenied: () => void;
   onOpenWorkout: (workoutId: number) => void;
   onOpenCheckIn: (checkInId: number) => void;
   onOpenProgress: () => void;
 }) {
   const workouts = useQuery({
     queryKey: queryKeys.trainer.clientWorkouts(clientId),
-    queryFn: () =>
-      api<WorkoutTimelineItem[]>(`/api/v1/coach/clients/${clientId}/workouts?limit=30`),
+    queryFn: ({ signal }) =>
+      api<WorkoutTimelineItem[]>(`/api/v1/coach/clients/${clientId}/workouts?limit=30`, { signal }),
+    refetchOnMount: 'always',
     enabled,
     retry: false,
   });
   const checkIns = useQuery({
     queryKey: queryKeys.trainer.clientCheckIns(clientId),
-    queryFn: () =>
-      api<WeeklyCheckInHistory>(`/api/v1/coach/clients/${clientId}/weekly-check-ins?limit=12`),
-    enabled,
+    queryFn: ({ signal }) =>
+      api<ApiSchemas['CoachCheckInEvents']>(
+        `/api/v1/coach/clients/${clientId}/weekly-check-ins?limit=12&timeline=true`,
+        { signal },
+      ),
+    refetchOnMount: 'always',
+    enabled: enabled && nutrition,
     retry: false,
   });
   const measurements = useQuery({
     queryKey: queryKeys.measurements.subject(clientId),
-    queryFn: () => api<BodyMeasurement[]>(`/api/v1/coach/clients/${clientId}/measurements`),
+    queryFn: ({ signal }) =>
+      api<BodyMeasurement[]>(`/api/v1/coach/clients/${clientId}/measurements`, { signal }),
+    refetchOnMount: 'always',
     enabled,
     retry: false,
   });
 
+  const sources = [
+    { name: 'Тренировки', query: workouts },
+    ...(nutrition ? [{ name: 'Недельные итоги', query: checkIns }] : []),
+    { name: 'Замеры', query: measurements },
+  ];
+  const denied = sources.some(({ query }) =>
+    [401, 403, 404].includes((query.error as { status?: number } | null)?.status ?? 0),
+  );
+  useEffect(() => {
+    if (enabled && denied) onAccessDenied();
+  }, [enabled, denied, onAccessDenied]);
+  const workoutRows = workouts.isFetchedAfterMount && !workouts.isError ? workouts.data : undefined;
+  const reportRows =
+    nutrition && checkIns.isFetchedAfterMount && !checkIns.isError
+      ? checkIns.data?.items
+      : undefined;
+  const measurementRows =
+    measurements.isFetchedAfterMount && !measurements.isError ? measurements.data : undefined;
   const events = useMemo<TimelineEvent[]>(() => {
-    const workoutEvents = (workouts.data ?? []).map((workout): TimelineEvent => {
+    const workoutEvents = (workoutRows ?? []).map((workout): TimelineEvent => {
       const label = workoutEventLabel(workout);
       return {
         key: `workout:${workout.id}`,
@@ -102,24 +127,36 @@ export function CoachClientTimeline({
         },
       };
     });
-    const checkInEvents = (checkIns.data?.items ?? []).map((checkIn): TimelineEvent => ({
-      key: `check-in:${checkIn.id}`,
-      date: checkIn.submitted_on,
-      kind: 'check_in',
-      title:
-        checkIn.status === 'completed' ? 'Недельный итог отправлен' : 'Недельный итог пропущен',
-      detail: `${formatDate(checkIn.week_start)} — ${formatDate(checkIn.week_end)}`,
-      actionLabel: 'Открыть итог',
-      action: () => {
-        trackProductEvent({
-          name: 'coach_timeline_event_opened',
-          surface: productEventSurface(),
-          kind: 'check_in',
-        });
-        onOpenCheckIn(checkIn.id);
-      },
-    }));
-    const measurementEvents = (measurements.data ?? []).map((measurement): TimelineEvent => ({
+    const checkInEvents = (reportRows ?? [])
+      .filter((row) => row.user_id === clientId)
+      .map((checkIn): TimelineEvent => ({
+        key: `check-in:${checkIn.id}`,
+        date: checkIn.submitted_on,
+        kind: 'check_in',
+        title:
+          checkIn.status === 'completed' ? 'Недельный итог отправлен' : 'Недельный итог пропущен',
+        detail:
+          `${formatDate(checkIn.week_start)} — ${formatDate(checkIn.week_end)}` +
+          (checkIn.status === 'completed'
+            ? checkIn.reviewed
+              ? ' · Проверен'
+              : ' · Ждёт проверки'
+            : ''),
+        ...(checkIn.status === 'completed'
+          ? {
+              actionLabel: 'Открыть итог',
+              action: () => {
+                trackProductEvent({
+                  name: 'coach_timeline_event_opened',
+                  surface: productEventSurface(),
+                  kind: 'check_in',
+                });
+                onOpenCheckIn(checkIn.id);
+              },
+            }
+          : {}),
+      }));
+    const measurementEvents = (measurementRows ?? []).map((measurement): TimelineEvent => ({
       key: `measurement:${measurement.id}`,
       date: measurement.measured_on,
       kind: 'measurement',
@@ -135,23 +172,28 @@ export function CoachClientTimeline({
         onOpenProgress();
       },
     }));
-    return [...workoutEvents, ...checkInEvents, ...measurementEvents]
+    const unique = new Map(
+      [...workoutEvents, ...checkInEvents, ...measurementEvents].map((event) => [event.key, event]),
+    );
+    return Array.from(unique.values())
       .sort(
         (left, right) => right.date.localeCompare(left.date) || right.key.localeCompare(left.key),
       )
       .slice(0, 30);
   }, [
-    checkIns.data?.items,
-    measurements.data,
+    clientId,
+    reportRows,
+    measurementRows,
     onOpenCheckIn,
     onOpenProgress,
     onOpenWorkout,
-    workouts.data,
+    workoutRows,
   ]);
 
   if (!enabled) return null;
-  const loading = workouts.isLoading || checkIns.isLoading || measurements.isLoading;
-  const error = workouts.error || checkIns.error || measurements.error;
+  if (denied) return <LoadingState label="Проверяем доступ…" />;
+  const loading = sources.some(({ query }) => query.isLoading || !query.isFetchedAfterMount);
+  const failed = sources.filter(({ query }) => query.isError);
   return (
     <section
       className="coach-client-timeline"
@@ -165,22 +207,23 @@ export function CoachClientTimeline({
         </div>
         {events.length > 0 && <Badge>{events.length}</Badge>}
       </div>
-      {loading ? (
-        <LoadingState label="Собираем события клиента…" />
-      ) : error ? (
+      {!nutrition && <p className="muted">Нет доступа к недельным итогам.</p>}
+      {loading && <LoadingState label="Собираем события клиента…" />}
+      {failed.map(({ name, query }) => (
         <ErrorState
-          message="Лента временно недоступна. Остальные разделы клиента продолжают работать."
-          retry={() => {
-            void workouts.refetch();
-            void checkIns.refetch();
-            void measurements.refetch();
-          }}
+          key={name}
+          message={name + ' временно недоступны.'}
+          retry={() => void query.refetch()}
         />
-      ) : events.length === 0 ? (
-        <EmptyState
-          title="Событий пока нет"
-          text="Здесь появятся тренировки, итоги и замеры клиента."
-        />
+      ))}
+      {events.length === 0 ? (
+        !loading &&
+        !failed.length && (
+          <EmptyState
+            title="Событий пока нет"
+            text="Здесь появятся тренировки, итоги и замеры клиента."
+          />
+        )
       ) : (
         <ol className="coach-client-timeline__list">
           {events.map((event) => (
@@ -203,9 +246,11 @@ export function CoachClientTimeline({
                 </div>
                 <strong>{event.title}</strong>
                 <p>{event.detail}</p>
-                <button type="button" className="text-button" onClick={event.action}>
-                  {event.actionLabel} <Icon name="arrow-right" size={16} />
-                </button>
+                {event.action && (
+                  <button type="button" className="text-button" onClick={event.action}>
+                    {event.actionLabel} <Icon name="arrow-right" size={16} />
+                  </button>
+                )}
               </div>
             </li>
           ))}

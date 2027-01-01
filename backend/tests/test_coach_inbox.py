@@ -87,12 +87,48 @@ def test_inbox_addresses_each_report_and_limits_workspace_to_its_owner(client) -
         )
         assert client.get(target, headers=outsider).status_code == 404
 
+    probe = f"/api/v1/coach/clients/{client_id}/access"
+    details = {**headers, "X-Coach-Access-Details": "true"}
+    assert client.get(probe, headers=headers).status_code == 204
+    assert client.get(probe, headers=outsider).status_code == 404
+    access = client.get(probe, headers=details)
+    assert access.json()["nutrition"] is True
+    assert "no-store" in access.headers["cache-control"].split(", ")
+    events = f"/api/v1/coach/clients/{client_id}/weekly-check-ins?timeline=true"
+    timeline = client.get(events, headers=headers)
+    assert len(timeline.json()["items"]) == 3
+    assert set(timeline.json()["items"][0]) == {
+        "id",
+        "user_id",
+        "week_start",
+        "week_end",
+        "submitted_on",
+        "status",
+        "reviewed",
+    }
+    assert client.get(events, headers=outsider).status_code == 404
     with get_session_context() as db:
         db.query(CoachClient).filter_by(client_user_id=client_id).one().nutrition_access = False
+    assert client.get(probe, headers=details).json()["nutrition"] is False
+    assert client.get(events, headers=headers).status_code == 404
+    assert (
+        client.get(f"/api/v1/coach/clients/{client_id}/measurements", headers=headers).status_code
+        == 200
+    )
     assert client.get(target, headers=headers).status_code == 404
     latest = client.get(target.split("?")[0], headers=headers).json()
     assert latest["selected_check_in_note"] is None
     assert all(value is None for value in latest["nutrition"].values())
+    with get_session_context() as db:
+        db.query(CoachClient).filter_by(client_user_id=client_id).one().status = "ended"
+    for endpoint in [
+        events,
+        probe,
+        target,
+        f"/api/v1/coach/clients/{client_id}/measurements",
+        f"/api/v1/coach/clients/{client_id}/workouts",
+    ]:
+        assert client.get(endpoint, headers=details).status_code == 404
 
 
 def test_coach_inbox_composes_sources_without_duplicate_or_private_notes(client) -> None:

@@ -1268,12 +1268,14 @@ async function mockCoachWorkspace(
       return route.fulfill({ json: { client_id: 11, labels: payload.labels } });
     }
     const access = path.match(/\/coach\/clients\/(\d+)\/access$/);
-    if (access)
-      return route.fulfill({
-        status: clients.some((c) => c.id === Number(access[1]) && c.status === 'active')
-          ? 204
-          : 404,
-      });
+    if (access) {
+      const id = Number(access[1]);
+      if (!clients.some((c) => c.id === id && c.status === 'active'))
+        return route.fulfill({ status: 404 });
+      return request.headers()['x-coach-access-details'] === 'true'
+        ? route.fulfill({ json: { relationship_id: id, nutrition: true } })
+        : route.fulfill({ status: 204 });
+    }
     if (path.endsWith('/weekly-work'))
       return route.fulfill({
         json: { start: '2026-08-17', end: '2026-08-19', sessions: [], planned_workouts: 0 },
