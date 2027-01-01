@@ -1,3 +1,5 @@
+import { feedbackLink, feedbackHistory } from '../../shared/navigation/feedback';
+import type { components } from '../../shared/api/schema';
 import { BrandLockup } from '../../shared/ui/BrandLogo';
 import { ExerciseShortcut, ProgramShortcuts } from '../programs/ProgramShortcuts';
 import { BreakfastAction } from './BreakfastAction';
@@ -810,11 +812,43 @@ function WorkoutOverview({
     );
   };
 
+  const assignment = plan.assignment;
+  const coachActions =
+    assignment || trainerComment ? (
+      <>
+        {assignment && (
+          <AppLink
+            className="button-link secondary-link today-assignment"
+            to={feedbackLink(assignment.id)}
+          >
+            <span>
+              Задание тренера
+              <small>
+                {assignment.task_title} ·{' '}
+                {assignment.due_at
+                  ? 'до ' +
+                    new Date(assignment.due_at).toLocaleString('ru-RU', {
+                      dateStyle: 'medium',
+                      timeStyle: 'short',
+                    })
+                  : 'без срока'}
+              </small>
+            </span>
+            <Icon name="chevron-right" size={20} />
+          </AppLink>
+        )}
+        {plan.secondary
+          .filter((item) => item.kind === 'trainer_feedback')
+          .map((item) => renderActionLink(item, 'secondary'))}
+        <AppLink to={feedbackHistory}>Все ответы тренера</AppLink>
+      </>
+    ) : null;
   const renderActions = (className = 'today-workout-actions') => (
     <div className={className}>
       {plan.primary.kind === 'active_workout' || plan.primary.kind === 'scheduled_workout'
         ? renderPrimaryWorkoutAction(plan.primary)
         : renderActionLink(plan.primary, 'primary')}
+      {coachActions}
       {!showActions ? (
         <Button fullWidth variant="secondary" type="button" onClick={() => setExpandedKey(key)}>
           {workout?.status === 'planned' && workout.scheduled_date === today && canMutateProgress
@@ -823,7 +857,9 @@ function WorkoutOverview({
         </Button>
       ) : (
         <>
-          {plan.secondary.map((item) => renderActionLink(item, 'secondary'))}
+          {plan.secondary
+            .filter((item) => item.kind !== 'trainer_feedback')
+            .map((item) => renderActionLink(item, 'secondary'))}
           {workout?.status === 'in_progress' && (
             <p className="muted">
               {workout.exercises.map((exercise) => exercise.exercise_title).join(' · ')}
@@ -1008,6 +1044,7 @@ function WorkoutOverview({
               {plan.primary.kind === 'profile' && ' Можно посмотреть упражнения до запуска.'}
             </p>
             {renderActionLink(plan.primary, 'primary')}
+            {coachActions}
           </div>
           <ExerciseShortcut />
         </div>
@@ -1355,18 +1392,26 @@ export function TodayDashboard({
   const selectedScheduleItem = weekWorkoutForDate(selectedScheduleQuery.data, selectedDate);
   const comments = useQuery({
     queryKey: todayScheduleItem
-      ? queryKeys.workoutComments.client(todayScheduleItem.id)
+      ? queryKeys.workoutComments.client(todayScheduleItem.id, user?.id)
       : ['workout', 'comments', 'today', 'disabled'],
-    queryFn: () => api<WorkoutComment[]>(`/api/v1/workouts/${todayScheduleItem!.id}/comments`),
+    queryFn: ({ signal }) =>
+      api<WorkoutComment[]>(`/api/v1/workouts/${todayScheduleItem!.id}/comments`, { signal }),
     enabled: Boolean(todayScheduleItem),
+    staleTime: 0,
+    gcTime: 0,
+    refetchOnWindowFocus: 'always',
+    refetchInterval: 30000,
   });
-  const trainerComment = comments.data
-    ?.slice()
-    .sort(
-      (left, right) =>
-        new Date(right.created_at).getTime() - new Date(left.created_at).getTime() ||
-        right.id - left.id,
-    )[0];
+  const trainerComment =
+    !comments.isFetchedAfterMount || comments.isError
+      ? undefined
+      : comments.data
+          ?.slice()
+          .sort(
+            (left, right) =>
+              new Date(right.updated_at ?? right.created_at).getTime() -
+                new Date(left.updated_at ?? left.created_at).getTime() || right.id - left.id,
+          )[0];
 
   const detailsOpen =
     view === 'workout' || (view === 'auto' && visibleWorkout?.status === 'completed');
@@ -1390,7 +1435,23 @@ export function TodayDashboard({
       ? recovery.data
       : undefined;
   const missedWorkout = selectMissedWorkout(recoveryState, recoveryWorkoutId);
+  const assignments = useQuery({
+    queryKey: ['trainer-feedback', user?.id, 'next', user?.trainer?.id],
+    queryFn: ({ signal }) =>
+      api<components['schemas']['ClientFeedbackItem'][]>(
+        '/api/v1/check-ins/trainer-feedback?outstanding=true',
+        { signal },
+      ),
+    enabled: !!user?.trainer && capabilities.canMutateProgress,
+    gcTime: 0,
+    staleTime: 0,
+    refetchOnWindowFocus: 'always',
+    refetchInterval: 30000,
+    retry: false,
+  });
   const nextActionPlan = selectNextAction({
+    assignment:
+      assignments.isFetchedAfterMount && !assignments.isError ? assignments.data?.[0] : undefined,
     appFocus: user?.app_focus,
     today,
     hasActiveProgram,

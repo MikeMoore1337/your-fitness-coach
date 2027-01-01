@@ -31,6 +31,7 @@ interface NotificationOpenResponse {
 const categoryLabels: Record<string, string> = {
   workout_reminder: 'Тренировка',
   trainer_comment: 'Комментарий тренера',
+  coach_feedback: 'Ответ за неделю',
   trainer_program_update: 'Программа',
   weekly_check_in_reminder: 'Итоги недели',
   measurement_reminder: 'Замеры',
@@ -48,6 +49,7 @@ const categoryLabels: Record<string, string> = {
 const navigableCategories = new Set([
   'workout_reminder',
   'trainer_comment',
+  'coach_feedback',
   'trainer_program_update',
   'weekly_check_in_reminder',
   'measurement_reminder',

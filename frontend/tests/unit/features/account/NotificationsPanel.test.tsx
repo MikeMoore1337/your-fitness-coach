@@ -189,8 +189,27 @@ describe('NotificationsPanel', () => {
         });
       }
       if (path === '/api/v1/notifications') {
-        return new Response(JSON.stringify(notifications), { status: 200 });
+        return new Response(
+          JSON.stringify([
+            ...notifications,
+            {
+              ...notifications[0],
+              id: 90,
+              category: 'coach_feedback',
+              title: 'Ответ тренера',
+              read_at: '2027-01-01T10:00:00',
+              scheduled_for: '2027-01-01T10:01:00',
+            },
+          ]),
+          { status: 200 },
+        );
       }
+      if (path === '/api/v1/notifications/90/open')
+        return Response.json({
+          destination: '/app?section=profile&feedback_id=2',
+          stale: false,
+          message: null,
+        });
       if (path === '/api/v1/notifications/1/open') {
         return new Response(
           JSON.stringify({ destination: '/app?section=today', stale: false, message: null }),
@@ -256,6 +275,18 @@ describe('NotificationsPanel', () => {
     );
   });
 
+  it('открывает старый ответ через проверку уведомления на сервере', async () => {
+    const navigate = renderPanel();
+    fireEvent.click(await screen.findByText('Центр уведомлений'));
+    fireEvent.click(await screen.findByRole('button', { name: 'Открыть: Ответ тренера' }));
+    await waitFor(() =>
+      expect(navigate).toHaveBeenCalledWith('/app?section=profile&feedback_id=2'),
+    );
+    expect(globalThis.fetch).toHaveBeenCalledWith(
+      '/api/v1/notifications/90/open',
+      expect.objectContaining({ method: 'POST' }),
+    );
+  });
   it('разделяет каналы и открывает canonical destination через server resolver', async () => {
     const onNavigate = renderPanel();
 

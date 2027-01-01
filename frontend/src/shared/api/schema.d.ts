@@ -2398,6 +2398,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/coach/check-ins/{check_in_id}/assignment-targets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Assignment Targets */
+        get: operations["list_assignment_targets_api_v1_coach_check_ins__check_in_id__assignment_targets_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/coach/check-ins/{check_in_id}/previous-assignment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Previous Assignment */
+        get: operations["read_previous_assignment_api_v1_coach_check_ins__check_in_id__previous_assignment_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/coach/check-ins/{check_in_id}/previous-assignment/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Verify Previous Assignment */
+        post: operations["verify_previous_assignment_api_v1_coach_check_ins__check_in_id__previous_assignment_verify_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/coach/check-in-templates": {
         parameters: {
             query?: never;
@@ -3707,6 +3758,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/workouts/{workout_id}/comments/{comment_id}/view": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** View My Comment */
+        post: operations["view_my_comment_api_v1_workouts__workout_id__comments__comment_id__view_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/workouts/session-rotation": {
         parameters: {
             query?: never;
@@ -4765,6 +4833,23 @@ export interface paths {
         };
         /** My Trainer Feedback */
         get: operations["my_trainer_feedback_api_v1_check_ins_trainer_feedback_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/check-ins/trainer-feedback/{feedback_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Exact Trainer Feedback */
+        get: operations["exact_trainer_feedback_api_v1_check_ins_trainer_feedback__feedback_id__get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -9371,6 +9456,50 @@ export interface components {
              */
             status: "active";
         };
+        /** AssignmentSource */
+        AssignmentSource: {
+            /** Workout Id */
+            workout_id: number;
+            /** Workout Exercise Id */
+            workout_exercise_id: number;
+            /** Set Id */
+            set_id: number;
+            /** Version */
+            version: number;
+            /** Title */
+            title: string;
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Set Number */
+            set_number: number;
+            /** Reps */
+            reps: number | null;
+            /** Weight */
+            weight: number | null;
+            /** Rir */
+            rir: string;
+        };
+        /** AssignmentTarget */
+        AssignmentTarget: {
+            /** Id */
+            id: number;
+            /** Exercise Id */
+            exercise_id: number;
+            /** Title */
+            title: string;
+            /**
+             * Scheduled Date
+             * Format: date
+             */
+            scheduled_date: string;
+            /** Position */
+            position: number;
+            /** Workout Title */
+            workout_title: string;
+        };
         /** AuthTokenRequest */
         AuthTokenRequest: {
             /** Token */
@@ -10718,6 +10847,14 @@ export interface components {
         };
         /** ClientFeedbackItem */
         ClientFeedbackItem: {
+            /** Coach Name */
+            coach_name?: string | null;
+            /** Week Start */
+            week_start?: string | null;
+            /** Week End */
+            week_end?: string | null;
+            /** Relationship Id */
+            relationship_id?: number | null;
             /** Id */
             id: number;
             /** Response */
@@ -11128,6 +11265,17 @@ export interface components {
         CoachCheckInReviewRequest: {
             /** Client Id */
             client_id?: number | null;
+            /** Target Workout Exercise Id */
+            target_workout_exercise_id?: number | null;
+            /** Target Exercise Id */
+            target_exercise_id?: number | null;
+            /**
+             * Save Note Only
+             * @default false
+             */
+            save_note_only: boolean;
+            /** Expected Relationship Id */
+            expected_relationship_id?: number | null;
             /** Publish To Relationship Id */
             publish_to_relationship_id?: number | null;
             /** Response */
@@ -11803,6 +11951,9 @@ export interface components {
         };
         /** CoachReviewActionState */
         CoachReviewActionState: {
+            /** Relationship Id */
+            relationship_id?: number | null;
+            shared_feedback?: components["schemas"]["ClientFeedbackItem"] | null;
             /**
              * Review Status
              * @enum {string}
@@ -19235,6 +19386,32 @@ export interface components {
             /** Round Number */
             round_number?: number | null;
         };
+        /** PreviousAssignment */
+        PreviousAssignment: {
+            /** Id */
+            id: number;
+            /** Origin Id */
+            origin_id: number;
+            /**
+             * Week Start
+             * Format: date
+             */
+            week_start: string;
+            /**
+             * Week End
+             * Format: date
+             */
+            week_end: string;
+            /** Title */
+            title: string;
+            /** Due At */
+            due_at: string | null;
+            /** Completed At */
+            completed_at: string | null;
+            /** Verified At */
+            verified_at: string | null;
+            source: components["schemas"]["AssignmentSource"] | null;
+        };
         /** PreviousExerciseNote */
         PreviousExerciseNote: {
             /** Id */
@@ -23364,6 +23541,23 @@ export interface components {
             /** Context */
             ctx?: Record<string, never>;
         };
+        /** VerifyAssignment */
+        VerifyAssignment: {
+            /** Client Id */
+            client_id: number;
+            /** Relationship Id */
+            relationship_id: number;
+            /** Feedback Id */
+            feedback_id: number;
+            /** Due At */
+            due_at: string | null;
+            /** Completed At */
+            completed_at: string | null;
+            /** Set Id */
+            set_id: number | null;
+            /** Set Version */
+            set_version: number | null;
+        };
         /** WarmupProposalApplyRequest */
         WarmupProposalApplyRequest: {
             /** Target Set Id */
@@ -24303,6 +24497,10 @@ export interface components {
             created_at: string;
             /** Updated At */
             updated_at?: string | null;
+            /** Version */
+            version?: number | null;
+            /** Viewed */
+            viewed?: boolean | null;
             /** Revisions */
             revisions?: components["schemas"]["WorkoutCommentRevisionResponse"][];
         };
@@ -24326,6 +24524,11 @@ export interface components {
         WorkoutCommentUpdate: {
             /** Body */
             body: string;
+        };
+        /** WorkoutCommentView */
+        WorkoutCommentView: {
+            /** Version */
+            version: number;
         };
         /** WorkoutCompletionExercise */
         WorkoutCompletionExercise: {
@@ -30223,6 +30426,109 @@ export interface operations {
             };
         };
     };
+    list_assignment_targets_api_v1_coach_check_ins__check_in_id__assignment_targets_get: {
+        parameters: {
+            query: {
+                client_id: number;
+                relationship_id: number;
+            };
+            header?: never;
+            path: {
+                check_in_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssignmentTarget"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_previous_assignment_api_v1_coach_check_ins__check_in_id__previous_assignment_get: {
+        parameters: {
+            query: {
+                client_id: number;
+                relationship_id: number;
+            };
+            header?: never;
+            path: {
+                check_in_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreviousAssignment"] | null;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    verify_previous_assignment_api_v1_coach_check_ins__check_in_id__previous_assignment_verify_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                check_in_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VerifyAssignment"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreviousAssignment"] | null;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     coach_check_in_templates_api_v1_coach_check_in_templates_get: {
         parameters: {
             query?: never;
@@ -33157,6 +33463,40 @@ export interface operations {
             };
         };
     };
+    view_my_comment_api_v1_workouts__workout_id__comments__comment_id__view_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workout_id: number;
+                comment_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkoutCommentView"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_session_rotation_state_api_v1_workouts_session_rotation_get: {
         parameters: {
             query?: never;
@@ -35461,7 +35801,10 @@ export interface operations {
     };
     my_trainer_feedback_api_v1_check_ins_trainer_feedback_get: {
         parameters: {
-            query?: never;
+            query?: {
+                outstanding?: boolean;
+                before?: number | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -35475,6 +35818,46 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ClientFeedbackItem"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    exact_trainer_feedback_api_v1_check_ins_trainer_feedback__feedback_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                feedback_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClientFeedbackItem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

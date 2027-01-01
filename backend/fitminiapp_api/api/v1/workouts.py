@@ -30,7 +30,7 @@ from fitminiapp_api.schemas.cardio import (
     CardioSessionUpdate,
     CardioStatus,
 )
-from fitminiapp_api.schemas.feedback import WorkoutCommentResponse
+from fitminiapp_api.schemas.feedback import WorkoutCommentResponse, WorkoutCommentView
 from fitminiapp_api.schemas.program import EquipmentIdentifier
 from fitminiapp_api.schemas.progress import (
     NutritionReportPeriod,
@@ -173,6 +173,7 @@ from fitminiapp_api.services.workout_comments import (
     WorkoutCommentError,
     list_client_workout_comments,
     serialize_workout_comment,
+    view_workout_comment,
 )
 from fitminiapp_api.services.workout_completion import build_workout_completion_summary
 from fitminiapp_api.services.workout_metrics import (
@@ -341,7 +342,22 @@ def get_my_workout_comments(
         comments = list_client_workout_comments(db, current_user, workout_id)
     except WorkoutCommentError as exc:
         raise HTTPException(status_code=exc.status_code, detail=exc.detail) from exc
-    return [serialize_workout_comment(comment) for comment in comments]
+    return [serialize_workout_comment(comment, for_client=True) for comment in comments]
+
+
+@router.post("/{workout_id}/comments/{comment_id}/view", status_code=204)
+def view_my_comment(
+    workout_id: int,
+    comment_id: int,
+    payload: WorkoutCommentView,
+    current_user: User = Depends(require_user),
+    db: Session = Depends(get_db),
+) -> Response:
+    try:
+        view_workout_comment(db, current_user, workout_id, comment_id, payload.version)
+    except WorkoutCommentError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.detail) from exc
+    return Response(status_code=204)
 
 
 def _get_user_workout_or_404(

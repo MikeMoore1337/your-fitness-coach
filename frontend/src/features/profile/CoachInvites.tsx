@@ -1,3 +1,4 @@
+import { TrainerFeedback } from './TrainerFeedback';
 import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../shared/api/client';
@@ -6,7 +7,7 @@ import type { CoachInvitePreview } from '../../shared/api/types';
 import { useAuth } from '../../app/AuthProvider';
 import { trackGrowthEvent } from '../../shared/analytics/productEvents';
 import { useFeedback } from '../../shared/ui/FeedbackProvider';
-import { Badge, Button, Card, ErrorState, LoadingState } from '../../shared/ui/common';
+import { Badge, Card } from '../../shared/ui/common';
 
 type TrainerNutritionAccess = components['schemas']['TrainerNutritionAccess'];
 
@@ -37,7 +38,7 @@ export function CoachInvites({
   const { user, reloadUser } = useAuth();
   const { toast, confirm } = useFeedback();
   const queryClient = useQueryClient();
-  const accessKey = ['me', 'trainer-nutrition-access', user?.trainer?.id] as const;
+  const accessKey = ['me', 'trainer-nutrition-access', user?.id, user?.trainer?.id] as const;
   const nutritionAccess = useQuery({
     queryKey: accessKey,
     enabled: Boolean(user?.trainer),
@@ -51,6 +52,7 @@ export function CoachInvites({
       }),
     onSuccess: async (data) => {
       queryClient.setQueryData(accessKey, data);
+      queryClient.removeQueries({ queryKey: ['trainer-feedback', user?.id] });
       toast(data.nutrition_access ? 'Доступ к питанию открыт' : 'Доступ к питанию закрыт');
     },
     onError: (reason) => toast((reason as Error).message, 'error'),
@@ -118,11 +120,6 @@ export function CoachInvites({
       </div>
       {user?.trainer && (
         <div className="top-gap">
-          {nutritionAccess.data?.nutrition_access &&
-            !nutritionAccess.isError &&
-            !nutritionAccess.isFetching && (
-              <TrainerFeedback relationshipId={nutritionAccess.data.relationship_id} />
-            )}
           {nutritionAccess.data && !nutritionAccess.isFetching && !nutritionAccess.isError && (
             <TrainerMeetings relationshipId={nutritionAccess.data.relationship_id} />
           )}
@@ -170,6 +167,16 @@ export function CoachInvites({
           </button>
         )}
       </div>
+      {user?.trainer &&
+        nutritionAccess.data?.nutrition_access &&
+        !nutritionAccess.isFetching &&
+        !nutritionAccess.isError && (
+          <TrainerFeedback
+            key={nutritionAccess.data.relationship_id}
+            relationshipId={nutritionAccess.data.relationship_id}
+            userId={user.id}
+          />
+        )}
       <form
         className="stack top-gap auth-notice"
         onSubmit={(event) => {
@@ -257,55 +264,6 @@ export function CoachInvites({
         </div>
       )}
     </Card>
-  );
-}
-
-function TrainerFeedback({ relationshipId }: { relationshipId: number }) {
-  const key = ['trainer-feedback', relationshipId];
-  const cache = useQueryClient();
-  const path = '/api/v1/check-ins/trainer-feedback';
-  const list = useQuery({
-    queryKey: key,
-    queryFn: () => api<components['schemas']['ClientFeedbackItem'][]>(path),
-    retry: false,
-    gcTime: 0,
-  });
-  const complete = useMutation({
-    mutationFn: (id: number) => api(path + '/' + id + '/complete', { method: 'POST' }),
-    onSettled: () => cache.invalidateQueries({ queryKey: key }),
-  });
-  if (list.isFetching || list.isPending) return <LoadingState label="Загружаем задания…" />;
-  if (list.error)
-    return <ErrorState message="Задания недоступны" retry={() => void list.refetch()} />;
-  const date = (value: string) =>
-    new Date(value).toLocaleString('ru-RU', { dateStyle: 'medium', timeStyle: 'short' });
-  return (
-    <section className="stack top-gap" aria-label="Мои задачи">
-      <h3>Мои задачи</h3>
-      {complete.error && (
-        <p role="alert">Не удалось сохранить отметку. Проверьте доступ и повторите.</p>
-      )}
-      {!list.data.length && <p>Пока нет ответов и заданий.</p>}
-      {list.data.map((item) => (
-        <article key={item.id} className="stack metric">
-          <p>Ответ тренера · {date(item.created_at)}</p>
-          {item.response && <p>{item.response}</p>}
-          {item.task_title && (
-            <>
-              <strong>{item.task_title}</strong>
-              {item.due_at && <p>Срок · {date(item.due_at)}</p>}
-              {item.completed_at ? (
-                <p>Выполнено · {date(item.completed_at)}</p>
-              ) : (
-                <Button disabled={complete.isPending} onClick={() => complete.mutate(item.id)}>
-                  Отметить выполненной
-                </Button>
-              )}
-            </>
-          )}
-        </article>
-      ))}
-    </section>
   );
 }
 

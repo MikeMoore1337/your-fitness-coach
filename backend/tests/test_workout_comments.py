@@ -275,7 +275,21 @@ def test_comment_permissions_owner_exercise_and_former_trainer_history(client) -
         comment_id
     ]
     client_history = client.get(f"/api/v1/workouts/{workout_id}/comments", headers=client_headers)
-    assert [row["id"] for row in client_history.json()] == [comment_id, new_comment.json()["id"]]
+    assert [row["id"] for row in client_history.json()] == [new_comment.json()["id"]]
+    assert "Комментарий первого тренера" not in client_history.text
+    assert (
+        client.post(
+            f"/api/v1/workouts/{workout_id}/comments/{comment_id}/view",
+            headers=client_headers,
+            json={"version": 1},
+        ).status_code
+        == 404
+    )
+    with get_session_context() as db:
+        assert db.get(WorkoutComment, comment_id).viewed_version is None
+        export = build_account_export(db, db.get(User, client_id))
+        assert [c["id"] for c in export["workout_comments"]] == [new_comment.json()["id"]]
+        assert "Комментарий первого тренера" not in str(export["notifications"])
 
 
 def test_comment_notification_delivery_uses_context_deep_link_and_handles_unlinked_client(
@@ -342,3 +356,61 @@ def test_comment_notification_delivery_uses_context_deep_link_and_handles_unlink
             f"/app?workout_id={unlinked_workout_id}&comment_id={unlinked.json()['id']}"
             "&return_to=%2Fapp%3Fsection%3Dprofile%23profile-notifications"
         )
+
+
+def test_view_acknowledges_only_current_comment_version(client) -> None:
+    trainer = _auth(client, 26401, is_coach=True)
+    athlete = _auth(client, 26402)
+    outsider = _auth(client, 26403)
+    tid, uid = _user_id(26401), _user_id(26402)
+    with get_session_context() as db:
+        db.add(CoachClient(coach_user_id=tid, client_user_id=uid))
+        workout, _ = _add_workout(db, uid)
+        second = UserWorkout(
+            user_program_id=db.get(UserWorkout, workout).user_program_id,
+            scheduled_date=date(2026, 8, 19),
+            day_number=2,
+            week_number=1,
+            title="Другая",
+            status="planned",
+        )
+        db.add(second)
+        db.flush()
+        other = second.id
+    post = f"/api/v1/coach/clients/{uid}/workouts/{workout}/comments"
+    path = f"/api/v1/workouts/{workout}/comments"
+    cid = client.post(post, headers=trainer, json={"body": "Первая версия"}).json()["id"]
+
+    def current():
+        return client.get(path, headers=athlete).json()[0]
+
+    def ack(version, actor=athlete):
+        return client.post(
+            f"{path}/{cid}/view", headers=actor, json={"version": version}
+        ).status_code
+
+    assert current()["version"] == 1 and not current()["viewed"]
+    assert ack(1, outsider) == ack(1, trainer) == 404
+    assert (
+        client.post(
+            f"/api/v1/workouts/{other}/comments/{cid}/view", headers=athlete, json={"version": 1}
+        ).status_code
+        == 404
+    )
+    assert ack(True) == ack(0) == 422
+    assert ack(2) == 409
+    assert not current()["viewed"]
+    assert ack(1) == ack(1) == 204
+    assert current()["viewed"]
+    assert client.patch(f"{post}/{cid}", headers=trainer, json={"body": "Правка"}).is_success
+    assert ack(1) == 409
+    assert current()["version"] == 2 and not current()["viewed"]
+    assert ack(2) == 204
+    assert ack(1) == 409
+    assert current()["viewed"]
+    with get_session_context() as db:
+        assert db.get(WorkoutComment, cid).viewed_version == 2
+        assert db.query(WorkoutCommentRevision).count() == 1
+        assert db.query(Notification).count() == 1
+        assert db.query(Notification).one().read_at is None
+        assert db.get(UserWorkout, workout).status == "planned"

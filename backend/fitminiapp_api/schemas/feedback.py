@@ -42,6 +42,10 @@ class WorkoutCommentRevisionResponse(BaseModel):
     created_at: datetime
 
 
+class WorkoutCommentView(BaseModel):
+    version: int = Field(strict=True, gt=0, le=2_147_483_647)
+
+
 class WorkoutCommentResponse(BaseModel):
     id: int
     trainer_author_id: int
@@ -52,4 +56,6 @@ class WorkoutCommentResponse(BaseModel):
     body_format: Literal["plain_text"] = "plain_text"
     created_at: datetime
     updated_at: datetime | None = None
+    version: int | None = None
+    viewed: bool | None = None
     revisions: list[WorkoutCommentRevisionResponse] = Field(default_factory=list)

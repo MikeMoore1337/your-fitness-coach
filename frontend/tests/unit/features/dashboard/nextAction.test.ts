@@ -55,6 +55,24 @@ function recoveryState(status: WorkoutRecoveryState['status'] = 'missed'): Worko
 }
 
 describe('selectNextAction', () => {
+  it('restores the workout and keeps a viewed version in context', () => {
+    const inputs = {
+      today,
+      hasActiveProgram: true,
+      appFocus: 'guided' as const,
+      workout: workout('planned'),
+    };
+    const seen = selectNextAction({
+      ...inputs,
+      trainerComment: { ...comment(), version: 1, viewed: true },
+    });
+    expect(seen.primary.kind).toBe('scheduled_workout');
+    expect(seen.secondary[0]?.title).toBe('Комментарий тренера');
+    expect(
+      selectNextAction({ ...inputs, trainerComment: { ...comment(), version: 2, viewed: false } })
+        .primary.kind,
+    ).toBe('trainer_feedback');
+  });
   it('keeps the active workout primary and feedback secondary', () => {
     const plan = selectNextAction({
       today,
@@ -386,5 +404,31 @@ it('keeps recovery ahead of guided feedback', () => {
       recovery: recoveryState(status),
     });
     expect(plan.primary.kind).toBe(status === 'paused' ? 'resume_program' : 'workout_recovery');
+  }
+});
+
+it('keeps an assignment below a running workout independently of comment reads', () => {
+  const assignment = {
+    id: 88,
+    task_title: 'Запас',
+    due_at: null,
+    created_at: '2026-09-10',
+    response: null,
+    completed_at: null,
+  };
+  for (const viewed of [true, false]) {
+    const input = {
+      today,
+      assignment,
+      workout: workout('in_progress'),
+      hasActiveProgram: true,
+      trainerComment: { ...comment(), viewed },
+    };
+    const plan = selectNextAction(input);
+    expect(plan.primary.kind).toBe('active_workout');
+    expect(plan.assignment).toEqual(assignment);
+    expect(
+      selectNextAction({ ...input, assignment: { ...assignment, completed_at: today } }).assignment,
+    ).toBeUndefined();
   }
 });

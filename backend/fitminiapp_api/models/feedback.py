@@ -66,6 +66,12 @@ class WorkoutComment(Base):
     body: Mapped[str] = mapped_column(Text, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=now_msk_naive)
     updated_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    viewed_version: Mapped[int | None] = mapped_column(Integer, nullable=True)
+
+    @property
+    def version(self) -> int:
+        # Revisions contain the previous bodies. The initial text is version 1.
+        return len(self.revisions) + 1
 
     revisions: Mapped[list[WorkoutCommentRevision]] = relationship(
         "WorkoutCommentRevision",

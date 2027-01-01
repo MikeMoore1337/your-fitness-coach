@@ -1,12 +1,13 @@
 from __future__ import annotations
 
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session, selectinload
+from sqlalchemy.orm import Session, joinedload, selectinload
 
 from fitminiapp_api.core.timezone import now_msk_naive
 from fitminiapp_api.models.feedback import WorkoutComment, WorkoutCommentRevision
 from fitminiapp_api.models.program import UserProgram, UserWorkout, UserWorkoutExercise
 from fitminiapp_api.models.user import CoachClient, User
+from fitminiapp_api.services.comment_access import COMMENT_NOTICE, visible_comments
 from fitminiapp_api.services.notifications import queue_notification
 
 
@@ -90,13 +91,6 @@ def _validate_exercise_target(
 
 def _comment_query(db: Session):
     return db.query(WorkoutComment).options(selectinload(WorkoutComment.revisions))
-
-
-def _notification_preview(body: str, limit: int = 160) -> str:
-    compact = " ".join(body.split())
-    if len(compact) <= limit:
-        return compact
-    return f"{compact[: limit - 1].rstrip()}…"
 
 
 def _existing_idempotent_comment(
@@ -200,7 +194,7 @@ def create_workout_comment(
             client,
             category="trainer_comment",
             title="Комментарий тренера к тренировке",
-            body=f"К тренировке «{workout.title}»: {_notification_preview(body)}",
+            body=COMMENT_NOTICE,
             dedupe_key=f"trainer_feedback:{comment.id}",
             action_url=action_url,
         )
@@ -216,14 +210,32 @@ def list_client_workout_comments(
 ) -> list[WorkoutComment]:
     _workout_for_client(db, client.id, workout_id)
     return (
-        _comment_query(db)
-        .filter(
-            WorkoutComment.client_user_id == client.id,
-            WorkoutComment.workout_id == workout_id,
-        )
+        visible_comments(db, client.id)
+        # One statement keeps the body and its version in the same snapshot.
+        .options(joinedload(WorkoutComment.revisions))
+        .filter(WorkoutComment.workout_id == workout_id)
         .order_by(WorkoutComment.created_at.asc(), WorkoutComment.id.asc())
         .all()
     )
+
+
+def view_workout_comment(
+    db: Session, client: User, workout_id: int, comment_id: int, version: int
+) -> None:
+    _workout_for_client(db, client.id, workout_id)
+    comment = (
+        visible_comments(db, client.id)
+        .filter(WorkoutComment.id == comment_id, WorkoutComment.workout_id == workout_id)
+        .with_for_update(of=(WorkoutComment, CoachClient))
+        .first()
+    )
+    if comment is None:
+        raise WorkoutCommentError("Комментарий недоступен")
+    if comment.version != version:
+        raise WorkoutCommentError("Комментарий изменился", status_code=409)
+    if comment.viewed_version != version:
+        comment.viewed_version = version
+    db.commit()
 
 
 def list_trainer_workout_comments(
@@ -275,7 +287,7 @@ def edit_workout_comment(
     if comment.body == body:
         return _comment_query(db).filter(WorkoutComment.id == comment.id).one()
 
-    next_revision = len(comment.revisions) + 1
+    next_revision = comment.version
     edited_at = now_msk_naive()
     db.add(
         WorkoutCommentRevision(
@@ -292,9 +304,11 @@ def edit_workout_comment(
     return _comment_query(db).filter(WorkoutComment.id == comment.id).one()
 
 
-def serialize_workout_comment(comment: WorkoutComment) -> dict:
+def serialize_workout_comment(comment: WorkoutComment, *, for_client: bool = False) -> dict:
     return {
         "id": comment.id,
+        "version": comment.version,
+        "viewed": comment.viewed_version == comment.version if for_client else None,
         "trainer_author_id": comment.trainer_author_id,
         "client_user_id": comment.client_user_id,
         "workout_id": comment.workout_id,
