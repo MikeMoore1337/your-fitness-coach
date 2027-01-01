@@ -1,3 +1,4 @@
+import { DisclosureIcon } from '../../shared/ui/common';
 import { HistoricalSet } from './HistoricalSet';
 import { DateInput } from '../../shared/ui/PickerInput';
 import { useState } from 'react';
@@ -413,7 +414,10 @@ export function PersonalGoals({
                   <HistoricalSet setId={g.baseline_set_id} label="Начальный подход" />
                 )}
                 <details className={s.rule}>
-                  <summary>Как считается результат</summary>
+                  <summary className="yfc-disclosure-summary">
+                    Как считается результат
+                    <DisclosureIcon />
+                  </summary>
                   <p>
                     Учитываем рабочие подходы на обе стороны одновременно в завершённых тренировках
                     за указанные даты. Разминка и подходы по сторонам не входят в зачёт.
