@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="500" viewBox="0 0 1440 500" role="img" aria-labelledby="title description">
+  <title id="title">Your Fitness Coach</title>
+  <desc id="description">Фирменный знак YFC и схема гантели в цветах приложения.</desc>
+  <defs>
+<linearGradient id="base" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#080B09"/><stop offset="0.5" stop-color="#131C16"/><stop offset="1" stop-color="#28351E"/></linearGradient>
+<linearGradient id="plate" x2="1" y2="1"><stop offset="0" stop-color="#E2FF79"/><stop offset="0.5" stop-color="#B1F42D"/><stop offset="1" stop-color="#67BB1A"/></linearGradient>
+<linearGradient id="chrome" x2="0" y2="1"><stop offset="0" stop-color="#384536"/><stop offset="0.3333333333333333" stop-color="#EEF2DB"/><stop offset="0.6666666666666666" stop-color="#53634E"/><stop offset="1" stop-color="#273429"/></linearGradient>
+<linearGradient id="steel" x2="0" y2="1"><stop offset="0" stop-color="#121A16"/><stop offset="0.5" stop-color="#445241"/><stop offset="1" stop-color="#10150F"/></linearGradient>
+<radialGradient id="aura"><stop offset="0" stop-color="#92DE0B" stop-opacity="0.24"/><stop offset="1" stop-color="#92DE0B" stop-opacity="0"/></radialGradient>
+<pattern id="grain" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(32)"><path d="M0 0V8" stroke="#BCFE4A" opacity=".17" stroke-width="2"/></pattern>
+    <clipPath id="frame"><rect width="1440" height="500" rx="24"/></clipPath>
+  </defs>
+  <g clip-path="url(#frame)" font-family="Arial, Helvetica, Liberation Sans, sans-serif">
+<rect x="0" y="0" width="1440" height="500" rx="0" fill="url(#base)" opacity="1"/>
+<ellipse cx="1170" cy="90" rx="600" ry="520" fill="url(#aura)"/>
+<path d="M1015 0H1332L996 500H679Z" fill="url(#grain)" stroke="none" stroke-width="1" opacity="1"/>
+<path d="M1160 0H1238L902 500H824Z" fill="#A3E82A" stroke="none" stroke-width="1" opacity="1"/>
+<path d="M1277 0H1288L952 500H941Z" fill="#C7FF53" stroke="none" stroke-width="1" opacity="1"/>
+<path d="M1460 29V270L1305 500H1143Z" fill="url(#grain)" stroke="none" stroke-width="1" opacity="1"/>
+<g transform="translate(1090 247) rotate(-32) scale(.93)" >
+<g stroke-linejoin="round">
+<rect x="-275" y="-22" width="575" height="44" rx="10" fill="url(#chrome)" opacity="1"/>
+<rect x="-84" y="-27" width="168" height="54" rx="8" fill="url(#chrome)" opacity="1"/>
+<ellipse cx="-240" rx="62.7" ry="114" fill="url(#steel)" stroke="#8A9B82" stroke-width="2"/>
+<rect x="-240" y="-114" width="42" height="228" rx="0" fill="url(#steel)" opacity="1"/>
+<ellipse cx="-198" rx="62.7" ry="114" fill="#18201B" stroke="#8A9B82" stroke-width="3"/>
+<ellipse cx="-198" rx="51.3" ry="93.48" fill="none" stroke="#5C6656" stroke-width="3"/>
+<ellipse cx="-198" rx="20.52" ry="37.62" fill="#3B493A" stroke="#8A9B82" stroke-width="3"/>
+<ellipse cx="-194" rx="78.65" ry="143" fill="url(#plate)" stroke="#B6F53E" stroke-width="2"/>
+<rect x="-194" y="-143" width="54" height="286" rx="0" fill="url(#plate)" opacity="1"/>
+<ellipse cx="-140" rx="78.65" ry="143" fill="#BCF941" stroke="#B6F53E" stroke-width="3"/>
+<ellipse cx="-140" rx="64.35" ry="117.26" fill="none" stroke="#689A27" stroke-width="3"/>
+<ellipse cx="-140" rx="25.74" ry="47.19" fill="#92CA2D" stroke="#B6F53E" stroke-width="3"/>
+<ellipse cx="-136" rx="83.05" ry="151" fill="url(#steel)" stroke="#8A9B82" stroke-width="2"/>
+<rect x="-136" y="-151" width="35" height="302" rx="0" fill="url(#steel)" opacity="1"/>
+<ellipse cx="-101" rx="83.05" ry="151" fill="#18201B" stroke="#8A9B82" stroke-width="3"/>
+<ellipse cx="-101" rx="67.95" ry="123.82" fill="none" stroke="#5C6656" stroke-width="3"/>
+<ellipse cx="-101" rx="27.18" ry="49.83" fill="#3B493A" stroke="#8A9B82" stroke-width="3"/>
+<rect x="-101" y="-24" width="225" height="48" rx="1" fill="url(#chrome)" opacity="1"/>
+<path d="M-19 -21l-14 42" fill="none" stroke="#131910" stroke-width="2" opacity="0.38"/>
+<path d="M-13 -21l-14 42" fill="none" stroke="#131910" stroke-width="2" opacity="0.38"/>
+<path d="M-7 -21l-14 42" fill="none" stroke="#131910" stroke-width="2" opacity="0.38"/>
+<path d="M-1 -21l-14 42" fill="none" stroke="#131910" stroke-width="2" opacity="0.38"/>
+<path d="M5 -21l-14 42" fill="none" stroke="#131910" stroke-width="2" opacity="0.38"/>
+<path d="M11 -21l-14 42" fill="none" stroke="#131910" stroke-width="2" opacity="0.38"/>
+<path d="M17 -21l-14 42" fill="none" stroke="#131910" stroke-width="2" opacity="0.38"/>
+<path d="M23 -21l-14 42" fill="none" stroke="#131910" stroke-width="2" opacity="0.38"/>
+<path d="M29 -21l-14 42" fill="none" stroke="#131910" stroke-width="2" opacity="0.38"/>
+<path d="M35 -21l-14 42" fill="none" stroke="#131910" stroke-width="2" opacity="0.38"/>
+<path d="M41 -21l-14 42" fill="none" stroke="#131910" stroke-width="2" opacity="0.38"/>
+<path d="M47 -21l-14 42" fill="none" stroke="#131910" stroke-width="2" opacity="0.38"/>
+<path d="M53 -21l-14 42" fill="none" stroke="#131910" stroke-width="2" opacity="0.38"/>
+<path d="M59 -21l-14 42" fill="none" stroke="#131910" stroke-width="2" opacity="0.38"/>
+<path d="M65 -21l-14 42" fill="none" stroke="#131910" stroke-width="2" opacity="0.38"/>
+<path d="M71 -21l-14 42" fill="none" stroke="#131910" stroke-width="2" opacity="0.38"/>
+<path d="M77 -21l-14 42" fill="none" stroke="#131910" stroke-width="2" opacity="0.38"/>
+<ellipse cx="92" rx="83.05" ry="151" fill="url(#steel)" stroke="#8A9B82" stroke-width="2"/>
+<rect x="92" y="-151" width="35" height="302" rx="0" fill="url(#steel)" opacity="1"/>
+<ellipse cx="127" rx="83.05" ry="151" fill="#18201B" stroke="#8A9B82" stroke-width="3"/>
+<ellipse cx="127" rx="67.95" ry="123.82" fill="none" stroke="#5C6656" stroke-width="3"/>
+<ellipse cx="127" rx="27.18" ry="49.83" fill="#3B493A" stroke="#8A9B82" stroke-width="3"/>
+<ellipse cx="132" rx="78.65" ry="143" fill="url(#plate)" stroke="#B6F53E" stroke-width="2"/>
+<rect x="132" y="-143" width="54" height="286" rx="0" fill="url(#plate)" opacity="1"/>
+<ellipse cx="186" rx="78.65" ry="143" fill="#BCF941" stroke="#B6F53E" stroke-width="3"/>
+<ellipse cx="186" rx="64.35" ry="117.26" fill="none" stroke="#689A27" stroke-width="3"/>
+<ellipse cx="186" rx="25.74" ry="47.19" fill="#92CA2D" stroke="#B6F53E" stroke-width="3"/>
+<ellipse cx="190" rx="62.7" ry="114" fill="url(#steel)" stroke="#8A9B82" stroke-width="2"/>
+<rect x="190" y="-114" width="43" height="228" rx="0" fill="url(#steel)" opacity="1"/>
+<ellipse cx="233" rx="62.7" ry="114" fill="#18201B" stroke="#8A9B82" stroke-width="3"/>
+<ellipse cx="233" rx="51.3" ry="93.48" fill="none" stroke="#5C6656" stroke-width="3"/>
+<ellipse cx="233" rx="20.52" ry="37.62" fill="#3B493A" stroke="#8A9B82" stroke-width="3"/>
+<rect x="230" y="-26" width="68" height="52" rx="1" fill="url(#chrome)" opacity="1"/>
+<ellipse cx="298" rx="14" ry="26" fill="#1B251B" stroke="#D8DDCD" stroke-width="3"/>
+</g>
+</g>
+<g transform="translate(80 51) scale(0.24)" >
+<defs>
+    <linearGradient id="c-dark" x1="76" y1="25" x2="302" y2="285" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="0.55" stop-color="#f7f7f5"/>
+      <stop offset="1" stop-color="#eeeeeb"/>
+    </linearGradient>
+    <linearGradient id="yf-dark" x1="30" y1="235" x2="330" y2="18" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#4bba00"/>
+      <stop offset="0.52" stop-color="#81cc00"/>
+      <stop offset="1" stop-color="#9ed900"/>
+    </linearGradient>
+  </defs>
+  <path fill="none" stroke="url(#c-dark)" stroke-width="42" stroke-linecap="butt" d="M273.8 57.23A128 119 0 1 0 288.61 232.16"/>
+  <path fill="url(#yf-dark)" d="M12 13H75.5L178.5 121L284.5 16Q289 13 294.5 13H350.5L241 124.5L241.5 126H308L272.5 159Q267 164 261.5 167H199.5L198 168.5L188 234C171 228 160 221 151 210L144 200.5L150 161.5L68 73.5L20 23.5Z"/>
+</g>
+<text x="190" y="99" font-size="25" fill="#BCF74D" font-weight="700" letter-spacing="4" >ТРЕНИРОВКИ И ПИТАНИЕ</text>
+<g transform="translate(80 0) skewX(-10)" >
+<text x="35" y="272" font-size="102" fill="#FAFCF6" font-weight="900" letter-spacing="-4" >YOUR FITNESS</text><text x="47" y="421" font-size="168" fill="#B6F544" font-weight="900" letter-spacing="-7" >COACH</text>
+</g>
+  </g>
+</svg>
