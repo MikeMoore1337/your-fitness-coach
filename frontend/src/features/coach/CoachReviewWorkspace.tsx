@@ -90,16 +90,16 @@ function WeeklyFacts({ data }: { data: CoachReviewWorkspace }) {
           aria-label="Дни с записями о питании"
         >
           <span>
-            Ккал, дни<strong>{countLabel(samples.calories, nutrition.eligible_days)}</strong>
+            Ккал<strong>{countLabel(samples.calories, nutrition.eligible_days)} дн.</strong>
           </span>
           <span>
-            Белок, дни<strong>{countLabel(samples.protein_g, nutrition.eligible_days)}</strong>
+            Белок<strong>{countLabel(samples.protein_g, nutrition.eligible_days)} дн.</strong>
           </span>
           <span>
-            Жиры, дни<strong>{countLabel(samples.fat_g, nutrition.eligible_days)}</strong>
+            Жиры<strong>{countLabel(samples.fat_g, nutrition.eligible_days)} дн.</strong>
           </span>
           <span>
-            Углеводы, дни<strong>{countLabel(samples.carbs_g, nutrition.eligible_days)}</strong>
+            Углеводы<strong>{countLabel(samples.carbs_g, nutrition.eligible_days)} дн.</strong>
           </span>
         </div>
       )}
@@ -489,7 +489,15 @@ function ReviewContent({
           <span>Предыдущий итог: {previous ? dateLabel(previous.submitted_on) : 'нет'}</span>
           {checkInId && current ? (
             <span>
-              Выбранная неделя: {dateLabel(current.week_start)} — {dateLabel(current.week_end)}
+              Выбранная неделя{' '}
+              {new Intl.DateTimeFormat('ru-RU', {
+                day: 'numeric',
+                month: 'short',
+                year: 'numeric',
+              }).formatRange(
+                new Date(current.week_start + 'T12:00:00'),
+                new Date(current.week_end + 'T12:00:00'),
+              )}
             </span>
           ) : (
             <span>Текущий итог: {current ? dateLabel(current.submitted_on) : 'нет'}</span>
@@ -504,12 +512,11 @@ function ReviewContent({
               </span>
             )}
           <span>
-            Статус проверки:{' '}
             {data.actions.review_status === 'reviewed'
-              ? 'проверен'
+              ? 'Проверен'
               : current
-                ? 'ожидает проверки'
-                : 'нет итога'}
+                ? 'Ожидает проверки'
+                : 'Нет итога'}
           </span>
         </div>
 
