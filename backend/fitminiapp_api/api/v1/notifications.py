@@ -20,6 +20,7 @@ from fitminiapp_api.schemas.notification import (
     WebPushSubscriptionRequest,
     WebPushSubscriptionResponse,
 )
+from fitminiapp_api.services.comment_access import COMMENT_NOTICE
 from fitminiapp_api.services.notifications import (
     ManualNotificationScheduleError,
     create_manual_notification,
@@ -142,7 +143,7 @@ def _notification_response(row) -> NotificationResponse:
         category=row.category,
         event_kind=row.event_kind,
         title=row.title,
-        body=row.body,
+        body=COMMENT_NOTICE if row.category == "trainer_comment" else row.body,
         created_at=row.created_at,
         scheduled_for=row.scheduled_for,
         status=row.status,

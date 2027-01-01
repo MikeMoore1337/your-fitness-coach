@@ -29,6 +29,7 @@ import type { MealType } from '../../features/nutrition/FoodPickerDialog';
 import '../../styles/pulse-concepts.css';
 import '../../styles/semantic-cards.css';
 import { useRuntime, useRuntimeCapabilities } from '../../shared/runtime/runtime';
+import { feedbackRoute, notificationCenter } from '../../shared/navigation/feedback';
 import { positiveIntegerParam } from '../../shared/navigation/routeParams';
 import { useExerciseNoteSync } from '../../features/workouts/useExerciseNoteSync';
 import {
@@ -57,6 +58,11 @@ const ExerciseCatalog = lazy(() =>
 const NutritionPage = lazy(() =>
   import('../../features/nutrition/NutritionPage').then((module) => ({
     default: module.NutritionPage,
+  })),
+);
+const ExactTrainerFeedback = lazy(() =>
+  import('../../features/profile/TrainerFeedback').then((module) => ({
+    default: module.ExactTrainerFeedback,
   })),
 );
 const CoachInvites = lazy(() =>
@@ -541,7 +547,11 @@ export default function MiniAppPage({
     user?.profile?.cardio_trainings_per_week,
     user?.profile?.timezone,
   ]);
+  const fromFeedback = useRef(false);
   useEffect(() => {
+    const restoreCenter = fromFeedback.current && hash === '#profile-notifications';
+    fromFeedback.current =
+      section === 'profile' && feedbackRoute(search)?.back === notificationCenter;
     if (section !== 'profile') return;
     const targetId = hash.slice(1);
     if (targetId === 'profile-ai-coach') {
@@ -555,7 +565,16 @@ export default function MiniAppPage({
       const details =
         target instanceof HTMLDetailsElement ? target : target?.closest('details.card-disclosure');
       revealDetails(details instanceof HTMLDetailsElement ? details : null);
-      target?.scrollIntoView({ block: 'start' });
+      if (restoreCenter) {
+        const center = target.querySelector<HTMLDetailsElement>('details.notification-center');
+        const summary = center?.querySelector('summary');
+        if (!center || !summary) return false;
+        revealDetails(center);
+        summary.focus({ preventScroll: true });
+        summary.scrollIntoView({ block: 'start' });
+      } else {
+        target.scrollIntoView({ block: 'start' });
+      }
       return true;
     };
 
@@ -568,9 +587,12 @@ export default function MiniAppPage({
     return () => observer.disconnect();
   }, [hash, navigate, search, section]);
 
+  const selectedFeedback = section === 'profile' ? feedbackRoute(search) : null;
   const showSectionHero =
-    !['today', 'progress', 'nutrition', 'catalog'].includes(section) && !equipmentProfilesView;
-  const showProfileSettings = section === 'profile' && !equipmentProfilesView;
+    !selectedFeedback &&
+    !['today', 'progress', 'nutrition', 'catalog'].includes(section) &&
+    !equipmentProfilesView;
+  const showProfileSettings = section === 'profile' && !equipmentProfilesView && !selectedFeedback;
   const heroTitle =
     sectionHero[section]?.title ?? (user?.profile?.full_name || user?.first_name || 'Мой фитнес');
   const heroDescription =
@@ -808,6 +830,13 @@ export default function MiniAppPage({
               <EquipmentProfilesWorkspace />
             </fieldset>
           )}
+          {selectedFeedback && user && runtime.kind !== 'demo' && (
+            <ExactTrainerFeedback
+              key={user.id + ':' + selectedFeedback.id}
+              userId={user.id}
+              {...selectedFeedback}
+            />
+          )}
           {showProfileSettings && (
             <fieldset className="profile-settings-fieldset" disabled={runtime.kind === 'demo'}>
               <div className="profile-settings">
@@ -844,7 +873,7 @@ export default function MiniAppPage({
                 </ProfileForm>
                 <Card
                   className="profile-settings-group"
-                  defaultOpen={Boolean(inviteToken)}
+                  defaultOpen={Boolean(inviteToken) || hash === '#profile-trainer'}
                   family="neutral"
                   id="profile-trainer"
                   title={

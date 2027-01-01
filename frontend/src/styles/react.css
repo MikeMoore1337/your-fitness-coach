@@ -4340,6 +4340,36 @@ details:not([open]) > :not(summary) {
   gap: 9px;
   align-self: end;
 }
+.trainer-reply-line {
+  display: flex;
+  align-items: center;
+  gap: var(--v2-space-2);
+}
+a.trainer-reply-line {
+  min-height: 44px;
+}
+
+.trainer-reply-body,
+.today-workout-actions .today-assignment {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  min-width: 0;
+}
+
+.today-workout-actions .today-assignment {
+  text-align: start;
+  justify-content: space-between;
+  height: auto;
+  grid-column: 1 / -1;
+}
+
+.today-assignment small {
+  display: block;
+  color: var(--v2-text-secondary);
+  font-size: var(--v2-font-size-sm);
+  font-weight: normal;
+}
+
 .today-workout-actions .ui-button {
   min-height: 50px;
 }

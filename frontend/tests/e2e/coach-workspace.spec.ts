@@ -3805,6 +3805,9 @@ test('task 525 visual package covers operational workspace states', async ({ pag
     fullPage: true,
   });
   const reviewCard = page.locator('.coach-review-card').first();
+  await reviewCard.getByRole('button', { name: 'Заметка только мне' }).click();
+  await expect(reviewCard.getByText('Эту запись видите только вы')).toBeVisible();
+  await reviewCard.getByText('Задача для меня', { exact: true }).click();
   await reviewCard
     .locator('textarea')
     .fill('Зафиксировать текущий объём и проверить следующий шаг.');
@@ -4028,7 +4031,11 @@ test('Ещё разделяет инструменты тренера и эле�
   for (const [title, selectors] of [
     [
       'Проверка итогов',
-      ['.coach-review-list', '.coach-review-card__form > p', '.coach-review-card__follow-up'],
+      [
+        '.coach-review-list',
+        '.weekly-review-actions + .coach-review-card__form',
+        '.coach-review-card__follow-up',
+      ],
     ],
     [
       'Шаблоны проверок',
@@ -4047,6 +4054,12 @@ test('Ещё разделяет инструменты тренера и эле�
     await expect(hub.locator('button')).toHaveCount(9);
     await checkSpacing('.coach-tools-hub__link + .coach-tools-hub__link');
     await hub.getByRole('button', { name: title }).click();
+    if (title === 'Проверка итогов') {
+      const form = page.locator('.coach-review-card').first();
+      await form.getByRole('button', { name: 'Заметка только мне' }).click();
+      await expect(form.getByText('Эту запись видите только вы')).toBeVisible();
+      await form.getByText('Задача для меня', { exact: true }).click();
+    }
     for (const selector of selectors) await checkSpacing(selector);
   }
 });

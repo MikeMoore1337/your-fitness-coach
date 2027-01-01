@@ -105,6 +105,7 @@ from fitminiapp_api.models.workout_rest import WorkoutRestSession
 from fitminiapp_api.services.cardio_templates import read_library
 from fitminiapp_api.services.coach_groups import list_groups
 from fitminiapp_api.services.coach_reviews import current_weekly_record, visible_feedback_query
+from fitminiapp_api.services.comment_access import COMMENT_NOTICE, visible_comments
 from fitminiapp_api.services.profile import serialize_body_priority
 from fitminiapp_api.services.workout_sides import serialize_sides
 
@@ -1402,9 +1403,8 @@ def build_account_export(db: Session, user: User) -> dict[str, object]:
         else []
     )
     workout_comments = (
-        db.query(WorkoutComment)
+        visible_comments(db, user.id)
         .options(joinedload(WorkoutComment.revisions))
-        .filter(WorkoutComment.client_user_id == user.id)
         .order_by(WorkoutComment.created_at.asc(), WorkoutComment.id.asc())
         .all()
     )
@@ -2212,6 +2212,7 @@ def build_account_export(db: Session, user: User) -> dict[str, object]:
                     "action_url",
                 ),
             )
+            | ({"body": COMMENT_NOTICE} if row.category == "trainer_comment" else {})
             for row in notifications
         ],
         # Browser capability URLs and encryption keys are intentionally excluded from exports.

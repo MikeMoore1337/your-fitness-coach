@@ -196,6 +196,7 @@ def _build_events(db: Session, coach: User) -> list[_WorkflowEvent]:
             db.query(CoachCheckInReview.check_in_id)
             .filter(
                 CoachCheckInReview.coach_user_id == coach.id,
+                CoachCheckInReview.note_only.is_not(True),
                 CoachCheckInReview.check_in_id.in_(check_in_ids or [-1]),
             )
             .all()

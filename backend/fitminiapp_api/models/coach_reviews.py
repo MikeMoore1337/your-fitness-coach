@@ -56,6 +56,9 @@ class CoachCheckInReview(Base):
     check_in_id: Mapped[int] = mapped_column(
         ForeignKey("weekly_check_ins.id", ondelete="CASCADE"), nullable=False
     )
+    # Legacy rows are completed reviews. Saving a note alone leaves the report pending.
+    note_only: Mapped[bool | None]
+    relationship_id: Mapped[int | None]
     follow_up_task_id: Mapped[int | None] = mapped_column(
         ForeignKey("coach_tasks.id", ondelete="SET NULL"), nullable=True
     )
@@ -85,3 +88,8 @@ class ClientCheckInFeedback(Base):
     due_at: Mapped[datetime | None] = mapped_column(DateTime)
     created_at: Mapped[datetime] = mapped_column(DateTime)
     completed_at: Mapped[datetime | None] = mapped_column(DateTime)
+    # Historical identities survive source deletion. A missing source yields no evidence.
+    target_workout_exercise_id: Mapped[int | None]
+    target_exercise_id: Mapped[int | None]
+    verified_at: Mapped[datetime | None]
+    verified_for_check_in_id: Mapped[int | None]

@@ -61,11 +61,14 @@ from fitminiapp_api.schemas.coach_program_rollout import (
 )
 from fitminiapp_api.schemas.coach_review_workspace import CoachReviewWorkspaceResponse
 from fitminiapp_api.schemas.coach_reviews import (
+    AssignmentTarget,
     CoachAccess,
     CoachCheckInEvents,
     CoachCheckInReviewItem,
     CoachCheckInReviewListResponse,
     CoachCheckInReviewRequest,
+    PreviousAssignment,
+    VerifyAssignment,
 )
 from fitminiapp_api.schemas.coach_workflow_automation import (
     CoachWorkflowAutomationResponse,
@@ -128,6 +131,7 @@ from fitminiapp_api.services.analytics import (
     build_user_progress,
     build_workout_timeline,
 )
+from fitminiapp_api.services.assignment_outcome import assignment_targets, previous_assignment
 from fitminiapp_api.services.audit import record_audit_event
 from fitminiapp_api.services.check_in_templates import (
     CheckInTemplateError,
@@ -546,6 +550,49 @@ def review_coach_check_in_route(
 ) -> CoachCheckInReviewItem:
     try:
         return review_coach_check_in(db, current_user, check_in_id, payload)
+    except CoachReviewError as exc:
+        raise _review_error(exc) from exc
+
+
+@router.get("/check-ins/{check_in_id}/assignment-targets")
+def list_assignment_targets(
+    check_in_id: int,
+    client_id: int = Query(gt=0, le=2147483647),
+    relationship_id: int = Query(gt=0, le=2147483647),
+    current_user: User = Depends(require_coach),
+    db: Session = Depends(get_db),
+) -> list[AssignmentTarget]:
+    try:
+        return assignment_targets(db, current_user, client_id, check_in_id, relationship_id)
+    except CoachReviewError as exc:
+        raise _review_error(exc) from exc
+
+
+@router.get("/check-ins/{check_in_id}/previous-assignment")
+def read_previous_assignment(
+    check_in_id: int,
+    client_id: int = Query(gt=0, le=2147483647),
+    relationship_id: int = Query(gt=0, le=2147483647),
+    current_user: User = Depends(require_coach),
+    db: Session = Depends(get_db),
+) -> PreviousAssignment | None:
+    try:
+        return previous_assignment(db, current_user, client_id, check_in_id, relationship_id)
+    except CoachReviewError as exc:
+        raise _review_error(exc) from exc
+
+
+@router.post("/check-ins/{check_in_id}/previous-assignment/verify")
+def verify_previous_assignment(
+    check_in_id: int,
+    payload: VerifyAssignment,
+    current_user: User = Depends(require_coach),
+    db: Session = Depends(get_db),
+) -> PreviousAssignment | None:
+    try:
+        return previous_assignment(
+            db, current_user, payload.client_id, check_in_id, payload.relationship_id, payload
+        )
     except CoachReviewError as exc:
         raise _review_error(exc) from exc
 

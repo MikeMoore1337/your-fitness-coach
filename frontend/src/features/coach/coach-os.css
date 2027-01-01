@@ -860,6 +860,22 @@
   margin-bottom: var(--v2-space-4);
 }
 
+.weekly-assignment-mark {
+  display: flex;
+  gap: var(--v2-space-2);
+  align-items: center;
+}
+
+.weekly-review-actions {
+  display: grid;
+  gap: var(--v2-space-2);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+}
+
+.weekly-review-actions + .coach-review-card__form {
+  overflow-wrap: anywhere;
+}
+
 .coach-review-card__form,
 .coach-review-card__follow-up {
   display: grid;
@@ -1035,6 +1051,10 @@
 
 .coach-review-workspace__history-row span {
   overflow-wrap: anywhere;
+}
+
+.coach-review-card__form details > .coach-review-card__follow-up {
+  margin-block-start: var(--v2-space-3);
 }
 
 .coach-review-card__follow-up {

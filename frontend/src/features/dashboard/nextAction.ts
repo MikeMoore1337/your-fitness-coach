@@ -1,3 +1,4 @@
+import type { components } from '../../shared/api/schema';
 import type {
   User,
   ProgressSummary,
@@ -60,7 +61,9 @@ export interface NextAction {
   target: NextActionTarget;
 }
 
+type Assignment = components['schemas']['ClientFeedbackItem'];
 export interface NextActionPlan {
+  assignment?: Assignment;
   primary: NextAction;
   secondary: NextAction[];
 }
@@ -68,6 +71,7 @@ export interface NextActionPlan {
 type NextWorkout = NonNullable<ProgressSummary['training']['next_workout']>;
 
 export interface NextActionInputs {
+  assignment?: Assignment;
   appFocus?: User['app_focus'];
   today: string;
   hasActiveProgram: boolean;
@@ -204,7 +208,27 @@ function secondary(actions: Array<NextAction | null>): NextAction[] {
   return actions.filter((item): item is NextAction => item !== null).slice(0, 2);
 }
 
-export function selectNextAction({
+export function selectNextAction(inputs: NextActionInputs): NextActionPlan {
+  const plan = planWithComments(inputs);
+  const item = inputs.assignment;
+  return item?.task_title && !item.completed_at ? { ...plan, assignment: item } : plan;
+}
+function planWithComments(inputs: NextActionInputs): NextActionPlan {
+  const { trainerComment } = inputs;
+  if (!trainerComment?.viewed) return prioritize(inputs);
+  const plan = prioritize({ ...inputs, trainerComment: undefined });
+  const viewed = feedbackAction(trainerComment, trainerComment.workout_id);
+  if (!viewed || !inputs.hasActiveProgram) return plan;
+  return {
+    ...plan,
+    secondary: secondary([
+      { ...viewed, title: 'Комментарий тренера', context: 'К тренировке' },
+      ...plan.secondary,
+    ]),
+  };
+}
+
+function prioritize({
   appFocus,
   today,
   hasActiveProgram,

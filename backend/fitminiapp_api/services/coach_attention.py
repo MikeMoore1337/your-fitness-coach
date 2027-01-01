@@ -218,6 +218,7 @@ def build_coach_attention(
             and_(
                 CoachCheckInReview.check_in_id == WeeklyCheckIn.id,
                 CoachCheckInReview.coach_user_id == coach.id,
+                CoachCheckInReview.note_only.is_not(True),
             ),
         )
         .filter(

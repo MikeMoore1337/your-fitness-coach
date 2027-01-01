@@ -1,6 +1,6 @@
 from datetime import date
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Query, Response, status
+from fastapi import APIRouter, Depends, Header, HTTPException, Path, Query, Response, status
 from sqlalchemy.orm import Session
 
 from fitminiapp_api.api.dependencies.auth import require_user
@@ -56,14 +56,31 @@ router = APIRouter()
 
 @router.get("/trainer-feedback")
 def my_trainer_feedback(
-    current_user: User = Depends(require_user), db: Session = Depends(get_db)
+    current_user: User = Depends(require_user),
+    db: Session = Depends(get_db),
+    outstanding: bool = False,
+    before: int | None = Query(None, gt=0, le=2147483647),
 ) -> list[ClientFeedbackItem]:
-    return client_feedback(db, current_user)
+    return client_feedback(db, current_user, outstanding=outstanding, before=before)
+
+
+@router.get("/trainer-feedback/{feedback_id}")
+def exact_trainer_feedback(
+    feedback_id: int = Path(gt=0, le=2147483647),
+    current_user: User = Depends(require_user),
+    db: Session = Depends(get_db),
+) -> ClientFeedbackItem:
+    try:
+        return client_feedback(db, current_user, exact_id=feedback_id)[0]
+    except CoachReviewError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.detail) from exc
 
 
 @router.post("/trainer-feedback/{task_id}/complete")
 def complete_trainer_task(
-    task_id: int, current_user: User = Depends(require_user), db: Session = Depends(get_db)
+    task_id: int = Path(gt=0, le=2147483647),
+    current_user: User = Depends(require_user),
+    db: Session = Depends(get_db),
 ) -> ClientFeedbackItem:
     try:
         return client_feedback(db, current_user, task_id)[0]

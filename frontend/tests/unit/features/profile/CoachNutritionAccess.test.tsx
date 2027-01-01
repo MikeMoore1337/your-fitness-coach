@@ -1,3 +1,4 @@
+import { NavigationProvider } from '../../../../src/shared/navigation/router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
@@ -21,7 +22,12 @@ it('отзывает доступ только после успешного о�
   apiMock.mockImplementation((path: string, options?: { method?: string }) => {
     if (path === '/api/v1/check-ins/trainer-feedback')
       return Promise.resolve([
-        { id: 1, response: 'Ответ за неделю', created_at: '2026-12-19T13:00:00Z' },
+        {
+          id: 1,
+          relationship_id: 1,
+          response: 'Ответ за неделю',
+          created_at: '2026-12-19T13:00:00Z',
+        },
       ]);
     if (path === '/api/v1/me/trainer/meetings')
       return Promise.resolve([
@@ -39,7 +45,9 @@ it('отзывает доступ только после успешного о�
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <QueryClientProvider client={queryClient}>
-      <CoachInvites />
+      <NavigationProvider>
+        <CoachInvites />
+      </NavigationProvider>
     </QueryClientProvider>,
   );
   const control = await screen.findByRole('checkbox', {
@@ -47,6 +55,7 @@ it('отзывает доступ только после успешного о�
   });
   await waitFor(() => expect(control).toBeChecked());
   expect(await screen.findByText(/Онлайн · 60 мин · Запланирована/)).toBeVisible();
+  fireEvent.click(await screen.findByText('Предыдущие ответы'));
   expect(await screen.findByText('Ответ за неделю')).toBeVisible();
   fireEvent.click(control);
   await waitFor(() => expect(control).not.toBeChecked());

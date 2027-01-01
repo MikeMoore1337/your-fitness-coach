@@ -6,6 +6,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 from fitminiapp_api.schemas.coach_crm import CoachTaskResponse
+from fitminiapp_api.schemas.coach_reviews import ClientFeedbackItem
 
 ReviewWorkspaceState = Literal["available", "partial", "no_data"]
 
@@ -113,6 +114,8 @@ class CoachReviewChange(BaseModel):
 class CoachReviewActionState(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
+    relationship_id: int | None = None
+    shared_feedback: ClientFeedbackItem | None = None
     review_status: Literal["pending", "reviewed", "no_check_in"]
     review_response: str | None = Field(default=None, max_length=2000)
     reviewed_at: datetime | None = None

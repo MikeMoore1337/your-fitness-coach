@@ -20,6 +20,7 @@ from fitminiapp_api.core.timezone import (
     user_local_naive_to_utc_naive,
 )
 from fitminiapp_api.models.check_in import WeeklyCheckIn
+from fitminiapp_api.models.coach_reviews import ClientCheckInFeedback
 from fitminiapp_api.models.feedback import WorkoutComment
 from fitminiapp_api.models.notification import (
     Notification,
@@ -36,6 +37,8 @@ from fitminiapp_api.models.user import (
     User,
     UserProfile,
 )
+from fitminiapp_api.services.comment_access import visible_comments
+from fitminiapp_api.services.feedback_access import accessible_feedback
 from fitminiapp_api.services.telegram_transport import TelegramPublicationError
 
 MAX_DELIVERY_ATTEMPTS = 5
@@ -51,6 +54,7 @@ ALLOWED_NOTIFICATION_QUERY_KEYS = frozenset(
         "comment_id",
         "workout_exercise_id",
         "report_handoff_id",
+        "feedback_id",
         "weekly_review",
         "date",
         "meal",
@@ -141,6 +145,17 @@ def normalize_notification_action_url(action_url: str | None) -> str | None:
         value = query.get(key, [None])[0]
         if value is not None and (not value.isdigit() or int(value) <= 0):
             raise ValueError("invalid notification entity identifier")
+    if "feedback_id" in query:
+        identifier = query["feedback_id"][0]
+        if (
+            section != "profile"
+            or set(query) - {"section", "feedback_id", "return_to"}
+            or not identifier.isascii()
+            or not identifier.isdecimal()
+            or len(identifier) > 10
+            or not 0 < int(identifier) <= 2147483647
+        ):
+            raise ValueError("invalid feedback destination")
     if query.get("report_handoff_id") is not None and section != "progress":
         raise ValueError("report handoff must open progress section")
     weekly_review = query.get("weekly_review", [None])[0]
@@ -201,22 +216,31 @@ def neutral_telegram_text(notification: Notification) -> str:
     )
 
 
+def feedback_destination(feedback_id: int) -> str:
+    return f"/app?section=profile&feedback_id={feedback_id}&return_to=%2Fapp%3Fsection%3Dprofile%23profile-notifications"
+
+
 def feedback_delivery_allowed(db: Session, notification: Notification) -> bool:
     if notification.category != "coach_feedback":
         return True
     parts = (notification.dedupe_key or "").split(":")
-    if len(parts) != 3 or parts[0] != "coach_feedback" or not parts[1].isdigit():
+    if (
+        len(parts) != 3
+        or parts[0] != "coach_feedback"
+        or not all(
+            part.isascii() and part.isdecimal() and len(part) <= 10 and 0 < int(part) <= 2147483647
+            for part in parts[1:]
+        )
+    ):
+        return False
+    relation_id, feedback_id = int(parts[1]), int(parts[2])
+    if notification.action_url not in ("/app?section=profile", feedback_destination(feedback_id)):
         return False
     return (
-        db.query(CoachClient.id)
-        .join(User, User.id == CoachClient.coach_user_id)
+        accessible_feedback(db, notification.user_id)
         .filter(
-            CoachClient.id == int(parts[1]),
-            CoachClient.client_user_id == notification.user_id,
-            CoachClient.status == "active",
-            CoachClient.nutrition_access.is_not(False),
-            User.is_active.is_(True),
-            User.is_coach.is_(True),
+            ClientCheckInFeedback.relationship_id == relation_id,
+            ClientCheckInFeedback.id == feedback_id,
         )
         .first()
         is not None
@@ -290,6 +314,12 @@ def resolve_notification_destination(
         return NOTIFICATION_FALLBACK, True
 
     query = parse_qs(urlsplit(destination).query)
+    if notification.category == "coach_feedback":
+        if user.id != notification.user_id or not feedback_delivery_allowed(db, notification):
+            return NOTIFICATION_FALLBACK, True
+        return feedback_destination(int(notification.dedupe_key.split(":")[2])), False
+    if "feedback_id" in query:
+        return NOTIFICATION_FALLBACK, True
     report_handoff_id_value = query.get("report_handoff_id", [None])[0]
     if report_handoff_id_value is not None:
         if notification.category != "report_handoff":
@@ -343,7 +373,8 @@ def resolve_notification_destination(
         comment_id_value = query.get("comment_id", [None])[0]
         if comment_id_value is not None:
             comment_exists = (
-                db.query(WorkoutComment.id)
+                visible_comments(db, user.id)
+                .with_entities(WorkoutComment.id)
                 .filter(
                     WorkoutComment.id == int(comment_id_value),
                     WorkoutComment.workout_id == workout_id,

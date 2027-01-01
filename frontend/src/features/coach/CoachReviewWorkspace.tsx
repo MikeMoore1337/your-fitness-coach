@@ -1,3 +1,5 @@
+import { PreviousAssignment } from './PreviousAssignment';
+import { WeeklyReviewActions } from './WeeklyReviewActions';
 import { observeAssistance } from '../../shared/analytics/assistance';
 import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query';
@@ -229,7 +231,7 @@ export function CoachReviewWorkspace({
   }
   return (
     <ReviewContent
-      key={`${clientId}:${checkInId ?? 'latest'}:${data.current_check_in?.id ?? 'none'}`}
+      key={`${data.actions.relationship_id}:${clientId}:${checkInId ?? 'latest'}:${data.current_check_in?.id ?? 'none'}`}
       data={data}
       workspace={workspace}
       checkInId={checkInId}
@@ -295,7 +297,13 @@ function ReviewContent({
     onSettled: () => {
       submitting.current = false;
     },
-    mutationFn: async (task: { title: string; dueAt: string } | null) => {
+    mutationFn: async ({
+      task,
+      noteOnly,
+    }: {
+      task: { title: string; dueAt: string } | null;
+      noteOnly: boolean;
+    }) => {
       const updated = await workspace.refetch();
       if (
         !active.current ||
@@ -303,6 +311,7 @@ function ReviewContent({
         !updated.data ||
         updated.data.client_id !== clientId ||
         updated.data.current_check_in?.id !== currentId ||
+        updated.data.actions.relationship_id !== data.actions.relationship_id ||
         updated.data.selected_check_in_note !== data.selected_check_in_note ||
         weeklyDraft(updated.data) !== weeklyDraft(data)
       ) {
@@ -316,6 +325,10 @@ function ReviewContent({
           method: 'POST',
           body: {
             client_id: clientId,
+            ...(data.actions.relationship_id && {
+              expected_relationship_id: data.actions.relationship_id,
+            }),
+            ...(noteOnly && { save_note_only: true }),
             ...(draft && {
               response: draft.text.trim() || null,
               expected_reviewed_at: draft.reviewedAt,
@@ -337,7 +350,7 @@ function ReviewContent({
         throw new Error('Не удалось подтвердить создание задачи. Проверьте список задач.');
       }
     },
-    onSuccess: async () => {
+    onSuccess: async (_, { noteOnly }) => {
       if (generated.current?.client === clientId && generated.current.checkIn === currentId) {
         observeAssistance(
           'report',
@@ -357,13 +370,15 @@ function ReviewContent({
       ]);
       if (active.current) {
         setDraft(null);
-        setFollowUpTitle('');
-        setFollowUpDueAt('');
-        setFollowUpError(null);
-        toast('Проверка недельного итога сохранена');
+        if (!noteOnly) {
+          setFollowUpTitle('');
+          setFollowUpDueAt('');
+          setFollowUpError(null);
+        }
+        toast(noteOnly ? 'Заметка сохранена' : 'Проверка недельного итога сохранена');
       }
     },
-    onError: (error, task) => {
+    onError: (error, { task }) => {
       if (!active.current) return;
       if (task && error instanceof ApiError && error.status === 422) {
         showFollowUpError('due', 'Проверьте дату и время задачи в выбранном часовом поясе.');
@@ -379,7 +394,7 @@ function ReviewContent({
     },
   });
 
-  const submitReview = (skipTask = false) => {
+  const submitReview = (skipTask = false, noteOnly = false) => {
     if (submitting.current) return;
     const title = followUpTitle.trim();
     const invalidDate = followUpDueRef.current?.validity.valid === false;
@@ -389,7 +404,10 @@ function ReviewContent({
       showFollowUpError('due', 'Укажите дату и время задачи.');
     } else {
       submitting.current = true;
-      reviewMutation.mutate(!skipTask && title ? { title, dueAt: followUpDueAt } : null);
+      reviewMutation.mutate({
+        task: !skipTask && title ? { title, dueAt: followUpDueAt } : null,
+        noteOnly,
+      });
     }
   };
 
@@ -530,146 +548,190 @@ function ReviewContent({
         {checkInId && current && <WeeklyFacts data={data} />}
         {current ? (
           <div className="coach-review-workspace__action-form">
-            <details open={!checkInId || undefined}>
-              <summary className="yfc-disclosure-summary">
-                Заметка тренера и следующая проверка
-                <DisclosureIcon />
-              </summary>
-              {!response && (
-                <Button
-                  variant="secondary"
-                  type="button"
-                  disabled={actionPending}
-                  onClick={async () => {
-                    const version = editVersion.current;
-                    const result = await workspace.refetch();
-                    if (!active.current || version !== editVersion.current) return;
-                    const facts = result.data;
-                    if (
-                      result.error ||
-                      !facts ||
-                      facts.client_id !== clientId ||
-                      facts.current_check_in?.id !== current.id
-                    ) {
-                      setDraft(null);
-                      toast('Недельный итог изменился или доступ отозван', 'error');
-                      return;
-                    }
-                    generated.current = {
-                      client: clientId,
-                      checkIn: currentId,
-                      text: weeklyDraft(facts),
-                    };
-                    observeAssistance('report', 'preview');
-                    setResponse(weeklyDraft(facts));
-                  }}
-                >
-                  Подготовить черновик
-                </Button>
-              )}
-              <label className="field">
-                <span>Ответ тренера</span>
-                <small>
-                  Запись останется у тренера. Для отправки клиенту откройте проверку недельных
-                  итогов.
-                </small>
-                <textarea
-                  className="ui-input"
-                  maxLength={2000}
-                  readOnly={reviewMutation.isPending}
-                  onChange={(event) => setResponse(event.target.value)}
-                  placeholder="Зафиксируйте следующий шаг…"
-                  rows={3}
-                  value={response}
-                />
-              </label>
-              {draft && (
-                <Button
-                  disabled={reviewMutation.isPending}
-                  type="button"
-                  variant="ghost"
-                  onClick={() => {
-                    if (
-                      generated.current?.client === clientId &&
-                      generated.current.checkIn === currentId
-                    )
-                      observeAssistance('report', 'cancelled');
-                    generated.current = null;
-                    editVersion.current++;
-                    setDraft(null);
-                  }}
-                >
-                  Отклонить черновик
-                </Button>
-              )}
-              {draft && draft.reviewedAt !== (data.actions.reviewed_at ?? null) && (
-                <p role="alert">
-                  Проверка обновлена. Ваш черновик остался в поле. Чтобы увидеть сохранённый текст,
-                  отклоните черновик.
-                </p>
-              )}
-              {data.actions.follow_up && !followUpTitle && !followUpDueAt && !followUpError ? (
-                <p>Задача к этому итогу уже создана. {data.actions.follow_up.title}</p>
-              ) : (
-                <div className="coach-review-card__follow-up">
-                  <label className="field">
-                    <span>Что проверить позже (необязательно)</span>
-                    <input
-                      className="ui-input"
-                      maxLength={240}
-                      ref={followUpTitleRef}
-                      readOnly={reviewMutation.isPending}
-                      aria-invalid={followUpError?.field === 'title' || undefined}
-                      aria-describedby={
-                        followUpError?.field === 'title' ? followUpErrorId : undefined
-                      }
-                      onChange={(event) => {
-                        setFollowUpTitle(event.target.value);
-                        setFollowUpError(null);
-                      }}
-                      placeholder="Например, проверить следующую тренировку"
-                      value={followUpTitle}
-                    />
-                  </label>
-                  <label className="field">
-                    <span>Срок · {formatTimeZoneLabel(timezone)}</span>
-                    <input
-                      className="ui-input"
-                      ref={followUpDueRef}
-                      readOnly={reviewMutation.isPending}
-                      aria-invalid={followUpError?.field === 'due' || undefined}
-                      aria-describedby={
-                        followUpError?.field === 'due' ? followUpErrorId : undefined
-                      }
-                      onChange={(event) => {
-                        setFollowUpDueAt(event.target.value);
-                        setFollowUpError(null);
-                      }}
-                      type="datetime-local"
-                      value={followUpDueAt}
-                    />
-                  </label>
-                </div>
-              )}
-              {followUpError && (
+            <WeeklyReviewActions
+              previous={
+                checkInId &&
+                current &&
+                data.actions.relationship_id && (
+                  <PreviousAssignment
+                    clientId={clientId}
+                    checkInId={current.id}
+                    relationshipId={data.actions.relationship_id}
+                  />
+                )
+              }
+              recipient={{
+                client_id: clientId,
+                client_name: data.client_name,
+                check_in_id: current.id,
+                week_start: current.week_start,
+                week_end: current.week_end,
+                relationship_id: data.actions.relationship_id,
+                reviewed_at: data.actions.reviewed_at,
+                shared_feedback: data.actions.shared_feedback,
+              }}
+              zone={timezone}
+              busy={actionPending}
+              onCancelNote={() => {
+                if (generated.current) observeAssistance('report', 'cancelled');
+                generated.current = null;
+                editVersion.current++;
+                setDraft(null);
+              }}
+              note={
                 <>
-                  <p id={followUpErrorId} className="coach-review-card__task-error" role="alert">
-                    {followUpError.message}
-                  </p>
-                  <Button
-                    disabled={actionPending}
-                    variant="secondary"
-                    type="button"
-                    onClick={() => submitReview(true)}
-                  >
-                    Продолжить без задачи
-                  </Button>
+                  {!response && (
+                    <Button
+                      variant="secondary"
+                      type="button"
+                      disabled={actionPending}
+                      onClick={async () => {
+                        const version = editVersion.current;
+                        const result = await workspace.refetch();
+                        if (!active.current || version !== editVersion.current) return;
+                        const facts = result.data;
+                        if (
+                          result.error ||
+                          !facts ||
+                          facts.client_id !== clientId ||
+                          facts.current_check_in?.id !== current.id
+                        ) {
+                          setDraft(null);
+                          toast('Недельный итог изменился или доступ отозван', 'error');
+                          return;
+                        }
+                        generated.current = {
+                          client: clientId,
+                          checkIn: currentId,
+                          text: weeklyDraft(facts),
+                        };
+                        observeAssistance('report', 'preview');
+                        setResponse(weeklyDraft(facts));
+                      }}
+                    >
+                      Подготовить черновик
+                    </Button>
+                  )}
+                  <label className="field">
+                    <span>Эту запись видите только вы</span>
+                    <textarea
+                      className="ui-input"
+                      maxLength={2000}
+                      readOnly={reviewMutation.isPending}
+                      onChange={(event) => setResponse(event.target.value)}
+                      placeholder="Зафиксируйте следующий шаг…"
+                      rows={3}
+                      value={response}
+                    />
+                  </label>
+                  {draft && !data.actions.relationship_id && (
+                    <Button
+                      disabled={reviewMutation.isPending}
+                      type="button"
+                      variant="ghost"
+                      onClick={() => {
+                        if (
+                          generated.current?.client === clientId &&
+                          generated.current.checkIn === currentId
+                        )
+                          observeAssistance('report', 'cancelled');
+                        generated.current = null;
+                        editVersion.current++;
+                        setDraft(null);
+                      }}
+                    >
+                      Отклонить черновик
+                    </Button>
+                  )}
+                  {draft && draft.reviewedAt !== (data.actions.reviewed_at ?? null) && (
+                    <p role="alert">
+                      Проверка обновлена. Ваш черновик остался в поле. Чтобы увидеть сохранённый
+                      текст, отмените изменения.
+                    </p>
+                  )}
+                  {data.actions.relationship_id && (
+                    <>
+                      <small>{draft ? 'Черновик' : response ? 'Сохранено' : ''}</small>
+                      <Button
+                        type="button"
+                        disabled={!draft || actionPending}
+                        onClick={() => submitReview(true, true)}
+                      >
+                        Сохранить заметку
+                      </Button>
+                    </>
+                  )}
                 </>
-              )}
-            </details>
-            <Button disabled={actionPending} onClick={() => submitReview()} type="button">
-              {reviewMutation.isPending ? 'Сохраняем…' : 'Отметить итог проверенным'}
-            </Button>
+              }
+            >
+              <details open={data.actions.relationship_id === undefined || undefined}>
+                <summary className="yfc-disclosure-summary">
+                  Задача для меня
+                  <DisclosureIcon />
+                </summary>
+                {data.actions.follow_up && !followUpTitle && !followUpDueAt && !followUpError ? (
+                  <p>Задача к этому итогу уже создана. {data.actions.follow_up.title}</p>
+                ) : (
+                  <div className="coach-review-card__follow-up">
+                    <label className="field">
+                      <span>Что проверить позже (необязательно)</span>
+                      <input
+                        className="ui-input"
+                        maxLength={240}
+                        ref={followUpTitleRef}
+                        readOnly={reviewMutation.isPending}
+                        aria-invalid={followUpError?.field === 'title' || undefined}
+                        aria-describedby={
+                          followUpError?.field === 'title' ? followUpErrorId : undefined
+                        }
+                        onChange={(event) => {
+                          setFollowUpTitle(event.target.value);
+                          setFollowUpError(null);
+                        }}
+                        placeholder="Например, проверить следующую тренировку"
+                        value={followUpTitle}
+                      />
+                    </label>
+                    <label className="field">
+                      <span>Срок · {formatTimeZoneLabel(timezone)}</span>
+                      <input
+                        className="ui-input"
+                        ref={followUpDueRef}
+                        readOnly={reviewMutation.isPending}
+                        aria-invalid={followUpError?.field === 'due' || undefined}
+                        aria-describedby={
+                          followUpError?.field === 'due' ? followUpErrorId : undefined
+                        }
+                        onChange={(event) => {
+                          setFollowUpDueAt(event.target.value);
+                          setFollowUpError(null);
+                        }}
+                        type="datetime-local"
+                        value={followUpDueAt}
+                      />
+                    </label>
+                  </div>
+                )}
+                {followUpError && (
+                  <>
+                    <p id={followUpErrorId} className="coach-review-card__task-error" role="alert">
+                      {followUpError.message}
+                    </p>
+                    <Button
+                      disabled={actionPending}
+                      variant="secondary"
+                      type="button"
+                      onClick={() => submitReview(true)}
+                    >
+                      Продолжить без задачи
+                    </Button>
+                  </>
+                )}
+              </details>
+              <Button disabled={actionPending} onClick={() => submitReview()} type="button">
+                {reviewMutation.isPending ? 'Сохраняем…' : 'Отметить итог проверенным'}
+              </Button>
+            </WeeklyReviewActions>
           </div>
         ) : (
           <EmptyState

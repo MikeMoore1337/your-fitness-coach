@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ApiError, api } from '../../shared/api/client';
 import type { WorkoutComment } from '../../shared/api/types';
@@ -71,6 +71,62 @@ function sortedComments(comments: WorkoutComment[]): WorkoutComment[] {
   );
 }
 
+function ClientCommentBody({ comment, userId }: { comment: WorkoutComment; userId?: number }) {
+  const text = useRef<HTMLParagraphElement>(null);
+  const cache = useQueryClient();
+  const { id, workout_id: workoutId, version, viewed } = comment;
+  useEffect(() => {
+    const node = text.current;
+    if (!node || viewed || !version || !window.IntersectionObserver) return;
+    const key = queryKeys.workoutComments.client(workoutId, userId);
+    let visible = false;
+    let sent = false;
+    function acknowledge() {
+      if (!visible || sent || document.visibilityState !== 'visible' || !node?.isConnected) return;
+      sent = true;
+      void api<void>(`/api/v1/workouts/${workoutId}/comments/${id}/view`, {
+        method: 'POST',
+        body: { version },
+      })
+        .then(() => {
+          cache.setQueryData<WorkoutComment[]>(key, (rows) =>
+            rows?.map((row) =>
+              row.id === id && row.version === version ? { ...row, viewed: true } : row,
+            ),
+          );
+        })
+        .catch((error: unknown) => {
+          if (isPermissionLoss(error)) {
+            void cache.resetQueries({ queryKey: key, exact: true });
+          } else {
+            sent = false;
+          }
+        });
+    }
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        visible = !!entry && entry.isIntersecting && entry.intersectionRect.height > 0;
+        acknowledge();
+      },
+      { rootMargin: '0px 0px -80px 0px' },
+    );
+    observer.observe(node);
+    document.addEventListener('visibilitychange', acknowledge);
+    window.addEventListener('online', acknowledge);
+    return () => {
+      observer.disconnect();
+      visible = false;
+      document.removeEventListener('visibilitychange', acknowledge);
+      window.removeEventListener('online', acknowledge);
+    };
+  }, [cache, id, userId, version, viewed, workoutId]);
+  return (
+    <p ref={text} className="workout-feedback__body">
+      {comment.body}
+    </p>
+  );
+}
+
 export function WorkoutFeedback({
   workoutId,
   workoutTitle,
@@ -84,6 +140,7 @@ export function WorkoutFeedback({
   focusedExerciseId,
 }: WorkoutFeedbackProps) {
   const { toast } = useFeedback();
+  const userId = useOptionalAuth()?.user?.id;
   const queryClient = useQueryClient();
   const [body, setBody] = useState('');
   const [draftIdempotencyKey, setDraftIdempotencyKey] = useState(newCommentIdempotencyKey);
@@ -95,15 +152,20 @@ export function WorkoutFeedback({
   const queryKey =
     viewer === 'trainer' && clientId != null
       ? queryKeys.workoutComments.trainer(clientId, workoutId)
-      : queryKeys.workoutComments.client(workoutId);
+      : queryKeys.workoutComments.client(workoutId, userId);
   const path =
     viewer === 'trainer' && clientId != null
       ? `/api/v1/coach/clients/${clientId}/workouts/${workoutId}/comments`
       : `/api/v1/workouts/${workoutId}/comments`;
   const comments = useQuery({
     queryKey,
-    queryFn: () => api<WorkoutComment[]>(path),
+    queryFn: ({ signal }) => api<WorkoutComment[]>(path, { signal }),
     select: sortedComments,
+    staleTime: 0,
+    gcTime: 0,
+    refetchOnWindowFocus: 'always',
+    refetchInterval: viewer === 'client' ? 30000 : false,
+    retry: false,
   });
   const exerciseTitles = useMemo(
     () => new Map(exercises.map((exercise) => [exercise.workoutExerciseId, exercise.title])),
@@ -292,13 +354,15 @@ export function WorkoutFeedback({
 
       <div className="workout-feedback__history">
         <h5>История обратной связи</h5>
-        {comments.isLoading ? (
+        {comments.isLoading || (viewer === 'client' && !comments.isFetchedAfterMount) ? (
           <LoadingState label="Загружаем комментарии…" />
         ) : comments.error ? (
           <ErrorState
             message={(comments.error as Error).message}
             retry={() => void comments.refetch()}
           />
+        ) : focusedCommentId && !comments.data?.some((item) => item.id === focusedCommentId) ? (
+          <EmptyState title="Комментарий недоступен" />
         ) : !comments.data?.length ? (
           <EmptyState
             title="Комментариев пока нет"
@@ -388,7 +452,16 @@ export function WorkoutFeedback({
                     </form>
                   ) : (
                     <>
-                      <p className="workout-feedback__body">{comment.body}</p>
+                      {viewer === 'client' &&
+                      (!focusedCommentId || focusedCommentId === comment.id) ? (
+                        <ClientCommentBody
+                          key={comment.version}
+                          comment={comment}
+                          userId={userId}
+                        />
+                      ) : (
+                        <p className="workout-feedback__body">{comment.body}</p>
+                      )}
                       {viewer === 'trainer' && canWrite && (
                         <button
                           type="button"

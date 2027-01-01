@@ -54,7 +54,8 @@ export const queryKeys = {
     assigned: ['check-in-templates', 'assigned'] as const,
   },
   workoutComments: {
-    client: (workoutId: number) => ['workout', workoutId, 'comments'] as const,
+    client: (workoutId: number, userId?: number) =>
+      ['workout', workoutId, 'comments', userId] as const,
     trainer: (clientId: number, workoutId: number) =>
       ['coach', 'client', clientId, 'workout', workoutId, 'comments'] as const,
   },
