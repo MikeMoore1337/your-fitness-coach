@@ -7,6 +7,7 @@ import { NavigationProvider } from '../../../../src/shared/navigation/router';
 import { sampleCoverage } from '../../../../src/features/workouts/progressFormat';
 afterEach(() => {
   cleanup();
+  window.history.replaceState(null, '', '/app?section=progress');
   vi.unstubAllGlobals();
 });
 it('uses inclusive calendar days across leap years and year boundaries', () => {

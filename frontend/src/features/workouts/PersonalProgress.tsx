@@ -1,11 +1,12 @@
 import { WeeklyWork } from './WeeklyWork';
-import { PeriodForm, WeightPeriods } from './ComparisonPeriods';
+import { comparisonPath, personalLocation } from '../../shared/navigation/comparisonRoute';
+import { comparisonQuery, datesFor, PeriodForm, WeightPeriods } from './ComparisonPeriods';
 import { WeightTimeline } from './WeightTimeline';
 export { periodPreset } from './ComparisonPeriods';
 import { useState, useRef, useEffect, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { AppLink } from '../../shared/navigation/router';
-import { progressViewPath, weeklyNutritionPath } from './progressPeriods';
+import { AppLink, useNavigation } from '../../shared/navigation/router';
+import { progressPath, progressViewPath, weeklyNutritionPath } from './progressPeriods';
 import { sampleCoverage } from './progressFormat';
 import { api } from '../../shared/api/client';
 import type { ApiSchemas } from '../../shared/api/types';
@@ -397,9 +398,14 @@ export function PersonalProgress({
   details,
 }: {
   timeZone?: string | null;
-  details: () => void;
+  details: (path: string) => void;
 }) {
-  const [destination, set] = useState<number | ApiSchemas['GoalRecord']>(0);
+  const { search, navigate } = useNavigation();
+  const location = personalLocation(search);
+  const [destination, set] = useState<number | ApiSchemas['GoalRecord']>(location.page);
+  const initialDates = new URLSearchParams(location.query);
+  const point = useRef(location.point);
+  const position = useRef(location.position);
   const page = typeof destination === 'number' ? destination : 9;
   const editing = typeof destination === 'number' ? null : destination;
   const [selectedGoal, selectGoal] = useState('');
@@ -411,7 +417,22 @@ export function PersonalProgress({
     window.addEventListener('beforeunload', warn);
     return () => window.removeEventListener('beforeunload', warn);
   }, [goalDirty]);
-  const [params, change] = useState('');
+  const params = location.query;
+  function change(query: string) {
+    point.current = null;
+    set(4);
+    navigate(comparisonPath(4, query), false, undefined, { preserveScroll: true });
+  }
+  useEffect(() => {
+    const restore = () => {
+      const entry = personalLocation(window.location.search);
+      point.current = entry.point;
+      position.current = entry.position;
+      set(entry.page);
+    };
+    window.addEventListener('popstate', restore);
+    return () => window.removeEventListener('popstate', restore);
+  }, []);
   const heading = useRef<HTMLHeadingElement>(null);
   const group = page < 3 ? 0 : page < 7 ? 3 : page < 9 ? 7 : page < 12 ? 10 : 13;
   const q = useProgress<Comparison>('comparison' + params, page < 9);
@@ -422,8 +443,21 @@ export function PersonalProgress({
     Boolean(range),
   );
   const today = dateInputValue(new Date(), timeZone || detectedTimeZone());
+  const reportReady = Boolean(report.data || report.isError);
+  useEffect(() => {
+    if (!q.data || !position.current || (page === 4 && !reportReady)) return;
+    const frame = requestAnimationFrame(() => {
+      window.scrollTo({ top: position.current, behavior: 'instant' });
+      position.current = 0;
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [q.data, page, reportReady]);
   function go(n: number) {
-    if (n < 3) change('');
+    if (n < 9 || location.page) {
+      navigate(comparisonPath(n, n < 3 ? '' : params, point.current), false, undefined, {
+        preserveScroll: true,
+      });
+    }
     if (n < 9 || n > 11) selectGoal('');
     setGoalDirty(false);
     set(n);
@@ -468,6 +502,17 @@ export function PersonalProgress({
                   today={today}
                   data={q.data}
                   host={listHost}
+                  initialDay={location.point}
+                  initialRange={
+                    initialDates.get('current_from') + '/' + initialDates.get('current_to')
+                  }
+                  onSelect={(day) => {
+                    point.current = day;
+                    if (params)
+                      navigate(comparisonPath(page, params, day), true, undefined, {
+                        preserveScroll: true,
+                      });
+                  }}
                   report={report.data}
                   failed={report.isError}
                   retry={() => void report.refetch()}
@@ -495,8 +540,8 @@ export function PersonalProgress({
               {params && (
                 <button
                   onClick={() => {
-                    change('');
-                    go(3);
+                    navigate(comparisonPath(3, ''), true);
+                    set(3);
                   }}
                 >
                   Изменить даты
@@ -511,10 +556,7 @@ export function PersonalProgress({
               params={params}
               data={q.data}
               go={go}
-              choose={(v) => {
-                change(v);
-                go(4);
-              }}
+              choose={change}
             />
           ) : page === 4 ? null : (
             <p role="status">Загружаем записи…</p>
@@ -529,7 +571,27 @@ export function PersonalProgress({
                 {names[n]}
               </button>
             ))}
-            <button onClick={() => void leavePage(details)}>Все показатели</button>
+            <button
+              disabled={page < 9 && !q.data}
+              onClick={() =>
+                void leavePage(() => {
+                  const query = q.data && page >= 3 ? comparisonQuery(datesFor(q.data)) : params;
+                  const from = comparisonPath(page, query, point.current, window.scrollY);
+                  navigate(from, true, undefined, { preserveScroll: true });
+                  const current = q.data?.current;
+                  details(
+                    progressPath(
+                      from.slice(from.indexOf('?')),
+                      current
+                        ? { kind: 'custom', dateFrom: current.start, dateTo: current.end }
+                        : { kind: 'preset', days: 30 },
+                    ),
+                  );
+                })
+              }
+            >
+              Все показатели
+            </button>
           </aside>
         </div>
       </div>

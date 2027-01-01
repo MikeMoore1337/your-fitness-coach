@@ -25,13 +25,13 @@ export function periodPreset(today: string, preset: string): Dates {
   return [shift(end, 1 - n - lag), shift(end, -lag), shift(end, 1 - n), today];
 }
 
-function params([previous_from, previous_to, current_from, current_to]: Dates) {
+export function comparisonQuery([previous_from, previous_to, current_from, current_to]: Dates) {
   return (
     '?' + new URLSearchParams({ previous_from, previous_to, current_from, current_to }).toString()
   );
 }
 
-function datesFor({ previous, current }: Comparison): Dates {
+export function datesFor({ previous, current }: Comparison): Dates {
   return [previous.start, previous.end, current.start, current.end];
 }
 
@@ -60,7 +60,7 @@ export function PeriodForm({
           setError(message);
           return;
         }
-        choose(params(draft));
+        choose(comparisonQuery(draft));
       }}
     >
       {!inDialog && (
@@ -137,8 +137,8 @@ export function WeightPeriods({
   const title = useId();
   const close = () => open(false);
   const panel = useModalA11y<HTMLDivElement>(opened, close);
-  const applied = data ? params(datesFor(data)) : query;
-  const value = days.find((n) => params(periodPreset(today, n)) === applied);
+  const applied = data ? comparisonQuery(datesFor(data)) : query;
+  const value = days.find((n) => comparisonQuery(periodPreset(today, n)) === applied);
   return (
     <>
       <div className={styles.periods}>
@@ -150,7 +150,7 @@ export function WeightPeriods({
           value={value ?? 'custom'}
           onChange={(next) => {
             if (next === 'custom') open(Boolean(data));
-            else choose(params(periodPreset(today, next)));
+            else choose(comparisonQuery(periodPreset(today, next)));
           }}
         />
       </div>
