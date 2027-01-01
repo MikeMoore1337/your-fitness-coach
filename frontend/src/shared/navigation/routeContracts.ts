@@ -1,3 +1,4 @@
+import { comparisonContext } from './comparisonRoute';
 import { hasNoDuplicateParams, positiveIntegerParam } from './routeParams';
 
 export type CoachTab = 'today' | 'clients' | 'programs' | 'tools';
@@ -154,6 +155,7 @@ export function progressReportReturn(search: string, origin: string): string {
   if (clientId !== null) return `/coach?client_id=${clientId}`;
   const view = params.get('progress_view');
   const target = new URLSearchParams({ section: 'progress' });
+  comparisonContext(search).forEach((value, key) => target.set(key, value));
   if (view && PROGRESS_DETAIL_VIEWS.has(view)) target.set('progress_view', view);
   const period = params.get('period');
   if (period && ['days_7', 'days_30', 'days_90'].includes(period))
@@ -176,6 +178,7 @@ function progressOverviewReturn(search: string): string {
     return '/app?section=progress';
   }
   const params = new URLSearchParams({ section: 'progress' });
+  comparisonContext(search).forEach((value, key) => params.set(key, value));
   for (const key of ['progress_period', 'progress_from', 'progress_to']) {
     const value = current.get(key);
     if (value) params.set(key, value);
