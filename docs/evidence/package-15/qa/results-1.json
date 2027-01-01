@@ -1,0 +1,794 @@
+[
+  {
+    "id": "1-chromium-1440-dark",
+    "engine": "151.0.7922.34",
+    "viewport": [
+      1440,
+      900
+    ],
+    "theme": "dark",
+    "touch": false,
+    "log": [
+      {
+        "scenario": "return",
+        "role": "клиент",
+        "steps": [
+          "history",
+          "machine-a"
+        ],
+        "expected": "У окна · 18 декабря · 60 × 10",
+        "actual": "PASS",
+        "elapsed_ms": 106
+      }
+    ],
+    "status": "PASS"
+  },
+  {
+    "id": "1-chromium-1440-light",
+    "engine": "151.0.7922.34",
+    "viewport": [
+      1440,
+      900
+    ],
+    "theme": "light",
+    "touch": false,
+    "log": [
+      {
+        "scenario": "return",
+        "role": "клиент",
+        "steps": [
+          "history",
+          "machine-a"
+        ],
+        "expected": "У окна · 18 декабря · 60 × 10",
+        "actual": "PASS",
+        "elapsed_ms": 107
+      },
+      {
+        "scenario": "same",
+        "role": "клиент",
+        "steps": [
+          "history",
+          "machine-a",
+          "machine-b"
+        ],
+        "expected": "Выбор по метке, восстановление или явное отсутствие результата",
+        "actual": "PASS",
+        "elapsed_ms": 96
+      },
+      {
+        "scenario": "scale",
+        "role": "клиент",
+        "steps": [
+          "history",
+          "machine-a",
+          "machine-b"
+        ],
+        "expected": "Выбор по метке, восстановление или явное отсутствие результата",
+        "actual": "PASS",
+        "elapsed_ms": 109
+      },
+      {
+        "scenario": "legacy",
+        "role": "клиент",
+        "steps": [
+          "history",
+          "machine-a"
+        ],
+        "expected": "Выбор по метке, восстановление или явное отсутствие результата",
+        "actual": "PASS",
+        "elapsed_ms": 78
+      },
+      {
+        "scenario": "unknown",
+        "role": "клиент",
+        "steps": [
+          "history",
+          "machine-u"
+        ],
+        "expected": "Выбор по метке, восстановление или явное отсутствие результата",
+        "actual": "PASS",
+        "elapsed_ms": 73
+      },
+      {
+        "scenario": "plain",
+        "role": "клиент",
+        "steps": [
+          "history",
+          "machine-a",
+          "machine-b"
+        ],
+        "expected": "Выбор по метке, восстановление или явное отсутствие результата",
+        "actual": "PASS",
+        "elapsed_ms": 110
+      },
+      {
+        "scenario": "long",
+        "role": "клиент",
+        "steps": [
+          "history",
+          "machine-a",
+          "machine-b"
+        ],
+        "expected": "Выбор по метке, восстановление или явное отсутствие результата",
+        "actual": "PASS",
+        "elapsed_ms": 109
+      },
+      {
+        "scenario": "first",
+        "role": "клиент",
+        "steps": [
+          "history",
+          "machine-c"
+        ],
+        "expected": "Выбор по метке, восстановление или явное отсутствие результата",
+        "actual": "PASS",
+        "elapsed_ms": 77
+      },
+      {
+        "scenario": "empty",
+        "role": "клиент",
+        "steps": [
+          "history"
+        ],
+        "expected": "Выбор по метке, восстановление или явное отсутствие результата",
+        "actual": "PASS",
+        "elapsed_ms": 41
+      },
+      {
+        "scenario": "error",
+        "role": "клиент",
+        "steps": [
+          "history",
+          "retry"
+        ],
+        "expected": "Выбор по метке, восстановление или явное отсутствие результата",
+        "actual": "PASS",
+        "elapsed_ms": 76
+      }
+    ],
+    "status": "PASS"
+  },
+  {
+    "id": "1-chromium-1920-dark",
+    "engine": "151.0.7922.34",
+    "viewport": [
+      1920,
+      1080
+    ],
+    "theme": "dark",
+    "touch": false,
+    "log": [
+      {
+        "scenario": "return",
+        "role": "клиент",
+        "steps": [
+          "history",
+          "machine-a"
+        ],
+        "expected": "У окна · 18 декабря · 60 × 10",
+        "actual": "PASS",
+        "elapsed_ms": 69
+      }
+    ],
+    "status": "PASS"
+  },
+  {
+    "id": "1-chromium-1920-light",
+    "engine": "151.0.7922.34",
+    "viewport": [
+      1920,
+      1080
+    ],
+    "theme": "light",
+    "touch": false,
+    "log": [
+      {
+        "scenario": "return",
+        "role": "клиент",
+        "steps": [
+          "history",
+          "machine-a"
+        ],
+        "expected": "У окна · 18 декабря · 60 × 10",
+        "actual": "PASS",
+        "elapsed_ms": 70
+      }
+    ],
+    "status": "PASS"
+  },
+  {
+    "id": "1-chromium-375-dark",
+    "engine": "151.0.7922.34",
+    "viewport": [
+      375,
+      812
+    ],
+    "theme": "dark",
+    "touch": true,
+    "log": [
+      {
+        "scenario": "return",
+        "role": "клиент",
+        "steps": [
+          "history",
+          "machine-a"
+        ],
+        "expected": "У окна · 18 декабря · 60 × 10",
+        "actual": "PASS",
+        "elapsed_ms": 117
+      }
+    ],
+    "status": "PASS"
+  },
+  {
+    "id": "1-chromium-375-light",
+    "engine": "151.0.7922.34",
+    "viewport": [
+      375,
+      812
+    ],
+    "theme": "light",
+    "touch": true,
+    "log": [
+      {
+        "scenario": "return",
+        "role": "клиент",
+        "steps": [
+          "history",
+          "machine-a"
+        ],
+        "expected": "У окна · 18 декабря · 60 × 10",
+        "actual": "PASS",
+        "elapsed_ms": 101
+      }
+    ],
+    "status": "PASS"
+  },
+  {
+    "id": "1-chromium-393-dark",
+    "engine": "151.0.7922.34",
+    "viewport": [
+      393,
+      852
+    ],
+    "theme": "dark",
+    "touch": true,
+    "log": [
+      {
+        "scenario": "return",
+        "role": "клиент",
+        "steps": [
+          "history",
+          "machine-a"
+        ],
+        "expected": "У окна · 18 декабря · 60 × 10",
+        "actual": "PASS",
+        "elapsed_ms": 169
+      },
+      {
+        "scenario": "same",
+        "role": "клиент",
+        "steps": [
+          "history",
+          "machine-a",
+          "machine-b"
+        ],
+        "expected": "Выбор по метке, восстановление или явное отсутствие результата",
+        "actual": "PASS",
+        "elapsed_ms": 155
+      },
+      {
+        "scenario": "scale",
+        "role": "клиент",
+        "steps": [
+          "history",
+          "machine-a",
+          "machine-b"
+        ],
+        "expected": "Выбор по метке, восстановление или явное отсутствие результата",
+        "actual": "PASS",
+        "elapsed_ms": 165
+      },
+      {
+        "scenario": "legacy",
+        "role": "клиент",
+        "steps": [
+          "history",
+          "machine-a"
+        ],
+        "expected": "Выбор по метке, восстановление или явное отсутствие результата",
+        "actual": "PASS",
+        "elapsed_ms": 121
+      },
+      {
+        "scenario": "unknown",
+        "role": "клиент",
+        "steps": [
+          "history",
+          "machine-u"
+        ],
+        "expected": "Выбор по метке, восстановление или явное отсутствие результата",
+        "actual": "PASS",
+        "elapsed_ms": 119
+      },
+      {
+        "scenario": "plain",
+        "role": "клиент",
+        "steps": [
+          "history",
+          "machine-a",
+          "machine-b"
+        ],
+        "expected": "Выбор по метке, восстановление или явное отсутствие результата",
+        "actual": "PASS",
+        "elapsed_ms": 151
+      },
+      {
+        "scenario": "long",
+        "role": "клиент",
+        "steps": [
+          "history",
+          "machine-a",
+          "machine-b"
+        ],
+        "expected": "Выбор по метке, восстановление или явное отсутствие результата",
+        "actual": "PASS",
+        "elapsed_ms": 156
+      },
+      {
+        "scenario": "first",
+        "role": "клиент",
+        "steps": [
+          "history",
+          "machine-c"
+        ],
+        "expected": "Выбор по метке, восстановление или явное отсутствие результата",
+        "actual": "PASS",
+        "elapsed_ms": 118
+      },
+      {
+        "scenario": "empty",
+        "role": "клиент",
+        "steps": [
+          "history"
+        ],
+        "expected": "Выбор по метке, восстановление или явное отсутствие результата",
+        "actual": "PASS",
+        "elapsed_ms": 62
+      },
+      {
+        "scenario": "error",
+        "role": "клиент",
+        "steps": [
+          "history",
+          "retry"
+        ],
+        "expected": "Выбор по метке, восстановление или явное отсутствие результата",
+        "actual": "PASS",
+        "elapsed_ms": 105
+      }
+    ],
+    "status": "PASS"
+  },
+  {
+    "id": "1-chromium-393-light",
+    "engine": "151.0.7922.34",
+    "viewport": [
+      393,
+      852
+    ],
+    "theme": "light",
+    "touch": true,
+    "log": [
+      {
+        "scenario": "return",
+        "role": "клиент",
+        "steps": [
+          "history",
+          "machine-a"
+        ],
+        "expected": "У окна · 18 декабря · 60 × 10",
+        "actual": "PASS",
+        "elapsed_ms": 140
+      }
+    ],
+    "status": "PASS"
+  },
+  {
+    "id": "1-webkit-1440-dark",
+    "engine": "26.5",
+    "viewport": [
+      1440,
+      900
+    ],
+    "theme": "dark",
+    "touch": false,
+    "log": [
+      {
+        "scenario": "return",
+        "role": "клиент",
+        "steps": [
+          "history",
+          "machine-a"
+        ],
+        "expected": "У окна · 18 декабря · 60 × 10",
+        "actual": "PASS",
+        "elapsed_ms": 314
+      }
+    ],
+    "status": "PASS"
+  },
+  {
+    "id": "1-webkit-1440-light",
+    "engine": "26.5",
+    "viewport": [
+      1440,
+      900
+    ],
+    "theme": "light",
+    "touch": false,
+    "log": [
+      {
+        "scenario": "return",
+        "role": "клиент",
+        "steps": [
+          "history",
+          "machine-a"
+        ],
+        "expected": "У окна · 18 декабря · 60 × 10",
+        "actual": "PASS",
+        "elapsed_ms": 296
+      },
+      {
+        "scenario": "same",
+        "role": "клиент",
+        "steps": [
+          "history",
+          "machine-a",
+          "machine-b"
+        ],
+        "expected": "Выбор по метке, восстановление или явное отсутствие результата",
+        "actual": "PASS",
+        "elapsed_ms": 384
+      },
+      {
+        "scenario": "scale",
+        "role": "клиент",
+        "steps": [
+          "history",
+          "machine-a",
+          "machine-b"
+        ],
+        "expected": "Выбор по метке, восстановление или явное отсутствие результата",
+        "actual": "PASS",
+        "elapsed_ms": 356
+      },
+      {
+        "scenario": "legacy",
+        "role": "клиент",
+        "steps": [
+          "history",
+          "machine-a"
+        ],
+        "expected": "Выбор по метке, восстановление или явное отсутствие результата",
+        "actual": "PASS",
+        "elapsed_ms": 245
+      },
+      {
+        "scenario": "unknown",
+        "role": "клиент",
+        "steps": [
+          "history",
+          "machine-u"
+        ],
+        "expected": "Выбор по метке, восстановление или явное отсутствие результата",
+        "actual": "PASS",
+        "elapsed_ms": 270
+      },
+      {
+        "scenario": "plain",
+        "role": "клиент",
+        "steps": [
+          "history",
+          "machine-a",
+          "machine-b"
+        ],
+        "expected": "Выбор по метке, восстановление или явное отсутствие результата",
+        "actual": "PASS",
+        "elapsed_ms": 406
+      },
+      {
+        "scenario": "long",
+        "role": "клиент",
+        "steps": [
+          "history",
+          "machine-a",
+          "machine-b"
+        ],
+        "expected": "Выбор по метке, восстановление или явное отсутствие результата",
+        "actual": "PASS",
+        "elapsed_ms": 454
+      },
+      {
+        "scenario": "first",
+        "role": "клиент",
+        "steps": [
+          "history",
+          "machine-c"
+        ],
+        "expected": "Выбор по метке, восстановление или явное отсутствие результата",
+        "actual": "PASS",
+        "elapsed_ms": 287
+      },
+      {
+        "scenario": "empty",
+        "role": "клиент",
+        "steps": [
+          "history"
+        ],
+        "expected": "Выбор по метке, восстановление или явное отсутствие результата",
+        "actual": "PASS",
+        "elapsed_ms": 208
+      },
+      {
+        "scenario": "error",
+        "role": "клиент",
+        "steps": [
+          "history",
+          "retry"
+        ],
+        "expected": "Выбор по метке, восстановление или явное отсутствие результата",
+        "actual": "PASS",
+        "elapsed_ms": 318
+      }
+    ],
+    "status": "PASS"
+  },
+  {
+    "id": "1-webkit-1920-dark",
+    "engine": "26.5",
+    "viewport": [
+      1920,
+      1080
+    ],
+    "theme": "dark",
+    "touch": false,
+    "log": [
+      {
+        "scenario": "return",
+        "role": "клиент",
+        "steps": [
+          "history",
+          "machine-a"
+        ],
+        "expected": "У окна · 18 декабря · 60 × 10",
+        "actual": "PASS",
+        "elapsed_ms": 274
+      }
+    ],
+    "status": "PASS"
+  },
+  {
+    "id": "1-webkit-1920-light",
+    "engine": "26.5",
+    "viewport": [
+      1920,
+      1080
+    ],
+    "theme": "light",
+    "touch": false,
+    "log": [
+      {
+        "scenario": "return",
+        "role": "клиент",
+        "steps": [
+          "history",
+          "machine-a"
+        ],
+        "expected": "У окна · 18 декабря · 60 × 10",
+        "actual": "PASS",
+        "elapsed_ms": 262
+      }
+    ],
+    "status": "PASS"
+  },
+  {
+    "id": "1-webkit-375-dark",
+    "engine": "26.5",
+    "viewport": [
+      375,
+      812
+    ],
+    "theme": "dark",
+    "touch": true,
+    "log": [
+      {
+        "scenario": "return",
+        "role": "клиент",
+        "steps": [
+          "history",
+          "machine-a"
+        ],
+        "expected": "У окна · 18 декабря · 60 × 10",
+        "actual": "PASS",
+        "elapsed_ms": 240
+      }
+    ],
+    "status": "PASS"
+  },
+  {
+    "id": "1-webkit-375-light",
+    "engine": "26.5",
+    "viewport": [
+      375,
+      812
+    ],
+    "theme": "light",
+    "touch": true,
+    "log": [
+      {
+        "scenario": "return",
+        "role": "клиент",
+        "steps": [
+          "history",
+          "machine-a"
+        ],
+        "expected": "У окна · 18 декабря · 60 × 10",
+        "actual": "PASS",
+        "elapsed_ms": 243
+      }
+    ],
+    "status": "PASS"
+  },
+  {
+    "id": "1-webkit-393-dark",
+    "engine": "26.5",
+    "viewport": [
+      393,
+      852
+    ],
+    "theme": "dark",
+    "touch": true,
+    "log": [
+      {
+        "scenario": "return",
+        "role": "клиент",
+        "steps": [
+          "history",
+          "machine-a"
+        ],
+        "expected": "У окна · 18 декабря · 60 × 10",
+        "actual": "PASS",
+        "elapsed_ms": 315
+      },
+      {
+        "scenario": "same",
+        "role": "клиент",
+        "steps": [
+          "history",
+          "machine-a",
+          "machine-b"
+        ],
+        "expected": "Выбор по метке, восстановление или явное отсутствие результата",
+        "actual": "PASS",
+        "elapsed_ms": 368
+      },
+      {
+        "scenario": "scale",
+        "role": "клиент",
+        "steps": [
+          "history",
+          "machine-a",
+          "machine-b"
+        ],
+        "expected": "Выбор по метке, восстановление или явное отсутствие результата",
+        "actual": "PASS",
+        "elapsed_ms": 378
+      },
+      {
+        "scenario": "legacy",
+        "role": "клиент",
+        "steps": [
+          "history",
+          "machine-a"
+        ],
+        "expected": "Выбор по метке, восстановление или явное отсутствие результата",
+        "actual": "PASS",
+        "elapsed_ms": 274
+      },
+      {
+        "scenario": "unknown",
+        "role": "клиент",
+        "steps": [
+          "history",
+          "machine-u"
+        ],
+        "expected": "Выбор по метке, восстановление или явное отсутствие результата",
+        "actual": "PASS",
+        "elapsed_ms": 293
+      },
+      {
+        "scenario": "plain",
+        "role": "клиент",
+        "steps": [
+          "history",
+          "machine-a",
+          "machine-b"
+        ],
+        "expected": "Выбор по метке, восстановление или явное отсутствие результата",
+        "actual": "PASS",
+        "elapsed_ms": 473
+      },
+      {
+        "scenario": "long",
+        "role": "клиент",
+        "steps": [
+          "history",
+          "machine-a",
+          "machine-b"
+        ],
+        "expected": "Выбор по метке, восстановление или явное отсутствие результата",
+        "actual": "PASS",
+        "elapsed_ms": 459
+      },
+      {
+        "scenario": "first",
+        "role": "клиент",
+        "steps": [
+          "history",
+          "machine-c"
+        ],
+        "expected": "Выбор по метке, восстановление или явное отсутствие результата",
+        "actual": "PASS",
+        "elapsed_ms": 307
+      },
+      {
+        "scenario": "empty",
+        "role": "клиент",
+        "steps": [
+          "history"
+        ],
+        "expected": "Выбор по метке, восстановление или явное отсутствие результата",
+        "actual": "PASS",
+        "elapsed_ms": 170
+      },
+      {
+        "scenario": "error",
+        "role": "клиент",
+        "steps": [
+          "history",
+          "retry"
+        ],
+        "expected": "Выбор по метке, восстановление или явное отсутствие результата",
+        "actual": "PASS",
+        "elapsed_ms": 306
+      }
+    ],
+    "status": "PASS"
+  },
+  {
+    "id": "1-webkit-393-light",
+    "engine": "26.5",
+    "viewport": [
+      393,
+      852
+    ],
+    "theme": "light",
+    "touch": true,
+    "log": [
+      {
+        "scenario": "return",
+        "role": "клиент",
+        "steps": [
+          "history",
+          "machine-a"
+        ],
+        "expected": "У окна · 18 декабря · 60 × 10",
+        "actual": "PASS",
+        "elapsed_ms": 281
+      }
+    ],
+    "status": "PASS"
+  }
+]
