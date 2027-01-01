@@ -1,7 +1,7 @@
 from datetime import date, timedelta
-from typing import Annotated
+from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Query, Response, status
+from fastapi import APIRouter, Depends, Header, HTTPException, Path, Query, Response, status
 from sqlalchemy.orm import Session
 
 from fitminiapp_api.api.dependencies.auth import require_coach
@@ -61,6 +61,8 @@ from fitminiapp_api.schemas.coach_program_rollout import (
 )
 from fitminiapp_api.schemas.coach_review_workspace import CoachReviewWorkspaceResponse
 from fitminiapp_api.schemas.coach_reviews import (
+    CoachAccess,
+    CoachCheckInEvents,
     CoachCheckInReviewItem,
     CoachCheckInReviewListResponse,
     CoachCheckInReviewRequest,
@@ -158,6 +160,7 @@ from fitminiapp_api.services.coach_crm import (
     list_sessions,
     list_tasks,
     operations_today,
+    read_operation,
     update_client_operational_status,
     update_package_state,
     update_payment,
@@ -175,7 +178,9 @@ from fitminiapp_api.services.coach_program_rollout import (
 from fitminiapp_api.services.coach_review_workspace import build_coach_review_workspace
 from fitminiapp_api.services.coach_reviews import (
     CoachReviewError,
+    check_in_events,
     list_coach_check_in_reviews,
+    pending_by_client,
     review_coach_check_in,
 )
 from fitminiapp_api.services.coach_workflow_automation import evaluate_coach_workflow
@@ -400,7 +405,10 @@ def coach_attention(
     db: Session = Depends(get_db),
 ) -> CoachAttentionResponse:
     return CoachAttentionResponse.model_validate(
-        build_coach_attention(db, current_user, limit=limit)
+        {
+            **build_coach_attention(db, current_user, limit=limit),
+            "pending_by_client": pending_by_client(db, current_user),
+        }
     )
 
 
@@ -899,6 +907,20 @@ def coach_operations_today(
         raise _crm_error(exc) from exc
 
 
+@router.get("/clients/{client_id}/operations/{kind}/{operation_id}")
+def coach_operation(
+    client_id: Annotated[int, Path(gt=0, le=2147483647)],
+    kind: Literal["task", "session", "package", "payment"],
+    operation_id: Annotated[int, Path(gt=0, le=2147483647)],
+    current_user: User = Depends(require_coach),
+    db: Session = Depends(get_db),
+) -> CoachTaskResponse | CoachSessionResponse | CoachPackageResponse | CoachPaymentResponse:
+    try:
+        return read_operation(db, current_user, client_id, kind, operation_id)
+    except CoachCrmError as exc:
+        raise _crm_error(exc) from exc
+
+
 @router.get("/agenda", response_model=CoachAgendaResponse)
 def coach_agenda(
     date_from: date | None = None,
@@ -1129,15 +1151,36 @@ def coach_client_analytics(
     return build_user_progress(db, client)
 
 
-@router.get("/clients/{client_id}/access", status_code=status.HTTP_204_NO_CONTENT)
+@router.get(
+    "/clients/{client_id}/access",
+    response_model=CoachAccess,
+    responses={204: {"description": "Relationship active"}},
+)
 def coach_client_access(
     client_id: int,
+    response: Response,
+    x_coach_access_details: bool = Header(default=False),
     current_user: User = Depends(require_coach),
     db: Session = Depends(get_db),
-) -> Response:
-    """Check the current relationship without returning a roster or personal data."""
-    _managed_client(db, current_user, client_id)
-    return Response(status_code=204, headers={"Cache-Control": "no-store"})
+) -> CoachAccess | Response:
+    # Preserve the bodyless probe for old clients.
+    link = (
+        db.query(CoachClient.id, CoachClient.nutrition_access)
+        .join(User, User.id == CoachClient.client_user_id)
+        .filter(
+            CoachClient.coach_user_id == current_user.id,
+            CoachClient.client_user_id == client_id,
+            CoachClient.status == "active",
+            User.is_active.is_(True),
+        )
+        .one_or_none()
+    )
+    if not link:
+        raise HTTPException(status_code=404, detail="Связь недоступна")
+    if not x_coach_access_details:
+        return Response(status_code=204, headers={"Cache-Control": "no-store"})
+    response.headers["Cache-Control"] = "no-store"
+    return CoachAccess(relationship_id=link.id, nutrition=link.nutrition_access is not False)
 
 
 @router.get("/clients/{client_id}/weekly-work", response_model=WeeklyWork)
@@ -1334,6 +1377,7 @@ def coach_client_nutrition_report_export(
 @router.get(
     "/clients/{client_id}/weekly-check-ins",
     response_model=WeeklyCheckInHistoryResponse,
+    response_model_exclude={"items": {"__all__": {"summary": {"weekly_facts"}}}},
 )
 def coach_client_weekly_check_ins(
     client_id: int,
@@ -1344,6 +1388,20 @@ def coach_client_weekly_check_ins(
 ):
     client = _nutrition_client(db, current_user, client_id)
     return list_weekly_check_ins(db, client, limit=limit, offset=offset)
+
+
+@router.get("/clients/{client_id}/weekly-check-ins/events", response_model=CoachCheckInEvents)
+def coach_client_check_in_events(
+    client_id: int,
+    response: Response,
+    limit: int = Query(default=12, ge=1, le=100),
+    offset: int = Query(default=0, ge=0, le=10_000),
+    current_user: User = Depends(require_coach),
+    db: Session = Depends(get_db),
+):
+    client = _nutrition_client(db, current_user, client_id)
+    response.headers["Cache-Control"] = "no-store, private"
+    return check_in_events(db, current_user, client, limit, offset)
 
 
 @router.get(

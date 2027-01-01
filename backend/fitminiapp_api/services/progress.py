@@ -111,6 +111,8 @@ class NutritionDiaryDay:
     protein_g: Decimal | None
     status: NutritionDiaryStatus
     has_entries: bool
+    fat_g: Decimal | None = None
+    carbs_g: Decimal | None = None
     exact_entry_count: int = 0
     approximate_entry_count: int = 0
     partial_entry_count: int = 0
@@ -793,6 +795,8 @@ def build_progress_summaries(
                 diary_date=diary_date,
                 calories=totals.calories,
                 protein_g=totals.protein_g,
+                fat_g=totals.fat_g,
+                carbs_g=totals.carbs_g,
                 status=cast(
                     NutritionDiaryStatus,
                     statuses_by_key.get((diary_user_id, diary_date), "incomplete"),
@@ -814,6 +818,8 @@ def build_progress_summaries(
                 diary_date=status_row.diary_date,
                 calories=Decimal("0") if status_row.status == "fasted" else None,
                 protein_g=Decimal("0") if status_row.status == "fasted" else None,
+                fat_g=Decimal("0") if status_row.status == "fasted" else None,
+                carbs_g=Decimal("0") if status_row.status == "fasted" else None,
                 status=cast(NutritionDiaryStatus, status_row.status),
                 has_entries=False,
             )
@@ -1197,6 +1203,15 @@ def build_progress_summaries(
             },
         }
         if include_weekly_work:
+            if nutrition_visible:
+                # The diary tracks each metric independently, including explicit fasting zeros.
+                summary["nutrition"]["sample_days"] = {
+                    metric: sum(
+                        row.status in {"complete", "fasted"} and getattr(row, metric) is not None
+                        for row in diary_days
+                    )
+                    for metric in ("calories", "protein_g", "fat_g", "carbs_g")
+                }
             summary["weekly_work"] = weekly_work(
                 db,
                 user.id,

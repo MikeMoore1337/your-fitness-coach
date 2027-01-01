@@ -107,6 +107,7 @@ export type InboxPosition = {
   index: number;
   top: number;
   destination: string;
+  shortcut?: boolean;
 };
 
 export function CoachInbox({
@@ -118,7 +119,7 @@ export function CoachInbox({
 }: {
   clients?: Client[];
   position?: InboxPosition;
-  onAction?: (position: InboxPosition) => void;
+  onAction?: (position: InboxPosition) => boolean | void;
   programs?: CoachAssignedProgram[];
   loadingPrograms?: boolean;
 }) {
@@ -144,7 +145,7 @@ export function CoachInbox({
   const restored = useRef(false);
   const inbox = useQuery<CoachInbox>({
     queryKey: queryKeys.trainer.inbox,
-    queryFn: () => api<CoachInbox>('/api/v1/coach/inbox?limit=50'),
+    queryFn: ({ signal }) => api<CoachInbox>('/api/v1/coach/inbox?limit=50', { signal }),
     refetchOnMount: 'always',
     staleTime: 15_000,
     refetchOnWindowFocus: true,
@@ -183,9 +184,10 @@ export function CoachInbox({
     return filter === 'all' || item.kind === filter;
   });
 
-  const pending = inbox.data?.counts.pending_reviews ?? 0;
+  const current = inbox.isFetchedAfterMount && !inbox.isError && !inbox.isFetching;
+  const pending = current ? (inbox.data?.counts.pending_reviews ?? 0) : 0;
   const partial = (inbox.data?.total ?? 0) > source.length || pending > source.length;
-  const remote = filter === 'reviews' && partial && pending > matches.length;
+  const remote = current && filter === 'reviews' && partial && pending > matches.length;
   const requestedOffset =
     Math.min(
       requestedPage ?? initialPage,
@@ -203,11 +205,17 @@ export function CoachInbox({
         { signal },
       ),
     enabled: remote,
+    // This query becomes enabled after the inbox loads, even on a cached Back navigation.
+    staleTime: 0,
     refetchOnMount: 'always',
     refetchOnWindowFocus: true,
     retry: false,
   });
-  const total = remote ? (reviews.data?.total ?? pending) : matches.length;
+  const total = remote
+    ? reviews.isError || !reviews.isFetchedAfterMount || reviews.isFetching
+      ? pending
+      : (reviews.data?.total ?? pending)
+    : matches.length;
   // The review API permits an offset of at most 10,000.
   const pages = Math.max(
     1,
@@ -277,7 +285,11 @@ export function CoachInbox({
     const frame = requestAnimationFrame(() => {
       const row =
         root.current?.querySelectorAll<HTMLAnchorElement>('.coach-inbox__item > a')[index];
-      const target = row ?? root.current?.querySelector<HTMLElement>('[data-inbox-empty]');
+      const shortcut = initial.shortcut
+        ? root.current?.querySelector<HTMLAnchorElement>('.coach-day-next')
+        : null;
+      const target =
+        shortcut ?? row ?? root.current?.querySelector<HTMLElement>('[data-inbox-empty]');
       if (!target) return;
       restored.current = true;
       setRequestedPage(page);
@@ -298,6 +310,26 @@ export function CoachInbox({
     page,
   ]);
 
+  function open(
+    event: React.MouseEvent<HTMLAnchorElement>,
+    item: CoachInboxItem,
+    index: number,
+    shortcut = false,
+  ) {
+    if (event.button !== 0 || event.ctrlKey || event.shiftKey || event.metaKey || event.altKey)
+      return;
+    if (
+      onAction?.({
+        filter,
+        key: item.key,
+        index,
+        top: event.currentTarget.getBoundingClientRect().top,
+        destination: item.destination,
+        shortcut,
+      })
+    )
+      event.preventDefault();
+  }
   return (
     <section
       ref={root}
@@ -306,7 +338,11 @@ export function CoachInbox({
       aria-labelledby="coach-inbox-title"
     >
       {meeting && !inbox.error && (
-        <AppLink className="coach-day-next" to={meeting.destination}>
+        <AppLink
+          className="coach-day-next"
+          to={meeting.destination}
+          onClick={(event) => open(event, meeting, offset, true)}
+        >
           <Icon name="clock" size={16} />
           <span>
             {meeting.reason} · {identity(meeting)}
@@ -335,7 +371,7 @@ export function CoachInbox({
           <option value="payment">Оплаты</option>
         </Select>
       </header>
-      {!inbox.error && inbox.data && (
+      {current && inbox.data && (
         <>
           <SegmentedControl
             ariaLabel="Быстрые фильтры"
@@ -343,7 +379,10 @@ export function CoachInbox({
             onChange={changeFilter}
             options={[
               { value: 'all', label: partial ? 'Все' : 'Все ' + visible.length },
-              { value: 'reviews', label: 'Анкеты ' + (remote ? total : pending) },
+              {
+                value: 'reviews',
+                label: 'Анкеты ' + (remote && reviews.isError ? '—' : remote ? total : pending),
+              },
               {
                 value: 'feedback',
                 label:
@@ -371,7 +410,7 @@ export function CoachInbox({
         </>
       )}
       {handled.isError && <p role="alert">Сигнал изменился или недоступен. Обновите список.</p>}
-      {inbox.isPending ? (
+      {inbox.isPending || (!inbox.error && !current) ? (
         <LoadingState label="Собираем рабочие факты клиентов…" />
       ) : inbox.error ? (
         <ErrorState
@@ -384,7 +423,7 @@ export function CoachInbox({
         ) : (
           <CoachProgressionInbox programs={programs} />
         )
-      ) : remote && reviews.isPending ? (
+      ) : remote && !reviews.isError && loadingRemote ? (
         <LoadingState label="Загружаем анкеты…" />
       ) : remote && reviews.error ? (
         <ErrorState message="Не удалось загрузить анкеты." retry={() => void reviews.refetch()} />
@@ -436,27 +475,15 @@ export function CoachInbox({
                 <AppLink
                   className={index === 0 ? 'button-link' : 'button-link secondary-link'}
                   to={item.destination}
-                  onClick={(event) => {
-                    if (
-                      event.button !== 0 ||
-                      event.ctrlKey ||
-                      event.shiftKey ||
-                      event.metaKey ||
-                      event.altKey
-                    )
-                      return;
-                    onAction?.({
-                      filter,
-                      key: item.key,
-                      index: offset + index,
-                      top: event.currentTarget.getBoundingClientRect().top,
-                      destination: item.destination,
-                    });
-                  }}
+                  onClick={(event) => open(event, item, offset + index)}
                 >
                   {item.key.startsWith('attention:workout_feedback:')
                     ? 'Ответить'
-                    : actionLabels[item.action]}
+                    : item.kind === 'payment'
+                      ? 'К платежу'
+                      : item.kind === 'package'
+                        ? 'К пакету'
+                        : actionLabels[item.action]}
                 </AppLink>
                 {/^attention:(missed_workout|skipped_workout|inactive_week|program_ending_soon):/.test(
                   item.key,
@@ -509,7 +536,11 @@ export function CoachInbox({
           )}
         </>
       )}
-      {!inbox.error && inbox.data && <InboxCounts counts={inbox.data.counts} />}
+      {current && inbox.data && (
+        <InboxCounts
+          counts={remote ? { ...inbox.data.counts, pending_reviews: total } : inbox.data.counts}
+        />
+      )}
     </section>
   );
 }

@@ -84,6 +84,10 @@ def _task_response(task: CoachTask, client_name: str) -> CoachTaskResponse:
     )
 
 
+def _count(value: object) -> int | None:
+    return value if type(value) is int and value >= 0 else None
+
+
 def _training_facts(check_in: WeeklyCheckIn | None) -> CoachReviewTrainingFacts:
     if check_in is None:
         return CoachReviewTrainingFacts()
@@ -91,7 +95,12 @@ def _training_facts(check_in: WeeklyCheckIn | None) -> CoachReviewTrainingFacts:
     training = _mapping(summary.get("training"))
     adherence = _mapping(training.get("adherence"))
     progression = _mapping(summary.get("progression"))
+    facts = _mapping(summary.get("weekly_facts"))
     return CoachReviewTrainingFacts(
+        performed_sets=_count(facts.get("performed_sets")),
+        planned_sets=_count(facts.get("planned_sets")),
+        warmup_sets=_count(facts.get("warmup_sets")),
+        additional_sets=_count(facts.get("additional_sets")),
         planned_workouts=_number(training.get("planned_workouts"), integer=True),
         completed_workouts=_number(training.get("completed_workouts"), integer=True),
         adherence_percent=_number(adherence.get("percent")),
@@ -112,7 +121,9 @@ def _progression_facts(check_in: WeeklyCheckIn | None) -> CoachReviewProgression
     )
 
 
-def _nutrition_facts(check_in: WeeklyCheckIn | None) -> CoachReviewNutritionFacts:
+def _nutrition_facts(
+    check_in: WeeklyCheckIn | None, *, explicit: bool
+) -> CoachReviewNutritionFacts:
     if check_in is None:
         return CoachReviewNutritionFacts()
     nutrition = _mapping(_mapping(check_in.summary).get("nutrition"))
@@ -129,7 +140,19 @@ def _nutrition_facts(check_in: WeeklyCheckIn | None) -> CoachReviewNutritionFact
     ):
         missing = None
         observed = None
+    facts = _mapping(_mapping(check_in.summary).get("weekly_facts")) if explicit else {}
+    eligible = _count(facts.get("eligible_days"))
+    if eligible is None or not 1 <= eligible <= 7:
+        eligible = None
+    samples = _mapping(facts.get("sample_days"))
+    days = {
+        metric: count
+        for metric in ("calories", "protein_g", "fat_g", "carbs_g")
+        if (count := _count(samples.get(metric))) is not None and count <= (eligible or 7)
+    }
     return CoachReviewNutritionFacts(
+        eligible_days=eligible,
+        sample_days=days or None,
         missing_weekdays=missing,
         observed_days=observed,
         logged_days=_number(nutrition.get("logged_days"), integer=True),
@@ -164,7 +187,7 @@ def _measurement_facts(check_in: WeeklyCheckIn | None) -> CoachReviewMeasurement
 
 
 def _snapshot(
-    check_in: WeeklyCheckIn | None, *, nutrition_visible: bool = True
+    check_in: WeeklyCheckIn | None, *, nutrition_visible: bool, explicit: bool
 ) -> CoachReviewCheckInSnapshot | None:
     if check_in is None:
         return None
@@ -172,11 +195,15 @@ def _snapshot(
         id=check_in.id,
         week_start=check_in.week_start,
         week_end=check_in.week_end,
+        period_start=_date_value(_mapping(check_in.summary).get("period_start")),
+        period_end=_date_value(_mapping(check_in.summary).get("period_end")),
         submitted_on=check_in.submitted_on,
         status=cast(object, check_in.status),
         training=_training_facts(check_in),
         progression=_progression_facts(check_in),
-        nutrition=_nutrition_facts(check_in) if nutrition_visible else CoachReviewNutritionFacts(),
+        nutrition=_nutrition_facts(check_in, explicit=explicit)
+        if nutrition_visible
+        else CoachReviewNutritionFacts(),
         measurements=_measurement_facts(check_in),
     )
 
@@ -439,9 +466,8 @@ def _build(
     check_in_id: int | None = None,
 ) -> dict[int, CoachReviewWorkspaceResponse]:
     client_ids = [client.id for client in clients]
-    nutrition_visible_ids = {
-        client_id
-        for (client_id,) in db.query(CoachClient.client_user_id)
+    nutrition_permissions = dict(
+        db.query(CoachClient.client_user_id, CoachClient.nutrition_access)
         .filter(
             CoachClient.coach_user_id == coach.id,
             CoachClient.client_user_id.in_(client_ids),
@@ -449,7 +475,7 @@ def _build(
             CoachClient.nutrition_access.is_not(False),
         )
         .all()
-    }
+    )
     query = db.query(WeeklyCheckIn).filter(
         WeeklyCheckIn.user_id.in_(client_ids), WeeklyCheckIn.status == "completed"
     )
@@ -458,7 +484,8 @@ def _build(
         selected_week = (
             query.with_entities(WeeklyCheckIn.week_start)
             .filter(
-                WeeklyCheckIn.id == check_in_id, WeeklyCheckIn.user_id.in_(nutrition_visible_ids)
+                WeeklyCheckIn.id == check_in_id,
+                WeeklyCheckIn.user_id.in_(nutrition_permissions.keys()),
             )
             .correlate(None)
             .scalar_subquery()
@@ -483,10 +510,15 @@ def _build(
     result: dict[int, CoachReviewWorkspaceResponse] = {}
     for client in clients:
         rows = check_ins_by_client.get(client.id, [])
-        nutrition_visible = client.id in nutrition_visible_ids
-        current = _snapshot(rows[0] if rows else None, nutrition_visible=nutrition_visible)
+        nutrition_visible = client.id in nutrition_permissions
+        explicit = nutrition_permissions.get(client.id) is True
+        current = _snapshot(
+            rows[0] if rows else None, nutrition_visible=nutrition_visible, explicit=explicit
+        )
         previous = _snapshot(
-            rows[1] if len(rows) > 1 else None, nutrition_visible=nutrition_visible
+            rows[1] if len(rows) > 1 else None,
+            nutrition_visible=nutrition_visible,
+            explicit=explicit,
         )
         training = current.training if current else CoachReviewTrainingFacts()
         progression = current.progression if current else CoachReviewProgressionFacts()

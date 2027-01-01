@@ -8,6 +8,32 @@ export type CoachDestination = {
   programId?: number;
 };
 
+const operationTools = {
+  task: 'tasks',
+  session: 'schedule',
+  package: 'finance',
+  payment: 'finance',
+};
+export type OperationTarget = { clientId: number; kind: keyof typeof operationTools; id: number };
+
+export function operationDestination(params: URLSearchParams): OperationTarget | 'invalid' | null {
+  if (!params.has('operation') && !params.has('operation_id')) return null;
+  const kind = params.get('operation');
+  const id = positiveIntegerParam(params, 'operation_id');
+  const clientId = positiveIntegerParam(params, 'client_id');
+  if (
+    !id ||
+    !clientId ||
+    !hasNoDuplicateParams(params) ||
+    params.get('tab') !== 'tools' ||
+    (kind !== 'task' && kind !== 'session' && kind !== 'package' && kind !== 'payment') ||
+    params.get('tool') !== operationTools[kind] ||
+    targetKeys.some((key) => key !== 'client_id' && params.has(key))
+  )
+    return 'invalid';
+  return { kind, id, clientId };
+}
+
 const targetKeys = ['client_id', 'focus', 'check_in_id', 'workout_id', 'program_id'];
 
 export function coachDestination(params: URLSearchParams): CoachDestination | 'invalid' | null {

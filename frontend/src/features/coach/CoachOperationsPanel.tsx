@@ -1,3 +1,4 @@
+import type { OperationTarget } from './coachDestination';
 import { money, practiceRoster } from './PracticeTotals';
 import { DateInput, TimeInput } from '../../shared/ui/PickerInput';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -353,6 +354,131 @@ function CoachOperationsOverview({
           </Badge>
           <Icon name="arrow-right" size={16} />
         </button>
+      </div>
+    </section>
+  );
+}
+
+type Operation = CoachTask | CoachSession | CoachPackage | CoachPayment;
+
+function describeOperation(record: Operation, zone: string) {
+  if ('title' in record)
+    return {
+      kind: 'task',
+      label: 'Задача',
+      title: record.title,
+      detail:
+        record.state === 'completed'
+          ? 'Закрыта'
+          : deadlineLabel(record.due_at_utc, zone, new Date()),
+      note: record.reason,
+    };
+  if ('starts_at_utc' in record)
+    return {
+      kind: 'session',
+      label: 'Встреча',
+      title: appointmentLabel(record.starts_at_utc, zone),
+      detail: [
+        statusLabels[record.status],
+        record.duration_minutes + ' мин',
+        formatLabels[record.format],
+      ].join(' · '),
+      note: record.location,
+    };
+  if ('expected_amount_minor' in record)
+    return {
+      kind: 'payment',
+      label: 'Платёж',
+      title:
+        money(record.paid_amount_minor, record.currency) +
+        ' из ' +
+        money(record.expected_amount_minor, record.currency),
+      detail: paymentStatusLabels[record.status],
+      note: record.payment_date && dateLabel(record.payment_date),
+    };
+  return {
+    kind: 'package',
+    label: 'Пакет',
+    title: record.name,
+    detail: packageStateLabels[record.state],
+    note:
+      record.counts_sessions && record.balance != null
+        ? 'Осталось занятий: ' + record.balance + ' из ' + record.included_sessions
+        : null,
+  };
+}
+
+export function CoachOperationDetail({
+  target,
+  clients,
+  timezone,
+  owner,
+}: {
+  target: OperationTarget | 'invalid';
+  clients: Client[] | undefined;
+  timezone?: string | null;
+  owner: number;
+}) {
+  const heading = useRef<HTMLHeadingElement>(null);
+  const recipient =
+    target !== 'invalid' && clients ? practiceRoster(clients).get(target.clientId) : undefined;
+  const query = useQuery({
+    queryKey: [
+      'coach',
+      'client',
+      target === 'invalid' ? null : target.clientId,
+      'operation',
+      owner,
+      target,
+    ],
+    queryFn: ({ signal }) => {
+      if (target === 'invalid') throw new Error('Запись недоступна');
+      return api<Operation>(
+        `/api/v1/coach/clients/${target.clientId}/operations/${target.kind}/${target.id}`,
+        { signal },
+      );
+    },
+    enabled: !!recipient,
+    retry: false,
+    gcTime: 0,
+    refetchOnMount: 'always',
+    refetchOnWindowFocus: 'always',
+  });
+  const record = query.data;
+  const detail =
+    record &&
+    target !== 'invalid' &&
+    record.id === target.id &&
+    record.client_id === target.clientId
+      ? describeOperation(record, timezone || 'Europe/Moscow')
+      : undefined;
+  const loading =
+    target !== 'invalid' &&
+    (!clients || (recipient && !query.isError && (!query.isFetchedAfterMount || query.isPending)));
+  useEffect(() => {
+    if (!loading) heading.current?.focus({ preventScroll: true });
+  }, [loading]);
+  if (loading) return <LoadingState />;
+  if (!recipient || query.isError || target === 'invalid' || !detail || target.kind !== detail.kind)
+    return (
+      <EmptyState title="Запись недоступна" text="Вернитесь к событиям, чтобы обновить список." />
+    );
+  return (
+    <section
+      className="coach-operations"
+      data-testid="coach-operation"
+      aria-labelledby="operation-title"
+    >
+      <h2 id="operation-title" ref={heading} tabIndex={-1}>
+        {detail.label} №{target.id}
+      </h2>
+      <div className="coach-operations__fact-row">
+        <div>
+          <strong>{recipient}</strong>
+          <span>{detail.title}</span>
+          <span>{detail.detail}</span>
+          {detail.note && <small>{detail.note}</small>}
+        </div>
       </div>
     </section>
   );
