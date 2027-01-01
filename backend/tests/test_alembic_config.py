@@ -121,7 +121,8 @@ def test_legacy_support_revision_remains_in_the_linear_upgrade_path() -> None:
     assert auth_families is not None
     assert relocated_marker is not None
     assert auth_families.down_revision == legacy_support.revision
-    assert revisions.get_heads() == ["0175_goal_baseline"]
+    assert revisions.get_heads() == ["0176_comment_view"]
+    assert revisions.get_revision("0176_comment_view").down_revision == "0175_goal_baseline"
     assert revisions.get_revision("0175_goal_baseline").down_revision == "0174_exercise_title"
     assert revisions.get_revision("0174_exercise_title").down_revision == "0173_weekly_diary_date"
     assert revisions.get_revision("0173_weekly_diary_date").down_revision == "0172_hold_assistance"
@@ -252,6 +253,7 @@ def test_lifecycle_milestone_migration_passes_the_online_rollout_gate(monkeypatc
     checker["validate_added_migration"](Path("backend/alembic/versions/0173_weekly_diary_date.py"))
     checker["validate_added_migration"](Path("backend/alembic/versions/0174_exercise_title.py"))
     checker["validate_added_migration"](Path("backend/alembic/versions/0175_goal_baseline.py"))
+    checker["validate_added_migration"](Path("backend/alembic/versions/0176_comment_view.py"))
     checker["check_online_migrations"](active_revision, target_revision)
 
 

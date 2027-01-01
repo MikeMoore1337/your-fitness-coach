@@ -55,6 +55,24 @@ function recoveryState(status: WorkoutRecoveryState['status'] = 'missed'): Worko
 }
 
 describe('selectNextAction', () => {
+  it('restores the workout and keeps a viewed version in context', () => {
+    const inputs = {
+      today,
+      hasActiveProgram: true,
+      appFocus: 'guided' as const,
+      workout: workout('planned'),
+    };
+    const seen = selectNextAction({
+      ...inputs,
+      trainerComment: { ...comment(), version: 1, viewed: true },
+    });
+    expect(seen.primary.kind).toBe('scheduled_workout');
+    expect(seen.secondary[0]?.title).toBe('Комментарий тренера');
+    expect(
+      selectNextAction({ ...inputs, trainerComment: { ...comment(), version: 2, viewed: false } })
+        .primary.kind,
+    ).toBe('trainer_feedback');
+  });
   it('keeps the active workout primary and feedback secondary', () => {
     const plan = selectNextAction({
       today,

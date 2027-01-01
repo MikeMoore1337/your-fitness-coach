@@ -3707,6 +3707,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/workouts/{workout_id}/comments/{comment_id}/view": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** View My Comment */
+        post: operations["view_my_comment_api_v1_workouts__workout_id__comments__comment_id__view_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/workouts/session-rotation": {
         parameters: {
             query?: never;
@@ -24303,6 +24320,10 @@ export interface components {
             created_at: string;
             /** Updated At */
             updated_at?: string | null;
+            /** Version */
+            version?: number | null;
+            /** Viewed */
+            viewed?: boolean | null;
             /** Revisions */
             revisions?: components["schemas"]["WorkoutCommentRevisionResponse"][];
         };
@@ -24326,6 +24347,11 @@ export interface components {
         WorkoutCommentUpdate: {
             /** Body */
             body: string;
+        };
+        /** WorkoutCommentView */
+        WorkoutCommentView: {
+            /** Version */
+            version: number;
         };
         /** WorkoutCompletionExercise */
         WorkoutCompletionExercise: {
@@ -33145,6 +33171,40 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["WorkoutCommentResponse"][];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    view_my_comment_api_v1_workouts__workout_id__comments__comment_id__view_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workout_id: number;
+                comment_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkoutCommentView"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

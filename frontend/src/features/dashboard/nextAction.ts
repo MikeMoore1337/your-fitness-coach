@@ -204,7 +204,22 @@ function secondary(actions: Array<NextAction | null>): NextAction[] {
   return actions.filter((item): item is NextAction => item !== null).slice(0, 2);
 }
 
-export function selectNextAction({
+export function selectNextAction(inputs: NextActionInputs): NextActionPlan {
+  const { trainerComment } = inputs;
+  if (!trainerComment?.viewed) return prioritize(inputs);
+  const plan = prioritize({ ...inputs, trainerComment: undefined });
+  const viewed = feedbackAction(trainerComment, trainerComment.workout_id);
+  if (!viewed || !inputs.hasActiveProgram) return plan;
+  return {
+    ...plan,
+    secondary: secondary([
+      { ...viewed, title: 'Комментарий тренера', context: 'К тренировке' },
+      ...plan.secondary,
+    ]),
+  };
+}
+
+function prioritize({
   appFocus,
   today,
   hasActiveProgram,

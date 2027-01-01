@@ -143,6 +143,9 @@ export function WorkoutHistory({
     row?.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
   }, [focusedWorkoutId, rows]);
 
+  const focusedSession =
+    focusedCommentId &&
+    week.data?.find((item) => item.id === focusedWorkoutId && item.status !== 'completed');
   const weekCard = (
     <Card
       className={compact ? 'progress-history-week__card' : undefined}
@@ -202,6 +205,19 @@ export function WorkoutHistory({
 
   return (
     <div className={`stack${compact ? ' workout-history--progress' : ''}`}>
+      {focusedSession && (
+        <WorkoutFeedbackDisclosure
+          key={focusedSession.id}
+          workoutId={focusedSession.id}
+          workoutTitle={focusedSession.title}
+          workoutDate={focusedSession.scheduled_date}
+          exercises={[]}
+          viewer="client"
+          focusedCommentId={focusedCommentId}
+          focusedExerciseId={focusedExerciseId}
+          defaultOpen
+        />
+      )}
       {compact ? (
         <details className="progress-history-week">
           <summary className="yfc-disclosure-summary">

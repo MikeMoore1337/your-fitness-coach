@@ -36,6 +36,7 @@ from fitminiapp_api.models.user import (
     User,
     UserProfile,
 )
+from fitminiapp_api.services.comment_access import visible_comments
 from fitminiapp_api.services.telegram_transport import TelegramPublicationError
 
 MAX_DELIVERY_ATTEMPTS = 5
@@ -343,7 +344,8 @@ def resolve_notification_destination(
         comment_id_value = query.get("comment_id", [None])[0]
         if comment_id_value is not None:
             comment_exists = (
-                db.query(WorkoutComment.id)
+                visible_comments(db, user.id)
+                .with_entities(WorkoutComment.id)
                 .filter(
                     WorkoutComment.id == int(comment_id_value),
                     WorkoutComment.workout_id == workout_id,

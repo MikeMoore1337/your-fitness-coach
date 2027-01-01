@@ -1355,18 +1355,26 @@ export function TodayDashboard({
   const selectedScheduleItem = weekWorkoutForDate(selectedScheduleQuery.data, selectedDate);
   const comments = useQuery({
     queryKey: todayScheduleItem
-      ? queryKeys.workoutComments.client(todayScheduleItem.id)
+      ? queryKeys.workoutComments.client(todayScheduleItem.id, user?.id)
       : ['workout', 'comments', 'today', 'disabled'],
-    queryFn: () => api<WorkoutComment[]>(`/api/v1/workouts/${todayScheduleItem!.id}/comments`),
+    queryFn: ({ signal }) =>
+      api<WorkoutComment[]>(`/api/v1/workouts/${todayScheduleItem!.id}/comments`, { signal }),
     enabled: Boolean(todayScheduleItem),
+    staleTime: 0,
+    gcTime: 0,
+    refetchOnWindowFocus: 'always',
+    refetchInterval: 30000,
   });
-  const trainerComment = comments.data
-    ?.slice()
-    .sort(
-      (left, right) =>
-        new Date(right.created_at).getTime() - new Date(left.created_at).getTime() ||
-        right.id - left.id,
-    )[0];
+  const trainerComment =
+    !comments.isFetchedAfterMount || comments.isError
+      ? undefined
+      : comments.data
+          ?.slice()
+          .sort(
+            (left, right) =>
+              new Date(right.updated_at ?? right.created_at).getTime() -
+                new Date(left.updated_at ?? left.created_at).getTime() || right.id - left.id,
+          )[0];
 
   const detailsOpen =
     view === 'workout' || (view === 'auto' && visibleWorkout?.status === 'completed');

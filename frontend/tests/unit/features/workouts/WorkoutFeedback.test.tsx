@@ -87,6 +87,39 @@ describe('WorkoutFeedback', () => {
   afterEach(() => {
     cleanup();
     vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  it('подтверждает только показанную версию выбранного комментария', async () => {
+    let report!: (entries: Partial<IntersectionObserverEntry>[]) => void;
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        constructor(cb: typeof report) {
+          report = cb;
+        }
+        observe() {}
+        disconnect() {}
+      },
+    );
+    const requests = vi.mocked(fetch);
+    requests
+      .mockResolvedValueOnce(
+        Response.json(comments.map((c) => ({ ...c, version: c.id === 1 ? 2 : 1, viewed: false }))),
+      )
+      .mockResolvedValueOnce(new Response(null, { status: 204 }));
+    renderFeedback(<WorkoutFeedback {...trainerProps} viewer="client" focusedCommentId={1} />);
+    await screen.findByText('Темп стал ровнее.');
+    report([{ isIntersecting: false }]);
+    expect(requests).toHaveBeenCalledTimes(1);
+    const visible = [{ isIntersecting: true, intersectionRect: new DOMRect(0, 0, 200, 40) }];
+    report(visible);
+    report(visible);
+    expect(requests).toHaveBeenCalledTimes(2);
+    expect(requests).toHaveBeenLastCalledWith(
+      expect.stringContaining('/501/comments/1/view'),
+      expect.objectContaining({ method: 'POST', body: '{"version":2}' }),
+    );
   });
 
   it('показывает plain text, хронологию, автора, exercise context и edited state', async () => {
