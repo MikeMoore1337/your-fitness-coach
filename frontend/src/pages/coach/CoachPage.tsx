@@ -800,7 +800,7 @@ function CoachClientDetail({
 }: {
   client: Client;
   nutritionAllowed: boolean;
-  revalidate: () => void;
+  revalidate: (scope?: 'nutrition') => void;
   destination: CoachDestination | null;
   fromInbox: boolean;
   onBack: () => void;
@@ -818,6 +818,8 @@ function CoachClientDetail({
   const focusedWorkoutId = destination?.workoutId ?? null;
   const focusedProgramId = destination?.programId ?? null;
   const [nutritionDenied, setNutritionDenied] = useState(false);
+  // Keep the denial until the server has observed the change or this client unmounts.
+  if (!nutritionAllowed && nutritionDenied) setNutritionDenied(false);
   const nutrition = nutritionAllowed && !nutritionDenied;
   const queue = useQuery({
     queryKey: queryKeys.trainer.inbox,
@@ -883,7 +885,7 @@ function CoachClientDetail({
   const nutritionTrigger = useRef<HTMLAnchorElement>(null);
   const denyNutrition = useCallback(() => {
     setNutritionDenied(true);
-    revalidate();
+    revalidate('nutrition');
   }, [revalidate]);
   const closeNutrition = useCallback(() => {
     setNutritionFocused(false);

@@ -108,6 +108,11 @@ def test_inbox_addresses_each_report_and_limits_workspace_to_its_owner(client) -
     }
     assert client.get(events, headers=outsider).status_code == 404
     with get_session_context() as db:
+        db.query(CoachClient).filter_by(client_user_id=client_id).one().nutrition_access = None
+    # Pre-consent-model relationships retain their existing rights, as in _nutrition_client.
+    assert client.get(probe, headers=details).json()["nutrition"] is True
+    assert client.get(events, headers=headers).status_code == 200
+    with get_session_context() as db:
         db.query(CoachClient).filter_by(client_user_id=client_id).one().nutrition_access = False
     assert client.get(probe, headers=details).json()["nutrition"] is False
     assert client.get(events, headers=headers).status_code == 404

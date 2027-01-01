@@ -12,8 +12,8 @@ export function useClientAccess(clientId: number | null) {
     clientId: number;
     link?: ApiSchemas['CoachAccess'];
   } | null>(null);
-  const retry = useRef<(() => void) | null>(null);
-  const revalidate = useCallback(() => retry.current?.(), []);
+  const retry = useRef<((scope?: 'nutrition') => void) | null>(null);
+  const revalidate = useCallback((scope?: 'nutrition') => retry.current?.(scope), []);
   const [failed, setFailed] = useState<number | null>(null);
 
   useEffect(() => {
@@ -121,7 +121,13 @@ export function useClientAccess(clientId: number | null) {
       request?.abort();
       void check();
     };
-    retry.current = () => {
+    retry.current = (scope) => {
+      if (scope === 'nutrition') {
+        // Keep the closed-access explanation in place while checking the relationship.
+        discard(false);
+        recheck();
+        return;
+      }
       stop();
       setFailed(id);
       discard(true);

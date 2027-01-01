@@ -1161,7 +1161,7 @@ def coach_client_access(
     if not x_coach_access_details:
         return Response(status_code=204, headers={"Cache-Control": "no-store"})
     response.headers["Cache-Control"] = "no-store"
-    return CoachAccess(relationship_id=link.id, nutrition=link.nutrition_access is True)
+    return CoachAccess(relationship_id=link.id, nutrition=link.nutrition_access is not False)
 
 
 @router.get("/clients/{client_id}/weekly-work", response_model=WeeklyWork)
