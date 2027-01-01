@@ -1326,7 +1326,7 @@ async function mockCoachWorkspace(
           ],
         },
       });
-    if (path.endsWith('/coach/clients/11/weekly-check-ins'))
+    if (path.endsWith('/coach/clients/11/weekly-check-ins/events'))
       return route.fulfill({
         json: {
           items: [
@@ -2613,7 +2613,9 @@ test('Task 291 показывает action-first Today и ленивый кон�
   page.on('request', (request) => {
     const path = new URL(request.url()).pathname;
     if (
-      /\/coach\/clients\/11\/(workouts|weekly-check-ins|measurements|report-handoffs)$/.test(path)
+      /\/coach\/clients\/11\/(workouts|weekly-check-ins(?:\/events)?|measurements|report-handoffs)$/.test(
+        path,
+      )
     ) {
       contextRequests.push(path);
     }
@@ -2681,7 +2683,7 @@ test('Task 291 показывает action-first Today и ленивый кон�
   expect(new Set(contextRequests)).toEqual(
     new Set([
       '/api/v1/coach/clients/11/workouts',
-      '/api/v1/coach/clients/11/weekly-check-ins',
+      '/api/v1/coach/clients/11/weekly-check-ins/events',
       '/api/v1/coach/clients/11/measurements',
     ]),
   );

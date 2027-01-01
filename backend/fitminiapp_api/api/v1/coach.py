@@ -1357,22 +1357,31 @@ def coach_client_nutrition_report_export(
 
 @router.get(
     "/clients/{client_id}/weekly-check-ins",
-    response_model=WeeklyCheckInHistoryResponse | CoachCheckInEvents,
+    response_model=WeeklyCheckInHistoryResponse,
 )
 def coach_client_weekly_check_ins(
     client_id: int,
-    timeline: bool = False,
     limit: int = Query(default=20, ge=1, le=100),
     offset: int = Query(default=0, ge=0, le=10_000),
     current_user: User = Depends(require_coach),
     db: Session = Depends(get_db),
 ):
     client = _nutrition_client(db, current_user, client_id)
-    if timeline:
-        return CoachCheckInEvents.model_validate(
-            check_in_events(db, current_user, client, limit, offset)
-        )
     return list_weekly_check_ins(db, client, limit=limit, offset=offset)
+
+
+@router.get("/clients/{client_id}/weekly-check-ins/events", response_model=CoachCheckInEvents)
+def coach_client_check_in_events(
+    client_id: int,
+    response: Response,
+    limit: int = Query(default=12, ge=1, le=100),
+    offset: int = Query(default=0, ge=0, le=10_000),
+    current_user: User = Depends(require_coach),
+    db: Session = Depends(get_db),
+):
+    client = _nutrition_client(db, current_user, client_id)
+    response.headers["Cache-Control"] = "no-store, private"
+    return check_in_events(db, current_user, client, limit, offset)
 
 
 @router.get(

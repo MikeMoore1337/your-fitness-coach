@@ -112,23 +112,6 @@ def _item(
     )
 
 
-def current_weekly_record(model: type[CoachCheckInReview] | type[CoachTask]) -> Exists:
-    """Legacy reviews have no relationship key. Do not reopen them on a new invitation."""
-    return exists(
-        select(CoachClient.id)
-        .join(User, User.id == CoachClient.client_user_id)
-        .where(
-            CoachClient.coach_user_id == model.coach_user_id,
-            CoachClient.client_user_id == model.client_user_id,
-            CoachClient.status == "active",
-            CoachClient.nutrition_access.is_not(False),
-            User.is_active.is_(True),
-            func.coalesce(CoachClient.accepted_at, CoachClient.created_at) <= model.created_at,
-        )
-        .correlate(model)
-    )
-
-
 def check_in_events(db: Session, coach: User, client: User, limit: int, offset: int) -> dict:
     """The timeline only needs event metadata, even for incomplete legacy snapshots."""
     rows = (
@@ -156,6 +139,23 @@ def check_in_events(db: Session, coach: User, client: User, limit: int, offset: 
         .all()
     )
     return {"items": [dict(row._mapping) for row in rows]}
+
+
+def current_weekly_record(model: type[CoachCheckInReview] | type[CoachTask]) -> Exists:
+    """Legacy reviews have no relationship key. Do not reopen them on a new invitation."""
+    return exists(
+        select(CoachClient.id)
+        .join(User, User.id == CoachClient.client_user_id)
+        .where(
+            CoachClient.coach_user_id == model.coach_user_id,
+            CoachClient.client_user_id == model.client_user_id,
+            CoachClient.status == "active",
+            CoachClient.nutrition_access.is_not(False),
+            User.is_active.is_(True),
+            func.coalesce(CoachClient.accepted_at, CoachClient.created_at) <= model.created_at,
+        )
+        .correlate(model)
+    )
 
 
 def list_coach_check_in_reviews(

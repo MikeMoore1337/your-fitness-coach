@@ -73,7 +73,7 @@ export function CoachClientTimeline({
     queryKey: queryKeys.trainer.clientCheckIns(clientId),
     queryFn: ({ signal }) =>
       api<ApiSchemas['CoachCheckInEvents']>(
-        `/api/v1/coach/clients/${clientId}/weekly-check-ins?limit=12&timeline=true`,
+        `/api/v1/coach/clients/${clientId}/weekly-check-ins/events?limit=12`,
         { signal },
       ),
     refetchOnMount: 'always',

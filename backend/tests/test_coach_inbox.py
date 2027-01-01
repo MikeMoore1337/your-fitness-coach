@@ -94,7 +94,7 @@ def test_inbox_addresses_each_report_and_limits_workspace_to_its_owner(client) -
     access = client.get(probe, headers=details)
     assert access.json()["nutrition"] is True
     assert "no-store" in access.headers["cache-control"].split(", ")
-    events = f"/api/v1/coach/clients/{client_id}/weekly-check-ins?timeline=true"
+    events = f"/api/v1/coach/clients/{client_id}/weekly-check-ins/events"
     timeline = client.get(events, headers=headers)
     assert len(timeline.json()["items"]) == 3
     assert set(timeline.json()["items"][0]) == {

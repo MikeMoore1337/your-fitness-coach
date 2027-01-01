@@ -3051,6 +3051,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/coach/clients/{client_id}/weekly-check-ins/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Coach Client Check In Events */
+        get: operations["coach_client_check_in_events_api_v1_coach_clients__client_id__weekly_check_ins_events_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/coach/clients/{client_id}/training-analytics": {
         parameters: {
             query?: never;
@@ -31584,7 +31601,6 @@ export interface operations {
     coach_client_weekly_check_ins_api_v1_coach_clients__client_id__weekly_check_ins_get: {
         parameters: {
             query?: {
-                timeline?: boolean;
                 limit?: number;
                 offset?: number;
             };
@@ -31602,7 +31618,41 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["WeeklyCheckInHistoryResponse"] | components["schemas"]["CoachCheckInEvents"];
+                    "application/json": components["schemas"]["WeeklyCheckInHistoryResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    coach_client_check_in_events_api_v1_coach_clients__client_id__weekly_check_ins_events_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path: {
+                client_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CoachCheckInEvents"];
                 };
             };
             /** @description Validation Error */

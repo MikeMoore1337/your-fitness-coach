@@ -822,12 +822,19 @@ function CoachClientDetail({
   const queue = useQuery({
     queryKey: queryKeys.trainer.inbox,
     queryFn: ({ signal }) => api<CoachInbox>('/api/v1/coach/inbox?limit=50', { signal }),
+    select: (data) =>
+      nutrition
+        ? data
+        : {
+            ...data,
+            pending_by_client: [],
+            items: data.items?.filter((item) => item.action !== 'review_check_in'),
+          },
     enabled: !isDemo && destination?.section === 'client',
     retry: false,
     staleTime: 15000,
   });
   const pending =
-    nutrition &&
     !queue.isError &&
     queue.data?.items?.find(
       (i) =>
@@ -847,7 +854,7 @@ function CoachClientDetail({
     queryKey: queryKeys.trainer.clientCheckIns(client.id!),
     queryFn: ({ signal }) =>
       api<ApiSchemas['CoachCheckInEvents']>(
-        '/api/v1/coach/clients/' + client.id + '/weekly-check-ins?limit=12&timeline=true',
+        '/api/v1/coach/clients/' + client.id + '/weekly-check-ins/events?limit=12',
         { signal },
       ),
     enabled: nutrition && !!destination?.checkInId && !isDemo,
