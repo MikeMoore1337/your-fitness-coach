@@ -4340,6 +4340,15 @@ details:not([open]) > :not(summary) {
   gap: 9px;
   align-self: end;
 }
+.trainer-reply-line {
+  display: flex;
+  align-items: center;
+  gap: var(--v2-space-2);
+}
+a.trainer-reply-line {
+  min-height: 44px;
+}
+
 .trainer-reply-body,
 .today-workout-actions .today-assignment {
   overflow-wrap: anywhere;

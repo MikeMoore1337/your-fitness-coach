@@ -561,7 +561,12 @@ export default function MiniAppPage({
       const details =
         target instanceof HTMLDetailsElement ? target : target?.closest('details.card-disclosure');
       revealDetails(details instanceof HTMLDetailsElement ? details : null);
-      target?.scrollIntoView({ block: 'start' });
+      const center =
+        targetId === 'profile-notifications'
+          ? target.querySelector('.notification-center summary')
+          : null;
+      if (center instanceof HTMLElement) center.focus({ preventScroll: true });
+      (center ?? target).scrollIntoView({ block: 'start' });
       return true;
     };
 

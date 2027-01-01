@@ -101,7 +101,7 @@ export function PreviousAssignment({
           <strong>{item.title}</strong>
           <small>{item.due_at ? 'Срок · ' + date(item.due_at) : 'Без срока'}</small>
           {item.completed_at ? (
-            <span>
+            <span className="weekly-assignment-mark">
               <Icon name="check" size={16} /> Отмечено клиентом · {date(item.completed_at)}
             </span>
           ) : (
@@ -118,7 +118,11 @@ export function PreviousAssignment({
                   setShown(source.set_id);
               }}
             >
-              Есть запись · запас {source.rir} · {source.title} · {day(source.day)}{' '}
+              <span>
+                Есть запись · запас {source.rir}
+                <br />
+                {source.title} · {day(source.day)}
+              </span>
               <Icon name="chevron-right" size={16} />
             </Button>
           ) : (

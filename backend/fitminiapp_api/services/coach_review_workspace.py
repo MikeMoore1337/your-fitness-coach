@@ -29,8 +29,8 @@ from fitminiapp_api.schemas.coach_review_workspace import (
 from fitminiapp_api.services.coach_crm import current_relationship
 from fitminiapp_api.services.coach_reviews import (
     CoachReviewError,
-    _feedback_item,
     current_weekly_record,
+    published_feedback,
 )
 
 _PRIVATE_NOTE_LOOKBACK = timedelta(days=180)
@@ -400,13 +400,15 @@ def _actions(
     relationships: dict[int, int],
 ) -> dict[int, CoachReviewActionState]:
     client_ids = list(clients)
-    selected = [row.id for row in current_by_client.values() if row is not None]
+    selected = {row.id: row for row in current_by_client.values() if row is not None}
     shared = (
         {
-            (row.relationship_id, row.check_in_id): _feedback_item(row)
+            (row.relationship_id, row.check_in_id): published_feedback(
+                row, coach, selected[row.check_in_id]
+            )
             for row in db.query(ClientCheckInFeedback).filter(
                 ClientCheckInFeedback.relationship_id.in_(relationships.values()),
-                ClientCheckInFeedback.check_in_id.in_(selected),
+                ClientCheckInFeedback.check_in_id.in_(selected.keys()),
             )
         }
         if selected and relationships
@@ -417,7 +419,7 @@ def _actions(
         .filter(
             CoachCheckInReview.coach_user_id == coach.id,
             CoachCheckInReview.client_user_id.in_(client_ids),
-            CoachCheckInReview.check_in_id.in_(selected),
+            CoachCheckInReview.check_in_id.in_(selected.keys()),
             current_weekly_record(CoachCheckInReview),
         )
         .all()

@@ -23,6 +23,7 @@ type Props = {
   recipient: Recipient;
   zone: string;
   busy: boolean;
+  previous?: ReactNode;
   note: ReactNode;
   children: ReactNode;
   onCancelNote: () => void;
@@ -35,6 +36,7 @@ function day(value: string) {
 // Only identifiers and already published feedback enter this composer. Private fields stay in their owner.
 export function WeeklyReviewActions({
   recipient: r,
+  previous,
   zone,
   busy,
   note,
@@ -72,8 +74,17 @@ export function WeeklyReviewActions({
   const controls = useRef<HTMLDivElement>(null);
   const changed = version !== undefined && version !== (r.reviewed_at ?? null);
   useLayoutEffect(() => {
-    if (mode) panel.current?.focus();
+    if (mode) {
+      panel.current?.focus({ preventScroll: true });
+      if (preview) panel.current?.scrollIntoView?.({ block: 'center' });
+    }
   }, [mode, preview]);
+  useLayoutEffect(() => {
+    if (error)
+      panel.current
+        ?.querySelector<HTMLElement>('[role=alert]')
+        ?.scrollIntoView?.({ block: 'center' });
+  }, [error]);
   function close(index: number) {
     setMode(null);
     setPreview(false);
@@ -173,9 +184,17 @@ export function WeeklyReviewActions({
         {children}
       </>
     );
-  if (!r.relationship_id) return <p role="status">Доступ к анкете закрыт</p>;
+  if (!r.relationship_id)
+    return (
+      <>
+        <p role="status">Для отправки ответа нужен действующий доступ.</p>
+        {note}
+        {children}
+      </>
+    );
   return (
     <>
+      {!preview && previous}
       {!preview && (
         <div ref={controls} className="weekly-review-actions">
           <Button
@@ -183,6 +202,8 @@ export function WeeklyReviewActions({
             type="button"
             disabled={pending}
             aria-controls={id}
+            data-yfc-choice="compact"
+            aria-pressed={mode === 'note'}
             aria-expanded={mode === 'note'}
             onClick={() => setMode(mode === 'note' ? null : 'note')}
           >
@@ -195,10 +216,12 @@ export function WeeklyReviewActions({
               type="button"
               disabled={pending}
               aria-controls={id}
+              data-yfc-choice="compact"
+              aria-pressed={reply}
               aria-expanded={reply}
               onClick={() => {
                 setMode(reply ? null : 'reply');
-                if (version === undefined) setVersion(r.reviewed_at ?? null);
+                if (version === undefined || (!message && !task)) setVersion(r.reviewed_at ?? null);
               }}
             >
               <Icon name="edit" size={20} />

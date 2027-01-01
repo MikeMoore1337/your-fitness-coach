@@ -125,6 +125,8 @@ def test_two_reporting_cycles(client, monkeypatch):
     exact = f"check-ins/trainer-feedback/{feedback_id}"
     assert client.get(base + exact, headers=athletes[1]).status_code == 404
     reply = get(exact, athlete)
+    assert a["shared_feedback"] == reply
+    assert get("coach/check-ins/review?status=reviewed")["items"][0]["shared_feedback"] == reply
     assert private not in str(reply) and reply["completed_at"] is None
     workout = get("workouts/today", athlete)
     post(f"workouts/{workout['id']}/start", athlete)

@@ -11,7 +11,15 @@ import { formatCalendarDate, formatTimeZoneLabel } from '../../shared/dateTime';
 import { queryKeys } from '../../shared/queryKeys';
 import { AppLink } from '../../shared/navigation/router';
 import { useFeedback } from '../../shared/ui/FeedbackProvider';
-import { Badge, Button, Card, EmptyState, ErrorState, LoadingState } from '../../shared/ui/common';
+import {
+  Badge,
+  Button,
+  Card,
+  DisclosureIcon,
+  EmptyState,
+  ErrorState,
+  LoadingState,
+} from '../../shared/ui/common';
 
 type Draft = {
   version?: string | null;
@@ -224,7 +232,10 @@ export function CoachCheckInReviews({ timezone = 'Europe/Moscow' }: { timezone?:
                       <p>{item.shared_feedback?.response || 'Итог проверен без ответа'}</p>
                       {item.review_response && (
                         <details>
-                          <summary>Заметка только мне</summary>
+                          <summary className="yfc-disclosure-summary">
+                            Заметка только мне
+                            <DisclosureIcon />
+                          </summary>
                           <p>{item.review_response}</p>
                         </details>
                       )}
@@ -295,7 +306,10 @@ export function CoachCheckInReviews({ timezone = 'Europe/Moscow' }: { timezone?:
                         }
                       >
                         <details open={item.relationship_id === undefined || undefined}>
-                          <summary className="yfc-disclosure-summary">Задача для меня</summary>
+                          <summary className="yfc-disclosure-summary">
+                            Задача для меня
+                            <DisclosureIcon />
+                          </summary>
                           <div className="coach-review-card__follow-up">
                             <label className="field">
                               <span>Последующая задача, если нужна</span>

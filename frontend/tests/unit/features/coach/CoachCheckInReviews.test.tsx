@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, expect, it, vi } from 'vitest';
+import { CoachReviewWorkspace } from '../../../../src/features/coach/CoachReviewWorkspace';
 import { CoachCheckInReviews } from '../../../../src/features/coach/CoachCheckInReviews';
 import { FeedbackProvider } from '../../../../src/shared/ui/FeedbackProvider';
 import { NavigationProvider } from '../../../../src/shared/navigation/router';
@@ -83,3 +84,65 @@ it.each([true, false])(
     );
   },
 );
+it('retains the right note version after visiting an empty reply and excludes prior tasks from the preview', async () => {
+  let saved = false;
+  const request = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+    if (String(input).endsWith('/previous-assignment?client_id=2&relationship_id=42')) {
+      return Response.json({
+        id: 9,
+        origin_id: 8,
+        week_start: '2026-12-07',
+        week_end: '2026-12-13',
+        title: 'Прошлое поручение',
+        source: null,
+      });
+    }
+    if (init?.method === 'POST') {
+      saved = true;
+      return Response.json({ client_id: 2, check_in_id: 1, relationship_id: 42 });
+    }
+    return Response.json({
+      client_id: 2,
+      client_name: 'Анна',
+      current_check_in: { id: 1, week_start: '2026-12-14', week_end: '2026-12-20' },
+      actions: {
+        relationship_id: 42,
+        review_status: 'pending',
+        reviewed_at: saved ? '2026-12-21T11:00:00' : null,
+        review_response: saved ? 'Личная запись' : null,
+      },
+      training_actuals: {},
+      measurements: {},
+      nutrition: {},
+      progression_facts: {},
+    });
+  });
+  render(
+    <QueryClientProvider
+      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+    >
+      <NavigationProvider>
+        <FeedbackProvider>
+          <CoachReviewWorkspace clientId={2} checkInId={1} />
+        </FeedbackProvider>
+      </NavigationProvider>
+    </QueryClientProvider>,
+  );
+  await screen.findByText('Прошлое поручение');
+  fireEvent.click(screen.getByText('Ответить клиенту'));
+  fireEvent.click(screen.getByText('Заметка только мне'));
+  fireEvent.change(screen.getByLabelText('Эту запись видите только вы'), {
+    target: { value: 'Личная запись' },
+  });
+  fireEvent.click(screen.getByText('Сохранить заметку'));
+  await screen.findByText('Сохранено');
+  fireEvent.click(screen.getByText('Ответить клиенту'));
+  fireEvent.change(screen.getByLabelText('Клиент получит этот ответ'), {
+    target: { value: 'Для клиента' },
+  });
+  fireEvent.click(screen.getByText('Проверить ответ'));
+  expect(screen.getByText('Отправить клиенту')).toBeEnabled();
+  expect(screen.queryByText('Прошлое поручение')).toBeNull();
+  expect(screen.queryByDisplayValue('Личная запись')).toBeNull();
+  expect(request.mock.calls.filter(([, init]) => init?.method === 'POST')).toHaveLength(1);
+});

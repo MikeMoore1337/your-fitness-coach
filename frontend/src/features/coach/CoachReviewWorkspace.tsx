@@ -546,16 +546,20 @@ function ReviewContent({
           </div>
         )}
         {checkInId && current && <WeeklyFacts data={data} />}
-        {checkInId && current && data.actions.relationship_id && (
-          <PreviousAssignment
-            clientId={clientId}
-            checkInId={current.id}
-            relationshipId={data.actions.relationship_id}
-          />
-        )}
         {current ? (
           <div className="coach-review-workspace__action-form">
             <WeeklyReviewActions
+              previous={
+                checkInId &&
+                current &&
+                data.actions.relationship_id && (
+                  <PreviousAssignment
+                    clientId={clientId}
+                    checkInId={current.id}
+                    relationshipId={data.actions.relationship_id}
+                  />
+                )
+              }
               recipient={{
                 client_id: clientId,
                 client_name: data.client_name,
@@ -569,6 +573,7 @@ function ReviewContent({
               zone={timezone}
               busy={actionPending}
               onCancelNote={() => {
+                if (generated.current) observeAssistance('report', 'cancelled');
                 generated.current = null;
                 editVersion.current++;
                 setDraft(null);
@@ -619,7 +624,7 @@ function ReviewContent({
                       value={response}
                     />
                   </label>
-                  {draft && (
+                  {draft && !data.actions.relationship_id && (
                     <Button
                       disabled={reviewMutation.isPending}
                       type="button"
@@ -641,7 +646,7 @@ function ReviewContent({
                   {draft && draft.reviewedAt !== (data.actions.reviewed_at ?? null) && (
                     <p role="alert">
                       Проверка обновлена. Ваш черновик остался в поле. Чтобы увидеть сохранённый
-                      текст, отклоните черновик.
+                      текст, отмените изменения.
                     </p>
                   )}
                   {data.actions.relationship_id && (

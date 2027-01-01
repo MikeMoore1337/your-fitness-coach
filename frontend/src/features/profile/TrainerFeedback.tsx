@@ -8,7 +8,7 @@ import {
   feedbackLink,
   notificationCenter,
 } from '../../shared/navigation/feedback';
-import { Button, ErrorState, LoadingState } from '../../shared/ui/common';
+import { Button, DisclosureIcon, ErrorState, LoadingState } from '../../shared/ui/common';
 import { Icon } from '../../shared/ui/Icon';
 import { formatCalendarDate } from '../../shared/dateTime';
 
@@ -61,7 +61,7 @@ export function ExactTrainerFeedback({
   }, [id, feedback.isFetchedAfterMount]);
   return (
     <section className="card stack" aria-label="Ответ тренера">
-      <AppLink to={back}>
+      <AppLink className="trainer-reply-line" to={back}>
         <Icon name="arrow-left" size={16} />
         {back === notificationCenter
           ? 'К уведомлениям'
@@ -97,13 +97,13 @@ export function ExactTrainerFeedback({
             <>
               <div className="metric stack">
                 <strong className="trainer-reply-body">{item.task_title}</strong>
-                <span>
+                <span className="trainer-reply-line">
                   <Icon name="clock" size={16} />{' '}
                   {item.due_at ? 'Срок · ' + date(item.due_at) : 'Без срока'}
                 </span>
               </div>
               {item.completed_at ? (
-                <p role="status">
+                <p role="status" className="trainer-reply-line">
                   <Icon name="check" size={16} /> Отмечено вами · {date(item.completed_at)}
                 </p>
               ) : (
@@ -178,13 +178,19 @@ export function TrainerFeedback({
       {items.filter((item) => item.task_title && !item.completed_at).map(link)}
       {!!completed.length && (
         <details>
-          <summary className="yfc-disclosure-summary">Выполненные задания</summary>
+          <summary className="yfc-disclosure-summary">
+            Выполненные задания
+            <DisclosureIcon />
+          </summary>
           {completed.map(link)}
         </details>
       )}
       {!!replies.length && (
         <details>
-          <summary className="yfc-disclosure-summary">Предыдущие ответы</summary>
+          <summary className="yfc-disclosure-summary">
+            Предыдущие ответы
+            <DisclosureIcon />
+          </summary>
           {replies.map(link)}
         </details>
       )}
