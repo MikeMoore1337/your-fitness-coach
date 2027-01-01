@@ -1,3 +1,4 @@
+import { DisclosureIcon } from '../../shared/ui/common';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../../shared/api/client';
@@ -61,7 +62,10 @@ export function HistoricalSet({
   const [open, setOpen] = useState(false);
   return (
     <details className={s.source} onToggle={(e) => setOpen(e.currentTarget.open)}>
-      <summary>{label}</summary>
+      <summary className="yfc-disclosure-summary">
+        {label}
+        <DisclosureIcon />
+      </summary>
       {open && <Source key={setId} setId={setId} />}
     </details>
   );
