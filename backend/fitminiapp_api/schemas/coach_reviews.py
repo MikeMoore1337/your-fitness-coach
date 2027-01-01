@@ -31,6 +31,8 @@ class CoachCheckInReviewRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     client_id: int | None = Field(default=None, gt=0, le=2_147_483_647, strict=True)
+    save_note_only: bool = Field(default=False, strict=True)
+    expected_relationship_id: int | None = Field(default=None, gt=0, strict=True)
     publish_to_relationship_id: int | None = Field(default=None, gt=0)
     response: str | None = Field(default=None, max_length=2000)
     expected_reviewed_at: datetime | None = None
@@ -54,6 +56,14 @@ class CoachCheckInReviewRequest(BaseModel):
     @model_validator(mode="after")
     def validate_follow_up(self) -> CoachCheckInReviewRequest:
         values = (self.follow_up_title, self.follow_up_due_at, self.follow_up_timezone)
+        if self.save_note_only and (
+            self.publish_to_relationship_id is not None
+            or not self.client_id
+            or not self.expected_relationship_id
+            or "response" not in self.model_fields_set
+            or any(value is not None for value in values)
+        ):
+            raise ValueError("Сохраните заметку отдельно от ответа и задачи")
         if any(value is not None for value in values) and not all(
             value is not None for value in values
         ):

@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session, joinedload, selectinload
 from fitminiapp_api.core.timezone import now_msk_naive, today_for_user
 from fitminiapp_api.models.check_in import WeeklyCheckIn
 from fitminiapp_api.models.coach_crm import CoachBusinessSession, CoachTask
-from fitminiapp_api.models.coach_reviews import CoachCheckInReview
+from fitminiapp_api.models.coach_reviews import ClientCheckInFeedback, CoachCheckInReview
 from fitminiapp_api.models.program import UserProgram
 from fitminiapp_api.models.user import CoachClient, User
 from fitminiapp_api.schemas.coach_crm import CoachTaskResponse
@@ -27,7 +27,11 @@ from fitminiapp_api.schemas.coach_review_workspace import (
     CoachReviewWorkspaceResponse,
 )
 from fitminiapp_api.services.coach_crm import current_relationship
-from fitminiapp_api.services.coach_reviews import CoachReviewError, current_weekly_record
+from fitminiapp_api.services.coach_reviews import (
+    CoachReviewError,
+    _feedback_item,
+    current_weekly_record,
+)
 
 _PRIVATE_NOTE_LOOKBACK = timedelta(days=180)
 
@@ -393,13 +397,27 @@ def _actions(
     coach: User,
     clients: dict[int, User],
     current_by_client: dict[int, WeeklyCheckIn | None],
+    relationships: dict[int, int],
 ) -> dict[int, CoachReviewActionState]:
     client_ids = list(clients)
+    selected = [row.id for row in current_by_client.values() if row is not None]
+    shared = (
+        {
+            (row.relationship_id, row.check_in_id): _feedback_item(row)
+            for row in db.query(ClientCheckInFeedback).filter(
+                ClientCheckInFeedback.relationship_id.in_(relationships.values()),
+                ClientCheckInFeedback.check_in_id.in_(selected),
+            )
+        }
+        if selected and relationships
+        else {}
+    )
     reviews = (
         db.query(CoachCheckInReview)
         .filter(
             CoachCheckInReview.coach_user_id == coach.id,
             CoachCheckInReview.client_user_id.in_(client_ids),
+            CoachCheckInReview.check_in_id.in_(selected),
             current_weekly_record(CoachCheckInReview),
         )
         .all()
@@ -437,8 +455,16 @@ def _actions(
             None,
         )
         result[client_id] = CoachReviewActionState(
+            relationship_id=relationships.get(client_id),
+            shared_feedback=shared.get((relationships[client_id], current.id))
+            if current and client_id in relationships
+            else None,
             review_status=(
-                "no_check_in" if current is None else "reviewed" if review else "pending"
+                "no_check_in"
+                if current is None
+                else "reviewed"
+                if review and not review.note_only
+                else "pending"
             ),
             review_response=review.response if review else None,
             reviewed_at=review.reviewed_at if review else None,
@@ -466,8 +492,8 @@ def _build(
     check_in_id: int | None = None,
 ) -> dict[int, CoachReviewWorkspaceResponse]:
     client_ids = [client.id for client in clients]
-    nutrition_permissions = dict(
-        db.query(CoachClient.client_user_id, CoachClient.nutrition_access)
+    access = (
+        db.query(CoachClient.client_user_id, CoachClient.nutrition_access, CoachClient.id)
         .filter(
             CoachClient.coach_user_id == coach.id,
             CoachClient.client_user_id.in_(client_ids),
@@ -476,6 +502,8 @@ def _build(
         )
         .all()
     )
+    nutrition_permissions = {uid: flag for uid, flag, _ in access}
+    relationships = {uid: rid for uid, flag, rid in access if flag is True}
     query = db.query(WeeklyCheckIn).filter(
         WeeklyCheckIn.user_id.in_(client_ids), WeeklyCheckIn.status == "completed"
     )
@@ -506,7 +534,9 @@ def _build(
     }
     programs = _programs(db, clients)
     notes = _private_notes(db, coach, client_ids)
-    actions = _actions(db, coach, {client.id: client for client in clients}, current_by_client)
+    actions = _actions(
+        db, coach, {client.id: client for client in clients}, current_by_client, relationships
+    )
     result: dict[int, CoachReviewWorkspaceResponse] = {}
     for client in clients:
         rows = check_ins_by_client.get(client.id, [])

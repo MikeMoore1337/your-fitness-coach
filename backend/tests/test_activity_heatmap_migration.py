@@ -76,6 +76,7 @@ def test_activity_and_cycle_migrations_converge_without_rewriting_facts(starting
         for statement in (
             "CREATE TABLE weekly_check_ins (id INTEGER PRIMARY KEY, summary TEXT NOT NULL)",
             "INSERT INTO weekly_check_ins VALUES (1, 'frozen')",
+            "CREATE TABLE coach_check_in_reviews (id INTEGER PRIMARY KEY)",
             "CREATE TABLE workout_comments (id INTEGER PRIMARY KEY)",
             "INSERT INTO workout_comments VALUES (1)",
             "CREATE TABLE grocery_lists (id INTEGER PRIMARY KEY)",
@@ -124,7 +125,7 @@ def test_activity_and_cycle_migrations_converge_without_rewriting_facts(starting
         command.upgrade(config, "head")
         connection.commit()
         assert connection.exec_driver_sql("SELECT version_num FROM alembic_version").all() == [
-            ("0176_comment_view",)
+            ("0177_private_note",)
         ]
         assert connection.exec_driver_sql("SELECT viewed_version FROM workout_comments").one() == (
             None,

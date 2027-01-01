@@ -106,7 +106,7 @@ def _item(
         note=check_in.note,
         # Only the selected, permission-checked workspace projects the extended facts.
         summary={key: value for key, value in check_in.summary.items() if key != "weekly_facts"},
-        review_status="reviewed" if review is not None else "pending",
+        review_status="reviewed" if review is not None and not review.note_only else "pending",
         review_response=review.response if review else None,
         reviewed_at=review.reviewed_at if review else None,
         follow_up=_task_response(follow_up, client_name) if follow_up else None,
@@ -132,6 +132,7 @@ def check_in_events(db: Session, coach: User, client: User, limit: int, offset: 
                 CoachCheckInReview.check_in_id == WeeklyCheckIn.id,
                 CoachCheckInReview.coach_user_id == coach.id,
                 current_weekly_record(CoachCheckInReview),
+                CoachCheckInReview.note_only.is_not(True),
             ),
         )
         .filter(WeeklyCheckIn.user_id == client.id)
@@ -149,6 +150,16 @@ def current_weekly_record(model: type[CoachCheckInReview] | type[CoachTask]) -> 
         select(CoachClient.id)
         .join(User, User.id == CoachClient.client_user_id)
         .where(
+            *(
+                [
+                    or_(
+                        CoachCheckInReview.relationship_id.is_(None),
+                        CoachCheckInReview.relationship_id == CoachClient.id,
+                    )
+                ]
+                if model is CoachCheckInReview
+                else []
+            ),
             CoachClient.coach_user_id == model.coach_user_id,
             CoachClient.client_user_id == model.client_user_id,
             CoachClient.status == "active",
@@ -201,9 +212,13 @@ def _review_query(db: Session, coach: User, status: str | None) -> Query:
         )
     )
     if status == "pending":
-        query = query.filter(CoachCheckInReview.id.is_(None))
+        query = query.filter(
+            or_(CoachCheckInReview.id.is_(None), CoachCheckInReview.note_only.is_(True))
+        )
     elif status == "reviewed":
-        query = query.filter(CoachCheckInReview.id.is_not(None))
+        query = query.filter(
+            CoachCheckInReview.id.is_not(None), CoachCheckInReview.note_only.is_not(True)
+        )
 
     return query
 
@@ -378,6 +393,8 @@ def review_coach_check_in(
     if (
         not relation
         or relation.nutrition_access is False
+        or payload.expected_relationship_id not in (None, relation.id)
+        or (payload.expected_relationship_id is not None and relation.nutrition_access is not True)
         or payload.publish_to_relationship_id not in (None, relation.id)
     ):
         raise CoachReviewError("Связь с клиентом изменилась", 404)
@@ -391,10 +408,18 @@ def review_coach_check_in(
         .with_for_update()
         .first()
     )
-    if review is not None and review.created_at < (relation.accepted_at or relation.created_at):
+    if review is not None and (
+        review.relationship_id not in (None, relation.id)
+        or review.created_at < (relation.accepted_at or relation.created_at)
+    ):
         raise CoachReviewError("Запись недоступна", 404)
+    shared = None
     if payload.publish_to_relationship_id is not None:
-        _publish_feedback(db, client, relation, check_in, payload)
+        shared, created = _publish_feedback(db, client, relation, check_in, payload, review)
+        if not created:
+            return _item(
+                check_in, client, private_name, client.profile, review, None, relation.id, shared
+            )
         # Publication has its own recipient, text and optional assignment.
         payload = CoachCheckInReviewRequest()
     previous = review.response if review else None
@@ -420,6 +445,8 @@ def review_coach_check_in(
             coach_user_id=coach.id,
             client_user_id=client.id,
             check_in_id=check_in.id,
+            relationship_id=relation.id,
+            note_only=payload.save_note_only,
             status="reviewed",
             response=response,
             reviewed_at=now,
@@ -429,6 +456,9 @@ def review_coach_check_in(
         db.add(review)
         db.flush()
     else:
+        review.relationship_id = relation.id
+        if not payload.save_note_only:
+            review.note_only = False
         review.status = "reviewed"
         review.response = response
         # reviewed_at is also the optimistic token. Keep it distinct even for rapid saves.
@@ -442,14 +472,18 @@ def review_coach_check_in(
         db,
         actor_user_id=coach.id,
         target_user_id=client.id,
-        action="coach.weekly_check_in_reviewed",
+        action="coach.weekly_note_saved"
+        if payload.save_note_only
+        else "coach.weekly_check_in_reviewed",
         resource_type="weekly_check_in",
         resource_id=check_in.id,
         details={"follow_up_created": created_task},
     )
+    result = _item(
+        check_in, client, private_name, client.profile, review, follow_up, relation.id, shared
+    )
     db.commit()
-    db.refresh(review)
-    return _item(check_in, client, private_name, client.profile, review, follow_up, relation.id)
+    return result
 
 
 __all__ = [
@@ -465,7 +499,8 @@ def _publish_feedback(
     relation: CoachClient,
     check_in: WeeklyCheckIn,
     payload: CoachCheckInReviewRequest,
-) -> None:
+    review: CoachCheckInReview | None,
+) -> tuple[ClientCheckInFeedback, bool]:
     response = (payload.response or "").strip() or None
     title = (payload.follow_up_title or "").strip() or None
     if not response and not title:
@@ -490,7 +525,11 @@ def _publish_feedback(
     if existing:
         if (existing.response, existing.task_title, existing.due_at) != (response, title, due):
             raise CoachReviewError("Ответ уже отправлен. Обновите список.", 409)
-        return
+        return existing, False
+    if "expected_reviewed_at" in payload.model_fields_set and payload.expected_reviewed_at != (
+        review.reviewed_at if review else None
+    ):
+        raise CoachReviewError("Итог изменился. Проверьте ответ ещё раз.", 409)
     row = ClientCheckInFeedback(
         relationship_id=relation.id,
         check_in_id=check_in.id,
@@ -510,6 +549,7 @@ def _publish_feedback(
         dedupe_key=f"coach_feedback:{relation.id}:{row.id}",
         action_url="/app?section=profile",
     )
+    return row, True
 
 
 def _feedback_item(row: ClientCheckInFeedback) -> ClientFeedbackItem:

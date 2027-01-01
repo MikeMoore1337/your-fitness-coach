@@ -860,6 +860,16 @@
   margin-bottom: var(--v2-space-4);
 }
 
+.weekly-review-actions {
+  display: grid;
+  gap: var(--v2-space-2);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+}
+
+.weekly-review-actions + .coach-review-card__form {
+  overflow-wrap: anywhere;
+}
+
 .coach-review-card__form,
 .coach-review-card__follow-up {
   display: grid;

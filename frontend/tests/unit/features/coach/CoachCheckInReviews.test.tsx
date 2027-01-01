@@ -19,11 +19,16 @@ it.each([true, false])(
       client_name: 'Ирина',
       client_id: 2,
       week_start: '2026-12-14',
+      week_end: '2026-12-20',
       submitted_on: '2026-12-20',
       summary: {},
     };
     const request = vi.spyOn(globalThis, 'fetch');
-    for (const data of [{ items: [item], total: 1 }, item, { items: [], total: 0 }])
+    for (const data of [
+      { items: [item], total: 1 },
+      { ...item, shared_feedback: { id: 5, response: 'Проверено' } },
+      { items: [], total: 0 },
+    ])
       request.mockResolvedValueOnce(new Response(JSON.stringify(data), { status: 200 }));
     render(
       <QueryClientProvider
@@ -36,20 +41,45 @@ it.each([true, false])(
         </NavigationProvider>
       </QueryClientProvider>,
     );
-    const box = await screen.findByRole('checkbox', { name: /Отправить ответ/ });
-    if (publish) fireEvent.click(box);
-    fireEvent.change(screen.getByLabelText('Ответ тренера'), { target: { value: 'Проверено' } });
-    expect(box).toBeDisabled();
-    fireEvent.click(
-      screen.getByRole('button', {
-        name: publish ? 'Отправить и отметить проверенным' : 'Отметить проверенным',
-      }),
-    );
+    fireEvent.click(await screen.findByRole('button', { name: 'Заметка только мне' }));
+    fireEvent.change(screen.getByLabelText('Эту запись видите только вы'), {
+      target: { value: 'Личное' },
+    });
+    if (publish) {
+      fireEvent.click(screen.getByRole('button', { name: 'Ответить клиенту' }));
+      expect(screen.getByLabelText('Клиент получит этот ответ')).toHaveValue('');
+      fireEvent.change(screen.getByLabelText('Клиент получит этот ответ'), {
+        target: { value: 'Проверено' },
+      });
+      fireEvent.click(screen.getByText('Добавить задание'));
+      fireEvent.click(screen.getByText('Проверить ответ'));
+      expect(screen.getByRole('alert')).toHaveTextContent('Укажите задание и срок вместе');
+      fireEvent.click(screen.getByText('Убрать задание'));
+      fireEvent.click(screen.getByText('Проверить ответ'));
+      expect(screen.queryByDisplayValue('Личное')).toBeNull();
+      expect(screen.getByText(/Клиент №2/)).toBeVisible();
+      expect(request).toHaveBeenCalledTimes(1);
+      const send = screen.getByRole('button', { name: 'Отправить клиенту' });
+      fireEvent.click(send);
+      fireEvent.click(send);
+    } else fireEvent.click(screen.getByText('Сохранить заметку'));
     await waitFor(() => expect(request).toHaveBeenCalledTimes(3));
     expect(JSON.parse(String(request.mock.calls[1]?.[1]?.body))).toEqual(
       publish
-        ? { client_id: 2, response: 'Проверено', publish_to_relationship_id: 42 }
-        : { client_id: 2, response: 'Проверено' },
+        ? {
+            client_id: 2,
+            response: 'Проверено',
+            publish_to_relationship_id: 42,
+            expected_relationship_id: 42,
+            expected_reviewed_at: null,
+          }
+        : {
+            client_id: 2,
+            response: 'Личное',
+            expected_relationship_id: 42,
+            expected_reviewed_at: null,
+            save_note_only: true,
+          },
     );
   },
 );

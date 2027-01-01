@@ -149,11 +149,7 @@ for (const width of [393, 1440])
         const draft = workspace.getByPlaceholder('Зафиксируйте следующий шаг…');
         await expect(workspace).toContainText(a.note!);
         const openDraft = async () => {
-          await activate(
-            workspace
-              .locator('summary')
-              .filter({ hasText: 'Заметка тренера и следующая проверка' }),
-          );
+          await activate(workspace.getByRole('button', { name: 'Заметка только мне' }));
           await expect(draft).toBeVisible();
         };
         await openDraft();
@@ -202,20 +198,24 @@ for (const width of [393, 1440])
           .locator('article')
           .filter({ hasText: b.note! });
         await expect(card).toHaveCount(1);
-        const publish = card.getByRole('checkbox');
+        const publish = card.getByRole('button', { name: 'Ответить клиенту' });
         if (touch) await publish.tap();
         else await publish.press('Space');
         const response = 'Ответ для Беты за ' + b.week_start;
-        await card.getByPlaceholder('Коротко зафиксируйте следующий шаг…').fill(response);
+        await card.getByLabel('Клиент получит этот ответ').fill(response);
+        await activate(card.getByRole('button', { name: 'Проверить ответ' }));
+        await expect(card).toContainText(response);
         const saved = page.waitForResponse(
           (r) => r.request().method() === 'POST' && new URL(r.url()).pathname === path(b),
         );
-        await activate(card.getByRole('button', { name: 'Отправить и отметить проверенным' }));
+        await activate(card.getByRole('button', { name: 'Отправить клиенту' }));
         const result = await saved;
         expect(result.status()).toBe(200);
         expect(result.request().postDataJSON()).toEqual({
           client_id: b.client_id,
           publish_to_relationship_id: b.relationship_id,
+          expected_relationship_id: b.relationship_id,
+          expected_reviewed_at: null,
           response,
         });
         await page.reload();

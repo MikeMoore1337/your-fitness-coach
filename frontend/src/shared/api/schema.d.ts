@@ -11145,6 +11145,13 @@ export interface components {
         CoachCheckInReviewRequest: {
             /** Client Id */
             client_id?: number | null;
+            /**
+             * Save Note Only
+             * @default false
+             */
+            save_note_only: boolean;
+            /** Expected Relationship Id */
+            expected_relationship_id?: number | null;
             /** Publish To Relationship Id */
             publish_to_relationship_id?: number | null;
             /** Response */
@@ -11820,6 +11827,9 @@ export interface components {
         };
         /** CoachReviewActionState */
         CoachReviewActionState: {
+            /** Relationship Id */
+            relationship_id?: number | null;
+            shared_feedback?: components["schemas"]["ClientFeedbackItem"] | null;
             /**
              * Review Status
              * @enum {string}
