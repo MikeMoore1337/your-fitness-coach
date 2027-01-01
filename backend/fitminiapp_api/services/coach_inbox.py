@@ -10,7 +10,7 @@ from fitminiapp_api.schemas.coach_crm import CoachOperationsTodayResponse
 from fitminiapp_api.schemas.coach_reviews import CoachCheckInReviewListResponse
 from fitminiapp_api.services.coach_attention import build_coach_attention, check_in_destination
 from fitminiapp_api.services.coach_crm import operations_today
-from fitminiapp_api.services.coach_reviews import list_coach_check_in_reviews
+from fitminiapp_api.services.coach_reviews import list_coach_check_in_reviews, pending_by_client
 
 _PRIORITY_RANK = {"urgent": 0, "soon": 1, "normal": 2}
 
@@ -29,8 +29,11 @@ def _evidence(label: str, value: object) -> dict[str, str]:
     return {"label": label, "value": str(value)}
 
 
-def _operation_destination(tool: str) -> str:
-    return f"/coach?tab=tools&tool={tool}"
+def _operation_destination(tool: str, kind: str, client_id: int, record_id: int) -> str:
+    return (
+        f"/coach?tab=tools&tool={tool}&operation={kind}"
+        f"&operation_id={record_id}&client_id={client_id}"
+    )
 
 
 def build_coach_inbox(
@@ -46,11 +49,13 @@ def build_coach_inbox(
     """
 
     attention = build_coach_attention(db, coach, limit=100)
+    pending = pending_by_client(db, coach)
     pending_reviews = CoachCheckInReviewListResponse.model_validate(
         list_coach_check_in_reviews(
             db,
             coach,
             status="pending",
+            pending_summary=pending,
             limit=100,
             offset=0,
         )
@@ -137,7 +142,7 @@ def build_coach_inbox(
                 "source_kind": task.source_kind or "task",
                 "source_id": task.source_id or task.id,
                 "action": "open_task",
-                "destination": _operation_destination("tasks"),
+                "destination": _operation_destination("tasks", "task", task.client_id, task.id),
                 "priority": "urgent" if _aware(due_at) <= now else "soon",
                 "created_at": task.created_at,
                 "due_at": due_at,
@@ -157,7 +162,9 @@ def build_coach_inbox(
                 "source_kind": "session",
                 "source_id": session.id,
                 "action": "open_schedule",
-                "destination": _operation_destination("schedule"),
+                "destination": _operation_destination(
+                    "schedule", "session", session.client_id, session.id
+                ),
                 "priority": "soon",
                 "created_at": session.created_at,
                 "due_at": session.starts_at,
@@ -177,7 +184,9 @@ def build_coach_inbox(
                 "source_kind": "package",
                 "source_id": package.id,
                 "action": "open_finance",
-                "destination": _operation_destination("finance"),
+                "destination": _operation_destination(
+                    "finance", "package", package.client_id, package.id
+                ),
                 "priority": "soon",
                 "created_at": package.updated_at,
                 "evidence": [
@@ -198,7 +207,9 @@ def build_coach_inbox(
                 "source_kind": "payment",
                 "source_id": payment.id,
                 "action": "open_finance",
-                "destination": _operation_destination("finance"),
+                "destination": _operation_destination(
+                    "finance", "payment", payment.client_id, payment.id
+                ),
                 "priority": "normal",
                 "created_at": payment.updated_at,
                 "evidence": [_evidence("Дата", payment.payment_date or "не указана")],
@@ -221,6 +232,7 @@ def build_coach_inbox(
         "timezone": operations.timezone,
         "items": items[:bounded_limit],
         "total": total,
+        "pending_by_client": pending,
         "counts": {
             "attention": int(attention["total"]),
             "pending_reviews": pending_reviews.total,

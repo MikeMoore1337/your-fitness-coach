@@ -19,7 +19,7 @@ type CoachTodayProps = {
   pendingCount: number;
   onNavigate: (destination: CoachTodayNavigation, filter?: CoachClientFilter) => void;
   inboxPosition?: InboxPosition;
-  onAttentionAction?: (position: InboxPosition) => void;
+  onAttentionAction?: (position: InboxPosition) => boolean | void;
 };
 
 export function CoachToday({

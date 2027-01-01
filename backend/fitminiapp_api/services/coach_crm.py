@@ -1171,6 +1171,44 @@ def update_task_state(
     return _task_response(task, _client_name(_managed_client(db, coach, task.client_user_id)))
 
 
+def read_operation(
+    db: Session, coach: User, client_id: int, kind: str, operation_id: int
+) -> CoachTaskResponse | CoachSessionResponse | CoachPackageResponse | CoachPaymentResponse:
+    # Lookup is independent of the current list filter, page and calendar week.
+    models: dict[
+        str, type[CoachTask] | type[CoachBusinessSession] | type[CoachPackage] | type[CoachPayment]
+    ] = {
+        "task": CoachTask,
+        "session": CoachBusinessSession,
+        "package": CoachPackage,
+        "payment": CoachPayment,
+    }
+    model = models[kind]
+    record = (
+        db.query(model)
+        .filter(
+            model.id == operation_id,
+            model.coach_user_id == coach.id,
+            model.client_user_id == client_id,
+            current_relationship(model),
+        )
+        .one_or_none()
+    )
+    if record is None:
+        raise CoachCrmError("Запись недоступна", 404)
+    if isinstance(record, CoachBusinessSession):
+        return _session_responses(db, [record], get_user_timezone_name(coach))[0]
+    name = _client_names(db, {client_id}).get(client_id, "Клиент")
+    if isinstance(record, CoachTask):
+        return _task_response(record, name)
+    if isinstance(record, CoachPackage):
+        totals = _ledger_totals(db, {record.id})
+        return _package_response(record, name, totals.get(record.id, {}))
+    if isinstance(record, CoachPayment):
+        return _payment_response(record, name)
+    raise CoachCrmError("Запись недоступна", 404)
+
+
 def operations_today(db: Session, coach: User) -> dict[str, object]:
     timezone_name = get_user_timezone_name(coach)
     current_date = today_in_timezone(timezone_name)

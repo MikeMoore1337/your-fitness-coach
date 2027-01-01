@@ -87,12 +87,53 @@ def test_inbox_addresses_each_report_and_limits_workspace_to_its_owner(client) -
         )
         assert client.get(target, headers=outsider).status_code == 404
 
+    probe = f"/api/v1/coach/clients/{client_id}/access"
+    details = {**headers, "X-Coach-Access-Details": "true"}
+    assert client.get(probe, headers=headers).status_code == 204
+    assert client.get(probe, headers=outsider).status_code == 404
+    access = client.get(probe, headers=details)
+    assert access.json()["nutrition"] is True
+    assert "no-store" in access.headers["cache-control"].split(", ")
+    events = f"/api/v1/coach/clients/{client_id}/weekly-check-ins/events"
+    timeline = client.get(events, headers=headers)
+    assert len(timeline.json()["items"]) == 3
+    assert set(timeline.json()["items"][0]) == {
+        "id",
+        "user_id",
+        "week_start",
+        "week_end",
+        "submitted_on",
+        "status",
+        "reviewed",
+    }
+    assert client.get(events, headers=outsider).status_code == 404
+    with get_session_context() as db:
+        db.query(CoachClient).filter_by(client_user_id=client_id).one().nutrition_access = None
+    # Pre-consent-model relationships retain their existing rights, as in _nutrition_client.
+    assert client.get(probe, headers=details).json()["nutrition"] is True
+    assert client.get(events, headers=headers).status_code == 200
     with get_session_context() as db:
         db.query(CoachClient).filter_by(client_user_id=client_id).one().nutrition_access = False
+    assert client.get(probe, headers=details).json()["nutrition"] is False
+    assert client.get(events, headers=headers).status_code == 404
+    assert (
+        client.get(f"/api/v1/coach/clients/{client_id}/measurements", headers=headers).status_code
+        == 200
+    )
     assert client.get(target, headers=headers).status_code == 404
     latest = client.get(target.split("?")[0], headers=headers).json()
     assert latest["selected_check_in_note"] is None
     assert all(value is None for value in latest["nutrition"].values())
+    with get_session_context() as db:
+        db.query(CoachClient).filter_by(client_user_id=client_id).one().status = "ended"
+    for endpoint in [
+        events,
+        probe,
+        target,
+        f"/api/v1/coach/clients/{client_id}/measurements",
+        f"/api/v1/coach/clients/{client_id}/workouts",
+    ]:
+        assert client.get(endpoint, headers=details).status_code == 404
 
 
 def test_coach_inbox_composes_sources_without_duplicate_or_private_notes(client) -> None:
@@ -195,6 +236,40 @@ def test_coach_inbox_composes_sources_without_duplicate_or_private_notes(client)
         "payment",
     }
     assert len({item["key"] for item in payload["items"]}) == len(payload["items"])
+    other = _login(client, 986_099, is_coach=True)
+    for kind, tool, result in [
+        ("task", "tasks", task),
+        ("session", "schedule", session),
+        ("package", "finance", package),
+        ("payment", "finance", payment),
+    ]:
+        record = result.json()[0] if kind == "session" else result.json()
+        row = next(item for item in payload["items"] if item["kind"] == kind)
+        uid, rid = record["client_id"], record["id"]
+        assert row["destination"] == (
+            f"/coach?tab=tools&tool={tool}&operation={kind}&operation_id={rid}&client_id={uid}"
+        )
+        path = f"/api/v1/coach/clients/{uid}/operations/{kind}/{rid}"
+        for _ in range(2):
+            read = client.get(path, headers=coach_headers)
+            assert read.status_code == 200
+            assert read.json() == record
+        assert client.get(path, headers=other).status_code == 404
+        assert (
+            client.get(path.replace(f"/{uid}/", "/99999/"), headers=coach_headers).status_code
+            == 404
+        )
+        assert client.get(path + "99", headers=coach_headers).status_code == 404
+    assert (
+        client.get("/api/v1/coach/inbox?limit=100", headers=coach_headers).json()["counts"]
+        == payload["counts"]
+    )
+    with get_session_context() as db:
+        db.query(CoachClient).filter_by(client_user_id=uid).one().status = "ended"
+    for item in payload["items"]:
+        if item["kind"] != "attention":
+            path = f"/api/v1/coach/clients/{uid}/operations/{item['kind']}/{item['source_id']}"
+            assert client.get(path, headers=coach_headers).status_code == 404
     encoded = json.dumps(payload, ensure_ascii=False)
     assert "Секретный" not in encoded
     assert "private_note" not in encoded
@@ -244,3 +319,92 @@ def test_coach_inbox_query_count_is_bounded_for_10_30_and_100_clients(client) ->
 
     assert max(query_counts) <= 24
     assert max(query_counts) - min(query_counts) <= 2
+
+
+def test_complete_counts_over_mixed_queue_pages_and_repeated_review(client) -> None:
+    from fitminiapp_api.models.coach_crm import CoachTask
+    from fitminiapp_api.models.coach_reviews import CoachCheckInReview
+
+    owner = _login(client, 981_301, is_coach=True)
+    other = _login(client, 981_302, is_coach=True)
+    now = now_msk_naive()
+
+    def compare(expected: int, headers=owner):
+        inbox = client.get("/api/v1/coach/inbox?limit=50", headers=headers).json()
+        signals = client.get("/api/v1/coach/attention?limit=1", headers=headers).json()
+        page = client.get(
+            "/api/v1/coach/check-ins/review?status=pending&limit=1", headers=headers
+        ).json()
+        assert inbox["counts"]["pending_reviews"] == page["total"] == expected
+        assert signals["pending_by_client"] == inbox["pending_by_client"]
+        assert sum(entry["count"] for entry in signals["pending_by_client"]) == expected
+        assert len(signals["pending_by_client"]) == int(expected > 0)
+        if expected:
+            assert signals["pending_by_client"][0]["check_in_id"] == page["items"][0]["check_in_id"]
+        return inbox
+
+    compare(0)
+    with get_session_context() as db:
+        coach_id = _user(db, 981_301).id
+        user = User(telegram_user_id=981_303)
+        db.add(user)
+        db.flush()
+        uid = user.id
+        db.add(CoachClient(coach_user_id=coach_id, client_user_id=uid))
+    for n in (1, 2):
+        with get_session_context() as db:
+            start = today_msk() - timedelta(weeks=n)
+            db.add(
+                WeeklyCheckIn(
+                    user_id=uid,
+                    week_start=start,
+                    week_end=start + timedelta(days=6),
+                    submitted_on=start + timedelta(days=6),
+                    timezone="Europe/Moscow",
+                    status="completed",
+                    summary_version="legacy",
+                    summary={},
+                    created_at=now - timedelta(hours=n),
+                )
+            )
+        inbox = compare(n)
+    before = inbox["total"]
+    for size in (49, 50, 51, 107):
+        with get_session_context() as db:
+            for index in range(before, size):
+                db.add(
+                    CoachTask(
+                        coach_user_id=coach_id,
+                        client_user_id=uid,
+                        title=f"Шаг {index}",
+                        due_at_utc=now - timedelta(days=1),
+                        timezone="Europe/Moscow",
+                    )
+                )
+        inbox = compare(2)
+        assert inbox["total"] == size
+        assert len(inbox["items"]) == min(size, 50)
+        before = size
+    compare(0, other)
+    first = inbox["pending_by_client"][0]["check_in_id"]
+    second = client.get(
+        "/api/v1/coach/check-ins/review?status=pending&limit=1&offset=1", headers=owner
+    ).json()["items"][0]["check_in_id"]
+    assert second != first
+    for _ in range(2):
+        assert (
+            client.post(
+                f"/api/v1/coach/check-ins/{first}/review", json={"client_id": uid}, headers=owner
+            ).status_code
+            == 200
+        )
+        assert compare(1)["pending_by_client"][0]["check_in_id"] == second
+    with get_session_context() as db:
+        assert (
+            db.query(CoachCheckInReview).filter_by(coach_user_id=coach_id).one().check_in_id
+            == first
+        )
+    for visible in (False, True):
+        with get_session_context() as db:
+            db.query(CoachClient).filter_by(client_user_id=uid).one().nutrition_access = visible
+        compare(int(visible))

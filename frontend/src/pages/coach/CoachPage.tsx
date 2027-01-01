@@ -26,6 +26,7 @@ import type { InboxPosition } from '../../features/coach/CoachInbox';
 import { CoachToday } from '../../features/coach/CoachToday';
 import {
   CoachClientOperationsCard,
+  CoachOperationDetail,
   CoachOperationsPanel,
 } from '../../features/coach/CoachOperationsPanel';
 import { CoachToolsHub, type CoachTool } from '../../features/coach/CoachToolsHub';
@@ -40,7 +41,6 @@ import type {
   Client,
   CoachAssignedProgram,
   InviteLink,
-  WeeklyCheckInHistory,
   CoachInbox,
   TrainerClientProgressList,
   TrainerClientProgressSummary,
@@ -68,6 +68,7 @@ import {
 import { LIVE_DATA_REFETCH_INTERVAL_MS } from '../../shared/sync';
 import {
   coachDestination,
+  operationDestination,
   coachCheckInPath,
   type CoachDestination,
 } from '../../features/coach/coachDestination';
@@ -786,6 +787,8 @@ function ProgramAssignmentDisclosure({ client }: { client: Client }) {
 
 function CoachClientDetail({
   client,
+  nutritionAllowed,
+  revalidate,
   destination,
   fromInbox,
   onBack,
@@ -798,6 +801,8 @@ function CoachClientDetail({
   summary,
 }: {
   client: Client;
+  nutritionAllowed: boolean;
+  revalidate: (scope?: 'nutrition') => void;
   destination: CoachDestination | null;
   fromInbox: boolean;
   onBack: () => void;
@@ -814,23 +819,42 @@ function CoachClientDetail({
   const { user: coach } = useAuth();
   const focusedWorkoutId = destination?.workoutId ?? null;
   const focusedProgramId = destination?.programId ?? null;
+  const [nutritionDenied, setNutritionDenied] = useState(false);
+  // Keep the denial until the server has observed the change or this client unmounts.
+  if (!nutritionAllowed && nutritionDenied) setNutritionDenied(false);
+  const nutrition = nutritionAllowed && !nutritionDenied;
   const queue = useQuery({
     queryKey: queryKeys.trainer.inbox,
     queryFn: ({ signal }) => api<CoachInbox>('/api/v1/coach/inbox?limit=50', { signal }),
+    select: (data) =>
+      nutrition
+        ? data
+        : {
+            ...data,
+            pending_by_client: [],
+            items: data.items?.filter((item) => item.action !== 'review_check_in'),
+          },
     enabled: !isDemo && destination?.section === 'client',
     retry: false,
-    staleTime: 15000,
+    refetchOnMount: 'always',
+    refetchOnWindowFocus: 'always',
   });
-  const pending =
-    !queue.isError &&
-    queue.data?.items?.find(
-      (i) =>
-        i.kind === 'check_in' &&
-        i.action === 'review_check_in' &&
-        i.client.id === client.id &&
-        i.source_id,
-    );
-  const week = pending && pending.evidence?.find((e) => e.label === 'Неделя')?.value;
+  const ready = !queue.isError && queue.isFetchedAfterMount && !queue.isFetching;
+  const pending = ready
+    ? queue.data?.pending_by_client?.find((row) => row.client_id === client.id)
+    : undefined;
+  const action =
+    ready && !queue.data?.pending_by_client
+      ? queue.data?.items?.find(
+          (i) =>
+            i.action === 'review_check_in' &&
+            i.source_kind === 'weekly_check_in' &&
+            i.client.id === client.id &&
+            i.source_id,
+        )
+      : undefined;
+  const checkInId = pending?.check_in_id ?? action?.source_id;
+  const week = pending?.week_start ?? action?.evidence?.find((e) => e.label === 'Неделя')?.value;
   const feedback =
     !queue.isError &&
     queue.data?.items?.find(
@@ -840,11 +864,12 @@ function CoachClientDetail({
   const history = useQuery({
     queryKey: queryKeys.trainer.clientCheckIns(client.id!),
     queryFn: ({ signal }) =>
-      api<WeeklyCheckInHistory>(
-        '/api/v1/coach/clients/' + client.id + '/weekly-check-ins?limit=12',
+      api<ApiSchemas['CoachCheckInEvents']>(
+        '/api/v1/coach/clients/' + client.id + '/weekly-check-ins/events?limit=12',
         { signal },
       ),
-    enabled: !!destination?.checkInId && !isDemo,
+    enabled: nutrition && !!destination?.checkInId && !isDemo,
+    refetchOnMount: 'always',
     retry: false,
   });
   const focusedReviewWorkspace = destination?.section === 'review';
@@ -865,10 +890,12 @@ function CoachClientDetail({
   }, [section]);
   const [nutritionFocused, setNutritionFocused] = useState(false);
   const [nutritionEditing, setNutritionEditing] = useState(false);
-  const [nutritionDenied, setNutritionDenied] = useState(false);
   const nutritionTitle = useRef<HTMLHeadingElement>(null);
   const nutritionTrigger = useRef<HTMLAnchorElement>(null);
-  const denyNutrition = useCallback(() => setNutritionDenied(true), [setNutritionDenied]);
+  const denyNutrition = useCallback(() => {
+    setNutritionDenied(true);
+    revalidate('nutrition');
+  }, [revalidate]);
   const closeNutrition = useCallback(() => {
     setNutritionFocused(false);
     requestAnimationFrame(() => nutritionTrigger.current?.focus());
@@ -891,7 +918,7 @@ function CoachClientDetail({
           </h1>
           <p>Отчёт, план и предложения в одном месте</p>
         </header>
-        {nutritionDenied || (summary && !summary.nutrition.visible) ? (
+        {!nutrition || (summary && !summary.nutrition.visible) ? (
           <EmptyState
             title="Доступ к питанию закрыт"
             text="Связь или разрешение изменились. Обратитесь к клиенту, чтобы уточнить доступ."
@@ -963,14 +990,22 @@ function CoachClientDetail({
         />
       )}
       <section className="coach-client-overview" aria-label="Контекст клиента">
-        {pending && pending.source_id && (
+        {queue.isError && section === 'client' && (
+          <ErrorState
+            message="Не удалось загрузить очередь анкет."
+            retry={() => void queue.refetch()}
+          />
+        )}
+        {checkInId && section === 'client' && (
           <div>
             <span>
-              Анкета к проверке
+              {pending && pending.count > 1
+                ? `Анкет к проверке: ${pending.count}`
+                : 'Анкета к проверке'}
               <br />
               <strong>{week ? 'Неделя с ' + formatCoachDate(week) : 'Отчёт за неделю'}</strong>
             </span>
-            <Button onClick={() => onFocusCheckIn(pending.source_id!)}>Проверить</Button>
+            <Button onClick={() => onFocusCheckIn(checkInId)}>Проверить</Button>
           </div>
         )}
         {feedback && feedback.source_id && (
@@ -1011,27 +1046,40 @@ function CoachClientDetail({
         description="Итоги, факты, изменения и ручные действия тренера"
         open={focusedReviewWorkspace}
       >
-        {destination?.checkInId &&
+        {nutrition &&
+          destination?.checkInId &&
+          history.isFetchedAfterMount &&
           !history.error &&
-          history.data?.items?.some((x) => x.id === destination.checkInId) && (
+          history.data?.items?.some(
+            (x) =>
+              x.status === 'completed' && x.user_id === client.id && x.id === destination.checkInId,
+          ) && (
             <select
               className="ui-select"
               aria-label="Неделя отчёта"
               value={destination.checkInId}
               onChange={(e) => onFocusCheckIn(Number(e.target.value))}
             >
-              {history.data.items.map((x) => (
-                <option key={x.id} value={x.id}>
-                  {formatCoachDate(x.week_start)} — {formatCoachDate(x.week_end)}
-                </option>
-              ))}
+              {history.data.items
+                .filter((x) => x.status === 'completed' && x.user_id === client.id)
+                .map((x) => (
+                  <option key={x.id} value={x.id}>
+                    {formatCoachDate(x.week_start)} — {formatCoachDate(x.week_end)}
+                  </option>
+                ))}
             </select>
           )}
-        <CoachReviewWorkspace
-          clientId={client.id}
-          checkInId={destination?.checkInId}
-          timezone={coach?.profile?.timezone}
-        />
+        {nutrition ? (
+          <CoachReviewWorkspace
+            clientId={client.id}
+            checkInId={destination?.checkInId}
+            timezone={coach?.profile?.timezone}
+          />
+        ) : (
+          <EmptyState
+            title={destination?.checkInId ? 'Анкета недоступна.' : 'Нет доступа к недельным итогам'}
+          />
+        )}
       </ClientDataSection>
 
       <ClientDataSection
@@ -1042,6 +1090,8 @@ function CoachClientDetail({
         open={destination?.section === 'timeline'}
       >
         <CoachClientTimeline
+          nutrition={nutrition}
+          onAccessDenied={revalidate}
           clientId={client.id}
           enabled
           onOpenWorkout={onFocusWorkout}
@@ -1186,58 +1236,64 @@ function CoachClientDetail({
         <CoachReportHandoffEntry clientId={client.id} enabled />
       </ClientDataSection>
 
-      <ClientDataSection
-        id="coach-client-nutrition"
-        icon="nav-nutrition"
-        title="Питание"
-        description={
-          summary?.nutrition.visible
-            ? `${summary.nutrition.logged_days} учтённых дней питания за период`
-            : 'Агрегаты питания не доступны'
-        }
-      >
-        <Button
-          type="button"
-          variant="secondary"
-          onClick={() => {
-            setNutritionDenied(false);
-            setNutritionFocused(true);
-          }}
+      {nutrition ? (
+        <ClientDataSection
+          id="coach-client-nutrition"
+          icon="nav-nutrition"
+          title="Питание"
+          description={
+            summary?.nutrition.visible
+              ? `${summary.nutrition.logged_days} учтённых дней питания за период`
+              : 'Агрегаты питания не доступны'
+          }
         >
-          Открыть питание клиента
-        </Button>
-        {summary && !summary.nutrition.visible ? (
-          <EmptyState
-            title="Нет доступа к сводке питания"
-            text="Раздел не показывает дневник или состав приёмов пищи без разрешённого доступа."
-          />
-        ) : (
-          <>
-            {client.status === 'active' && (
-              <NutritionPeriodReport
-                canExport={capabilities.canExport}
-                key={`nutrition-report-${client.id}`}
-                clientId={client.id}
-              />
-            )}
-            {client.status === 'active' && capabilities.canMutateProfile && (
-              <TrainerNutritionProposals
-                key={client.id}
-                clientId={client.id}
-                timeZone={client.timezone}
-              />
-            )}
-            <NutritionForm
-              key={JSON.stringify([client.id, client.kbju])}
-              clientId={client.id}
-              targetTelegramId={client.telegram_user_id}
-              initial={client.kbju}
-              timeZone={client.timezone}
-              readOnly
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={() => {
+              setNutritionDenied(false);
+              setNutritionFocused(true);
+            }}
+          >
+            Открыть питание клиента
+          </Button>
+          {summary && !summary.nutrition.visible ? (
+            <EmptyState
+              title="Нет доступа к сводке питания"
+              text="Раздел не показывает дневник или состав приёмов пищи без разрешённого доступа."
             />
-          </>
-        )}
-      </ClientDataSection>
+          ) : (
+            <>
+              {client.status === 'active' && (
+                <NutritionPeriodReport
+                  canExport={capabilities.canExport}
+                  key={`nutrition-report-${client.id}`}
+                  onAccessDenied={denyNutrition}
+                  clientId={client.id}
+                />
+              )}
+              {client.status === 'active' && capabilities.canMutateProfile && (
+                <TrainerNutritionProposals
+                  onAccessDenied={denyNutrition}
+                  key={client.id}
+                  clientId={client.id}
+                  timeZone={client.timezone}
+                />
+              )}
+              <NutritionForm
+                key={JSON.stringify([client.id, client.kbju])}
+                clientId={client.id}
+                targetTelegramId={client.telegram_user_id}
+                initial={client.kbju}
+                timeZone={client.timezone}
+                readOnly
+              />
+            </>
+          )}
+        </ClientDataSection>
+      ) : (
+        <p className="muted">Доступ к питанию закрыт</p>
+      )}
 
       <ClientDataSection
         id="coach-client-profile"
@@ -1303,18 +1359,20 @@ function CoachClientDetail({
         >
           Прогресс
         </a>
-        <a
-          href="#coach-client-nutrition"
-          ref={nutritionTrigger}
-          onClick={(event) => {
-            event.preventDefault();
-            onQuickAction('nutrition');
-            setNutritionDenied(false);
-            setNutritionFocused(true);
-          }}
-        >
-          Питание
-        </a>
+        {nutrition && (
+          <a
+            href="#coach-client-nutrition"
+            ref={nutritionTrigger}
+            onClick={(event) => {
+              event.preventDefault();
+              onQuickAction('nutrition');
+              setNutritionDenied(false);
+              setNutritionFocused(true);
+            }}
+          >
+            Питание
+          </a>
+        )}
         <a
           href="#coach-client-profile"
           onClick={(event) => {
@@ -1369,13 +1427,18 @@ export default function CoachPage({
   const { toast, confirm } = useFeedback();
   const queryClient = useQueryClient();
   const searchParams = new URLSearchParams(search);
-  const routeDestination = coachDestination(searchParams);
+  const operation = runtime.kind !== 'demo' ? operationDestination(searchParams) : null;
+  const routeDestination = operation ? null : coachDestination(searchParams);
   // DemoCabinet remounts this page on URL changes, then handles local selections in place.
   const [demoDestination, setDemoDestination] = useState(routeDestination);
   const target = runtime.kind === 'demo' ? demoDestination : routeDestination;
   const invalidDestination = target === 'invalid';
   const destination = invalidDestination ? null : target;
-  const routeTab = invalidDestination ? 'clients' : coachTabFromSearch(search);
+  const routeTab = operation
+    ? 'tools'
+    : invalidDestination
+      ? 'clients'
+      : coachTabFromSearch(search);
   const routeTool = coachToolFromSearch(searchParams.get('tool'));
   const [localTab, setLocalTab] = useState<CoachTab>(routeTab);
   const [localTool, setLocalTool] = useState<CoachTool | null>(routeTool);
@@ -1388,14 +1451,23 @@ export default function CoachPage({
   const clientDetailOpen = Boolean(destination || invalidDestination);
   const usefulActionStartedAt = useRef<number | null>(null);
   const usefulActionTracked = useRef(false);
-  const [inboxPosition, setInboxPosition] = useState<InboxPosition>();
+  const inboxPosition: InboxPosition | undefined =
+    user && window.history.state?.inboxOwner === user.id
+      ? window.history.state.inboxPosition
+      : undefined;
+  const returnToInbox = () =>
+    navigate(
+      coachPathForTab('today'),
+      false,
+      fromInbox && user ? { inboxOwner: user.id, inboxPosition } : undefined,
+    );
   const fromInbox = inboxPosition?.destination === path + search;
   const leaveDetail = () => {
     if (runtime.kind === 'demo') setDemoDestination(null);
-    else if (fromInbox) navigate(coachPathForTab('today'));
+    else if (fromInbox || operation) returnToInbox();
     else navigate(coachPathForTab('clients'), true);
   };
-  useTelegramOverlayBackButton(clientDetailOpen, leaveDetail);
+  useTelegramOverlayBackButton(clientDetailOpen || Boolean(operation), leaveDetail);
 
   const markDemoStep = useCallback(
     (step: 'attention' | 'client' | 'workout' | 'progress' | 'task' | 'return') => {
@@ -1493,7 +1565,10 @@ export default function CoachPage({
       ),
     [clientSummaries.data?.items],
   );
-  const selectedId = destination?.clientId ?? (activeTool === 'catalog' ? catalogClientId : null);
+  const selectedId =
+    operation && operation !== 'invalid'
+      ? operation.clientId
+      : (destination?.clientId ?? (activeTool === 'catalog' ? catalogClientId : null));
   const candidate =
     invalidDestination || clients.isError
       ? null
@@ -1770,7 +1845,11 @@ export default function CoachPage({
             </p>
           )}
         </div>
-        {tab === 'tools' && activeTool && !demo ? (
+        {operation ? (
+          <Button variant="ghost" onClick={returnToInbox}>
+            <Icon name="arrow-left" size={16} />К событиям
+          </Button>
+        ) : tab === 'tools' && activeTool && !demo ? (
           <Button variant="ghost" onClick={() => navigateCoach('tools')}>
             <Icon name="arrow-left" size={16} />К инструментам
           </Button>
@@ -1882,8 +1961,12 @@ export default function CoachPage({
                 onNavigate={(destination, filter) => navigateCoach(destination, filter)}
                 inboxPosition={inboxPosition}
                 onAttentionAction={(position) => {
-                  if (runtime.kind !== 'demo') setInboxPosition(position);
                   markDemoStep('attention');
+                  if (runtime.kind === 'demo') return false;
+                  const state = { inboxOwner: user.id, inboxPosition: position };
+                  window.history.replaceState({ ...window.history.state, ...state }, '');
+                  navigate(position.destination, false, state);
+                  return true;
                 }}
               />
             </>
@@ -2117,11 +2200,16 @@ export default function CoachPage({
               ) : (
                 selected.status === 'active' && (
                   <CoachClientDetail
-                    key={
-                      destination && destination.section !== 'client'
-                        ? `${selected.id}-${destination.section}-${destination.checkInId ?? destination.workoutId ?? destination.programId ?? ''}`
-                        : selected.id
-                    }
+                    key={[
+                      selected.id,
+                      access.relationship,
+                      destination?.section,
+                      destination?.checkInId,
+                      destination?.workoutId,
+                      destination?.programId,
+                    ].join(':')}
+                    nutritionAllowed={runtime.kind === 'demo' || access.nutrition}
+                    revalidate={access.revalidate}
                     client={selected}
                     destination={destination}
                     fromInbox={fromInbox}
@@ -2279,7 +2367,21 @@ export default function CoachPage({
         )}
         {tab === 'tools' && (
           <>
-            {activeTool === 'reviews' ? (
+            {operation ? (
+              <CoachOperationDetail
+                key={search}
+                target={operation}
+                owner={user.id}
+                clients={
+                  clients.isError || access.failed
+                    ? []
+                    : access.allowed
+                      ? roster && activeClients
+                      : undefined
+                }
+                timezone={user.profile?.timezone}
+              />
+            ) : activeTool === 'reviews' ? (
               <CoachCheckInReviews timezone={user.profile?.timezone} />
             ) : activeTool === 'templates' ? (
               <CoachCheckInTemplates

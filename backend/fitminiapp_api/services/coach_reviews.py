@@ -25,6 +25,7 @@ from fitminiapp_api.schemas.coach_reviews import (
     ClientFeedbackItem,
     CoachCheckInReviewItem,
     CoachCheckInReviewRequest,
+    PendingClientReviews,
 )
 from fitminiapp_api.services.audit import record_audit_event
 from fitminiapp_api.services.coach_clients import get_client_with_nutrition_access
@@ -113,6 +114,35 @@ def _item(
     )
 
 
+def check_in_events(db: Session, coach: User, client: User, limit: int, offset: int) -> dict:
+    """The timeline only needs event metadata, even for incomplete legacy snapshots."""
+    rows = (
+        db.query(
+            WeeklyCheckIn.id,
+            WeeklyCheckIn.user_id,
+            WeeklyCheckIn.week_start,
+            WeeklyCheckIn.week_end,
+            WeeklyCheckIn.submitted_on,
+            WeeklyCheckIn.status,
+            CoachCheckInReview.id.is_not(None).label("reviewed"),
+        )
+        .outerjoin(
+            CoachCheckInReview,
+            and_(
+                CoachCheckInReview.check_in_id == WeeklyCheckIn.id,
+                CoachCheckInReview.coach_user_id == coach.id,
+                current_weekly_record(CoachCheckInReview),
+            ),
+        )
+        .filter(WeeklyCheckIn.user_id == client.id)
+        .order_by(WeeklyCheckIn.week_start.desc(), WeeklyCheckIn.id.desc())
+        .limit(limit)
+        .offset(offset)
+        .all()
+    )
+    return {"items": [dict(row._mapping) for row in rows]}
+
+
 def current_weekly_record(model: type[CoachCheckInReview] | type[CoachTask]) -> Exists:
     """Legacy reviews have no relationship key. Do not reopen them on a new invitation."""
     return exists(
@@ -130,14 +160,7 @@ def current_weekly_record(model: type[CoachCheckInReview] | type[CoachTask]) -> 
     )
 
 
-def list_coach_check_in_reviews(
-    db: Session,
-    coach: User,
-    *,
-    status: str | None,
-    limit: int,
-    offset: int,
-) -> dict[str, object]:
+def _review_query(db: Session, coach: User, status: str | None) -> Query:
     review_join = and_(
         CoachCheckInReview.check_in_id == WeeklyCheckIn.id,
         CoachCheckInReview.coach_user_id == coach.id,
@@ -182,7 +205,53 @@ def list_coach_check_in_reviews(
     elif status == "reviewed":
         query = query.filter(CoachCheckInReview.id.is_not(None))
 
-    total = query.count()
+    return query
+
+
+def pending_by_client(db: Session, coach: User) -> list[PendingClientReviews]:
+    """One bounded row per recipient, ordered like the paginated review list."""
+    ranked = (
+        _review_query(db, coach, "pending")
+        .with_entities(
+            WeeklyCheckIn.user_id.label("client_id"),
+            WeeklyCheckIn.id.label("check_in_id"),
+            WeeklyCheckIn.week_start,
+            func.count().over(partition_by=WeeklyCheckIn.user_id).label("total"),
+            func.row_number()
+            .over(
+                partition_by=WeeklyCheckIn.user_id,
+                order_by=(WeeklyCheckIn.created_at.desc(), WeeklyCheckIn.id.desc()),
+            )
+            .label("position"),
+        )
+        .subquery()
+    )
+    return [
+        PendingClientReviews(
+            client_id=row.client_id,
+            count=row.total,
+            check_in_id=row.check_in_id,
+            week_start=row.week_start,
+        )
+        for row in db.execute(select(ranked).where(ranked.c.position == 1))
+    ]
+
+
+def list_coach_check_in_reviews(
+    db: Session,
+    coach: User,
+    *,
+    status: str | None,
+    limit: int,
+    offset: int,
+    pending_summary: list[PendingClientReviews] | None = None,
+) -> dict[str, object]:
+    query = _review_query(db, coach, status)
+    total = (
+        sum(row.count for row in pending_summary)
+        if status == "pending" and pending_summary is not None
+        else query.count()
+    )
     rows = (
         query.order_by(WeeklyCheckIn.created_at.desc(), WeeklyCheckIn.id.desc())
         .offset(offset)

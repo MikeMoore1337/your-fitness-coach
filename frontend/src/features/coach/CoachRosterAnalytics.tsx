@@ -44,7 +44,10 @@ export function CoachRosterAnalytics({
   const [filter, setFilter] = useState<RosterFilter>('all');
   const attention = useQuery<CoachAttentionResponse>({
     queryKey: queryKeys.trainer.attention,
-    queryFn: () => api<CoachAttentionResponse>('/api/v1/coach/attention?limit=50'),
+    queryFn: ({ signal }) =>
+      api<CoachAttentionResponse>('/api/v1/coach/attention?limit=50', { signal }),
+    refetchOnMount: 'always',
+    refetchOnWindowFocus: 'always',
     staleTime: 15_000,
     retry: false,
   });
@@ -96,9 +99,11 @@ export function CoachRosterAnalytics({
 
   const activeCount = clients.filter((client) => client.status === 'active').length;
   const pendingCount = clients.filter((client) => client.status === 'pending').length;
-  const reviewCount = (attention.data?.items ?? []).filter(
-    (item) => item.kind === 'weekly_check_in',
-  ).length;
+  const pending =
+    attention.isError || !attention.isFetchedAfterMount || attention.isFetching
+      ? undefined
+      : attention.data?.pending_by_client;
+  const reviewCount = pending?.reduce((total, row) => total + row.count, 0);
 
   return (
     <section className="coach-roster-analytics" data-testid="coach-roster-analytics">
@@ -119,7 +124,8 @@ export function CoachRosterAnalytics({
           </div>
           <div>
             <span>Итоги на проверке</span>
-            <strong>{reviewCount}</strong>
+            <strong>{reviewCount ?? '—'}</strong>
+            {pending && pending.length > 0 && <small>Клиентов: {pending.length}</small>}
           </div>
           <div>
             <span>Открытые задачи</span>
