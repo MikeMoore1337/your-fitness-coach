@@ -1,0 +1,1366 @@
+[
+  {
+    "id": "2-chromium-1440-dark",
+    "engine": "151.0.7922.34",
+    "viewport": [
+      1440,
+      900
+    ],
+    "theme": "dark",
+    "touch": false,
+    "log": [
+      {
+        "scenario": "personal",
+        "role": "клиент",
+        "steps": [
+          "menu",
+          "estimate",
+          "minutes-5",
+          "minutes-10",
+          "minutes-20",
+          "minutes-30",
+          "minutes-15",
+          "minutes-15",
+          "close"
+        ],
+        "expected": "Верный остаток или отказ от оценки, снимок тренировки совпал",
+        "actual": "PASS",
+        "elapsed_ms": 347
+      },
+      {
+        "scenario": "coach",
+        "role": "клиент",
+        "steps": [
+          "menu",
+          "estimate",
+          "close"
+        ],
+        "expected": "Верный остаток или отказ от оценки, снимок тренировки совпал",
+        "actual": "PASS",
+        "elapsed_ms": 96
+      },
+      {
+        "scenario": "five",
+        "role": "клиент",
+        "steps": [
+          "menu",
+          "estimate",
+          "close"
+        ],
+        "expected": "Верный остаток или отказ от оценки, снимок тренировки совпал",
+        "actual": "PASS",
+        "elapsed_ms": 94
+      }
+    ],
+    "status": "PASS"
+  },
+  {
+    "id": "2-chromium-1440-light",
+    "engine": "151.0.7922.34",
+    "viewport": [
+      1440,
+      900
+    ],
+    "theme": "light",
+    "touch": false,
+    "log": [
+      {
+        "scenario": "personal",
+        "role": "клиент",
+        "steps": [
+          "menu",
+          "estimate",
+          "minutes-5",
+          "minutes-10",
+          "minutes-20",
+          "minutes-30",
+          "minutes-15",
+          "minutes-15",
+          "close"
+        ],
+        "expected": "Верный остаток или отказ от оценки, снимок тренировки совпал",
+        "actual": "PASS",
+        "elapsed_ms": 348
+      },
+      {
+        "scenario": "coach",
+        "role": "клиент",
+        "steps": [
+          "menu",
+          "estimate",
+          "close"
+        ],
+        "expected": "Верный остаток или отказ от оценки, снимок тренировки совпал",
+        "actual": "PASS",
+        "elapsed_ms": 94
+      },
+      {
+        "scenario": "five",
+        "role": "клиент",
+        "steps": [
+          "menu",
+          "estimate",
+          "close"
+        ],
+        "expected": "Верный остаток или отказ от оценки, снимок тренировки совпал",
+        "actual": "PASS",
+        "elapsed_ms": 94
+      },
+      {
+        "scenario": "active",
+        "role": "клиент",
+        "steps": [
+          "menu",
+          "estimate",
+          "close"
+        ],
+        "expected": "Верный остаток или отказ от оценки, снимок тренировки совпал",
+        "actual": "PASS",
+        "elapsed_ms": 93
+      },
+      {
+        "scenario": "rest",
+        "role": "клиент",
+        "steps": [
+          "menu",
+          "estimate",
+          "close"
+        ],
+        "expected": "Верный остаток или отказ от оценки, снимок тренировки совпал",
+        "actual": "PASS",
+        "elapsed_ms": 96
+      },
+      {
+        "scenario": "pause",
+        "role": "клиент",
+        "steps": [
+          "menu",
+          "estimate",
+          "close"
+        ],
+        "expected": "Верный остаток или отказ от оценки, снимок тренировки совпал",
+        "actual": "PASS",
+        "elapsed_ms": 110
+      },
+      {
+        "scenario": "missing",
+        "role": "клиент",
+        "steps": [
+          "menu",
+          "estimate",
+          "close"
+        ],
+        "expected": "Верный остаток или отказ от оценки, снимок тренировки совпал",
+        "actual": "PASS",
+        "elapsed_ms": 96
+      },
+      {
+        "scenario": "offline",
+        "role": "клиент",
+        "steps": [
+          "menu",
+          "estimate",
+          "close"
+        ],
+        "expected": "Верный остаток или отказ от оценки, снимок тренировки совпал",
+        "actual": "PASS",
+        "elapsed_ms": 108
+      },
+      {
+        "scenario": "pending",
+        "role": "клиент",
+        "steps": [
+          "menu",
+          "estimate",
+          "close"
+        ],
+        "expected": "Верный остаток или отказ от оценки, снимок тренировки совпал",
+        "actual": "PASS",
+        "elapsed_ms": 96
+      },
+      {
+        "scenario": "extra",
+        "role": "клиент",
+        "steps": [
+          "menu",
+          "estimate",
+          "close"
+        ],
+        "expected": "Верный остаток или отказ от оценки, снимок тренировки совпал",
+        "actual": "PASS",
+        "elapsed_ms": 100
+      },
+      {
+        "scenario": "edited",
+        "role": "клиент",
+        "steps": [
+          "menu",
+          "estimate",
+          "close"
+        ],
+        "expected": "Верный остаток или отказ от оценки, снимок тренировки совпал",
+        "actual": "PASS",
+        "elapsed_ms": 102
+      },
+      {
+        "scenario": "empty",
+        "role": "клиент",
+        "steps": [
+          "menu",
+          "estimate",
+          "close"
+        ],
+        "expected": "Верный остаток или отказ от оценки, снимок тренировки совпал",
+        "actual": "PASS",
+        "elapsed_ms": 95
+      },
+      {
+        "scenario": "error",
+        "role": "клиент",
+        "steps": [
+          "menu",
+          "estimate",
+          "reload",
+          "close"
+        ],
+        "expected": "Верный остаток или отказ от оценки, снимок тренировки совпал",
+        "actual": "PASS",
+        "elapsed_ms": 129
+      }
+    ],
+    "status": "PASS"
+  },
+  {
+    "id": "2-chromium-1920-dark",
+    "engine": "151.0.7922.34",
+    "viewport": [
+      1920,
+      1080
+    ],
+    "theme": "dark",
+    "touch": false,
+    "log": [
+      {
+        "scenario": "personal",
+        "role": "клиент",
+        "steps": [
+          "menu",
+          "estimate",
+          "minutes-5",
+          "minutes-10",
+          "minutes-20",
+          "minutes-30",
+          "minutes-15",
+          "minutes-15",
+          "close"
+        ],
+        "expected": "Верный остаток или отказ от оценки, снимок тренировки совпал",
+        "actual": "PASS",
+        "elapsed_ms": 297
+      },
+      {
+        "scenario": "coach",
+        "role": "клиент",
+        "steps": [
+          "menu",
+          "estimate",
+          "close"
+        ],
+        "expected": "Верный остаток или отказ от оценки, снимок тренировки совпал",
+        "actual": "PASS",
+        "elapsed_ms": 109
+      },
+      {
+        "scenario": "five",
+        "role": "клиент",
+        "steps": [
+          "menu",
+          "estimate",
+          "close"
+        ],
+        "expected": "Верный остаток или отказ от оценки, снимок тренировки совпал",
+        "actual": "PASS",
+        "elapsed_ms": 96
+      }
+    ],
+    "status": "PASS"
+  },
+  {
+    "id": "2-chromium-1920-light",
+    "engine": "151.0.7922.34",
+    "viewport": [
+      1920,
+      1080
+    ],
+    "theme": "light",
+    "touch": false,
+    "log": [
+      {
+        "scenario": "personal",
+        "role": "клиент",
+        "steps": [
+          "menu",
+          "estimate",
+          "minutes-5",
+          "minutes-10",
+          "minutes-20",
+          "minutes-30",
+          "minutes-15",
+          "minutes-15",
+          "close"
+        ],
+        "expected": "Верный остаток или отказ от оценки, снимок тренировки совпал",
+        "actual": "PASS",
+        "elapsed_ms": 334
+      },
+      {
+        "scenario": "coach",
+        "role": "клиент",
+        "steps": [
+          "menu",
+          "estimate",
+          "close"
+        ],
+        "expected": "Верный остаток или отказ от оценки, снимок тренировки совпал",
+        "actual": "PASS",
+        "elapsed_ms": 110
+      },
+      {
+        "scenario": "five",
+        "role": "клиент",
+        "steps": [
+          "menu",
+          "estimate",
+          "close"
+        ],
+        "expected": "Верный остаток или отказ от оценки, снимок тренировки совпал",
+        "actual": "PASS",
+        "elapsed_ms": 109
+      }
+    ],
+    "status": "PASS"
+  },
+  {
+    "id": "2-chromium-375-dark",
+    "engine": "151.0.7922.34",
+    "viewport": [
+      375,
+      812
+    ],
+    "theme": "dark",
+    "touch": true,
+    "log": [
+      {
+        "scenario": "personal",
+        "role": "клиент",
+        "steps": [
+          "menu",
+          "estimate",
+          "minutes-5",
+          "minutes-10",
+          "minutes-20",
+          "minutes-30",
+          "minutes-15",
+          "minutes-15",
+          "close"
+        ],
+        "expected": "Верный остаток или отказ от оценки, снимок тренировки совпал",
+        "actual": "PASS",
+        "elapsed_ms": 461
+      },
+      {
+        "scenario": "coach",
+        "role": "клиент",
+        "steps": [
+          "menu",
+          "estimate",
+          "close"
+        ],
+        "expected": "Верный остаток или отказ от оценки, снимок тренировки совпал",
+        "actual": "PASS",
+        "elapsed_ms": 164
+      },
+      {
+        "scenario": "five",
+        "role": "клиент",
+        "steps": [
+          "menu",
+          "estimate",
+          "close"
+        ],
+        "expected": "Верный остаток или отказ от оценки, снимок тренировки совпал",
+        "actual": "PASS",
+        "elapsed_ms": 188
+      }
+    ],
+    "status": "PASS"
+  },
+  {
+    "id": "2-chromium-375-light",
+    "engine": "151.0.7922.34",
+    "viewport": [
+      375,
+      812
+    ],
+    "theme": "light",
+    "touch": true,
+    "log": [
+      {
+        "scenario": "personal",
+        "role": "клиент",
+        "steps": [
+          "menu",
+          "estimate",
+          "minutes-5",
+          "minutes-10",
+          "minutes-20",
+          "minutes-30",
+          "minutes-15",
+          "minutes-15",
+          "close"
+        ],
+        "expected": "Верный остаток или отказ от оценки, снимок тренировки совпал",
+        "actual": "PASS",
+        "elapsed_ms": 465
+      },
+      {
+        "scenario": "coach",
+        "role": "клиент",
+        "steps": [
+          "menu",
+          "estimate",
+          "close"
+        ],
+        "expected": "Верный остаток или отказ от оценки, снимок тренировки совпал",
+        "actual": "PASS",
+        "elapsed_ms": 157
+      },
+      {
+        "scenario": "five",
+        "role": "клиент",
+        "steps": [
+          "menu",
+          "estimate",
+          "close"
+        ],
+        "expected": "Верный остаток или отказ от оценки, снимок тренировки совпал",
+        "actual": "PASS",
+        "elapsed_ms": 153
+      }
+    ],
+    "status": "PASS"
+  },
+  {
+    "id": "2-chromium-393-dark",
+    "engine": "151.0.7922.34",
+    "viewport": [
+      393,
+      852
+    ],
+    "theme": "dark",
+    "touch": true,
+    "log": [
+      {
+        "scenario": "personal",
+        "role": "клиент",
+        "steps": [
+          "menu",
+          "estimate",
+          "minutes-5",
+          "minutes-10",
+          "minutes-20",
+          "minutes-30",
+          "minutes-15",
+          "minutes-15",
+          "close"
+        ],
+        "expected": "Верный остаток или отказ от оценки, снимок тренировки совпал",
+        "actual": "PASS",
+        "elapsed_ms": 506
+      },
+      {
+        "scenario": "coach",
+        "role": "клиент",
+        "steps": [
+          "menu",
+          "estimate",
+          "close"
+        ],
+        "expected": "Верный остаток или отказ от оценки, снимок тренировки совпал",
+        "actual": "PASS",
+        "elapsed_ms": 172
+      },
+      {
+        "scenario": "five",
+        "role": "клиент",
+        "steps": [
+          "menu",
+          "estimate",
+          "close"
+        ],
+        "expected": "Верный остаток или отказ от оценки, снимок тренировки совпал",
+        "actual": "PASS",
+        "elapsed_ms": 153
+      },
+      {
+        "scenario": "active",
+        "role": "клиент",
+        "steps": [
+          "menu",
+          "estimate",
+          "close"
+        ],
+        "expected": "Верный остаток или отказ от оценки, снимок тренировки совпал",
+        "actual": "PASS",
+        "elapsed_ms": 172
+      },
+      {
+        "scenario": "rest",
+        "role": "клиент",
+        "steps": [
+          "menu",
+          "estimate",
+          "close"
+        ],
+        "expected": "Верный остаток или отказ от оценки, снимок тренировки совпал",
+        "actual": "PASS",
+        "elapsed_ms": 178
+      },
+      {
+        "scenario": "pause",
+        "role": "клиент",
+        "steps": [
+          "menu",
+          "estimate",
+          "close"
+        ],
+        "expected": "Верный остаток или отказ от оценки, снимок тренировки совпал",
+        "actual": "PASS",
+        "elapsed_ms": 189
+      },
+      {
+        "scenario": "missing",
+        "role": "клиент",
+        "steps": [
+          "menu",
+          "estimate",
+          "close"
+        ],
+        "expected": "Верный остаток или отказ от оценки, снимок тренировки совпал",
+        "actual": "PASS",
+        "elapsed_ms": 171
+      },
+      {
+        "scenario": "offline",
+        "role": "клиент",
+        "steps": [
+          "menu",
+          "estimate",
+          "close"
+        ],
+        "expected": "Верный остаток или отказ от оценки, снимок тренировки совпал",
+        "actual": "PASS",
+        "elapsed_ms": 174
+      },
+      {
+        "scenario": "pending",
+        "role": "клиент",
+        "steps": [
+          "menu",
+          "estimate",
+          "close"
+        ],
+        "expected": "Верный остаток или отказ от оценки, снимок тренировки совпал",
+        "actual": "PASS",
+        "elapsed_ms": 175
+      },
+      {
+        "scenario": "extra",
+        "role": "клиент",
+        "steps": [
+          "menu",
+          "estimate",
+          "close"
+        ],
+        "expected": "Верный остаток или отказ от оценки, снимок тренировки совпал",
+        "actual": "PASS",
+        "elapsed_ms": 154
+      },
+      {
+        "scenario": "edited",
+        "role": "клиент",
+        "steps": [
+          "menu",
+          "estimate",
+          "close"
+        ],
+        "expected": "Верный остаток или отказ от оценки, снимок тренировки совпал",
+        "actual": "PASS",
+        "elapsed_ms": 177
+      },
+      {
+        "scenario": "empty",
+        "role": "клиент",
+        "steps": [
+          "menu",
+          "estimate",
+          "close"
+        ],
+        "expected": "Верный остаток или отказ от оценки, снимок тренировки совпал",
+        "actual": "PASS",
+        "elapsed_ms": 155
+      },
+      {
+        "scenario": "error",
+        "role": "клиент",
+        "steps": [
+          "menu",
+          "estimate",
+          "reload",
+          "close"
+        ],
+        "expected": "Верный остаток или отказ от оценки, снимок тренировки совпал",
+        "actual": "PASS",
+        "elapsed_ms": 225
+      }
+    ],
+    "status": "PASS"
+  },
+  {
+    "id": "2-chromium-393-light",
+    "engine": "151.0.7922.34",
+    "viewport": [
+      393,
+      852
+    ],
+    "theme": "light",
+    "touch": true,
+    "log": [
+      {
+        "scenario": "personal",
+        "role": "клиент",
+        "steps": [
+          "menu",
+          "estimate",
+          "minutes-5",
+          "minutes-10",
+          "minutes-20",
+          "minutes-30",
+          "minutes-15",
+          "minutes-15",
+          "close"
+        ],
+        "expected": "Верный остаток или отказ от оценки, снимок тренировки совпал",
+        "actual": "PASS",
+        "elapsed_ms": 496
+      },
+      {
+        "scenario": "coach",
+        "role": "клиент",
+        "steps": [
+          "menu",
+          "estimate",
+          "close"
+        ],
+        "expected": "Верный остаток или отказ от оценки, снимок тренировки совпал",
+        "actual": "PASS",
+        "elapsed_ms": 142
+      },
+      {
+        "scenario": "five",
+        "role": "клиент",
+        "steps": [
+          "menu",
+          "estimate",
+          "close"
+        ],
+        "expected": "Верный остаток или отказ от оценки, снимок тренировки совпал",
+        "actual": "PASS",
+        "elapsed_ms": 147
+      }
+    ],
+    "status": "PASS"
+  },
+  {
+    "id": "2-webkit-1440-dark",
+    "engine": "26.5",
+    "viewport": [
+      1440,
+      900
+    ],
+    "theme": "dark",
+    "touch": false,
+    "log": [
+      {
+        "scenario": "personal",
+        "role": "клиент",
+        "steps": [
+          "menu",
+          "estimate",
+          "minutes-5",
+          "minutes-10",
+          "minutes-20",
+          "minutes-30",
+          "minutes-15",
+          "minutes-15",
+          "close"
+        ],
+        "expected": "Верный остаток или отказ от оценки, снимок тренировки совпал",
+        "actual": "PASS",
+        "elapsed_ms": 1141
+      },
+      {
+        "scenario": "coach",
+        "role": "клиент",
+        "steps": [
+          "menu",
+          "estimate",
+          "close"
+        ],
+        "expected": "Верный остаток или отказ от оценки, снимок тренировки совпал",
+        "actual": "PASS",
+        "elapsed_ms": 373
+      },
+      {
+        "scenario": "five",
+        "role": "клиент",
+        "steps": [
+          "menu",
+          "estimate",
+          "close"
+        ],
+        "expected": "Верный остаток или отказ от оценки, снимок тренировки совпал",
+        "actual": "PASS",
+        "elapsed_ms": 378
+      }
+    ],
+    "status": "PASS"
+  },
+  {
+    "id": "2-webkit-1440-light",
+    "engine": "26.5",
+    "viewport": [
+      1440,
+      900
+    ],
+    "theme": "light",
+    "touch": false,
+    "log": [
+      {
+        "scenario": "personal",
+        "role": "клиент",
+        "steps": [
+          "menu",
+          "estimate",
+          "minutes-5",
+          "minutes-10",
+          "minutes-20",
+          "minutes-30",
+          "minutes-15",
+          "minutes-15",
+          "close"
+        ],
+        "expected": "Верный остаток или отказ от оценки, снимок тренировки совпал",
+        "actual": "PASS",
+        "elapsed_ms": 1112
+      },
+      {
+        "scenario": "coach",
+        "role": "клиент",
+        "steps": [
+          "menu",
+          "estimate",
+          "close"
+        ],
+        "expected": "Верный остаток или отказ от оценки, снимок тренировки совпал",
+        "actual": "PASS",
+        "elapsed_ms": 358
+      },
+      {
+        "scenario": "five",
+        "role": "клиент",
+        "steps": [
+          "menu",
+          "estimate",
+          "close"
+        ],
+        "expected": "Верный остаток или отказ от оценки, снимок тренировки совпал",
+        "actual": "PASS",
+        "elapsed_ms": 378
+      },
+      {
+        "scenario": "active",
+        "role": "клиент",
+        "steps": [
+          "menu",
+          "estimate",
+          "close"
+        ],
+        "expected": "Верный остаток или отказ от оценки, снимок тренировки совпал",
+        "actual": "PASS",
+        "elapsed_ms": 418
+      },
+      {
+        "scenario": "rest",
+        "role": "клиент",
+        "steps": [
+          "menu",
+          "estimate",
+          "close"
+        ],
+        "expected": "Верный остаток или отказ от оценки, снимок тренировки совпал",
+        "actual": "PASS",
+        "elapsed_ms": 430
+      },
+      {
+        "scenario": "pause",
+        "role": "клиент",
+        "steps": [
+          "menu",
+          "estimate",
+          "close"
+        ],
+        "expected": "Верный остаток или отказ от оценки, снимок тренировки совпал",
+        "actual": "PASS",
+        "elapsed_ms": 425
+      },
+      {
+        "scenario": "missing",
+        "role": "клиент",
+        "steps": [
+          "menu",
+          "estimate",
+          "close"
+        ],
+        "expected": "Верный остаток или отказ от оценки, снимок тренировки совпал",
+        "actual": "PASS",
+        "elapsed_ms": 502
+      },
+      {
+        "scenario": "offline",
+        "role": "клиент",
+        "steps": [
+          "menu",
+          "estimate",
+          "close"
+        ],
+        "expected": "Верный остаток или отказ от оценки, снимок тренировки совпал",
+        "actual": "PASS",
+        "elapsed_ms": 413
+      },
+      {
+        "scenario": "pending",
+        "role": "клиент",
+        "steps": [
+          "menu",
+          "estimate",
+          "close"
+        ],
+        "expected": "Верный остаток или отказ от оценки, снимок тренировки совпал",
+        "actual": "PASS",
+        "elapsed_ms": 383
+      },
+      {
+        "scenario": "extra",
+        "role": "клиент",
+        "steps": [
+          "menu",
+          "estimate",
+          "close"
+        ],
+        "expected": "Верный остаток или отказ от оценки, снимок тренировки совпал",
+        "actual": "PASS",
+        "elapsed_ms": 389
+      },
+      {
+        "scenario": "edited",
+        "role": "клиент",
+        "steps": [
+          "menu",
+          "estimate",
+          "close"
+        ],
+        "expected": "Верный остаток или отказ от оценки, снимок тренировки совпал",
+        "actual": "PASS",
+        "elapsed_ms": 390
+      },
+      {
+        "scenario": "empty",
+        "role": "клиент",
+        "steps": [
+          "menu",
+          "estimate",
+          "close"
+        ],
+        "expected": "Верный остаток или отказ от оценки, снимок тренировки совпал",
+        "actual": "PASS",
+        "elapsed_ms": 369
+      },
+      {
+        "scenario": "error",
+        "role": "клиент",
+        "steps": [
+          "menu",
+          "estimate",
+          "reload",
+          "close"
+        ],
+        "expected": "Верный остаток или отказ от оценки, снимок тренировки совпал",
+        "actual": "PASS",
+        "elapsed_ms": 539
+      }
+    ],
+    "status": "PASS"
+  },
+  {
+    "id": "2-webkit-1920-dark",
+    "engine": "26.5",
+    "viewport": [
+      1920,
+      1080
+    ],
+    "theme": "dark",
+    "touch": false,
+    "log": [
+      {
+        "scenario": "personal",
+        "role": "клиент",
+        "steps": [
+          "menu",
+          "estimate",
+          "minutes-5",
+          "minutes-10",
+          "minutes-20",
+          "minutes-30",
+          "minutes-15",
+          "minutes-15",
+          "close"
+        ],
+        "expected": "Верный остаток или отказ от оценки, снимок тренировки совпал",
+        "actual": "PASS",
+        "elapsed_ms": 1119
+      },
+      {
+        "scenario": "coach",
+        "role": "клиент",
+        "steps": [
+          "menu",
+          "estimate",
+          "close"
+        ],
+        "expected": "Верный остаток или отказ от оценки, снимок тренировки совпал",
+        "actual": "PASS",
+        "elapsed_ms": 373
+      },
+      {
+        "scenario": "five",
+        "role": "клиент",
+        "steps": [
+          "menu",
+          "estimate",
+          "close"
+        ],
+        "expected": "Верный остаток или отказ от оценки, снимок тренировки совпал",
+        "actual": "PASS",
+        "elapsed_ms": 375
+      }
+    ],
+    "status": "PASS"
+  },
+  {
+    "id": "2-webkit-1920-light",
+    "engine": "26.5",
+    "viewport": [
+      1920,
+      1080
+    ],
+    "theme": "light",
+    "touch": false,
+    "log": [
+      {
+        "scenario": "personal",
+        "role": "клиент",
+        "steps": [
+          "menu",
+          "estimate",
+          "minutes-5",
+          "minutes-10",
+          "minutes-20",
+          "minutes-30",
+          "minutes-15",
+          "minutes-15",
+          "close"
+        ],
+        "expected": "Верный остаток или отказ от оценки, снимок тренировки совпал",
+        "actual": "PASS",
+        "elapsed_ms": 1108
+      },
+      {
+        "scenario": "coach",
+        "role": "клиент",
+        "steps": [
+          "menu",
+          "estimate",
+          "close"
+        ],
+        "expected": "Верный остаток или отказ от оценки, снимок тренировки совпал",
+        "actual": "PASS",
+        "elapsed_ms": 358
+      },
+      {
+        "scenario": "five",
+        "role": "клиент",
+        "steps": [
+          "menu",
+          "estimate",
+          "close"
+        ],
+        "expected": "Верный остаток или отказ от оценки, снимок тренировки совпал",
+        "actual": "PASS",
+        "elapsed_ms": 366
+      }
+    ],
+    "status": "PASS"
+  },
+  {
+    "id": "2-webkit-375-dark",
+    "engine": "26.5",
+    "viewport": [
+      375,
+      812
+    ],
+    "theme": "dark",
+    "touch": true,
+    "log": [
+      {
+        "scenario": "personal",
+        "role": "клиент",
+        "steps": [
+          "menu",
+          "estimate",
+          "minutes-5",
+          "minutes-10",
+          "minutes-20",
+          "minutes-30",
+          "minutes-15",
+          "minutes-15",
+          "close"
+        ],
+        "expected": "Верный остаток или отказ от оценки, снимок тренировки совпал",
+        "actual": "PASS",
+        "elapsed_ms": 1040
+      },
+      {
+        "scenario": "coach",
+        "role": "клиент",
+        "steps": [
+          "menu",
+          "estimate",
+          "close"
+        ],
+        "expected": "Верный остаток или отказ от оценки, снимок тренировки совпал",
+        "actual": "PASS",
+        "elapsed_ms": 343
+      },
+      {
+        "scenario": "five",
+        "role": "клиент",
+        "steps": [
+          "menu",
+          "estimate",
+          "close"
+        ],
+        "expected": "Верный остаток или отказ от оценки, снимок тренировки совпал",
+        "actual": "PASS",
+        "elapsed_ms": 328
+      }
+    ],
+    "status": "PASS"
+  },
+  {
+    "id": "2-webkit-375-light",
+    "engine": "26.5",
+    "viewport": [
+      375,
+      812
+    ],
+    "theme": "light",
+    "touch": true,
+    "log": [
+      {
+        "scenario": "personal",
+        "role": "клиент",
+        "steps": [
+          "menu",
+          "estimate",
+          "minutes-5",
+          "minutes-10",
+          "minutes-20",
+          "minutes-30",
+          "minutes-15",
+          "minutes-15",
+          "close"
+        ],
+        "expected": "Верный остаток или отказ от оценки, снимок тренировки совпал",
+        "actual": "PASS",
+        "elapsed_ms": 1068
+      },
+      {
+        "scenario": "coach",
+        "role": "клиент",
+        "steps": [
+          "menu",
+          "estimate",
+          "close"
+        ],
+        "expected": "Верный остаток или отказ от оценки, снимок тренировки совпал",
+        "actual": "PASS",
+        "elapsed_ms": 360
+      },
+      {
+        "scenario": "five",
+        "role": "клиент",
+        "steps": [
+          "menu",
+          "estimate",
+          "close"
+        ],
+        "expected": "Верный остаток или отказ от оценки, снимок тренировки совпал",
+        "actual": "PASS",
+        "elapsed_ms": 365
+      }
+    ],
+    "status": "PASS"
+  },
+  {
+    "id": "2-webkit-393-dark",
+    "engine": "26.5",
+    "viewport": [
+      393,
+      852
+    ],
+    "theme": "dark",
+    "touch": true,
+    "log": [
+      {
+        "scenario": "personal",
+        "role": "клиент",
+        "steps": [
+          "menu",
+          "estimate",
+          "minutes-5",
+          "minutes-10",
+          "minutes-20",
+          "minutes-30",
+          "minutes-15",
+          "minutes-15",
+          "close"
+        ],
+        "expected": "Верный остаток или отказ от оценки, снимок тренировки совпал",
+        "actual": "PASS",
+        "elapsed_ms": 1217
+      },
+      {
+        "scenario": "coach",
+        "role": "клиент",
+        "steps": [
+          "menu",
+          "estimate",
+          "close"
+        ],
+        "expected": "Верный остаток или отказ от оценки, снимок тренировки совпал",
+        "actual": "PASS",
+        "elapsed_ms": 380
+      },
+      {
+        "scenario": "five",
+        "role": "клиент",
+        "steps": [
+          "menu",
+          "estimate",
+          "close"
+        ],
+        "expected": "Верный остаток или отказ от оценки, снимок тренировки совпал",
+        "actual": "PASS",
+        "elapsed_ms": 441
+      },
+      {
+        "scenario": "active",
+        "role": "клиент",
+        "steps": [
+          "menu",
+          "estimate",
+          "close"
+        ],
+        "expected": "Верный остаток или отказ от оценки, снимок тренировки совпал",
+        "actual": "PASS",
+        "elapsed_ms": 467
+      },
+      {
+        "scenario": "rest",
+        "role": "клиент",
+        "steps": [
+          "menu",
+          "estimate",
+          "close"
+        ],
+        "expected": "Верный остаток или отказ от оценки, снимок тренировки совпал",
+        "actual": "PASS",
+        "elapsed_ms": 478
+      },
+      {
+        "scenario": "pause",
+        "role": "клиент",
+        "steps": [
+          "menu",
+          "estimate",
+          "close"
+        ],
+        "expected": "Верный остаток или отказ от оценки, снимок тренировки совпал",
+        "actual": "PASS",
+        "elapsed_ms": 544
+      },
+      {
+        "scenario": "missing",
+        "role": "клиент",
+        "steps": [
+          "menu",
+          "estimate",
+          "close"
+        ],
+        "expected": "Верный остаток или отказ от оценки, снимок тренировки совпал",
+        "actual": "PASS",
+        "elapsed_ms": 444
+      },
+      {
+        "scenario": "offline",
+        "role": "клиент",
+        "steps": [
+          "menu",
+          "estimate",
+          "close"
+        ],
+        "expected": "Верный остаток или отказ от оценки, снимок тренировки совпал",
+        "actual": "PASS",
+        "elapsed_ms": 451
+      },
+      {
+        "scenario": "pending",
+        "role": "клиент",
+        "steps": [
+          "menu",
+          "estimate",
+          "close"
+        ],
+        "expected": "Верный остаток или отказ от оценки, снимок тренировки совпал",
+        "actual": "PASS",
+        "elapsed_ms": 493
+      },
+      {
+        "scenario": "extra",
+        "role": "клиент",
+        "steps": [
+          "menu",
+          "estimate",
+          "close"
+        ],
+        "expected": "Верный остаток или отказ от оценки, снимок тренировки совпал",
+        "actual": "PASS",
+        "elapsed_ms": 555
+      },
+      {
+        "scenario": "edited",
+        "role": "клиент",
+        "steps": [
+          "menu",
+          "estimate",
+          "close"
+        ],
+        "expected": "Верный остаток или отказ от оценки, снимок тренировки совпал",
+        "actual": "PASS",
+        "elapsed_ms": 539
+      },
+      {
+        "scenario": "empty",
+        "role": "клиент",
+        "steps": [
+          "menu",
+          "estimate",
+          "close"
+        ],
+        "expected": "Верный остаток или отказ от оценки, снимок тренировки совпал",
+        "actual": "PASS",
+        "elapsed_ms": 477
+      },
+      {
+        "scenario": "error",
+        "role": "клиент",
+        "steps": [
+          "menu",
+          "estimate",
+          "reload",
+          "close"
+        ],
+        "expected": "Верный остаток или отказ от оценки, снимок тренировки совпал",
+        "actual": "PASS",
+        "elapsed_ms": 586
+      }
+    ],
+    "status": "PASS"
+  },
+  {
+    "id": "2-webkit-393-light",
+    "engine": "26.5",
+    "viewport": [
+      393,
+      852
+    ],
+    "theme": "light",
+    "touch": true,
+    "log": [
+      {
+        "scenario": "personal",
+        "role": "клиент",
+        "steps": [
+          "menu",
+          "estimate",
+          "minutes-5",
+          "minutes-10",
+          "minutes-20",
+          "minutes-30",
+          "minutes-15",
+          "minutes-15",
+          "close"
+        ],
+        "expected": "Верный остаток или отказ от оценки, снимок тренировки совпал",
+        "actual": "PASS",
+        "elapsed_ms": 1158
+      },
+      {
+        "scenario": "coach",
+        "role": "клиент",
+        "steps": [
+          "menu",
+          "estimate",
+          "close"
+        ],
+        "expected": "Верный остаток или отказ от оценки, снимок тренировки совпал",
+        "actual": "PASS",
+        "elapsed_ms": 335
+      },
+      {
+        "scenario": "five",
+        "role": "клиент",
+        "steps": [
+          "menu",
+          "estimate",
+          "close"
+        ],
+        "expected": "Верный остаток или отказ от оценки, снимок тренировки совпал",
+        "actual": "PASS",
+        "elapsed_ms": 341
+      }
+    ],
+    "status": "PASS"
+  }
+]

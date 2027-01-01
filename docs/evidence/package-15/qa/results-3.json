@@ -1,0 +1,1506 @@
+[
+  {
+    "id": "3-chromium-1440-dark",
+    "engine": "151.0.7922.34",
+    "viewport": [
+      1440,
+      900
+    ],
+    "theme": "dark",
+    "touch": false,
+    "log": [
+      {
+        "scenario": "normal",
+        "role": "клиент / тренер",
+        "steps": [
+          "request",
+          "coach",
+          "offer",
+          "client",
+          "slot-0",
+          "confirm",
+          "coach"
+        ],
+        "expected": "moved",
+        "actual": "PASS",
+        "elapsed_ms": 299
+      },
+      {
+        "scenario": "race",
+        "role": "клиент / тренер",
+        "steps": [
+          "slot-0",
+          "confirm",
+          "slot-1",
+          "confirm"
+        ],
+        "expected": "moved",
+        "actual": "PASS",
+        "elapsed_ms": 142
+      },
+      {
+        "scenario": "zones",
+        "role": "клиент / тренер",
+        "steps": [
+          "slot-0",
+          "confirm",
+          "coach"
+        ],
+        "expected": "moved",
+        "actual": "PASS",
+        "elapsed_ms": 129
+      }
+    ],
+    "status": "PASS"
+  },
+  {
+    "id": "3-chromium-1440-light",
+    "engine": "151.0.7922.34",
+    "viewport": [
+      1440,
+      900
+    ],
+    "theme": "light",
+    "touch": false,
+    "log": [
+      {
+        "scenario": "normal",
+        "role": "клиент / тренер",
+        "steps": [
+          "request",
+          "coach",
+          "offer",
+          "client",
+          "slot-0",
+          "confirm",
+          "coach"
+        ],
+        "expected": "moved",
+        "actual": "PASS",
+        "elapsed_ms": 298
+      },
+      {
+        "scenario": "yes",
+        "role": "клиент / тренер",
+        "steps": [
+          "yes",
+          "coach"
+        ],
+        "expected": "confirmed",
+        "actual": "PASS",
+        "elapsed_ms": 61
+      },
+      {
+        "scenario": "decline",
+        "role": "клиент / тренер",
+        "steps": [
+          "decline",
+          "coach"
+        ],
+        "expected": "declined",
+        "actual": "PASS",
+        "elapsed_ms": 77
+      },
+      {
+        "scenario": "cancel",
+        "role": "клиент / тренер",
+        "steps": [
+          "cancel",
+          "close",
+          "cancel",
+          "cancelYes",
+          "client"
+        ],
+        "expected": "cancelled",
+        "actual": "PASS",
+        "elapsed_ms": 162
+      },
+      {
+        "scenario": "expiry",
+        "role": "клиент / тренер",
+        "steps": [
+          "slot-0",
+          "clock"
+        ],
+        "expected": "expired",
+        "actual": "PASS",
+        "elapsed_ms": 77
+      },
+      {
+        "scenario": "changed",
+        "role": "клиент / тренер",
+        "steps": [
+          "busy",
+          "client"
+        ],
+        "expected": "offered",
+        "actual": "PASS",
+        "elapsed_ms": 79
+      },
+      {
+        "scenario": "busy",
+        "role": "клиент / тренер",
+        "steps": [
+          "slot-1",
+          "confirm"
+        ],
+        "expected": "moved",
+        "actual": "PASS",
+        "elapsed_ms": 75
+      },
+      {
+        "scenario": "race",
+        "role": "клиент / тренер",
+        "steps": [
+          "slot-0",
+          "confirm",
+          "slot-1",
+          "confirm"
+        ],
+        "expected": "moved",
+        "actual": "PASS",
+        "elapsed_ms": 129
+      },
+      {
+        "scenario": "parallel",
+        "role": "клиент / тренер",
+        "steps": [
+          "slot-0",
+          "confirm"
+        ],
+        "expected": "moved",
+        "actual": "PASS",
+        "elapsed_ms": 62
+      },
+      {
+        "scenario": "double",
+        "role": "клиент / тренер",
+        "steps": [
+          "slot-0",
+          "confirm",
+          "confirm"
+        ],
+        "expected": "moved",
+        "actual": "PASS",
+        "elapsed_ms": 96
+      },
+      {
+        "scenario": "repeat",
+        "role": "клиент / тренер",
+        "steps": [
+          "request",
+          "request",
+          "withdraw"
+        ],
+        "expected": "booked",
+        "actual": "PASS",
+        "elapsed_ms": 110
+      },
+      {
+        "scenario": "stale",
+        "role": "клиент / тренер",
+        "steps": [
+          "slot-0",
+          "confirm",
+          "slot-1",
+          "confirm"
+        ],
+        "expected": "moved",
+        "actual": "PASS",
+        "elapsed_ms": 127
+      },
+      {
+        "scenario": "zones",
+        "role": "клиент / тренер",
+        "steps": [
+          "slot-0",
+          "confirm",
+          "coach"
+        ],
+        "expected": "moved",
+        "actual": "PASS",
+        "elapsed_ms": 97
+      },
+      {
+        "scenario": "revoked",
+        "role": "клиент / тренер",
+        "steps": [
+          "slot-0",
+          "revoke",
+          "coach"
+        ],
+        "expected": "доступ отозван",
+        "actual": "PASS",
+        "elapsed_ms": 97
+      },
+      {
+        "scenario": "missing",
+        "role": "клиент / тренер",
+        "steps": [],
+        "expected": "нет встречи",
+        "actual": "PASS",
+        "elapsed_ms": 8
+      },
+      {
+        "scenario": "offline",
+        "role": "клиент / тренер",
+        "steps": [
+          "slot-0",
+          "confirm",
+          "online",
+          "confirm"
+        ],
+        "expected": "moved",
+        "actual": "PASS",
+        "elapsed_ms": 138
+      },
+      {
+        "scenario": "loading",
+        "role": "клиент / тренер",
+        "steps": [
+          "load"
+        ],
+        "expected": "booked",
+        "actual": "PASS",
+        "elapsed_ms": 32
+      }
+    ],
+    "status": "PASS"
+  },
+  {
+    "id": "3-chromium-1920-dark",
+    "engine": "151.0.7922.34",
+    "viewport": [
+      1920,
+      1080
+    ],
+    "theme": "dark",
+    "touch": false,
+    "log": [
+      {
+        "scenario": "normal",
+        "role": "клиент / тренер",
+        "steps": [
+          "request",
+          "coach",
+          "offer",
+          "client",
+          "slot-0",
+          "confirm",
+          "coach"
+        ],
+        "expected": "moved",
+        "actual": "PASS",
+        "elapsed_ms": 234
+      },
+      {
+        "scenario": "race",
+        "role": "клиент / тренер",
+        "steps": [
+          "slot-0",
+          "confirm",
+          "slot-1",
+          "confirm"
+        ],
+        "expected": "moved",
+        "actual": "PASS",
+        "elapsed_ms": 141
+      },
+      {
+        "scenario": "zones",
+        "role": "клиент / тренер",
+        "steps": [
+          "slot-0",
+          "confirm",
+          "coach"
+        ],
+        "expected": "moved",
+        "actual": "PASS",
+        "elapsed_ms": 113
+      }
+    ],
+    "status": "PASS"
+  },
+  {
+    "id": "3-chromium-1920-light",
+    "engine": "151.0.7922.34",
+    "viewport": [
+      1920,
+      1080
+    ],
+    "theme": "light",
+    "touch": false,
+    "log": [
+      {
+        "scenario": "normal",
+        "role": "клиент / тренер",
+        "steps": [
+          "request",
+          "coach",
+          "offer",
+          "client",
+          "slot-0",
+          "confirm",
+          "coach"
+        ],
+        "expected": "moved",
+        "actual": "PASS",
+        "elapsed_ms": 266
+      },
+      {
+        "scenario": "race",
+        "role": "клиент / тренер",
+        "steps": [
+          "slot-0",
+          "confirm",
+          "slot-1",
+          "confirm"
+        ],
+        "expected": "moved",
+        "actual": "PASS",
+        "elapsed_ms": 142
+      },
+      {
+        "scenario": "zones",
+        "role": "клиент / тренер",
+        "steps": [
+          "slot-0",
+          "confirm",
+          "coach"
+        ],
+        "expected": "moved",
+        "actual": "PASS",
+        "elapsed_ms": 114
+      }
+    ],
+    "status": "PASS"
+  },
+  {
+    "id": "3-chromium-375-dark",
+    "engine": "151.0.7922.34",
+    "viewport": [
+      375,
+      812
+    ],
+    "theme": "dark",
+    "touch": true,
+    "log": [
+      {
+        "scenario": "normal",
+        "role": "клиент / тренер",
+        "steps": [
+          "request",
+          "coach",
+          "offer",
+          "client",
+          "slot-0",
+          "confirm",
+          "coach"
+        ],
+        "expected": "moved",
+        "actual": "PASS",
+        "elapsed_ms": 347
+      },
+      {
+        "scenario": "race",
+        "role": "клиент / тренер",
+        "steps": [
+          "slot-0",
+          "confirm",
+          "slot-1",
+          "confirm"
+        ],
+        "expected": "moved",
+        "actual": "PASS",
+        "elapsed_ms": 198
+      },
+      {
+        "scenario": "zones",
+        "role": "клиент / тренер",
+        "steps": [
+          "slot-0",
+          "confirm",
+          "coach"
+        ],
+        "expected": "moved",
+        "actual": "PASS",
+        "elapsed_ms": 173
+      }
+    ],
+    "status": "PASS"
+  },
+  {
+    "id": "3-chromium-375-light",
+    "engine": "151.0.7922.34",
+    "viewport": [
+      375,
+      812
+    ],
+    "theme": "light",
+    "touch": true,
+    "log": [
+      {
+        "scenario": "normal",
+        "role": "клиент / тренер",
+        "steps": [
+          "request",
+          "coach",
+          "offer",
+          "client",
+          "slot-0",
+          "confirm",
+          "coach"
+        ],
+        "expected": "moved",
+        "actual": "PASS",
+        "elapsed_ms": 365
+      },
+      {
+        "scenario": "race",
+        "role": "клиент / тренер",
+        "steps": [
+          "slot-0",
+          "confirm",
+          "slot-1",
+          "confirm"
+        ],
+        "expected": "moved",
+        "actual": "PASS",
+        "elapsed_ms": 209
+      },
+      {
+        "scenario": "zones",
+        "role": "клиент / тренер",
+        "steps": [
+          "slot-0",
+          "confirm",
+          "coach"
+        ],
+        "expected": "moved",
+        "actual": "PASS",
+        "elapsed_ms": 161
+      }
+    ],
+    "status": "PASS"
+  },
+  {
+    "id": "3-chromium-393-dark",
+    "engine": "151.0.7922.34",
+    "viewport": [
+      393,
+      852
+    ],
+    "theme": "dark",
+    "touch": true,
+    "log": [
+      {
+        "scenario": "normal",
+        "role": "клиент / тренер",
+        "steps": [
+          "request",
+          "coach",
+          "offer",
+          "client",
+          "slot-0",
+          "confirm",
+          "coach"
+        ],
+        "expected": "moved",
+        "actual": "PASS",
+        "elapsed_ms": 461
+      },
+      {
+        "scenario": "yes",
+        "role": "клиент / тренер",
+        "steps": [
+          "yes",
+          "coach"
+        ],
+        "expected": "confirmed",
+        "actual": "PASS",
+        "elapsed_ms": 103
+      },
+      {
+        "scenario": "decline",
+        "role": "клиент / тренер",
+        "steps": [
+          "decline",
+          "coach"
+        ],
+        "expected": "declined",
+        "actual": "PASS",
+        "elapsed_ms": 106
+      },
+      {
+        "scenario": "cancel",
+        "role": "клиент / тренер",
+        "steps": [
+          "cancel",
+          "close",
+          "cancel",
+          "cancelYes",
+          "client"
+        ],
+        "expected": "cancelled",
+        "actual": "PASS",
+        "elapsed_ms": 260
+      },
+      {
+        "scenario": "expiry",
+        "role": "клиент / тренер",
+        "steps": [
+          "slot-0",
+          "clock"
+        ],
+        "expected": "expired",
+        "actual": "PASS",
+        "elapsed_ms": 109
+      },
+      {
+        "scenario": "changed",
+        "role": "клиент / тренер",
+        "steps": [
+          "busy",
+          "client"
+        ],
+        "expected": "offered",
+        "actual": "PASS",
+        "elapsed_ms": 109
+      },
+      {
+        "scenario": "busy",
+        "role": "клиент / тренер",
+        "steps": [
+          "slot-1",
+          "confirm"
+        ],
+        "expected": "moved",
+        "actual": "PASS",
+        "elapsed_ms": 117
+      },
+      {
+        "scenario": "race",
+        "role": "клиент / тренер",
+        "steps": [
+          "slot-0",
+          "confirm",
+          "slot-1",
+          "confirm"
+        ],
+        "expected": "moved",
+        "actual": "PASS",
+        "elapsed_ms": 207
+      },
+      {
+        "scenario": "parallel",
+        "role": "клиент / тренер",
+        "steps": [
+          "slot-0",
+          "confirm"
+        ],
+        "expected": "moved",
+        "actual": "PASS",
+        "elapsed_ms": 123
+      },
+      {
+        "scenario": "double",
+        "role": "клиент / тренер",
+        "steps": [
+          "slot-0",
+          "confirm",
+          "confirm"
+        ],
+        "expected": "moved",
+        "actual": "PASS",
+        "elapsed_ms": 155
+      },
+      {
+        "scenario": "repeat",
+        "role": "клиент / тренер",
+        "steps": [
+          "request",
+          "request",
+          "withdraw"
+        ],
+        "expected": "booked",
+        "actual": "PASS",
+        "elapsed_ms": 151
+      },
+      {
+        "scenario": "stale",
+        "role": "клиент / тренер",
+        "steps": [
+          "slot-0",
+          "confirm",
+          "slot-1",
+          "confirm"
+        ],
+        "expected": "moved",
+        "actual": "PASS",
+        "elapsed_ms": 209
+      },
+      {
+        "scenario": "zones",
+        "role": "клиент / тренер",
+        "steps": [
+          "slot-0",
+          "confirm",
+          "coach"
+        ],
+        "expected": "moved",
+        "actual": "PASS",
+        "elapsed_ms": 175
+      },
+      {
+        "scenario": "revoked",
+        "role": "клиент / тренер",
+        "steps": [
+          "slot-0",
+          "revoke",
+          "coach"
+        ],
+        "expected": "доступ отозван",
+        "actual": "PASS",
+        "elapsed_ms": 157
+      },
+      {
+        "scenario": "missing",
+        "role": "клиент / тренер",
+        "steps": [],
+        "expected": "нет встречи",
+        "actual": "PASS",
+        "elapsed_ms": 12
+      },
+      {
+        "scenario": "offline",
+        "role": "клиент / тренер",
+        "steps": [
+          "slot-0",
+          "confirm",
+          "online",
+          "confirm"
+        ],
+        "expected": "moved",
+        "actual": "PASS",
+        "elapsed_ms": 215
+      },
+      {
+        "scenario": "loading",
+        "role": "клиент / тренер",
+        "steps": [
+          "load"
+        ],
+        "expected": "booked",
+        "actual": "PASS",
+        "elapsed_ms": 58
+      }
+    ],
+    "status": "PASS"
+  },
+  {
+    "id": "3-chromium-393-light",
+    "engine": "151.0.7922.34",
+    "viewport": [
+      393,
+      852
+    ],
+    "theme": "light",
+    "touch": true,
+    "log": [
+      {
+        "scenario": "normal",
+        "role": "клиент / тренер",
+        "steps": [
+          "request",
+          "coach",
+          "offer",
+          "client",
+          "slot-0",
+          "confirm",
+          "coach"
+        ],
+        "expected": "moved",
+        "actual": "PASS",
+        "elapsed_ms": 426
+      },
+      {
+        "scenario": "race",
+        "role": "клиент / тренер",
+        "steps": [
+          "slot-0",
+          "confirm",
+          "slot-1",
+          "confirm"
+        ],
+        "expected": "moved",
+        "actual": "PASS",
+        "elapsed_ms": 194
+      },
+      {
+        "scenario": "zones",
+        "role": "клиент / тренер",
+        "steps": [
+          "slot-0",
+          "confirm",
+          "coach"
+        ],
+        "expected": "moved",
+        "actual": "PASS",
+        "elapsed_ms": 161
+      }
+    ],
+    "status": "PASS"
+  },
+  {
+    "id": "3-webkit-1440-dark",
+    "engine": "26.5",
+    "viewport": [
+      1440,
+      900
+    ],
+    "theme": "dark",
+    "touch": false,
+    "log": [
+      {
+        "scenario": "normal",
+        "role": "клиент / тренер",
+        "steps": [
+          "request",
+          "coach",
+          "offer",
+          "client",
+          "slot-0",
+          "confirm",
+          "coach"
+        ],
+        "expected": "moved",
+        "actual": "PASS",
+        "elapsed_ms": 893
+      },
+      {
+        "scenario": "race",
+        "role": "клиент / тренер",
+        "steps": [
+          "slot-0",
+          "confirm",
+          "slot-1",
+          "confirm"
+        ],
+        "expected": "moved",
+        "actual": "PASS",
+        "elapsed_ms": 476
+      },
+      {
+        "scenario": "zones",
+        "role": "клиент / тренер",
+        "steps": [
+          "slot-0",
+          "confirm",
+          "coach"
+        ],
+        "expected": "moved",
+        "actual": "PASS",
+        "elapsed_ms": 369
+      }
+    ],
+    "status": "PASS"
+  },
+  {
+    "id": "3-webkit-1440-light",
+    "engine": "26.5",
+    "viewport": [
+      1440,
+      900
+    ],
+    "theme": "light",
+    "touch": false,
+    "log": [
+      {
+        "scenario": "normal",
+        "role": "клиент / тренер",
+        "steps": [
+          "request",
+          "coach",
+          "offer",
+          "client",
+          "slot-0",
+          "confirm",
+          "coach"
+        ],
+        "expected": "moved",
+        "actual": "PASS",
+        "elapsed_ms": 903
+      },
+      {
+        "scenario": "yes",
+        "role": "клиент / тренер",
+        "steps": [
+          "yes",
+          "coach"
+        ],
+        "expected": "confirmed",
+        "actual": "PASS",
+        "elapsed_ms": 213
+      },
+      {
+        "scenario": "decline",
+        "role": "клиент / тренер",
+        "steps": [
+          "decline",
+          "coach"
+        ],
+        "expected": "declined",
+        "actual": "PASS",
+        "elapsed_ms": 246
+      },
+      {
+        "scenario": "cancel",
+        "role": "клиент / тренер",
+        "steps": [
+          "cancel",
+          "close",
+          "cancel",
+          "cancelYes",
+          "client"
+        ],
+        "expected": "cancelled",
+        "actual": "PASS",
+        "elapsed_ms": 570
+      },
+      {
+        "scenario": "expiry",
+        "role": "клиент / тренер",
+        "steps": [
+          "slot-0",
+          "clock"
+        ],
+        "expected": "expired",
+        "actual": "PASS",
+        "elapsed_ms": 302
+      },
+      {
+        "scenario": "changed",
+        "role": "клиент / тренер",
+        "steps": [
+          "busy",
+          "client"
+        ],
+        "expected": "offered",
+        "actual": "PASS",
+        "elapsed_ms": 273
+      },
+      {
+        "scenario": "busy",
+        "role": "клиент / тренер",
+        "steps": [
+          "slot-1",
+          "confirm"
+        ],
+        "expected": "moved",
+        "actual": "PASS",
+        "elapsed_ms": 291
+      },
+      {
+        "scenario": "race",
+        "role": "клиент / тренер",
+        "steps": [
+          "slot-0",
+          "confirm",
+          "slot-1",
+          "confirm"
+        ],
+        "expected": "moved",
+        "actual": "PASS",
+        "elapsed_ms": 481
+      },
+      {
+        "scenario": "parallel",
+        "role": "клиент / тренер",
+        "steps": [
+          "slot-0",
+          "confirm"
+        ],
+        "expected": "moved",
+        "actual": "PASS",
+        "elapsed_ms": 300
+      },
+      {
+        "scenario": "double",
+        "role": "клиент / тренер",
+        "steps": [
+          "slot-0",
+          "confirm",
+          "confirm"
+        ],
+        "expected": "moved",
+        "actual": "PASS",
+        "elapsed_ms": 350
+      },
+      {
+        "scenario": "repeat",
+        "role": "клиент / тренер",
+        "steps": [
+          "request",
+          "request",
+          "withdraw"
+        ],
+        "expected": "booked",
+        "actual": "PASS",
+        "elapsed_ms": 371
+      },
+      {
+        "scenario": "stale",
+        "role": "клиент / тренер",
+        "steps": [
+          "slot-0",
+          "confirm",
+          "slot-1",
+          "confirm"
+        ],
+        "expected": "moved",
+        "actual": "PASS",
+        "elapsed_ms": 581
+      },
+      {
+        "scenario": "zones",
+        "role": "клиент / тренер",
+        "steps": [
+          "slot-0",
+          "confirm",
+          "coach"
+        ],
+        "expected": "moved",
+        "actual": "PASS",
+        "elapsed_ms": 428
+      },
+      {
+        "scenario": "revoked",
+        "role": "клиент / тренер",
+        "steps": [
+          "slot-0",
+          "revoke",
+          "coach"
+        ],
+        "expected": "доступ отозван",
+        "actual": "PASS",
+        "elapsed_ms": 394
+      },
+      {
+        "scenario": "missing",
+        "role": "клиент / тренер",
+        "steps": [],
+        "expected": "нет встречи",
+        "actual": "PASS",
+        "elapsed_ms": 12
+      },
+      {
+        "scenario": "offline",
+        "role": "клиент / тренер",
+        "steps": [
+          "slot-0",
+          "confirm",
+          "online",
+          "confirm"
+        ],
+        "expected": "moved",
+        "actual": "PASS",
+        "elapsed_ms": 532
+      },
+      {
+        "scenario": "loading",
+        "role": "клиент / тренер",
+        "steps": [
+          "load"
+        ],
+        "expected": "booked",
+        "actual": "PASS",
+        "elapsed_ms": 134
+      }
+    ],
+    "status": "PASS"
+  },
+  {
+    "id": "3-webkit-1920-dark",
+    "engine": "26.5",
+    "viewport": [
+      1920,
+      1080
+    ],
+    "theme": "dark",
+    "touch": false,
+    "log": [
+      {
+        "scenario": "normal",
+        "role": "клиент / тренер",
+        "steps": [
+          "request",
+          "coach",
+          "offer",
+          "client",
+          "slot-0",
+          "confirm",
+          "coach"
+        ],
+        "expected": "moved",
+        "actual": "PASS",
+        "elapsed_ms": 830
+      },
+      {
+        "scenario": "race",
+        "role": "клиент / тренер",
+        "steps": [
+          "slot-0",
+          "confirm",
+          "slot-1",
+          "confirm"
+        ],
+        "expected": "moved",
+        "actual": "PASS",
+        "elapsed_ms": 469
+      },
+      {
+        "scenario": "zones",
+        "role": "клиент / тренер",
+        "steps": [
+          "slot-0",
+          "confirm",
+          "coach"
+        ],
+        "expected": "moved",
+        "actual": "PASS",
+        "elapsed_ms": 358
+      }
+    ],
+    "status": "PASS"
+  },
+  {
+    "id": "3-webkit-1920-light",
+    "engine": "26.5",
+    "viewport": [
+      1920,
+      1080
+    ],
+    "theme": "light",
+    "touch": false,
+    "log": [
+      {
+        "scenario": "normal",
+        "role": "клиент / тренер",
+        "steps": [
+          "request",
+          "coach",
+          "offer",
+          "client",
+          "slot-0",
+          "confirm",
+          "coach"
+        ],
+        "expected": "moved",
+        "actual": "PASS",
+        "elapsed_ms": 859
+      },
+      {
+        "scenario": "race",
+        "role": "клиент / тренер",
+        "steps": [
+          "slot-0",
+          "confirm",
+          "slot-1",
+          "confirm"
+        ],
+        "expected": "moved",
+        "actual": "PASS",
+        "elapsed_ms": 537
+      },
+      {
+        "scenario": "zones",
+        "role": "клиент / тренер",
+        "steps": [
+          "slot-0",
+          "confirm",
+          "coach"
+        ],
+        "expected": "moved",
+        "actual": "PASS",
+        "elapsed_ms": 394
+      }
+    ],
+    "status": "PASS"
+  },
+  {
+    "id": "3-webkit-375-dark",
+    "engine": "26.5",
+    "viewport": [
+      375,
+      812
+    ],
+    "theme": "dark",
+    "touch": true,
+    "log": [
+      {
+        "scenario": "normal",
+        "role": "клиент / тренер",
+        "steps": [
+          "request",
+          "coach",
+          "offer",
+          "client",
+          "slot-0",
+          "confirm",
+          "coach"
+        ],
+        "expected": "moved",
+        "actual": "PASS",
+        "elapsed_ms": 836
+      },
+      {
+        "scenario": "race",
+        "role": "клиент / тренер",
+        "steps": [
+          "slot-0",
+          "confirm",
+          "slot-1",
+          "confirm"
+        ],
+        "expected": "moved",
+        "actual": "PASS",
+        "elapsed_ms": 489
+      },
+      {
+        "scenario": "zones",
+        "role": "клиент / тренер",
+        "steps": [
+          "slot-0",
+          "confirm",
+          "coach"
+        ],
+        "expected": "moved",
+        "actual": "PASS",
+        "elapsed_ms": 361
+      }
+    ],
+    "status": "PASS"
+  },
+  {
+    "id": "3-webkit-375-light",
+    "engine": "26.5",
+    "viewport": [
+      375,
+      812
+    ],
+    "theme": "light",
+    "touch": true,
+    "log": [
+      {
+        "scenario": "normal",
+        "role": "клиент / тренер",
+        "steps": [
+          "request",
+          "coach",
+          "offer",
+          "client",
+          "slot-0",
+          "confirm",
+          "coach"
+        ],
+        "expected": "moved",
+        "actual": "PASS",
+        "elapsed_ms": 855
+      },
+      {
+        "scenario": "race",
+        "role": "клиент / тренер",
+        "steps": [
+          "slot-0",
+          "confirm",
+          "slot-1",
+          "confirm"
+        ],
+        "expected": "moved",
+        "actual": "PASS",
+        "elapsed_ms": 457
+      },
+      {
+        "scenario": "zones",
+        "role": "клиент / тренер",
+        "steps": [
+          "slot-0",
+          "confirm",
+          "coach"
+        ],
+        "expected": "moved",
+        "actual": "PASS",
+        "elapsed_ms": 360
+      }
+    ],
+    "status": "PASS"
+  },
+  {
+    "id": "3-webkit-393-dark",
+    "engine": "26.5",
+    "viewport": [
+      393,
+      852
+    ],
+    "theme": "dark",
+    "touch": true,
+    "log": [
+      {
+        "scenario": "normal",
+        "role": "клиент / тренер",
+        "steps": [
+          "request",
+          "coach",
+          "offer",
+          "client",
+          "slot-0",
+          "confirm",
+          "coach"
+        ],
+        "expected": "moved",
+        "actual": "PASS",
+        "elapsed_ms": 914
+      },
+      {
+        "scenario": "yes",
+        "role": "клиент / тренер",
+        "steps": [
+          "yes",
+          "coach"
+        ],
+        "expected": "confirmed",
+        "actual": "PASS",
+        "elapsed_ms": 251
+      },
+      {
+        "scenario": "decline",
+        "role": "клиент / тренер",
+        "steps": [
+          "decline",
+          "coach"
+        ],
+        "expected": "declined",
+        "actual": "PASS",
+        "elapsed_ms": 250
+      },
+      {
+        "scenario": "cancel",
+        "role": "клиент / тренер",
+        "steps": [
+          "cancel",
+          "close",
+          "cancel",
+          "cancelYes",
+          "client"
+        ],
+        "expected": "cancelled",
+        "actual": "PASS",
+        "elapsed_ms": 642
+      },
+      {
+        "scenario": "expiry",
+        "role": "клиент / тренер",
+        "steps": [
+          "slot-0",
+          "clock"
+        ],
+        "expected": "expired",
+        "actual": "PASS",
+        "elapsed_ms": 296
+      },
+      {
+        "scenario": "changed",
+        "role": "клиент / тренер",
+        "steps": [
+          "busy",
+          "client"
+        ],
+        "expected": "offered",
+        "actual": "PASS",
+        "elapsed_ms": 346
+      },
+      {
+        "scenario": "busy",
+        "role": "клиент / тренер",
+        "steps": [
+          "slot-1",
+          "confirm"
+        ],
+        "expected": "moved",
+        "actual": "PASS",
+        "elapsed_ms": 309
+      },
+      {
+        "scenario": "race",
+        "role": "клиент / тренер",
+        "steps": [
+          "slot-0",
+          "confirm",
+          "slot-1",
+          "confirm"
+        ],
+        "expected": "moved",
+        "actual": "PASS",
+        "elapsed_ms": 585
+      },
+      {
+        "scenario": "parallel",
+        "role": "клиент / тренер",
+        "steps": [
+          "slot-0",
+          "confirm"
+        ],
+        "expected": "moved",
+        "actual": "PASS",
+        "elapsed_ms": 331
+      },
+      {
+        "scenario": "double",
+        "role": "клиент / тренер",
+        "steps": [
+          "slot-0",
+          "confirm",
+          "confirm"
+        ],
+        "expected": "moved",
+        "actual": "PASS",
+        "elapsed_ms": 489
+      },
+      {
+        "scenario": "repeat",
+        "role": "клиент / тренер",
+        "steps": [
+          "request",
+          "request",
+          "withdraw"
+        ],
+        "expected": "booked",
+        "actual": "PASS",
+        "elapsed_ms": 453
+      },
+      {
+        "scenario": "stale",
+        "role": "клиент / тренер",
+        "steps": [
+          "slot-0",
+          "confirm",
+          "slot-1",
+          "confirm"
+        ],
+        "expected": "moved",
+        "actual": "PASS",
+        "elapsed_ms": 593
+      },
+      {
+        "scenario": "zones",
+        "role": "клиент / тренер",
+        "steps": [
+          "slot-0",
+          "confirm",
+          "coach"
+        ],
+        "expected": "moved",
+        "actual": "PASS",
+        "elapsed_ms": 481
+      },
+      {
+        "scenario": "revoked",
+        "role": "клиент / тренер",
+        "steps": [
+          "slot-0",
+          "revoke",
+          "coach"
+        ],
+        "expected": "доступ отозван",
+        "actual": "PASS",
+        "elapsed_ms": 501
+      },
+      {
+        "scenario": "missing",
+        "role": "клиент / тренер",
+        "steps": [],
+        "expected": "нет встречи",
+        "actual": "PASS",
+        "elapsed_ms": 38
+      },
+      {
+        "scenario": "offline",
+        "role": "клиент / тренер",
+        "steps": [
+          "slot-0",
+          "confirm",
+          "online",
+          "confirm"
+        ],
+        "expected": "moved",
+        "actual": "PASS",
+        "elapsed_ms": 584
+      },
+      {
+        "scenario": "loading",
+        "role": "клиент / тренер",
+        "steps": [
+          "load"
+        ],
+        "expected": "booked",
+        "actual": "PASS",
+        "elapsed_ms": 167
+      }
+    ],
+    "status": "PASS"
+  },
+  {
+    "id": "3-webkit-393-light",
+    "engine": "26.5",
+    "viewport": [
+      393,
+      852
+    ],
+    "theme": "light",
+    "touch": true,
+    "log": [
+      {
+        "scenario": "normal",
+        "role": "клиент / тренер",
+        "steps": [
+          "request",
+          "coach",
+          "offer",
+          "client",
+          "slot-0",
+          "confirm",
+          "coach"
+        ],
+        "expected": "moved",
+        "actual": "PASS",
+        "elapsed_ms": 861
+      },
+      {
+        "scenario": "race",
+        "role": "клиент / тренер",
+        "steps": [
+          "slot-0",
+          "confirm",
+          "slot-1",
+          "confirm"
+        ],
+        "expected": "moved",
+        "actual": "PASS",
+        "elapsed_ms": 491
+      },
+      {
+        "scenario": "zones",
+        "role": "клиент / тренер",
+        "steps": [
+          "slot-0",
+          "confirm",
+          "coach"
+        ],
+        "expected": "moved",
+        "actual": "PASS",
+        "elapsed_ms": 355
+      }
+    ],
+    "status": "PASS"
+  }
+]

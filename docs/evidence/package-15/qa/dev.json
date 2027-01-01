@@ -1,0 +1,328 @@
+[
+  {
+    "role": "клиент",
+    "width": 393,
+    "theme": "dark",
+    "source": "Windows DEV",
+    "browser": "151.0.7922.34",
+    "screen": "sets",
+    "route": "/app",
+    "actions": [
+      "Продолжить тренировку"
+    ],
+    "blocked": [
+      "/api/v1/me/acquisition"
+    ],
+    "status": "PASS"
+  },
+  {
+    "role": "клиент",
+    "width": 393,
+    "theme": "dark",
+    "source": "Windows DEV",
+    "browser": "151.0.7922.34",
+    "screen": "history",
+    "route": "/app",
+    "actions": [
+      "Продолжить тренировку",
+      "История"
+    ],
+    "blocked": [
+      "/api/v1/me/acquisition"
+    ],
+    "status": "PASS"
+  },
+  {
+    "role": "клиент",
+    "width": 393,
+    "theme": "dark",
+    "source": "Windows DEV",
+    "browser": "151.0.7922.34",
+    "screen": "notes",
+    "route": "/app",
+    "actions": [
+      "Продолжить тренировку",
+      "История",
+      "Закрыть",
+      "Заметки"
+    ],
+    "blocked": [
+      "/api/v1/me/acquisition"
+    ],
+    "status": "PASS"
+  },
+  {
+    "role": "клиент",
+    "width": 393,
+    "theme": "dark",
+    "source": "Windows DEV",
+    "browser": "151.0.7922.34",
+    "screen": "menu",
+    "route": "/app",
+    "actions": [
+      "Продолжить тренировку",
+      "История",
+      "Закрыть",
+      "Заметки",
+      "Отмена",
+      "Меню упражнения"
+    ],
+    "blocked": [
+      "/api/v1/me/acquisition"
+    ],
+    "status": "PASS"
+  },
+  {
+    "role": "клиент",
+    "width": 393,
+    "theme": "dark",
+    "source": "Windows DEV",
+    "browser": "151.0.7922.34",
+    "screen": "finish",
+    "route": "/app",
+    "actions": [
+      "Продолжить тренировку",
+      "История",
+      "Закрыть",
+      "Заметки",
+      "Отмена",
+      "Меню упражнения",
+      "Закончить раньше"
+    ],
+    "blocked": [
+      "/api/v1/me/acquisition"
+    ],
+    "status": "PASS"
+  },
+  {
+    "role": "клиент",
+    "width": 393,
+    "theme": "dark",
+    "source": "Windows DEV",
+    "browser": "151.0.7922.34",
+    "screen": "profile",
+    "route": "/app?section=profile",
+    "actions": [
+      "Тренер и приглашения"
+    ],
+    "blocked": [
+      "/api/v1/me/acquisition"
+    ],
+    "status": "PASS"
+  },
+  {
+    "role": "клиент",
+    "width": 393,
+    "theme": "dark",
+    "source": "Windows DEV",
+    "browser": "151.0.7922.34",
+    "screen": "program",
+    "route": "/app?section=programs&view=manage&panel=operations",
+    "actions": [
+      "Управление программой",
+      "Назначение и изменения",
+      "Все этапы и изменения",
+      "Раскрыть версию"
+    ],
+    "blocked": [
+      "/api/v1/me/acquisition"
+    ],
+    "status": "PASS"
+  },
+  {
+    "role": "тренер",
+    "width": 393,
+    "theme": "dark",
+    "source": "Windows DEV",
+    "browser": "151.0.7922.34",
+    "screen": "calendar",
+    "route": "/coach?tab=tools&tool=schedule",
+    "actions": [
+      "Расписание и встречи"
+    ],
+    "blocked": [
+      "/api/v1/me/acquisition"
+    ],
+    "status": "PASS"
+  },
+  {
+    "role": "тренер",
+    "width": 393,
+    "theme": "dark",
+    "source": "Windows DEV",
+    "browser": "151.0.7922.34",
+    "screen": "client",
+    "route": "/coach?tab=clients&client_id=3",
+    "actions": [
+      "DEV / клиент 3",
+      "Программа тренировок"
+    ],
+    "blocked": [
+      "/api/v1/me/acquisition"
+    ],
+    "status": "PASS"
+  },
+  {
+    "role": "клиент",
+    "width": 1440,
+    "theme": "light",
+    "source": "Windows DEV",
+    "browser": "151.0.7922.34",
+    "screen": "sets",
+    "route": "/app",
+    "actions": [
+      "Продолжить тренировку"
+    ],
+    "blocked": [
+      "/api/v1/me/acquisition"
+    ],
+    "status": "PASS"
+  },
+  {
+    "role": "клиент",
+    "width": 1440,
+    "theme": "light",
+    "source": "Windows DEV",
+    "browser": "151.0.7922.34",
+    "screen": "history",
+    "route": "/app",
+    "actions": [
+      "Продолжить тренировку",
+      "История"
+    ],
+    "blocked": [
+      "/api/v1/me/acquisition"
+    ],
+    "status": "PASS"
+  },
+  {
+    "role": "клиент",
+    "width": 1440,
+    "theme": "light",
+    "source": "Windows DEV",
+    "browser": "151.0.7922.34",
+    "screen": "notes",
+    "route": "/app",
+    "actions": [
+      "Продолжить тренировку",
+      "История",
+      "Закрыть",
+      "Заметки"
+    ],
+    "blocked": [
+      "/api/v1/me/acquisition"
+    ],
+    "status": "PASS"
+  },
+  {
+    "role": "клиент",
+    "width": 1440,
+    "theme": "light",
+    "source": "Windows DEV",
+    "browser": "151.0.7922.34",
+    "screen": "menu",
+    "route": "/app",
+    "actions": [
+      "Продолжить тренировку",
+      "История",
+      "Закрыть",
+      "Заметки",
+      "Отмена",
+      "Меню упражнения"
+    ],
+    "blocked": [
+      "/api/v1/me/acquisition"
+    ],
+    "status": "PASS"
+  },
+  {
+    "role": "клиент",
+    "width": 1440,
+    "theme": "light",
+    "source": "Windows DEV",
+    "browser": "151.0.7922.34",
+    "screen": "finish",
+    "route": "/app",
+    "actions": [
+      "Продолжить тренировку",
+      "История",
+      "Закрыть",
+      "Заметки",
+      "Отмена",
+      "Меню упражнения",
+      "Закончить раньше"
+    ],
+    "blocked": [
+      "/api/v1/me/acquisition"
+    ],
+    "status": "PASS"
+  },
+  {
+    "role": "клиент",
+    "width": 1440,
+    "theme": "light",
+    "source": "Windows DEV",
+    "browser": "151.0.7922.34",
+    "screen": "profile",
+    "route": "/app?section=profile",
+    "actions": [
+      "Тренер и приглашения"
+    ],
+    "blocked": [
+      "/api/v1/me/acquisition"
+    ],
+    "status": "PASS"
+  },
+  {
+    "role": "клиент",
+    "width": 1440,
+    "theme": "light",
+    "source": "Windows DEV",
+    "browser": "151.0.7922.34",
+    "screen": "program",
+    "route": "/app?section=programs&view=manage&panel=operations",
+    "actions": [
+      "Управление программой",
+      "Назначение и изменения",
+      "Все этапы и изменения",
+      "Раскрыть версию"
+    ],
+    "blocked": [
+      "/api/v1/me/acquisition"
+    ],
+    "status": "PASS"
+  },
+  {
+    "role": "тренер",
+    "width": 1440,
+    "theme": "light",
+    "source": "Windows DEV",
+    "browser": "151.0.7922.34",
+    "screen": "calendar",
+    "route": "/coach?tab=tools&tool=schedule",
+    "actions": [
+      "Расписание и встречи"
+    ],
+    "blocked": [
+      "/api/v1/me/acquisition"
+    ],
+    "status": "PASS"
+  },
+  {
+    "role": "тренер",
+    "width": 1440,
+    "theme": "light",
+    "source": "Windows DEV",
+    "browser": "151.0.7922.34",
+    "screen": "client",
+    "route": "/coach?tab=clients&client_id=3",
+    "actions": [
+      "DEV / клиент 3",
+      "Программа тренировок"
+    ],
+    "blocked": [
+      "/api/v1/me/acquisition"
+    ],
+    "status": "PASS"
+  }
+]
