@@ -160,6 +160,7 @@ from fitminiapp_api.services.warmup_proposals import (
     apply_warmup_proposal,
     build_warmup_proposal,
 )
+from fitminiapp_api.services.weekly_work import HistoricalSet, historical_set
 from fitminiapp_api.services.workout_adaptation import (
     WorkoutAdaptationError,
     apply_adaptation,
@@ -528,7 +529,8 @@ def _serialize_workout(workout: UserWorkout, db: Session, current_user: User) ->
         (item.exercise_id for item in workout.exercises),
     )
     exercise_titles = {
-        item.id: (
+        item.id: item.completed_title
+        or (
             visible_map[item.exercise_id].title
             if item.exercise_id in visible_map
             else (item.exercise.title if item.exercise else f"Упражнение {item.exercise_id}")
@@ -1805,6 +1807,11 @@ def finish_workout(
             ),
         )
 
+    visible = get_visible_exercise_display_map(db, current_user)
+    for exercise in workout.exercises:
+        source = visible.get(exercise.exercise_id) or exercise.exercise
+        if source and not exercise.completed_title:
+            exercise.completed_title = source.title
     workout.completed_at = now_for_user_naive(current_user)
     workout.completed_at_utc = datetime.now(UTC).replace(tzinfo=None)
     workout.status = "completed"
@@ -2053,6 +2060,20 @@ def skip_workout(
     }
 
 
+@router.get("/history/sets/{set_id}")
+def read_completed_set(
+    set_id: int,
+    response: Response,
+    current_user: User = Depends(require_user),
+    db: Session = Depends(get_db),
+) -> HistoricalSet:
+    entry = historical_set(db, current_user.id, set_id) if 0 < set_id <= 2147483647 else None
+    if entry is None:
+        raise HTTPException(404, "Подход недоступен")
+    response.headers["Cache-Control"] = "no-store, private"
+    return entry
+
+
 @router.get("/history", response_model=list[WorkoutHistoryItem])
 def workout_history(
     current_user: User = Depends(require_user),
@@ -2129,7 +2150,7 @@ def workout_history(
                     {
                         "workout_exercise_id": exercise.id,
                         "exercise_id": exercise.exercise_id,
-                        "title": exercise.exercise.title,
+                        "title": exercise.completed_title or exercise.exercise.title,
                         "prescribed_sets": exercise.prescribed_sets,
                         "prescribed_reps": exercise.prescribed_reps,
                         "sort_order": exercise.sort_order,
