@@ -1219,7 +1219,7 @@ function CoachClientDetail({
         <CoachReportHandoffEntry clientId={client.id} enabled />
       </ClientDataSection>
 
-      {nutrition && (
+      {nutrition ? (
         <ClientDataSection
           id="coach-client-nutrition"
           icon="nav-nutrition"
@@ -1274,6 +1274,8 @@ function CoachClientDetail({
             </>
           )}
         </ClientDataSection>
+      ) : (
+        <p className="muted">Доступ к питанию закрыт</p>
       )}
 
       <ClientDataSection
