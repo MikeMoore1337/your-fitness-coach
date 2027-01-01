@@ -626,6 +626,7 @@ class UserWorkoutExercise(Base):
     history_imported: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
     workout_id: Mapped[int] = mapped_column(ForeignKey("user_workouts.id"), index=True)
     exercise_id: Mapped[int] = mapped_column(ForeignKey("exercises.id"), index=True)
+    completed_title: Mapped[str | None] = mapped_column(String(128), nullable=True)
     source_template_exercise_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
     source_assignment_slot_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
     source_weekly_prescription_id: Mapped[int | None] = mapped_column(Integer, nullable=True)

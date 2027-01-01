@@ -4323,6 +4323,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/workouts/history/sets/{set_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Completed Set */
+        get: operations["read_completed_set_api_v1_workouts_history_sets__set_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/workouts/history": {
         parameters: {
             query?: never;
@@ -15299,6 +15316,19 @@ export interface components {
             /** Web Article Potential Reasons */
             web_article_potential_reasons?: string[];
         };
+        /** HistoricalSet */
+        HistoricalSet: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Workout Id */
+            workout_id: number;
+            /** Workout Title */
+            workout_title: string;
+            entry: components["schemas"]["PerformedSet"];
+        };
         /** HistoryConfirmRequest */
         HistoryConfirmRequest: {
             /** Revision */
@@ -18616,6 +18646,27 @@ export interface components {
             weight_kg: number | null;
             /** Warmup */
             warmup: boolean;
+            /** Set Id */
+            set_id?: number | null;
+            /** Set Number */
+            set_number?: number | null;
+            /** Workout Exercise Id */
+            workout_exercise_id?: number | null;
+            /** Exercise Id */
+            exercise_id?: number | null;
+            /** Exercise Order */
+            exercise_order?: number | null;
+            /** Exercise Title */
+            exercise_title?: string | null;
+            /** Catalog Title */
+            catalog_title?: string | null;
+            /** Set Kind */
+            set_kind?: string | null;
+            sides?: components["schemas"]["WorkoutSideResults"] | null;
+            /** Duration Minutes */
+            duration_minutes?: number | null;
+            /** Hold Seconds */
+            hold_seconds?: number | null;
         };
         /** PeriodView */
         PeriodView: {
@@ -34069,6 +34120,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WorkoutScheduleItem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_completed_set_api_v1_workouts_history_sets__set_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                set_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HistoricalSet"];
                 };
             };
             /** @description Validation Error */

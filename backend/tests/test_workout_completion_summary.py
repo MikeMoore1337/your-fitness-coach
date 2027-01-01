@@ -569,6 +569,56 @@ def test_weekly_work_separates_sessions_and_sets_and_revokes_access(client) -> N
         assert client.get(route, headers=coach).status_code == 404
 
 
+def test_weekly_identical_sets_keep_the_exact_historical_source(client):
+    owner = _auth(client, 53_611)
+    stranger = _auth(client, 53_612, is_coach=True)
+    workout = _assigned_workout(client, owner, sets=1, exercise_count=2)
+    started = _start_and_log(client, owner, workout, [(8, 12.5)])
+    first, second = started["exercises"]
+    second_id = second["sets"][0]["id"]
+    source = f"/api/v1/workouts/history/sets/{second_id}"
+    assert client.get(source, headers=owner).status_code == 404
+    assert (
+        client.patch(
+            f"/api/v1/workouts/sets/{second_id}",
+            headers=owner,
+            json={"actual_reps": 8, "actual_weight": 12.5, "is_completed": True},
+        ).status_code
+        == 200
+    )
+    assert client.get(source, headers=owner).status_code == 404
+    assert client.post(f"/api/v1/workouts/{workout['id']}/finish", headers=owner).status_code == 200
+    with get_session_context() as db:
+        movement = (
+            db.query(UserWorkoutExercise)
+            .filter_by(workout_id=workout["id"], exercise_id=second["exercise_id"])
+            .one()
+        )
+        movement.exercise.title = "Новое название"
+    facts = client.get("/api/v1/workouts/progress/comparison", headers=owner).json()["weekly_work"]
+    assert (facts["completed_workouts"], facts["performed_sets"], facts["repetitions"]) == (
+        1,
+        2,
+        16,
+    )
+    a, b = facts["sessions"][0]["sets"]
+    assert [(s["weight_kg"], s["reps"], s["set_number"]) for s in (a, b)] == [(12.5, 8, 1)] * 2
+    assert a["workout_exercise_id"] != b["workout_exercise_id"]
+    assert (a["exercise_title"], b["exercise_title"]) == (
+        first["exercise_title"],
+        second["exercise_title"],
+    )
+    assert a["set_id"] == first["sets"][0]["id"]
+    assert b["set_id"] == second_id
+    assert client.get(source).status_code == 401
+    assert client.get(source, headers=stranger).status_code == 404
+    response = client.get(source, headers=owner)
+    assert response.headers["cache-control"] == "no-store, private"
+    assert response.json()["entry"] == b
+    assert response.json()["workout_id"] == workout["id"]
+    assert client.get(source, headers=owner).json() == response.json()
+
+
 def test_skipped_week_has_plan_but_no_fabricated_repetitions(client) -> None:
     athlete = _auth(client, 53_604)
     workout = _assigned_workout(client, athlete)
@@ -610,6 +660,10 @@ def test_weekly_work_uses_snapshot_and_side_repetitions_without_replacing_skippe
     assert (facts.unfinished_sets, facts.warmup_sets) == (1, 1)
     assert facts.repetitions == 21 and facts.partial_repetitions
     assert facts.sets[0].weight_kg is None
+    sides = facts.sets[0].sides
+    assert sides and sides.left and sides.right
+    assert (sides.left.actual_reps, sides.right.actual_reps) == (8, 7)
+    assert facts.sets[0].set_id is None and facts.sets[0].exercise_title is None
     exercise.prescribed_sets = None
     exercise.history_imported = True
     workout.history_imported = True
