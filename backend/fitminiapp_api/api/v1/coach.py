@@ -176,6 +176,7 @@ from fitminiapp_api.services.coach_review_workspace import build_coach_review_wo
 from fitminiapp_api.services.coach_reviews import (
     CoachReviewError,
     list_coach_check_in_reviews,
+    pending_by_client,
     review_coach_check_in,
 )
 from fitminiapp_api.services.coach_workflow_automation import evaluate_coach_workflow
@@ -400,7 +401,10 @@ def coach_attention(
     db: Session = Depends(get_db),
 ) -> CoachAttentionResponse:
     return CoachAttentionResponse.model_validate(
-        build_coach_attention(db, current_user, limit=limit)
+        {
+            **build_coach_attention(db, current_user, limit=limit),
+            "pending_by_client": pending_by_client(db, current_user),
+        }
     )
 
 

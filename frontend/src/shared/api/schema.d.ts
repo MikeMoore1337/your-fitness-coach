@@ -10910,6 +10910,8 @@ export interface components {
         };
         /** CoachAttentionResponse */
         CoachAttentionResponse: {
+            /** Pending By Client */
+            pending_by_client?: components["schemas"]["PendingClientReviews"][];
             /** Items */
             items?: components["schemas"]["CoachAttentionItem"][];
             /** Total */
@@ -11161,6 +11163,8 @@ export interface components {
         };
         /** CoachInboxResponse */
         CoachInboxResponse: {
+            /** Pending By Client */
+            pending_by_client?: components["schemas"]["PendingClientReviews"][];
             /**
              * Date
              * Format: date
@@ -18661,6 +18665,20 @@ export interface components {
             token: string;
             /** Password */
             password: string;
+        };
+        /** PendingClientReviews */
+        PendingClientReviews: {
+            /** Client Id */
+            client_id: number;
+            /** Count */
+            count: number;
+            /** Check In Id */
+            check_in_id: number;
+            /**
+             * Week Start
+             * Format: date
+             */
+            week_start: string;
         };
         /** PerformedSet */
         PerformedSet: {

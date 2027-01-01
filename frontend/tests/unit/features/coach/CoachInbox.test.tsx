@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { CoachRosterAnalytics } from '../../../../src/features/coach/CoachRosterAnalytics';
 import { CoachInbox } from '../../../../src/features/coach/CoachInbox';
 import type {
   Client,
@@ -222,7 +223,32 @@ it('filters the live inbox and resolves discussion without applying the proposed
   });
 });
 
-it.each([0, 1, 24, 50, 51, 125])(
+it('counts authorized reports separately from recipients even without a signal on this page', async () => {
+  setApiRuntime({ kind: 'production', capabilities: PRODUCTION_CAPABILITIES });
+  vi.spyOn(globalThis, 'fetch').mockImplementation(async (path) =>
+    String(path).includes('/attention')
+      ? Response.json({
+          items: [],
+          total: 105,
+          pending_by_client: [
+            { client_id: 7, count: 2 },
+            { client_id: 8, count: 1 },
+          ],
+        })
+      : Response.json([]),
+  );
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <CoachRosterAnalytics clients={[]} programs={[]} onOpenClient={vi.fn()} />
+    </QueryClientProvider>,
+  );
+  const metric = screen.getByText('Итоги на проверке').parentElement!;
+  expect(metric).toHaveTextContent('—');
+  expect(await screen.findByText('Клиентов: 2')).toBeVisible();
+  expect(metric.querySelector('strong')).toHaveTextContent('3');
+});
+
+it.each([0, 1, 2, 24, 49, 50, 51, 125])(
   'shows returned events and reaches the last of %i check-ins',
   async (total) => {
     setApiRuntime({ kind: 'production', capabilities: PRODUCTION_CAPABILITIES });
