@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CoachRosterAnalytics } from '../../../../src/features/coach/CoachRosterAnalytics';
@@ -8,6 +8,7 @@ import type {
   CoachAssignedProgram,
   CoachInbox as CoachInboxResponse,
 } from '../../../../src/shared/api/types';
+import { queryKeys } from '../../../../src/shared/queryKeys';
 import { NavigationProvider } from '../../../../src/shared/navigation/router';
 import {
   PRODUCTION_CAPABILITIES,
@@ -307,3 +308,55 @@ it.each([0, 1, 2, 24, 49, 50, 51, 125])(
     if (total <= 50) expect(fetchMock).toHaveBeenCalledTimes(1);
   },
 );
+
+it('revalidates cached report pages before restoring focus on return', async () => {
+  const cache = new QueryClient({
+    defaultOptions: { queries: { staleTime: 60_000, retry: false } },
+  });
+  const page = (name: string, total: number) => ({
+    total,
+    items: [
+      {
+        client_id: 7,
+        client_name: name,
+        check_in_id: 18,
+        week_start: '2026-10-05',
+        created_at: response.generated_at,
+      },
+    ],
+  });
+  cache.setQueryData(
+    [...queryKeys.trainer.checkInReviews('pending'), 'queue', 6, 6],
+    page('Прежняя запись', 55),
+  );
+  const fetchMock = vi
+    .spyOn(globalThis, 'fetch')
+    .mockImplementation(async (path) =>
+      Response.json(
+        String(path).includes('/inbox')
+          ? { ...response, total: 108, counts: { ...response.counts, pending_reviews: 107 } }
+          : page('Анна', 107),
+      ),
+    );
+  vi.spyOn(window, 'scrollBy').mockImplementation(() => {});
+  render(
+    <QueryClientProvider client={cache}>
+      <NavigationProvider>
+        <CoachInbox
+          position={{
+            filter: 'reviews',
+            index: 6,
+            key: 'check-in:18',
+            top: 110,
+            destination: '/coach?client_id=7&focus=weekly_check_in&check_in_id=18',
+          }}
+        />
+      </NavigationProvider>
+    </QueryClientProvider>,
+  );
+  await screen.findByText('Анна');
+  expect(screen.queryByText('Прежняя запись')).toBeNull();
+  expect(screen.getByRole('tab', { name: 'Анкеты 107' })).toBeVisible();
+  expect(fetchMock).toHaveBeenCalledTimes(2);
+  await waitFor(() => expect(screen.getByRole('link', { name: 'Проверить' })).toHaveFocus());
+});

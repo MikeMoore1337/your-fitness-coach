@@ -204,6 +204,8 @@ export function CoachInbox({
         { signal },
       ),
     enabled: remote,
+    // This query becomes enabled after the inbox loads, even on a cached Back navigation.
+    staleTime: 0,
     refetchOnMount: 'always',
     refetchOnWindowFocus: true,
     retry: false,
@@ -392,7 +394,7 @@ export function CoachInbox({
         ) : (
           <CoachProgressionInbox programs={programs} />
         )
-      ) : remote && reviews.isPending ? (
+      ) : remote && !reviews.isError && loadingRemote ? (
         <LoadingState label="Загружаем анкеты…" />
       ) : remote && reviews.error ? (
         <ErrorState message="Не удалось загрузить анкеты." retry={() => void reviews.refetch()} />
