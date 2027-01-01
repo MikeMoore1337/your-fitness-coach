@@ -174,8 +174,21 @@ def test_training_goals_only_count_matching_completed_facts(client):
             )
             db.add(exercise)
             db.flush()
-            for index, (kind, reps, kg) in enumerate(
-                [("working", 5, 90), ("warmup", 5, 110), ("working", 1, 100), ("drop", 8, 90)], 1
+            for index, (kind, reps, kg, mode) in enumerate(
+                [
+                    ("working", 5, 90, None),
+                    ("warmup", 5, 110, None),
+                    ("working", 1, 100, None),
+                    ("drop", 8, 90, None),
+                    ("working", 7, 110, None),
+                    ("working", 9, 105, None),
+                    ("warmup", 8, 115, None),
+                    ("working", 8, 130, "per_side"),
+                    ("working", 8, 80 if n == 2 else 95, None),
+                    ("working", 8, 80 if n == 2 else 95, "bilateral"),
+                    ("working", 12, 0, None),
+                ],
+                1,
             ):
                 db.add(
                     UserWorkoutSet(
@@ -185,6 +198,7 @@ def test_training_goals_only_count_matching_completed_facts(client):
                         actual_weight=Decimal(kg),
                         is_completed=True,
                         set_kind=kind,
+                        execution_mode=mode,
                     )
                 )
         db.add(
@@ -226,6 +240,85 @@ def test_training_goals_only_count_matching_completed_facts(client):
         "reps": 5,
     }
     assert by_metric["working_kg"]["percent"] == 50
+    assert by_metric["reps"]["credited_set"]["set_number"] == 1
+    assert by_metric["working_kg"]["credited_set"]["day"] == "2024-01-08"
+    params = {
+        "exercise_id": exercise_id,
+        "metric": "working_kg",
+        "condition_value": 8,
+        "started_on": "2024-01-02",
+    }
+    path = url + "/strength-baseline"
+    assert client.get(path, params=params).status_code == 401
+    suggestion = client.get(path, headers=headers, params=params).json()
+    assert suggestion["set_number"] == 10 and float(suggestion["value"]) == 80
+    assert (
+        client.get(path, headers=headers, params={**params, "condition_value": 99}).json() is None
+    )
+    other = {
+        "Authorization": "Bearer "
+        + client.post("/api/v1/auth/dev-login", json={"telegram_user_id": 67196}).json()[
+            "access_token"
+        ]
+    }
+    assert client.get(path, headers=other, params=params).json() is None
+    data = {
+        **base,
+        **params,
+        "title": "Произвольное название 1 кг",
+        "baseline": 80,
+        "target": 85,
+        "deadline": "2024-01-02",
+        "baseline_set_id": suggestion["set_id"],
+    }
+    for bad in [{"baseline": 81}, {"baseline_set_id": 1}, {"condition_value": 7}]:
+        assert client.post(url, headers=headers, json={**data, **bad}).status_code == 422
+    assert client.post(url, headers=other, json=data).status_code == 422
+
+    def create_view(payload):
+        response = client.post(url, headers=headers, json=payload)
+        assert response.status_code == 201, response.text
+        goal_id = response.json()["goal_id"]
+        return next(
+            v for v in client.get(url, headers=headers).json() if v["goal"]["goal_id"] == goal_id
+        )
+
+    exact = create_view(data)
+    assert exact["credited_set"] == suggestion
+    assert exact["status"] == "overdue"
+    assert float(exact["current"]) == 80
+    assert exact["measured_on"] == "2024-01-02"
+    record = client.get(
+        f"/api/v1/workouts/history/sets/{suggestion['set_id']}", headers=headers
+    ).json()
+    assert record["entry"]["reps"] == 8 and record["entry"]["weight_kg"] == 80
+    update = {"version": 1, "title": "Изменённая цель", "target": 90, "deadline": "2024-01-08"}
+    edit = url + "/" + exact["goal"]["goal_id"]
+    assert (
+        client.put(edit, json=update, headers=headers).json()["baseline_set_id"]
+        == suggestion["set_id"]
+    )
+    assert client.put(edit, json=update, headers=headers).status_code == 409
+    updated = next(
+        v
+        for v in client.get(url, headers=headers).json()
+        if v["goal"]["title"] == "Изменённая цель"
+    )
+    assert updated["status"] == "achieved" and updated["credited_set"]["day"] == "2024-01-08"
+    assert (
+        client.put(
+            edit, json={**update, "archived": True, "version": 2}, headers=headers
+        ).status_code
+        == 200
+    )
+    assert any(
+        v["status"] == "archived" and v["credited_set"] == updated["credited_set"]
+        for v in client.get(url, headers=headers).json()
+    )
+    zero = create_view({**base, **params, "condition_value": 12})
+    assert float(zero["current"]) == 0 and zero["credited_set"] is not None
+    missing = create_view({**base, **params, "condition_value": 11})
+    assert missing["current"] is None and missing["credited_set"] is None
     assert (
         client.post(url, headers=headers, json={**base, "metric": "working_kg"}).status_code == 422
     )

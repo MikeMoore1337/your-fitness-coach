@@ -818,6 +818,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/goals/strength-baseline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Suggested Baseline */
+        get: operations["suggested_baseline_api_v1_me_goals_strength_baseline_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/goals/{goal_id}": {
         parameters: {
             query?: never;
@@ -14920,6 +14937,8 @@ export interface components {
             exercise_id?: number | null;
             /** Condition Value */
             condition_value?: number | string | null;
+            /** Baseline Set Id */
+            baseline_set_id?: number | null;
             /** Baseline */
             baseline: number | string;
             /**
@@ -14948,6 +14967,8 @@ export interface components {
             exercise_id?: number | null;
             /** Condition Value */
             condition_value?: string | null;
+            /** Baseline Set Id */
+            baseline_set_id?: number | null;
             /** Baseline */
             baseline: string;
             /**
@@ -14989,6 +15010,9 @@ export interface components {
         /** GoalView */
         GoalView: {
             goal: components["schemas"]["GoalRecord"];
+            /** Exercise Title */
+            exercise_title?: string | null;
+            credited_set?: components["schemas"]["StrengthResult"] | null;
             /** Unit */
             unit: string;
             /** Current */
@@ -22496,6 +22520,24 @@ export interface components {
             cholesterol_mg?: components["schemas"]["NutrientFact"] | null;
             potassium_mg?: components["schemas"]["NutrientFact"] | null;
         };
+        /** StrengthResult */
+        StrengthResult: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Value */
+            value: string;
+            /** Set Id */
+            set_id: number;
+            /** Set Number */
+            set_number: number;
+            /** Workout Title */
+            workout_title: string;
+            /** Exercise Title */
+            exercise_title: string | null;
+        };
         /** SummaryAggregation */
         SummaryAggregation: {
             /**
@@ -26786,6 +26828,40 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GoalRecord"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    suggested_baseline_api_v1_me_goals_strength_baseline_get: {
+        parameters: {
+            query: {
+                metric: "working_kg" | "reps";
+                started_on: string;
+                exercise_id: number;
+                condition_value: number | string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StrengthResult"] | null;
                 };
             };
             /** @description Validation Error */
