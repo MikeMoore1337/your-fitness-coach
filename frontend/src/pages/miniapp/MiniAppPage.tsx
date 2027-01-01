@@ -29,7 +29,7 @@ import type { MealType } from '../../features/nutrition/FoodPickerDialog';
 import '../../styles/pulse-concepts.css';
 import '../../styles/semantic-cards.css';
 import { useRuntime, useRuntimeCapabilities } from '../../shared/runtime/runtime';
-import { feedbackRoute } from '../../shared/navigation/feedback';
+import { feedbackRoute, notificationCenter } from '../../shared/navigation/feedback';
 import { positiveIntegerParam } from '../../shared/navigation/routeParams';
 import { useExerciseNoteSync } from '../../features/workouts/useExerciseNoteSync';
 import {
@@ -547,7 +547,11 @@ export default function MiniAppPage({
     user?.profile?.cardio_trainings_per_week,
     user?.profile?.timezone,
   ]);
+  const fromFeedback = useRef(false);
   useEffect(() => {
+    const restoreCenter = fromFeedback.current && hash === '#profile-notifications';
+    fromFeedback.current =
+      section === 'profile' && feedbackRoute(search)?.back === notificationCenter;
     if (section !== 'profile') return;
     const targetId = hash.slice(1);
     if (targetId === 'profile-ai-coach') {
@@ -561,12 +565,16 @@ export default function MiniAppPage({
       const details =
         target instanceof HTMLDetailsElement ? target : target?.closest('details.card-disclosure');
       revealDetails(details instanceof HTMLDetailsElement ? details : null);
-      const center =
-        targetId === 'profile-notifications'
-          ? target.querySelector('.notification-center summary')
-          : null;
-      if (center instanceof HTMLElement) center.focus({ preventScroll: true });
-      (center ?? target).scrollIntoView({ block: 'start' });
+      if (restoreCenter) {
+        const center = target.querySelector<HTMLDetailsElement>('details.notification-center');
+        const summary = center?.querySelector('summary');
+        if (!center || !summary) return false;
+        revealDetails(center);
+        summary.focus({ preventScroll: true });
+        summary.scrollIntoView({ block: 'start' });
+      } else {
+        target.scrollIntoView({ block: 'start' });
+      }
       return true;
     };
 

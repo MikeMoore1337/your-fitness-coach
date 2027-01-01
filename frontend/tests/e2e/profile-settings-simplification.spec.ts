@@ -215,3 +215,63 @@ test('captures matching compact Profile state in light and dark themes', async (
     }
   }
 });
+
+test('weekly feedback restores the expanded notification center only on return', async ({
+  page,
+}) => {
+  await installPlatformApi(page, { browserSession: true });
+  const centerUrl = '/app?section=profile#profile-notifications';
+  const destination =
+    '/app?section=profile&feedback_id=25&return_to=' + encodeURIComponent(centerUrl);
+  const at = '2026-08-24T09:30:00+03:00';
+  await page.route(/\/api\/v1\/notifications$/, (route) =>
+    route.fulfill({
+      json: [
+        {
+          id: 14,
+          category: 'coach_feedback',
+          event_kind: 'transactional',
+          title: 'Ответ тренера',
+          body: 'Откройте ответ в приложении.',
+          created_at: at,
+          scheduled_for: at,
+          delivery_status: 'sent',
+          sent_at: at,
+          read_at: null,
+          action_url: destination,
+        },
+      ],
+    }),
+  );
+  await page.route('**/notifications/14/open', (route) =>
+    route.fulfill({ json: { destination, stale: false, message: null } }),
+  );
+  await page.route('**/check-ins/trainer-feedback/25', (route) =>
+    route.fulfill({
+      json: {
+        id: 25,
+        response: 'Сохраняйте ровный темп.',
+        task_title: 'Укажите запас повторений',
+        due_at: at,
+        completed_at: null,
+        coach_name: 'Ирина',
+        week_start: '2026-08-17',
+        week_end: '2026-08-23',
+      },
+    }),
+  );
+  await page.goto(centerUrl);
+  const center = page.locator('details.notification-center');
+  const summary = center.locator('summary');
+  await expect(summary).toBeVisible();
+  await expect(center).not.toHaveAttribute('open');
+  await summary.press('Enter');
+  await center.getByRole('button', { name: 'Открыть: Ответ тренера' }).click();
+  await expect(page).toHaveURL(destination);
+  await expect(page.getByText('Сохраняйте ровный темп.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Отметить выполненным' })).toBeEnabled();
+  await page.getByRole('link', { name: 'К уведомлениям' }).click();
+  await expect(page).toHaveURL(centerUrl);
+  await expect(center).toHaveAttribute('open');
+  await expect(summary).toBeFocused();
+});

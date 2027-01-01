@@ -720,10 +720,7 @@ export function NotificationsPanel({ onNavigate }: { onNavigate?: (path: string)
         </div>
       </details>
 
-      <details
-        className="notification-center profile-disclosure"
-        open={window.location.hash === '#profile-notifications' || undefined}
-      >
+      <details className="notification-center profile-disclosure">
         <summary className="yfc-disclosure-summary">
           <span>
             <strong>Центр уведомлений</strong>
