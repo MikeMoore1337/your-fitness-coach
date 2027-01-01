@@ -237,19 +237,35 @@ def test_check_in_review_is_scoped_and_creates_a_bounded_follow_up(client) -> No
         items[0]["task_title"] == "Записать темп" and items[0]["due_at"] == "2030-12-20T15:00:00Z"
     )
     assert "Отмечу прогресс" not in str(items)
+    exact = f"{path}/{items[0]['id']}"
+    assert client.get(exact, headers=athlete_headers).json() == items[0]
+    assert client.get(exact, headers=other_coach_headers).status_code == 404
+    assert client.get(path + "?outstanding=true", headers=athlete_headers).json() == items
     complete = f"{path}/{items[0]['id']}/complete"
     assert client.post(complete, headers=other_coach_headers).status_code == 404
     done = client.post(complete, headers=athlete_headers).json()
     assert done["completed_at"]
+    assert client.get(path + "?outstanding=true", headers=athlete_headers).json() == []
+    assert client.get(exact, headers=athlete_headers).json() == done
     assert client.post(complete, headers=athlete_headers).json() == done
     with get_session_context() as db:
         event = db.query(Notification).filter_by(category="coach_feedback").one()
+        from fitminiapp_api.services.notifications import resolve_notification_destination
+
         assert feedback_delivery_allowed(db, event)
+        destination = event.action_url
+        assert f"feedback_id={items[0]['id']}&" in destination
+        event.action_url = "/app?section=profile"
+        assert resolve_notification_destination(db, _user(db, 985_010), event) == (
+            destination,
+            False,
+        )
         assert "Записать темп" in str(
             build_account_export(db, _user(db, 985_010))["client_check_in_feedback"]
         )
         assert "темп" not in event.body
         db.get(CoachClient, relation_id).nutrition_access = False
+    assert client.get(exact, headers=athlete_headers).status_code == 404
     assert client.get(path, headers=athlete_headers).json() == []
     with get_session_context() as db:
         assert build_account_export(db, _user(db, 985_010))["client_check_in_feedback"] == []

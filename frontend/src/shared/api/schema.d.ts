@@ -4790,6 +4790,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/check-ins/trainer-feedback/{feedback_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Exact Trainer Feedback */
+        get: operations["exact_trainer_feedback_api_v1_check_ins_trainer_feedback__feedback_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/check-ins/trainer-feedback/{task_id}/complete": {
         parameters: {
             query?: never;
@@ -10735,6 +10752,14 @@ export interface components {
         };
         /** ClientFeedbackItem */
         ClientFeedbackItem: {
+            /** Coach Name */
+            coach_name?: string | null;
+            /** Week Start */
+            week_start?: string | null;
+            /** Week End */
+            week_end?: string | null;
+            /** Relationship Id */
+            relationship_id?: number | null;
             /** Id */
             id: number;
             /** Response */
@@ -35531,7 +35556,10 @@ export interface operations {
     };
     my_trainer_feedback_api_v1_check_ins_trainer_feedback_get: {
         parameters: {
-            query?: never;
+            query?: {
+                outstanding?: boolean;
+                before?: number | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -35545,6 +35573,46 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ClientFeedbackItem"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    exact_trainer_feedback_api_v1_check_ins_trainer_feedback__feedback_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                feedback_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClientFeedbackItem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

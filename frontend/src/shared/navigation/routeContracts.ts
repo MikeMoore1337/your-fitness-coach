@@ -1,3 +1,4 @@
+import { feedbackRoute } from './feedback';
 import { comparisonContext } from './comparisonRoute';
 import { hasNoDuplicateParams, positiveIntegerParam } from './routeParams';
 
@@ -187,6 +188,8 @@ function progressOverviewReturn(search: string): string {
 }
 
 export function focusedContextReturn(search: string, origin: string): string | null {
+  const feedback = feedbackRoute(search);
+  if (feedback) return feedback.back;
   const params = new URLSearchParams(search);
   if (
     !hasNoDuplicateParams(params, [

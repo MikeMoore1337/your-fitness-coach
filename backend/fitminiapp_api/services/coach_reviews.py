@@ -29,7 +29,8 @@ from fitminiapp_api.schemas.coach_reviews import (
 )
 from fitminiapp_api.services.audit import record_audit_event
 from fitminiapp_api.services.coach_clients import get_client_with_nutrition_access
-from fitminiapp_api.services.notifications import queue_notification
+from fitminiapp_api.services.feedback_access import accessible_feedback
+from fitminiapp_api.services.notifications import feedback_destination, queue_notification
 from fitminiapp_api.services.program_common import ProgramError
 
 
@@ -545,9 +546,9 @@ def _publish_feedback(
         client,
         category="coach_feedback",
         title="Ответ тренера",
-        body="Откройте раздел «Мой тренер» в профиле.",
+        body="Ответ доступен в приложении.",
         dedupe_key=f"coach_feedback:{relation.id}:{row.id}",
-        action_url="/app?section=profile",
+        action_url=feedback_destination(row.id),
     )
     return row, True
 
@@ -564,42 +565,56 @@ def _feedback_item(row: ClientCheckInFeedback) -> ClientFeedbackItem:
 
 
 def visible_feedback_query(db: Session, client: User) -> Query[ClientCheckInFeedback]:
-    return (
-        db.query(ClientCheckInFeedback)
-        .join(CoachClient, CoachClient.id == ClientCheckInFeedback.relationship_id)
-        .join(WeeklyCheckIn, WeeklyCheckIn.id == ClientCheckInFeedback.check_in_id)
-        .join(User, User.id == CoachClient.coach_user_id)
-        .filter(
-            CoachClient.status == "active",
-            CoachClient.client_user_id == client.id,
-            CoachClient.nutrition_access.is_not(False),
-            WeeklyCheckIn.user_id == client.id,
-            User.is_active.is_(True),
-            User.is_coach.is_(True),
-        )
-    )
+    return accessible_feedback(db, client.id)
 
 
 def client_feedback(
-    db: Session, client: User, complete_id: int | None = None
+    db: Session,
+    client: User,
+    complete_id: int | None = None,
+    *,
+    exact_id: int | None = None,
+    outstanding: bool = False,
+    before: int | None = None,
 ) -> list[ClientFeedbackItem]:
-    query = visible_feedback_query(db, client)
+    query = visible_feedback_query(db, client).add_columns(
+        User.username,
+        func.coalesce(
+            select(UserProfile.full_name).where(UserProfile.user_id == User.id).scalar_subquery(),
+            User.first_name,
+        ),
+        WeeklyCheckIn.week_start,
+        WeeklyCheckIn.week_end,
+    )
+    selected = complete_id if complete_id is not None else exact_id
+    if selected is not None:
+        query = query.filter(ClientCheckInFeedback.id == selected)
     if complete_id is not None:
-        row = (
-            query.filter(
-                ClientCheckInFeedback.id == complete_id,
-                ClientCheckInFeedback.task_title.is_not(None),
-            )
-            .with_for_update()
-            .first()
-        )
-        if row is None:
-            raise CoachReviewError("Задание недоступно", 404)
-        if row.completed_at is None:
+        query = query.filter(ClientCheckInFeedback.task_title.is_not(None)).with_for_update()
+    if before is not None:
+        query = query.filter(ClientCheckInFeedback.id < before)
+    if outstanding:
+        # Overdue first, then today, upcoming, undated. Equal deadlines keep creation order.
+        query = query.filter(
+            ClientCheckInFeedback.completed_at.is_(None),
+            ClientCheckInFeedback.task_title.is_not(None),
+        ).order_by(ClientCheckInFeedback.due_at.asc().nulls_last(), ClientCheckInFeedback.id.asc())
+    else:
+        query = query.order_by(ClientCheckInFeedback.id.desc())
+
+    result = []
+    for row, username, first_name, start, end in query.limit(
+        1 if outstanding or selected is not None else 100
+    ):
+        if complete_id is not None and row.completed_at is None:
             row.completed_at = datetime.now(UTC).replace(tzinfo=None)
-        result = _feedback_item(row)
+        item = _feedback_item(row)
+        item.coach_name = first_name or username or "Тренер"
+        item.week_start, item.week_end = start, end
+        item.relationship_id = row.relationship_id
+        result.append(item)
+    if selected is not None and not result:
+        raise CoachReviewError("Ответ недоступен", 404)
+    if complete_id is not None:
         db.commit()
-        return [result]
-    return [
-        _feedback_item(row) for row in query.order_by(ClientCheckInFeedback.id.desc()).limit(100)
-    ]
+    return result

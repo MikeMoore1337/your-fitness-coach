@@ -406,3 +406,29 @@ it('keeps recovery ahead of guided feedback', () => {
     expect(plan.primary.kind).toBe(status === 'paused' ? 'resume_program' : 'workout_recovery');
   }
 });
+
+it('keeps an assignment below a running workout independently of comment reads', () => {
+  const assignment = {
+    id: 88,
+    task_title: 'Запас',
+    due_at: null,
+    created_at: '2026-09-10',
+    response: null,
+    completed_at: null,
+  };
+  for (const viewed of [true, false]) {
+    const input = {
+      today,
+      assignment,
+      workout: workout('in_progress'),
+      hasActiveProgram: true,
+      trainerComment: { ...comment(), viewed },
+    };
+    const plan = selectNextAction(input);
+    expect(plan.primary.kind).toBe('active_workout');
+    expect(plan.assignment).toEqual(assignment);
+    expect(
+      selectNextAction({ ...input, assignment: { ...assignment, completed_at: today } }).assignment,
+    ).toBeUndefined();
+  }
+});

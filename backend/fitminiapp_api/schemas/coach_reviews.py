@@ -76,6 +76,10 @@ class CoachCheckInReviewRequest(BaseModel):
 
 
 class ClientFeedbackItem(BaseModel):
+    coach_name: str | None = None
+    week_start: date | None = None
+    week_end: date | None = None
+    relationship_id: int | None = None
     id: int
     response: str | None
     task_title: str | None
