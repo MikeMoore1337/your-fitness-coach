@@ -1,170 +1,96 @@
 <p align="center">
-  <a href="https://your-fitness-coach.ru/" title="Your Fitness Coach - официальный сайт">
-    <img src="frontend/public/assets/brand/yfc-social-preview.png" width="960" alt="Your Fitness Coach - тренировки, питание и прогресс" />
-  </a>
+  <a href="https://your-fitness-coach.ru/"><img src="docs/branding/yfc.svg" width="100%" alt="Your Fitness Coach - тренировки и питание"></a>
 </p>
 
-<h1 align="center">Your Fitness Coach</h1>
+<div align="center">
+
+**Your Fitness Coach** объединяет план тренировок, дневник питания и историю результатов. Занимайтесь самостоятельно или вместе с тренером. В браузере и Telegram Mini App доступны одни и те же записи.
+
+[**Открыть приложение**](https://app.your-fitness-coach.ru/) · [Для тренеров](https://your-fitness-coach.ru/for-trainers) · [Упражнения](https://your-fitness-coach.ru/exercises) · [Запуск через Docker](#быстрый-запуск-через-docker)
+
+[![Проверки master](https://github.com/MikeMoore1337/your-fitness-coach/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/MikeMoore1337/your-fitness-coach/actions/workflows/ci.yml)
+
+</div>
+
+## Как проходит тренировка
+
+1. **До занятия** откройте «Сегодня». Проверьте план на день или подберите программу под оборудование и расписание.
+2. **В зале** откройте упражнение. В «Технике» можно посмотреть движение и прочитать подсказки. Сравните вес с предыдущим подходом или тренировкой, укажите повторы и запас.
+3. **После занятия** посмотрите историю подходов и динамику рабочих весов. В дневнике можно сопоставить результаты с питанием и замерами.
+
+[![Экран «Сегодня» с недельным планом, тренировкой и дневником питания](docs/ux/issue-1930/after-dark-Web-chromium.png)](docs/ux/issue-1930/after-dark-Web-chromium.png)
+
+<details>
+<summary>Посмотреть технику и запись подхода на телефоне</summary>
 
 <p align="center">
-  <strong>Сила в действии.</strong><br />
-  Тренируйтесь по плану. Сопоставляйте питание, результаты и самочувствие,<br />
-  чтобы выбрать следующий шаг.
+  <img src="docs/ux/issue-1977/guide-dark-390.png" width="30%" alt="Жим штанги лёжа - демонстрация движения и описание техники">
+  <img src="docs/ux/issue-1977/v6/pair-app-dark-390.png" width="59%" alt="Сравнение макета слева и реализации справа при вводе второго подхода">
 </p>
 
-<p align="center">
-  <a href="https://app.your-fitness-coach.ru/"><strong>Открыть приложение</strong></a>
-  &nbsp;·&nbsp;
-  <a href="https://your-fitness-coach.ru/">О проекте</a>
-  &nbsp;·&nbsp;
-  <a href="https://your-fitness-coach.ru/for-trainers">Для тренеров</a>
-  &nbsp;·&nbsp;
-  <a href="https://your-fitness-coach.ru/knowledge">База знаний</a>
-</p>
+На первом снимке открыта техника упражнения. На парном снимке слева макет, справа тестовая сборка. [Все состояния в двух темах](docs/ux/issue-1977/README.md)
 
-<p align="center">
-  <a href="https://github.com/MikeMoore1337/your-fitness-coach/actions/workflows/ci.yml"><img src="https://github.com/MikeMoore1337/your-fitness-coach/actions/workflows/ci.yml/badge.svg?branch=master" alt="CI master" /></a>
-  <img src="https://img.shields.io/badge/Python-3.14-1E221E?logo=python&logoColor=A8E83A" alt="Python 3.14" />
-  <img src="https://img.shields.io/badge/React-19-1E221E?logo=react&logoColor=A8E83A" alt="React 19" />
-  <img src="https://img.shields.io/badge/TypeScript-1E221E?logo=typescript&logoColor=A8E83A" alt="TypeScript" />
-  <img src="https://img.shields.io/badge/FastAPI-1E221E?logo=fastapi&logoColor=A8E83A" alt="FastAPI" />
-  <img src="https://img.shields.io/badge/PostgreSQL-16-1E221E?logo=postgresql&logoColor=A8E83A" alt="PostgreSQL 16" />
-</p>
+</details>
 
----
+Снимки сделаны в рамках проверок интерфейса на тестовых данных. [Светлая тема на компьютере](docs/ux/issue-1930/after-light-Web-chromium.png)
 
 ## Продукт
 
-**Your Fitness Coach** - единое приложение для самостоятельных занятий и работы с тренером.
-Веб-версия и Telegram Mini App используют один аккаунт и общие данные.
+| Раздел | Что можно сделать |
+| --- | --- |
+| [Тренировки](https://your-fitness-coach.ru/training) | Выбрать готовую программу, собрать свою, скорректировать занятие и записать фактические подходы. |
+| [Питание](https://your-fitness-coach.ru/nutrition) | Рассчитать стартовые ориентиры по калориям и БЖУ, вести дневник и сравнивать его с целью. |
+| [Прогресс](https://your-fitness-coach.ru/progress) | Сравнить историю тренировок, веса, повторы и замеры за разные периоды. |
+| [Кабинет тренера](https://your-fitness-coach.ru/for-trainers) | Назначать программы связанным клиентам и разбирать доступные тренеру результаты. |
+| [База знаний](https://your-fitness-coach.ru/knowledge) | Найти материалы о тренировках и питании и перейти к источникам. |
 
-| Направление | Возможности |
-| :--- | :--- |
-| **[Тренировки](https://your-fitness-coach.ru/training)** | Готовые и собственные программы, план занятия, запись фактических подходов и история тренировок. |
-| **[Питание](https://your-fitness-coach.ru/nutrition)** | Расчёт ориентиров калорий и БЖУ с учётом цели и активности; данные для наблюдения за динамикой. |
-| **[Прогресс](https://your-fitness-coach.ru/progress)** | История занятий, рабочие веса, результаты подходов и дневник замеров без выдуманных данных. |
-| **[Кабинет тренера](https://your-fitness-coach.ru/for-trainers)** | Назначение программ, работа со связанными клиентами и просмотр доступных тренеру результатов. |
-| **[База знаний](https://your-fitness-coach.ru/knowledge)** | Материалы о тренировках и питании с проверяемыми источниками. |
-| **[Упражнения](https://your-fitness-coach.ru/exercises)** | Публичные карточки с техникой и основными рекомендациями. |
-
-Калькулятор питания даёт **стартовую оценку**, а не гарантированный результат или
-индивидуальное медицинское назначение. Выводы о прогрессе опираются на фактические записи.
+Калькулятор питания даёт стартовую оценку. Она зависит от исходных данных и не заменяет индивидуальное медицинское назначение.
 
 ## Для разработчиков
 
-Открытый репозиторий содержит код приложения, миграции, тесты и публичные
-технические контракты. Продукт построен вокруг общего **FastAPI API** и **PostgreSQL**:
-React-интерфейс работает в браузере и Telegram Mini App, Aiogram-бот отвечает
-за Telegram-интеграцию и разрешённые уведомления.
+[Архитектура](#архитектура-репозитория) · [Настройка](#безопасная-локальная-настройка) · [Разработка](#разработка-с-hot-reload) · [Проверки](#проверки) · [Документация](#документация)
 
-**Быстрая навигация**
+### Архитектура репозитория
 
-- [Архитектура и структура каталогов](#архитектура-репозитория)
-- [Системные требования](#требования) и [безопасная настройка](#безопасная-локальная-настройка)
-- [Запуск через Docker Compose](#быстрый-запуск-через-docker) и [разработка с hot reload](#разработка-с-hot-reload)
-- [Тесты и проверки](#проверки), [Mobile Web / TMA](#mobile-web-и-telegram-mini-app)
-- [Техническая документация](#документация) и [production delivery](#production-и-deployment)
-- [Доска разработки YFC](https://github.com/users/MikeMoore1337/projects/1) и [правила Issues/PR](docs/ISSUE_GOVERNANCE.md)
+Браузер и Telegram Mini App используют общий API и одну базу данных. Сервер проверяет права доступа и принадлежность записей.
 
-Целевая единая очередь - **Your Fitness Coach - Delivery Board** на существующем Project №1
-(ранее `YFC Development`). Текущие Status, Priority, Area и Release ведутся в Project;
-описание и критерии приёмки остаются в Issues. Живая настройка и миграция принимаются отдельно
-в [#1106](https://github.com/MikeMoore1337/your-fitness-coach/issues/1106); ссылка не означает,
-что этот этап завершён. [#959](https://github.com/MikeMoore1337/your-fitness-coach/issues/959)
-сохраняет правила визуальной приёмки и исторические связи.
-
----
-
-## Архитектура репозитория
-
-```text
-frontend/       React 19, TypeScript, Vite, TanStack Query, Vitest, Playwright
-backend/        FastAPI, SQLAlchemy, Alembic, worker и backend tests
-bot/            Aiogram bot и bot tests
-deploy/         Caddy edge configuration
-scripts/        проверки, генераторы, backup/restore и deployment helpers
-tests/          cross-stack integration tests
-docs/           публичные русскоязычные product и architecture contracts
-codex-backlog/  roadmap/specification и исторический project context
-.agents/        роли, skills и verification references для Codex
-.artifacts/     canonical task/runtime/operations artifacts; не коммитится
-```
-
-Основные runtime-потоки:
-
-```text
-Browser / Telegram Mini App -> edge -> FastAPI -> PostgreSQL
-Telegram Bot                -> FastAPI internal API
-Worker                      -> PostgreSQL и разрешённые delivery integrations
-```
-
-Авторизация, ownership и критическая валидация обеспечиваются backend-границами. Web и TMA не
-имеют отдельных баз данных или параллельных бизнес-правил.
-
-## Требования
-
-Поддерживаемые CI/runtime версии:
-
-- Python `3.14`;
-- Node.js `24` и npm с `frontend/package-lock.json`;
-- PostgreSQL `16`;
-- Docker Engine или Docker Desktop с Compose v2;
-- Git.
-
-Основной documented workflow рассчитан на Linux/macOS и POSIX-compatible shell (`bash`/`zsh`).
-Для запуска через Compose достаточно Docker; Python и Node нужны для разработки, генерации API
-types и проверок вне контейнеров. Краткие различия локального запуска на Windows приведены ниже.
-
-## Безопасная локальная настройка
-
-Создайте локальный `.env` из versioned шаблона:
-
-```bash
-cp .env.example .env
-```
-
-Шаблон использует только локальные placeholders, `APP_ENV=dev`, включённый dev-login и выключенный
-bot polling. Перед совместным использованием замените локальные пароли и `SECRET_KEY`. Никогда не
-копируйте в репозиторий production `.env`, OAuth secrets, Telegram tokens, dumps или private keys.
-
-Проверьте конфигурацию без раскрытия вычисленных значений:
-
-```bash
-docker compose config --quiet
-```
-
-Не запускайте `docker compose config` без `--quiet`: полный render может содержать секреты из
-локального `.env`.
-
-Production использует отдельный secret store/`.env`. При `APP_ENV=prod` приложение и deployment
-script требуют production-safe flags, реальные secrets и проверенные immutable image references с
-`@sha256`; локальные defaults из `.env.example` для production непригодны.
+| Каталог | Назначение |
+| --- | --- |
+| [frontend](frontend/) | React 19, TypeScript, Vite, TanStack Query, Vitest и Playwright |
+| [backend](backend/) | FastAPI, SQLAlchemy, Alembic и фоновые задачи |
+| [bot](bot/) | Бот на aiogram, внутренний API и уведомления Telegram |
+| [deploy](deploy/) · [scripts](scripts/) | Caddy, проверки, генераторы, резервирование и выпуск |
+| [tests](tests/) · [docs](docs/) | Интеграционные тесты и техническая документация |
 
 ## Быстрый запуск через Docker
 
-Поднимите PostgreSQL, migrations/setup, backend с собранным frontend и worker. Bot и публичный edge
-не запускаются этой командой:
+### Требования
+
+Для запуска из чистой копии нужны Git и Docker Engine или Docker Desktop с Compose v2. Контейнеры включают PostgreSQL 16 и приложение. Для разработки вне контейнеров используйте Python 3.14, `uv`, Node.js 24 и npm.
+
+### Безопасная локальная настройка
+
+В Bash из каталога, куда хотите клонировать проект, выполните следующие команды.
 
 ```bash
+git clone https://github.com/MikeMoore1337/your-fitness-coach.git
+cd your-fitness-coach
+cp .env.example .env
+docker compose config --quiet
 docker compose up -d --build backend worker
 docker compose ps
 ```
 
-После readiness приложение доступно на <http://127.0.0.1:8000>, API documentation — на
-<http://127.0.0.1:8000/docs>, health checks — `/health/live` и `/health/ready`.
+В PowerShell замените `cp .env.example .env` на `Copy-Item .env.example .env`. Если локальный `.env` уже есть, пропустите копирование. Команда `config --quiet` проверяет настройки без вывода секретов.
 
-Остановка без удаления PostgreSQL volume:
+После запуска откройте [приложение](http://127.0.0.1:8000/) или [документацию API](http://127.0.0.1:8000/docs). Для диагностики предусмотрены `/health/live` и `/health/ready`. Команда `docker compose down` останавливает сервисы, сохраняя том PostgreSQL.
 
-```bash
-docker compose down
-```
-
-Bot запускайте только с отдельным тестовым token и осознанно включённым
-`BOT_POLLING_ENABLED=true`. Не используйте production token для локальной разработки.
+> [!IMPORTANT]
+> Шаблон рассчитан на локальную разработку. В нём включён вход разработчика и выключен опрос Telegram. Перед совместным использованием замените пароли и `SECRET_KEY`. Для бота используйте отдельный тестовый токен и `BOT_POLLING_ENABLED=true`. Не добавляйте `.env`, ключи и дампы в Git.
 
 ## Разработка с hot reload
 
-Создайте окружение и установите locked project dependencies:
+Установите зависимости и запустите только базу данных. Если уже запущена сборка из предыдущего раздела, сначала остановите её, чтобы освободить порт 8000.
 
 ```bash
 uv sync --locked --extra backend --extra bot --group dev
@@ -172,8 +98,7 @@ npm --prefix frontend ci
 docker compose up -d db
 ```
 
-При запуске backend на host замените только host базы на `127.0.0.1` в переменной текущего shell;
-значение пароля должно совпадать с вашим локальным `.env`:
+Для сервера на компьютере в `DATABASE_URL` замените имя хоста базы на `127.0.0.1`. Пример соответствует локальному шаблону. Если вы меняли пароль, используйте своё значение в текущем сеансе.
 
 ```bash
 export DATABASE_URL='postgresql+psycopg://fitminiapp:local-dev-password-change-before-sharing@127.0.0.1:5432/fitminiapp'
@@ -185,152 +110,63 @@ export DATABASE_URL='postgresql+psycopg://fitminiapp:local-dev-password-change-b
   --port 8000
 ```
 
-В другом терминале:
-
-```bash
-npm --prefix frontend run dev
-```
-
-Vite открывается на <http://127.0.0.1:5173> и проксирует `/api`, `/health` и exercise-guide assets
-на backend `127.0.0.1:8000`.
-
-Не коммитьте созданный `.env`.
+В другом терминале запустите `npm --prefix frontend run dev`. Откройте <http://127.0.0.1:5173/>. Vite направляет запросы `/api`, `/health` и запросы материалов упражнений на локальный сервер.
 
 ### Локальная разработка на Windows
 
-Production-like и CI команды выше остаются canonical. При локальной работе в PowerShell замените:
+Для команд в PowerShell используйте `py -3.14`, `.venv\Scripts\python.exe` и `$env:DATABASE_URL = '...'`. Команды Docker Compose и npm те же. В WSL подходят команды Bash.
 
-- `cp .env.example .env` на `Copy-Item .env.example .env`;
-- `python3.14` на `py -3.14`;
-- `.venv/bin/python` на `.venv\Scripts\python.exe`;
-- `export DATABASE_URL='...'` на `$env:DATABASE_URL = '...'`.
+### Миграции и API types
 
-Остальные команды `docker compose` и `npm --prefix frontend ...` одинаковы. WSL также может
-использовать основной POSIX workflow без этих замен.
+<details>
+<summary>Проверить схему и обновить типы после изменения API</summary>
 
-## Миграции и API types
-
-Применить миграции в Compose-контуре:
-
-```bash
-docker compose run --rm setup
-```
-
-Проверить, что model metadata не требует новой миграции:
+В Docker примените миграции командой `docker compose run --rm setup`. В локальном окружении проверьте соответствие моделей схеме и при изменении контракта обновите снимок OpenAPI и типы TypeScript.
 
 ```bash
 (cd backend && ../.venv/bin/python -m alembic check)
-```
-
-После изменения FastAPI contract перегенерируйте OpenAPI snapshot и TypeScript types:
-
-```bash
 npm --prefix frontend run api:types
 git diff -- frontend/openapi.json frontend/src/shared/api/schema.d.ts
 ```
 
-Оба generated файла являются tracked source of truth и должны изменяться только вместе с
-намеренным API contract.
+Оба файла хранятся в Git. Изменяйте их вместе с соответствующим контрактом API.
+
+</details>
 
 ## Проверки
 
-Единая подготовка и быстрый route-aware набор локальных checks:
+После установки зависимостей запустите `.venv/bin/python scripts/local_checks.py`. В PowerShell используйте `.\.venv\Scripts\python.exe scripts\local_checks.py`. Скрипт выбирает проверки по изменённым файлам и готовит изолированное окружение. Если задан `TEST_DATABASE_URL`, он должен вести в отдельную тестовую базу.
 
-```bash
-.venv/bin/python scripts/local_checks.py
-```
-
-В Windows PowerShell используйте `.\.venv\Scripts\python.exe scripts\local_checks.py`. Команда
-сама определяет Git worktree, активный Python, `PATH`/`PYTHONPATH`, безопасные test `APP_*` и
-изолированную SQLite-базу в отдельном каталоге запуска под `.artifacts/runtime`, который удаляется
-после завершения; переданный `TEST_DATABASE_URL` используется как изолированный test database URL.
-По умолчанию выполняется только relevant fast route. Полный
-GitHub route можно добровольно проверить через `--full`; его результат не создаёт release evidence
-и не заменяет required GitHub `checks`.
-
-Выбирайте targeted набор по изменённому риску. Скрипт Python складывает pytest cache и temp files в
-`.artifacts/runtime/{cache,tmp,tests}/` согласно [lifecycle документации](docs/artifacts-lifecycle.md):
+<details>
+<summary>Команды для отдельных компонентов и Telegram Mini App</summary>
 
 ```bash
 .venv/bin/python scripts/run_pytest.py backend/tests/test_account_lifecycle.py -q
 .venv/bin/python scripts/run_pytest.py bot/tests -q
 npm --prefix frontend run check
-```
-
-Browser/TMA regression:
-
-```bash
 (cd frontend && npx playwright install chromium && npm run e2e:tma-smoke)
-```
-
-Repository hooks и platform config:
-
-```bash
 .venv/bin/python -m pre_commit run --all-files
 docker compose config --quiet
 git diff --check
 ```
 
-Полная CI matrix определена в [`.github/workflows/ci.yml`](.github/workflows/ci.yml). Она включает
-frontend checks, browser tests, Python tests, migrated PostgreSQL smoke и dependency audits.
-Scheduled Daily/Weekly scope и закрытые Allure-отчёты описаны в
-[`docs/scheduled-regression-allure.md`](docs/scheduled-regression-allure.md).
+Параметр `--full` у `scripts/local_checks.py` расширяет локальную проверку. Обязательный результат `checks` формирует [GitHub Actions](.github/workflows/ci.yml). [Регулярные проверки и отчёты Allure](docs/scheduled-regression-allure.md)
 
-## Mobile Web и Telegram Mini App
+</details>
 
-Mobile Web browser tests и mocked TMA adapter проверяют responsive layout, theme, safe-area,
-keyboard, BackButton и lifecycle contracts, но не заменяют Telegram Android/iOS validation.
+### Mobile Web и Telegram Mini App
 
-Корректные формулировки evidence:
-
-- `Mobile Web automated` — браузерный viewport;
-- `mocked TMA` — Telegram adapter эмулирован Playwright fixtures;
-- `real Telegram Android/iOS` — только фактический запуск соответствующего клиента;
-- `production validated` — только post-deploy checks на развёрнутой revision.
-
-Не называйте mocked TMA или localhost production/real-device проверкой.
+Браузерные тесты проверяют вёрстку, темы, безопасные отступы и работу клавиатуры. Эмуляция адаптера Telegram проверяет обработку событий, включая кнопку возврата. Проверка на Android или iOS требует реального клиента Telegram. [Условия приёмки](docs/mobile-tma-quality-gate.md)
 
 ## Документация
 
-- contributor architecture и task boundaries: [`AGENTS.md`](AGENTS.md);
-- Mobile Web/TMA test contract: [`docs/mobile-tma-quality-gate.md`](docs/mobile-tma-quality-gate.md);
-- public content и SEO boundaries: [`docs/seo/public-content.md`](docs/seo/public-content.md);
-- production delivery contract: [`docs/deployment.md`](docs/deployment.md);
-- domain contracts: [`docs/exercise-domain.md`](docs/exercise-domain.md),
-  [`docs/food-domain.md`](docs/food-domain.md) и
-  [`docs/training-analytics.md`](docs/training-analytics.md);
-- активная UI-система: [`docs/design/design-direction-v2.1.md`](docs/design/design-direction-v2.1.md);
-  lifecycle локальных artifacts: [`docs/artifacts-lifecycle.md`](docs/artifacts-lifecycle.md).
-
-Документы под `docs/` ведутся на русском. Детальные временные audit reports, screenshots и test
-traces хранятся в `.artifacts/tasks/<TASK_ID>/evidence/` или `.artifacts/runtime/tests/` и не
-коммитятся. Внутренние operational, security, provider,
-legal-risk и owner-only документы также не публикуются в Git.
+- **Предметная область** · [Упражнения](docs/exercise-domain.md) · [Продукты питания](docs/food-domain.md) · [Аналитика тренировок](docs/training-analytics.md)
+- **Интерфейс** · [Дизайн приложения](docs/design/design-direction-v2.1.md) · [Публичные материалы и SEO](docs/seo/public-content.md)
+- **Участие в проекте** · [Правила репозитория](AGENTS.md) · [Задачи и PR](docs/ISSUE_GOVERNANCE.md) · [Доска разработки](https://github.com/users/MikeMoore1337/projects/1)
+- **Эксплуатация** · [Артефакты разработки](docs/artifacts-lifecycle.md) · [Порядок выпуска](docs/deployment.md)
 
 ## Production и deployment
 
-Новая production revision попадает в удалённый `master` только как результат merged pull request.
-Ruleset требует green check `checks`, запрещает direct push и force-push. После успешного CI на
-`master` `.github/workflows/deploy.yml` получает изменённые пути из Git: application-affecting
-изменения запускают deploy, а docs/governance-only изменения завершаются без application deploy.
+Изменения проходят через PR в `dev`. После применимой приёмки отдельный PR переносит их в `master`. [Процесс выпуска](.github/workflows/deploy.yml) определяет, требуется ли обновлять приложение. Изменения только в документации не требуют развёртывания приложения.
 
-Production serialization выполняется GitHub Actions `concurrency` с группой `production`.
-Workflow собирает bundle из exact merge SHA, передаёт immutable image refs и migration manifest,
-а `scripts/deploy_production.sh` выполняет preflight, backup, migrations, rollout, smoke и
-rollback при ошибке. Deployment evidence и активная revision сохраняются на production host и
-читаются следующим запуском; локальный controller state не нужен.
-
-`workflow_dispatch` в release workflow поддерживает owner-authorized deploy проверенной revision и
-rollback активной revision. Обычный recovery продолжается по Git/GitHub: `git status`, branch/log,
-`gh pr view` и `gh run list`. History rewrite, direct/force push, secrets, ручные production-команды,
-bootstrap инфраструктуры и опасные data operations остаются exceptional actions и требуют
-отдельного owner approval.
-
-## Ограничения
-
-- Real Telegram Android/iOS и production provider checks требуют внешней среды и не могут быть
-  доказаны локальными fixtures.
-- Локальный dev-login запрещён production validation.
-- Repository не хранит production secrets, off-host backups, provider consoles, alert destinations
-  или restricted deletion ledger.
-- Owner-only roadmap, findings и task-файлы не публикуются в Git и не являются частью runtime.
+Для выпуска приложения используются проверенная ревизия, зафиксированные образы, резервирование, миграции, проверка после обновления и возможность отката. Ручной выпуск и откат требуют решения владельца. Секреты и рабочие резервные копии хранятся за пределами репозитория.
