@@ -100,6 +100,13 @@ class CoachCheckInReviewItem(BaseModel):
     created_at: datetime
 
 
+class PendingClientReviews(BaseModel):
+    client_id: int = Field(gt=0)
+    count: int = Field(gt=0)
+    check_in_id: int = Field(gt=0)
+    week_start: date
+
+
 class CoachCheckInReviewListResponse(BaseModel):
     model_config = ConfigDict(extra="forbid")
 

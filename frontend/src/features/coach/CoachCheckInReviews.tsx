@@ -122,8 +122,20 @@ export function CoachCheckInReviews({ timezone = 'Europe/Moscow' }: { timezone?:
         title="Проверка недельных итогов"
         description="Проверьте итог недели. Можно оставить личную запись или отправить ответ клиенту."
         actions={
-          <Badge tone={items.length ? 'warning' : 'success'}>
-            {history ? 'Проверено: ' + (reviews.data?.total ?? 0) : pendingLabel}
+          <Badge
+            tone={
+              reviews.isError || reviews.isFetching
+                ? 'neutral'
+                : items.length
+                  ? 'warning'
+                  : 'success'
+            }
+          >
+            {reviews.isError || !reviews.isFetchedAfterMount || reviews.isFetching || !reviews.data
+              ? '—'
+              : history
+                ? 'Проверено: ' + reviews.data.total
+                : pendingLabel}
           </Badge>
         }
       >

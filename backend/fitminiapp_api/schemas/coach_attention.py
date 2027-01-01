@@ -5,6 +5,8 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from fitminiapp_api.schemas.coach_reviews import PendingClientReviews
+
 CoachAttentionKind = Literal[
     "workout_feedback",
     "weekly_check_in",
@@ -72,6 +74,7 @@ class CoachAttentionItem(BaseModel):
 
 class CoachAttentionResponse(BaseModel):
     model_config = ConfigDict(extra="forbid")
+    pending_by_client: list[PendingClientReviews] = Field(default_factory=list)
 
     items: list[CoachAttentionItem] = Field(default_factory=list, max_length=100)
     total: int = Field(..., ge=0)
