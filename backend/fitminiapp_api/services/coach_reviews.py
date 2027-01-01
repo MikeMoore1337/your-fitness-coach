@@ -113,6 +113,35 @@ def _item(
     )
 
 
+def check_in_events(db: Session, coach: User, client: User, limit: int, offset: int) -> dict:
+    """The timeline only needs event metadata, even for incomplete legacy snapshots."""
+    rows = (
+        db.query(
+            WeeklyCheckIn.id,
+            WeeklyCheckIn.user_id,
+            WeeklyCheckIn.week_start,
+            WeeklyCheckIn.week_end,
+            WeeklyCheckIn.submitted_on,
+            WeeklyCheckIn.status,
+            CoachCheckInReview.id.is_not(None).label("reviewed"),
+        )
+        .outerjoin(
+            CoachCheckInReview,
+            and_(
+                CoachCheckInReview.check_in_id == WeeklyCheckIn.id,
+                CoachCheckInReview.coach_user_id == coach.id,
+                current_weekly_record(CoachCheckInReview),
+            ),
+        )
+        .filter(WeeklyCheckIn.user_id == client.id)
+        .order_by(WeeklyCheckIn.week_start.desc(), WeeklyCheckIn.id.desc())
+        .limit(limit)
+        .offset(offset)
+        .all()
+    )
+    return {"items": [dict(row._mapping) for row in rows]}
+
+
 def current_weekly_record(model: type[CoachCheckInReview] | type[CoachTask]) -> Exists:
     """Legacy reviews have no relationship key. Do not reopen them on a new invitation."""
     return exists(
