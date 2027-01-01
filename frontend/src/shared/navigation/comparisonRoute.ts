@@ -23,7 +23,10 @@ export function calendarDay(value: string) {
 export function comparisonContext(search: string) {
   const params = new URLSearchParams(search);
   const target = new URLSearchParams();
-  if (!hasNoDuplicateParams(params, [...boundaries, 'compare', 'point', 'position'])) return target;
+  if (
+    !hasNoDuplicateParams(params, [...boundaries, 'compare', 'point', 'position', 'event_source'])
+  )
+    return target;
   const page = pages.find((name) => name === params.get('compare'));
   if (!page) return target;
   target.set('compare', page);
@@ -47,6 +50,9 @@ export function comparisonContext(search: string) {
     )
       target.set('point', point);
   }
+  const source = params.get('event_source');
+  if (source && ['nutrition', 'program', 'goal', 'adaptation'].includes(source))
+    target.set('event_source', source);
   const position = params.get('position');
   if (position && /^\d{1,6}$/.test(position)) target.set('position', position);
   return target;
@@ -70,9 +76,11 @@ export function comparisonPath(
   query: string,
   point?: string | null,
   position?: number,
+  eventSource?: string,
 ) {
   const params = new URLSearchParams(query);
   params.set('compare', pages[page] ?? 'overview');
+  if (eventSource) params.set('event_source', eventSource);
   if (point) params.set('point', point);
   if (position) params.set('position', String(Math.round(position)));
   return '/app?section=progress&' + comparisonContext(params.toString()).toString();
