@@ -8,6 +8,7 @@ import { addCalendarDays } from '../../../../src/shared/dateTime';
 
 afterEach(() => {
   cleanup();
+  window.history.replaceState(null, '', '/app?section=progress');
   vi.unstubAllGlobals();
 });
 

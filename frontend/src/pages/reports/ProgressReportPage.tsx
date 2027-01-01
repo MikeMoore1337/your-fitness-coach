@@ -1,5 +1,5 @@
 import { DateInput } from '../../shared/ui/PickerInput';
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { useOptionalAuth } from '../../app/AuthProvider';
 import type {
@@ -13,7 +13,8 @@ import { sampleCoverage } from '../../features/workouts/progressFormat';
 import { ReportHandoffPanel } from '../../features/reports/ReportHandoffPanel';
 import { PublicProgressSharePanel } from '../../features/reports/PublicProgressSharePanel';
 import { AppLink, progressReportReturn, useNavigation } from '../../shared/navigation/router';
-import { positiveIntegerParam } from '../../shared/navigation/routeParams';
+import { calendarDay, comparisonContext } from '../../shared/navigation/comparisonRoute';
+import { hasNoDuplicateParams, positiveIntegerParam } from '../../shared/navigation/routeParams';
 import { formatTimeZoneLabel } from '../../shared/dateTime';
 import { BrandLockup } from '../../shared/ui/BrandLogo';
 import { DataConfidence } from '../../shared/ui/DataConfidence';
@@ -58,6 +59,8 @@ function handoffReturnPath(search: string): string {
 
 function initialSelection(search: string): ReportSelection {
   const params = new URLSearchParams(search);
+  if (!hasNoDuplicateParams(params, ['period', 'date_from', 'date_to']))
+    return { period: 'days_30', dateFrom: '', dateTo: '' };
   const candidate = params.get('period') as NutritionReportPeriod | null;
   const period = candidate && validPeriods.has(candidate) ? candidate : 'days_30';
   const dateFrom = params.get('date_from') ?? '';
@@ -95,6 +98,7 @@ function pagePath(selection: ReportSelection, clientId: number | null, search: s
   if (clientId) params.set('client_id', String(clientId));
   const view = new URLSearchParams(search).get('progress_view');
   if (view) params.set('progress_view', view);
+  if (!clientId) comparisonContext(search).forEach((value, key) => params.set(key, value));
   return `/app/report?${params}`;
 }
 
@@ -901,18 +905,26 @@ export default function ProgressReportPage() {
       : undefined;
   const signedBy = clientId === signedClient ? trainerName : undefined;
   const [draft, setDraft] = useState<ReportSelection>(() => initialSelection(search));
-  const [applied, setApplied] = useState<ReportSelection>(() => initialSelection(search));
+  const applied = useMemo(() => initialSelection(search), [search]);
+  const [draftSearch, setDraftSearch] = useState(search);
   const [exerciseSelections, setExerciseSelections] = useState<Record<string, string[]>>({});
   const [tmaDownload, setTmaDownload] = useState<{
     status: 'idle' | 'pending' | 'accepted' | 'cancelled' | 'fallback' | 'error';
     url?: string;
   }>({ status: 'idle' });
+  if (draftSearch !== search) {
+    setDraftSearch(search);
+    setDraft(applied);
+    setTmaDownload({ status: 'idle' });
+  }
   const isTma = Boolean(window.Telegram?.WebApp?.initData);
   const customError = useMemo(() => {
     if (draft.period !== 'custom') return '';
     if (!datePattern.test(draft.dateFrom) || !datePattern.test(draft.dateTo)) {
       return 'Укажите обе даты.';
     }
+    if (!calendarDay(draft.dateFrom) || !calendarDay(draft.dateTo))
+      return 'Проверьте даты периода.';
     const start = new Date(`${draft.dateFrom}T12:00:00`);
     const end = new Date(`${draft.dateTo}T12:00:00`);
     if (end < start) return 'Дата окончания не может быть раньше начала.';
@@ -926,12 +938,19 @@ export default function ProgressReportPage() {
   });
   const report = useQuery({
     queryKey: ['progress-report', clientId, applied],
-    queryFn: () => api<ProgressReport>(reportPath(applied, clientId)),
+    queryFn: async () => {
+      const result = await api<ProgressReport>(reportPath(applied, clientId));
+      if (
+        applied.period === 'custom' &&
+        (result.period_start !== applied.dateFrom || result.period_end !== applied.dateTo)
+      )
+        throw new Error('В отчёте другой период. Обновите данные.');
+      return result;
+    },
     enabled:
       handoffId === null &&
       (applied.period !== 'custom' ||
-        (!customError && Boolean(applied.dateFrom && applied.dateTo))),
-    placeholderData: keepPreviousData,
+        (calendarDay(applied.dateFrom) && calendarDay(applied.dateTo))),
   });
   const displayReport = handoffView.data?.report ?? report.data;
   const displayError = handoffId !== null ? handoffView.error : report.error;
@@ -949,7 +968,6 @@ export default function ProgressReportPage() {
   const applySelection = (event?: FormEvent) => {
     event?.preventDefault();
     if (customError) return;
-    setApplied(draft);
     navigate(pagePath(draft, clientId, search), true);
   };
   const selectPeriod = (value: string) => {
@@ -957,7 +975,6 @@ export default function ProgressReportPage() {
     const next = { ...draft, period };
     setDraft(next);
     if (period !== 'custom') {
-      setApplied(next);
       navigate(pagePath(next, clientId, search), true);
     }
   };
@@ -1174,6 +1191,10 @@ export default function ProgressReportPage() {
             handoffId !== null ||
             !displayReport ||
             displayFetching ||
+            Boolean(displayError) ||
+            draft.period !== applied.period ||
+            (draft.period === 'custom' &&
+              (draft.dateFrom !== applied.dateFrom || draft.dateTo !== applied.dateTo)) ||
             tmaDownload.status === 'pending'
           }
           onClick={() => void printReport()}
@@ -1188,7 +1209,13 @@ export default function ProgressReportPage() {
         </Button>
       </div>
 
-      {displayLoading ? (
+      {handoffId === null &&
+      applied.period === 'custom' &&
+      (!calendarDay(applied.dateFrom) || !calendarDay(applied.dateTo)) ? (
+        <p role="alert">
+          Проверьте обе даты отчёта. <AppLink to="/app?section=progress">Выбрать период</AppLink>
+        </p>
+      ) : displayLoading ? (
         <LoadingState label="Собираем фактический отчёт…" />
       ) : displayError ? (
         <ErrorState

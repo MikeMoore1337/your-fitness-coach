@@ -373,6 +373,51 @@ def test_progress_report_api_and_server_pdf_share_one_canonical_fact_set(client)
         assert private_value not in rendered
 
 
+def test_comparison_period_includes_only_its_calendar_days_in_downloaded_pdf(client):
+    uid = 1932002
+    headers = _auth(client, uid)
+    with get_session_context() as db:
+        user = db.query(User).filter_by(telegram_user_id=uid).one()
+        user.profile.timezone = "Pacific/Auckland"
+        for day, kg in [
+            ("2024-12-30", 97),
+            ("2024-12-31", 83),
+            ("2025-01-02", 79),
+            ("2025-01-03", 96),
+        ]:
+            db.add(
+                BodyMeasurement(user_id=user.id, measured_on=date.fromisoformat(day), weight_kg=kg)
+            )
+    base = "/api/v1/workouts/progress/"
+    dates = {"date_from": "2024-12-31", "date_to": "2025-01-02"}
+    comparison = client.get(
+        base + "comparison",
+        headers=headers,
+        params={
+            "previous_from": "2024-11-01",
+            "previous_to": "2024-11-30",
+            "current_from": dates["date_from"],
+            "current_to": dates["date_to"],
+        },
+    ).json()
+    assert comparison["current"]["days"] == 3
+    assert comparison["current"]["measurement_days"]["weight_kg"] == 2
+    assert comparison["previous"]["days"] == 30
+    for route in ["summary", "report"]:
+        params = dates if route == "summary" else {**dates, "period": "custom"}
+        result = client.get(base + route, headers=headers, params=params).json()
+        assert (result["period_start"], result["period_end"]) == ("2024-12-31", "2025-01-02")
+    link = client.post(
+        base + "report/download-link", headers=headers, params={**dates, "period": "custom"}
+    )
+    pdf = client.get(link.json()["url"])
+    assert pdf.content.startswith(b"%PDF-")
+    rendered = " ".join(extract_pdf_text(pdf.content).split())
+    assert "31.12.2024 — 02.01.2025" in rendered
+    assert "83 кг" in rendered and "79 кг" in rendered
+    assert "97 кг" not in rendered and "96 кг" not in rendered
+
+
 def test_progress_report_empty_pdf_has_no_fabricated_facts(client) -> None:
     headers = _auth(client, 67_062)
     period = CANONICAL_FACTS["period"]
