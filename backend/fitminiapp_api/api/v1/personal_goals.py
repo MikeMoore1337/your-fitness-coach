@@ -1,6 +1,9 @@
+from datetime import date
+from decimal import Decimal
+from typing import Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from sqlalchemy.orm import Session
 
 from fitminiapp_api.api.dependencies.auth import require_user
@@ -12,7 +15,9 @@ from fitminiapp_api.services.personal_goals import (
     GoalRecord,
     GoalUpdate,
     GoalView,
+    StrengthResult,
     save,
+    strength_baseline,
     views,
 )
 
@@ -22,6 +27,20 @@ router = APIRouter()
 @router.get("")
 def goals(user: User = Depends(require_user), db: Session = Depends(get_db)) -> list[GoalView]:
     return views(db, user)
+
+
+@router.get("/strength-baseline")
+def suggested_baseline(
+    response: Response,
+    metric: Literal["working_kg", "reps"],
+    started_on: date,
+    exercise_id: int = Query(ge=1, le=2147483647),
+    condition_value: Decimal = Query(ge=0, max_digits=6, decimal_places=2),
+    user: User = Depends(require_user),
+    db: Session = Depends(get_db),
+) -> StrengthResult | None:
+    response.headers["Cache-Control"] = "no-store, private"
+    return strength_baseline(db, user, metric, exercise_id, condition_value, started_on)
 
 
 @router.post("", status_code=201)

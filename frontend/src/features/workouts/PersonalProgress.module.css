@@ -39,6 +39,11 @@
   gap: 8px;
   flex-wrap: wrap;
 }
+.rule > summary {
+  min-height: var(--touch-target);
+  cursor: pointer;
+  padding-block: var(--v2-space-2);
+}
 .progress article section + section {
   margin-top: 20px;
   padding-top: 16px;
