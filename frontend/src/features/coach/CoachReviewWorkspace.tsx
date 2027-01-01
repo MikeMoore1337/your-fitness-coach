@@ -1,3 +1,4 @@
+import { PreviousAssignment } from './PreviousAssignment';
 import { WeeklyReviewActions } from './WeeklyReviewActions';
 import { observeAssistance } from '../../shared/analytics/assistance';
 import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
@@ -545,6 +546,13 @@ function ReviewContent({
           </div>
         )}
         {checkInId && current && <WeeklyFacts data={data} />}
+        {checkInId && current && data.actions.relationship_id && (
+          <PreviousAssignment
+            clientId={clientId}
+            checkInId={current.id}
+            relationshipId={data.actions.relationship_id}
+          />
+        )}
         {current ? (
           <div className="coach-review-workspace__action-form">
             <WeeklyReviewActions

@@ -31,6 +31,8 @@ class CoachCheckInReviewRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     client_id: int | None = Field(default=None, gt=0, le=2_147_483_647, strict=True)
+    target_workout_exercise_id: int | None = Field(default=None, gt=0, le=2147483647, strict=True)
+    target_exercise_id: int | None = Field(default=None, gt=0, le=2147483647, strict=True)
     save_note_only: bool = Field(default=False, strict=True)
     expected_relationship_id: int | None = Field(default=None, gt=0, strict=True)
     publish_to_relationship_id: int | None = Field(default=None, gt=0)
@@ -56,6 +58,14 @@ class CoachCheckInReviewRequest(BaseModel):
     @model_validator(mode="after")
     def validate_follow_up(self) -> CoachCheckInReviewRequest:
         values = (self.follow_up_title, self.follow_up_due_at, self.follow_up_timezone)
+        if (self.target_workout_exercise_id or self.target_exercise_id) and not (
+            self.target_workout_exercise_id
+            and self.target_exercise_id
+            and self.publish_to_relationship_id
+            and self.client_id
+            and self.follow_up_title
+        ):
+            raise ValueError("Выберите упражнение для задания клиенту")
         if self.save_note_only and (
             self.publish_to_relationship_id is not None
             or not self.client_id
@@ -135,3 +145,48 @@ __all__ = [
     "CoachCheckInReviewListResponse",
     "CoachCheckInReviewRequest",
 ]
+
+
+class AssignmentTarget(BaseModel):
+    id: int
+    exercise_id: int
+    title: str
+    scheduled_date: date
+    position: int
+    workout_title: str
+
+
+class AssignmentSource(BaseModel):
+    workout_id: int
+    workout_exercise_id: int
+    set_id: int
+    version: int
+    title: str
+    day: date
+    set_number: int
+    reps: int | None
+    weight: float | None
+    rir: str
+
+
+class PreviousAssignment(BaseModel):
+    id: int
+    origin_id: int
+    week_start: date
+    week_end: date
+    title: str
+    due_at: datetime | None
+    completed_at: datetime | None
+    verified_at: datetime | None
+    source: AssignmentSource | None
+
+
+class VerifyAssignment(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    client_id: int = Field(strict=True, gt=0, le=2147483647)
+    relationship_id: int = Field(strict=True, gt=0, le=2147483647)
+    feedback_id: int = Field(strict=True, gt=0, le=2147483647)
+    due_at: datetime | None
+    completed_at: datetime | None
+    set_id: int | None
+    set_version: int | None

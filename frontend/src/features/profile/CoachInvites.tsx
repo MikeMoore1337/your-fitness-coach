@@ -7,7 +7,7 @@ import type { CoachInvitePreview } from '../../shared/api/types';
 import { useAuth } from '../../app/AuthProvider';
 import { trackGrowthEvent } from '../../shared/analytics/productEvents';
 import { useFeedback } from '../../shared/ui/FeedbackProvider';
-import { Badge, Button, Card, ErrorState, LoadingState } from '../../shared/ui/common';
+import { Badge, Card } from '../../shared/ui/common';
 
 type TrainerNutritionAccess = components['schemas']['TrainerNutritionAccess'];
 

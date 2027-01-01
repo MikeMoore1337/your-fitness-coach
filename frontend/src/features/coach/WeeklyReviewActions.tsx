@@ -1,5 +1,6 @@
 import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { useQueryClient, useMutation } from '@tanstack/react-query';
+import type { components } from '../../shared/api/schema';
+import { useQueryClient, useMutation, useQuery } from '@tanstack/react-query';
 import { api, ApiError } from '../../shared/api/client';
 import type { CoachCheckInReviewItem } from '../../shared/api/types';
 import { formatCalendarDate, formatTimeZoneLabel } from '../../shared/dateTime';
@@ -45,6 +46,20 @@ export function WeeklyReviewActions({
   const [task, setTask] = useState(false);
   const [title, setTitle] = useState('');
   const [due, setDue] = useState('');
+  const [rir, setRir] = useState(false);
+  const [target, setTarget] = useState<components['schemas']['AssignmentTarget'] | null>(null);
+  const options = useQuery({
+    queryKey: ['assignment-targets', r.relationship_id, r.client_id, r.check_in_id],
+    queryFn: ({ signal }) =>
+      api<components['schemas']['AssignmentTarget'][]>(
+        `/api/v1/coach/check-ins/${r.check_in_id}/assignment-targets?client_id=${r.client_id}&relationship_id=${r.relationship_id}`,
+        { signal },
+      ),
+    enabled: rir && mode === 'reply',
+    gcTime: 0,
+    staleTime: 0,
+    retry: false,
+  });
   const [preview, setPreview] = useState(false);
   const [error, setError] = useState('');
   const [saved, setSaved] = useState<Recipient['shared_feedback']>(null);
@@ -67,6 +82,8 @@ export function WeeklyReviewActions({
   }
   function removeTask() {
     setTask(false);
+    setRir(false);
+    setTarget(null);
     setTitle('');
     setDue('');
   }
@@ -85,6 +102,11 @@ export function WeeklyReviewActions({
             expected_reviewed_at: version ?? null,
             response: message.trim(),
             ...(task && {
+              ...(target &&
+                rir && {
+                  target_workout_exercise_id: target.id,
+                  target_exercise_id: target.exercise_id,
+                }),
               follow_up_title: title.trim(),
               follow_up_due_at: due,
               follow_up_timezone: zone,
@@ -231,6 +253,11 @@ export function WeeklyReviewActions({
               {task && (
                 <div className="client-note">
                   <strong>{title.trim()}</strong>
+                  {target && (
+                    <p>
+                      Проверить запас · {target.title} · {day(target.scheduled_date)}
+                    </p>
+                  )}
                   <p>
                     {day(due.slice(0, 10))} · {due.slice(11)} · {formatTimeZoneLabel(zone)}
                   </p>
@@ -292,6 +319,48 @@ export function WeeklyReviewActions({
                       onChange={(e) => setDue(e.target.value)}
                     />
                   </label>
+                  <label className="checkbox-row">
+                    <input
+                      type="checkbox"
+                      checked={rir}
+                      onChange={(e) => {
+                        setRir(e.target.checked);
+                        setTarget(null);
+                      }}
+                    />
+                    Сверить запас в последнем рабочем подходе
+                  </label>
+                  {rir && (
+                    <label className="field">
+                      Упражнение из плана
+                      <select
+                        className="ui-input"
+                        value={target?.id ?? ''}
+                        onChange={(e) =>
+                          setTarget(
+                            options.data?.find((row) => row.id === Number(e.target.value)) ?? null,
+                          )
+                        }
+                      >
+                        <option value="">
+                          {options.isPending
+                            ? 'Загружаем…'
+                            : options.isError
+                              ? 'План недоступен'
+                              : options.data?.length
+                                ? 'Выберите упражнение'
+                                : 'Нет подходящих упражнений'}
+                        </option>
+                        {!options.isError &&
+                          options.data?.map((row) => (
+                            <option key={row.id} value={row.id}>
+                              {row.title} · {day(row.scheduled_date)} · {row.workout_title} · №
+                              {row.position}
+                            </option>
+                          ))}
+                      </select>
+                    </label>
+                  )}
                   <Button type="button" variant="ghost" onClick={removeTask}>
                     Убрать задание
                   </Button>
@@ -308,6 +377,17 @@ export function WeeklyReviewActions({
                 onClick={() => {
                   if (task && (!title.trim() || !due)) {
                     setError('Укажите задание и срок вместе');
+                    return;
+                  }
+                  if (
+                    rir &&
+                    (!target ||
+                      options.isError ||
+                      !options.data?.some(
+                        (row) => row.id === target.id && row.exercise_id === target.exercise_id,
+                      ))
+                  ) {
+                    setError('Выберите упражнение из плана');
                     return;
                   }
                   setError('');

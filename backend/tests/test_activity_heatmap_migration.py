@@ -125,7 +125,7 @@ def test_activity_and_cycle_migrations_converge_without_rewriting_facts(starting
         command.upgrade(config, "head")
         connection.commit()
         assert connection.exec_driver_sql("SELECT version_num FROM alembic_version").all() == [
-            ("0177_private_note",)
+            ("0178_assignment_outcome",)
         ]
         assert connection.exec_driver_sql("SELECT viewed_version FROM workout_comments").one() == (
             None,

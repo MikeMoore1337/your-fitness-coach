@@ -27,18 +27,12 @@ from fitminiapp_api.schemas.coach_reviews import (
     CoachCheckInReviewRequest,
     PendingClientReviews,
 )
+from fitminiapp_api.services.assignment_outcome import CoachReviewError, require_target
 from fitminiapp_api.services.audit import record_audit_event
 from fitminiapp_api.services.coach_clients import get_client_with_nutrition_access
 from fitminiapp_api.services.feedback_access import accessible_feedback
 from fitminiapp_api.services.notifications import feedback_destination, queue_notification
 from fitminiapp_api.services.program_common import ProgramError
-
-
-class CoachReviewError(Exception):
-    def __init__(self, detail: str, status_code: int = 400):
-        super().__init__(detail)
-        self.detail = detail
-        self.status_code = status_code
 
 
 def _client_name(
@@ -524,14 +518,24 @@ def _publish_feedback(
         .first()
     )
     if existing:
-        if (existing.response, existing.task_title, existing.due_at) != (response, title, due):
+        if (
+            existing.response,
+            existing.task_title,
+            existing.due_at,
+            existing.target_workout_exercise_id,
+            existing.target_exercise_id,
+        ) != (response, title, due, payload.target_workout_exercise_id, payload.target_exercise_id):
             raise CoachReviewError("Ответ уже отправлен. Обновите список.", 409)
         return existing, False
     if "expected_reviewed_at" in payload.model_fields_set and payload.expected_reviewed_at != (
         review.reviewed_at if review else None
     ):
         raise CoachReviewError("Итог изменился. Проверьте ответ ещё раз.", 409)
+    if payload.target_workout_exercise_id:
+        require_target(db, client.id, relation, payload)
     row = ClientCheckInFeedback(
+        target_workout_exercise_id=payload.target_workout_exercise_id,
+        target_exercise_id=payload.target_exercise_id,
         relationship_id=relation.id,
         check_in_id=check_in.id,
         response=response,
