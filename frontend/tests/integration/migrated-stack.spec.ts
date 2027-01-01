@@ -1541,9 +1541,10 @@ testWithoutServiceWorker(
     );
     expect(denied.status()).toBe(404);
     await coach.reload();
-    await coach.locator('#coach-client-nutrition > summary').click();
-    await coach.getByRole('button', { name: 'Открыть питание клиента' }).click();
     await expect(coach.getByText('Доступ к питанию закрыт')).toBeVisible();
+    await expect(coach.locator('#coach-client-nutrition')).toHaveCount(0);
+    await expect(coach.getByRole('button', { name: 'Открыть питание клиента' })).toHaveCount(0);
+    await expect(coach.locator('a[href="#coach-client-nutrition"]')).toHaveCount(0);
     await expect(coach.locator('.coach-nutrition-assigned')).toHaveCount(0);
     await coachContext.close();
   },

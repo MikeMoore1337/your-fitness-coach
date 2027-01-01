@@ -2922,10 +2922,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * Coach Client Access
-         * @description Check the current relationship without returning a roster or personal data.
-         */
+        /** Coach Client Access */
         get: operations["coach_client_access_api_v1_coach_clients__client_id__access_get"];
         put?: never;
         post?: never;
@@ -3063,6 +3060,23 @@ export interface paths {
         };
         /** Coach Client Weekly Check Ins */
         get: operations["coach_client_weekly_check_ins_api_v1_coach_clients__client_id__weekly_check_ins_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/coach/clients/{client_id}/weekly-check-ins/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Coach Client Check In Events */
+        get: operations["coach_client_check_in_events_api_v1_coach_clients__client_id__weekly_check_ins_events_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -10791,6 +10805,13 @@ export interface components {
              */
             operational_status: "active" | "paused" | "archived";
         };
+        /** CoachAccess */
+        CoachAccess: {
+            /** Relationship Id */
+            relationship_id: number;
+            /** Nutrition */
+            nutrition: boolean;
+        };
         /** CoachAgendaResponse */
         CoachAgendaResponse: {
             /**
@@ -10927,6 +10948,8 @@ export interface components {
         };
         /** CoachAttentionResponse */
         CoachAttentionResponse: {
+            /** Pending By Client */
+            pending_by_client?: components["schemas"]["PendingClientReviews"][];
             /** Items */
             items?: components["schemas"]["CoachAttentionItem"][];
             /** Total */
@@ -10992,6 +11015,40 @@ export interface components {
              * Format: date-time
              */
             generated_at: string;
+        };
+        /** CoachCheckInEvent */
+        CoachCheckInEvent: {
+            /** Id */
+            id: number;
+            /** User Id */
+            user_id: number;
+            /**
+             * Week Start
+             * Format: date
+             */
+            week_start: string;
+            /**
+             * Week End
+             * Format: date
+             */
+            week_end: string;
+            /**
+             * Submitted On
+             * Format: date
+             */
+            submitted_on: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "completed" | "skipped";
+            /** Reviewed */
+            reviewed: boolean;
+        };
+        /** CoachCheckInEvents */
+        CoachCheckInEvents: {
+            /** Items */
+            items: components["schemas"]["CoachCheckInEvent"][];
         };
         /** CoachCheckInReviewItem */
         CoachCheckInReviewItem: {
@@ -11178,6 +11235,8 @@ export interface components {
         };
         /** CoachInboxResponse */
         CoachInboxResponse: {
+            /** Pending By Client */
+            pending_by_client?: components["schemas"]["PendingClientReviews"][];
             /**
              * Date
              * Format: date
@@ -18678,6 +18737,20 @@ export interface components {
             token: string;
             /** Password */
             password: string;
+        };
+        /** PendingClientReviews */
+        PendingClientReviews: {
+            /** Client Id */
+            client_id: number;
+            /** Count */
+            count: number;
+            /** Check In Id */
+            check_in_id: number;
+            /**
+             * Week Start
+             * Format: date
+             */
+            week_start: string;
         };
         /** PerformedSet */
         PerformedSet: {
@@ -31316,7 +31389,9 @@ export interface operations {
     coach_client_access_api_v1_coach_clients__client_id__access_get: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "x-coach-access-details"?: boolean;
+            };
             path: {
                 client_id: number;
             };
@@ -31325,6 +31400,15 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CoachAccess"];
+                };
+            };
+            /** @description Relationship active */
             204: {
                 headers: {
                     [name: string]: unknown;
@@ -31603,6 +31687,40 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WeeklyCheckInHistoryResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    coach_client_check_in_events_api_v1_coach_clients__client_id__weekly_check_ins_events_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path: {
+                client_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CoachCheckInEvents"];
                 };
             };
             /** @description Validation Error */

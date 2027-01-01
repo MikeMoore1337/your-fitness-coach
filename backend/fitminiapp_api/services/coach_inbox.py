@@ -10,7 +10,7 @@ from fitminiapp_api.schemas.coach_crm import CoachOperationsTodayResponse
 from fitminiapp_api.schemas.coach_reviews import CoachCheckInReviewListResponse
 from fitminiapp_api.services.coach_attention import build_coach_attention, check_in_destination
 from fitminiapp_api.services.coach_crm import operations_today
-from fitminiapp_api.services.coach_reviews import list_coach_check_in_reviews
+from fitminiapp_api.services.coach_reviews import list_coach_check_in_reviews, pending_by_client
 
 _PRIORITY_RANK = {"urgent": 0, "soon": 1, "normal": 2}
 
@@ -49,11 +49,13 @@ def build_coach_inbox(
     """
 
     attention = build_coach_attention(db, coach, limit=100)
+    pending = pending_by_client(db, coach)
     pending_reviews = CoachCheckInReviewListResponse.model_validate(
         list_coach_check_in_reviews(
             db,
             coach,
             status="pending",
+            pending_summary=pending,
             limit=100,
             offset=0,
         )
@@ -230,6 +232,7 @@ def build_coach_inbox(
         "timezone": operations.timezone,
         "items": items[:bounded_limit],
         "total": total,
+        "pending_by_client": pending,
         "counts": {
             "attention": int(attention["total"]),
             "pending_reviews": pending_reviews.total,

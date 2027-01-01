@@ -2658,19 +2658,24 @@ def handle_demo_transport(
                 return _client_analytics(session, client_id)
             if len(parts) == 4 and parts[3] == "workouts":
                 return _client_timeline(session)
-            if len(parts) == 4 and parts[3] == "weekly-check-ins":
+            if parts[3:] in (["weekly-check-ins"], ["weekly-check-ins", "events"]):
                 period_end = _today(session)
                 period_start = period_end - timedelta(days=6)
+                event = {
+                    "id": 95_001,
+                    "user_id": client_id,
+                    "week_start": _iso(period_start),
+                    "week_end": _iso(period_end),
+                    "submitted_on": _iso(period_end),
+                    "status": "completed",
+                }
+                if parts[-1] == "events":
+                    return {"items": [{**event, "reviewed": False}]}
                 return {
                     "items": [
                         {
-                            "id": 95_001,
-                            "user_id": client_id,
-                            "week_start": _iso(period_start),
-                            "week_end": _iso(period_end),
-                            "submitted_on": _iso(period_end),
+                            **event,
                             "timezone": "Europe/Moscow",
-                            "status": "completed",
                             "summary_version": "weekly-check-in-summary-v1",
                             "summary": {
                                 "ruleset_version": "weekly-check-in-summary-v1",

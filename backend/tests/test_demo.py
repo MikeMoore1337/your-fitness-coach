@@ -628,6 +628,7 @@ def test_trainer_demo_rejects_non_fixture_clients_and_external_actions(client) -
         "/api/v1/coach/clients/1/operations",
         "/api/v1/coach/clients/1/analytics",
         "/api/v1/coach/clients/1/workouts",
+        "/api/v1/coach/clients/1/weekly-check-ins/events",
         "/api/v1/coach/invitations",
         "/api/v1/users/1",
     ):
@@ -1282,6 +1283,20 @@ def test_demo_transport_covers_nutrition_and_trainer_feedback_without_external_w
     assert CoachPaymentResponse.model_validate(edited_payment.json()).status == "paid"
     timeline = _transport(client, trainer_token, "/api/v1/coach/clients/51002/workouts?limit=30")
     WorkoutTimelineItem.model_validate(timeline.json()[0])
+    reports = "/api/v1/coach/clients/51002/weekly-check-ins"
+    report = _transport(client, trainer_token, reports).json()["items"][0]
+    events = _transport(client, trainer_token, reports + "/events?limit=12")
+    assert events.json() == {
+        "items": [
+            {
+                **{
+                    key: report[key]
+                    for key in ("id", "user_id", "week_start", "week_end", "submitted_on", "status")
+                },
+                "reviewed": False,
+            }
+        ]
+    }
     comment = _transport(
         client,
         trainer_token,

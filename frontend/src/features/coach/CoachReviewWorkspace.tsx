@@ -295,6 +295,7 @@ function ReviewContent({
         }),
         queryClient.invalidateQueries({ queryKey: queryKeys.trainer.checkInReviews('pending') }),
         queryClient.invalidateQueries({ queryKey: queryKeys.trainer.checkInReviews('reviewed') }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.trainer.attention }),
         queryClient.invalidateQueries({ queryKey: queryKeys.trainer.inbox }),
         queryClient.invalidateQueries({ queryKey: queryKeys.trainer.tasks }),
       ]);
