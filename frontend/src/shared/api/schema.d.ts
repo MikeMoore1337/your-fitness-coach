@@ -8181,6 +8181,10 @@ export interface components {
         };
         /** AdminFunnelResponse */
         AdminFunnelResponse: {
+            /** Observed Day One Repeat V1 */
+            observed_day_one_repeat_v1?: {
+                [key: string]: components["schemas"]["ScenarioRepeat"];
+            };
             /** Period Days */
             period_days: number;
             /**
@@ -22399,6 +22403,36 @@ export interface components {
             index: number;
             /** Food Id */
             food_id: number;
+        };
+        /** ScenarioRepeat */
+        ScenarioRepeat: {
+            /**
+             * Accounts
+             * @default 0
+             */
+            accounts: number;
+            /**
+             * History Missing
+             * @default 0
+             */
+            history_missing: number;
+            /**
+             * Immature
+             * @default 0
+             */
+            immature: number;
+            /**
+             * Numerator
+             * @default 0
+             */
+            numerator: number;
+            /**
+             * Denominator
+             * @default 0
+             */
+            denominator: number;
+            /** Rate Percent */
+            rate_percent?: number | null;
         };
         /** ServingMeasure */
         ServingMeasure: {

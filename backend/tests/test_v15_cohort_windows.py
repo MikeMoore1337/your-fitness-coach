@@ -780,3 +780,36 @@ def test_active_coached_client_requires_eligible_current_relationship(monkeypatc
         link.operational_status = "active"
         coach.is_admin = True
         assert activity()["coached_clients"] == 0
+
+
+def test_observed_training_requires_start_and_distinct_confirmed_completions(monkeypatch):
+    now = datetime(2026, 3, 30, 12, tzinfo=UTC)
+    _clock(monkeypatch, now)
+    registration = now - timedelta(days=20)
+    with get_session_context() as db:
+        account = _user(db, registration)
+        program, workouts = _workouts(db, account)
+
+        def record(kind, index, hours):
+            return record_lifecycle_milestone(
+                db,
+                account,
+                kind,
+                occurred_at=registration + timedelta(hours=hours),
+                workout_id=workouts[index].id,
+                program_id=program.id,
+            )
+
+        def metric():
+            db.flush()
+            return lifecycle_reporting.lifecycle_funnel_report(db, period_days=60)[
+                "observed_day_one_repeat_v1"
+            ]["training"]
+
+        assert record("workout_started", 0, 1)
+        assert metric().denominator == 0
+        assert record("workout_completed", 0, 2)
+        assert not record("workout_completed", 0, 170)
+        assert metric().rate_percent == 0
+        assert record("workout_completed", 1, 170)
+        assert metric().rate_percent == 100

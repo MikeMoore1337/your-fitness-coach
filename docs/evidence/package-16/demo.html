@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Продолжение после демо · Your Fitness Coach</title>
+<style>
+:root{color-scheme:light dark;font:110%/1.5 system-ui}main{max-width:38rem;margin:6vh auto;padding:1rem}
+button,select{font:inherit;min-height:48px;padding:.5rem;border:1px solid currentColor;border-radius:1rem;max-width:100%;margin:.3rem 0}
+button{color:#111;background:#c4fa46;cursor:pointer}button:disabled{background:#aaa} :focus-visible{outline:3px solid currentColor;outline-offset:3px}h1{font-size:1.55rem}
+</style>
+<main><b>Your Fitness Coach</b><p>Исследование · вход условный, данные не сохраняются</p>
+<h1>Что хотите сделать после демо?</h1>
+<button id="plan">Подобрать программу</button>
+<button id="invite">Пригласить клиента</button>
+<p><label>Условия входа<br><select id="state">
+<option>Клиент</option><option>Тренер</option><option>Другой аккаунт</option>
+<option>Доступ отозван</option><option>Срок истёк</option><option>Ошибка входа</option>
+<option>Идёт тренировка</option><option>Есть ответ тренера</option></select></label></p>
+<button id="go" disabled>Продолжить</button> <button id="cancel">Отменить</button>
+<p id="result" role="status" tabindex="-1">Выберите действие.</p>
+</main>
+<script>
+const el=id=>document.getElementById(id);
+let action;
+function reset(message){
+ action=null; el('go').disabled=true; el('result').textContent=message;
+ el('result').focus();
+}
+for(const key of ['plan','invite']) el(key).onclick=()=>{
+ action=key; el('go').disabled=false; el('result').textContent=el(key).textContent; el('state').focus();
+};
+el('cancel').onclick=()=>{reset('Сценарий отменён. Вы в демо.');el('plan').focus()};
+el('go').onclick=()=>{
+ const state=el('state').selectedIndex;
+ if(state===6)return reset('Сегодня · Продолжить тренировку');
+ if(state===7)return reset('Сегодня · Открыть ответ тренера');
+ if(state===0 && action==='plan')return reset('План · Выбор программы. Программа не назначена.');
+ if(state===1 && action==='invite')return reset('Клиенты · Новое приглашение. Ничего не отправлено.');
+ reset('Продолжение недоступно. Вернитесь к выбору действия.');
+};
+window.onpagehide=()=>reset('Выберите действие.');
+</script></html>
