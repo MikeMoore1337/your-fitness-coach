@@ -68,7 +68,7 @@ def observed_repeat(
         return {}
     completed: dict[tuple[int, int], datetime] = {}
     for row in rows:
-        if row.milestone_type == "program_activated" and row.program_id is not None:
+        if row.milestone_type == "workout_started" and row.workout_id is not None:
             signals[row.user_id].append(("training", row.occurred_at))
         if row.milestone_type == "workout_completed" and row.workout_id is not None:
             key = row.user_id, row.workout_id
