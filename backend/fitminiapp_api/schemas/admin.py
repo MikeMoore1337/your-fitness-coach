@@ -208,7 +208,17 @@ class AdminAssistanceActivity(BaseModel):
     p95_ms: int | None
 
 
+class ScenarioRepeat(BaseModel):
+    accounts: int = Field(default=0, ge=0)
+    history_missing: int = Field(default=0, ge=0)
+    immature: int = Field(default=0, ge=0)
+    numerator: int = Field(default=0, ge=0)
+    denominator: int = Field(default=0, ge=0)
+    rate_percent: float | None = None
+
+
 class AdminFunnelResponse(BaseModel):
+    observed_day_one_repeat_v1: dict[str, ScenarioRepeat] = Field(default_factory=dict)
     period_days: int
     cohort_since: datetime
     cohort_until: datetime
