@@ -1,0 +1,7 @@
+n,active,paused,archived,invited,pending,tasks,overdue,periods,packages,payments,sessions,charges,verified
+0,0,0,0,0,0,0,0,0,0,0,0,0,0
+3,3,0,0,0,60,60,3,0,2,2,3,2,0
+10,7,1,1,1,60,60,3,0,2,2,3,2,0
+22,3,0,0,0,22,9,3,2,2,2,3,2,0
+30,27,1,1,1,60,60,3,0,2,2,3,2,0
+100,97,1,1,1,60,60,3,0,2,2,3,2,0
