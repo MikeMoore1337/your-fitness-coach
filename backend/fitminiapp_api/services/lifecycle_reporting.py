@@ -27,10 +27,11 @@ from fitminiapp_api.models.lifecycle_milestone import (
 )
 from fitminiapp_api.models.program import UserProgram, UserWorkout
 from fitminiapp_api.models.program_import import ProgramImport
-from fitminiapp_api.models.user import CoachClient, User
+from fitminiapp_api.models.user import CoachClient, User, UserProfile
 from fitminiapp_api.services.lifecycle_milestones import (
     MEANINGFUL_MILESTONE_TYPES,
 )
+from fitminiapp_api.services.scenario_repeat import observed_repeat
 from fitminiapp_api.services.workout_recovery import (
     missed_at_for_workout,
     recoverable_missed_workouts,
@@ -953,6 +954,31 @@ def lifecycle_funnel_report(db: Session, *, period_days: int) -> dict[str, objec
         if settings.app_env == "prod"
         else []
     )
+    scenario_accounts = {
+        user.id: (_registration_at_utc(user), _report_timezone(user)[0])
+        for user in users
+        if user.is_active
+    }
+    if settings.app_env == "prod":
+        for uid, created, timezone in (
+            db.query(User.id, User.created_at, UserProfile.timezone)
+            .outerjoin(UserProfile, UserProfile.user_id == User.id)
+            .filter(
+                User.created_at.between(cohort_since_msk, cohort_until_msk),
+                User.is_coach.is_(True),
+                User.is_active.is_(True),
+                User.is_admin.is_(False),
+                User.measurement_eligibility == "real_client",
+                User.telegram_user_id.is_(None)
+                | User.telegram_user_id.notin_(settings.admin_telegram_id_set),
+            )
+        ):
+            scenario_accounts[uid] = (
+                local_naive_to_utc_naive(created, DEFAULT_TIMEZONE),
+                get_timezone(timezone)
+                if timezone and is_valid_timezone(timezone)
+                else ZoneInfo("UTC"),
+            )
     user_ids = [user.id for user in users]
     coach = aliased(User)
     linked = (
@@ -1406,6 +1432,9 @@ def lifecycle_funnel_report(db: Session, *, period_days: int) -> dict[str, objec
 
     return {
         "period_days": period_days,
+        "observed_day_one_repeat_v1": observed_repeat(
+            db, scenario_accounts, rows, cohort_since_msk, cohort_until_msk, now, retention_cutoff
+        ),
         "cohort_since": now_aware - timedelta(days=period_days),
         "cohort_until": now_aware,
         "as_of": now_aware,
